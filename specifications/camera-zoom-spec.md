@@ -1,16 +1,16 @@
-# Camera zoom and panning in play
+# Squadra camera zoom and panning
 
 ## Problem Statement
 
 The camera of a mission always shows the whole map and cannot be moved. On a small map that is fine, but a larger map is shown from further away, so its worlds and Darts get smaller with every world added and each mission looks different in scale. The player cannot look closer at a battle, and cannot keep the part of the map they care about large on screen. The Sandbox has the same fixed camera.
 
-The camera's code is spread out too. `CameraRig` sits in `Visuals` and fits whatever rectangle a scene gives it. The room the HUD needs at the top and bottom of a mission is added inside `Battlefield.Frame`, and the room the Sandbox panel needs on the right is added by widening that rectangle in `SandboxRun`: the same idea, a part of the screen covered by UI, solved twice in two places. Adding zoom and panning on top of that would spread the camera further.
+The camera's code is spread out too. The camera rig sits in `Visuals` and fits whatever rectangle a scene gives it. The room the HUD needs at the top and bottom of the screen is added inside `Battlefield.Frame`, and the room the Sandbox panel needs on the right is added by widening that rectangle in `SandboxRun`: the same idea, a part of the screen covered by UI, solved twice in two places. Adding zoom and panning on top of that would spread the camera further.
 
 ## Solution
 
 In a mission and in the Sandbox's play mode, the player can zoom the battlefield in and out and move around it. Every mission and every Sandbox run opens at the same scale, whatever the size of its map, centred on the player's own starting world. The mouse wheel and the `+` / `-` keys zoom toward the centre of the screen, `Home` shows the whole map, and the view moves with the arrow keys or WASD, by holding the middle mouse button and dragging, or by touching the edge of the screen with the cursor. Zoom and keyboard movement ease smoothly. The view never goes further out than the whole map and never moves further than a border of space past the outermost worlds. Only the battlefield zooms: the HUD and the space backdrop look exactly as they do now. The camera holds still under the pause menu, and when a mission ends it eases back to the whole map.
 
-Before that, the camera gets one owner. A new `Camera` feature holds the camera rig, its rules and its controls, and every scene that shows the battlefield or the menu scenery uses that one camera: the main menu, the mission and the Sandbox. A scene tells the camera what it must show and which edges of the screen its UI covers; the camera works out the view. The main menu keeps a fixed camera: it uses the same camera, but no player input can zoom, move or scroll it. The refactor comes first, in steps that change nothing on screen, and the zoom and panning are built on top of it.
+Before that, the camera gets one owner. A new `Camera` feature holds the camera rig, its rules and its controls, and every scene that shows the battlefield or the menu scenery uses that one camera: the main menu, the mission and the Sandbox, in Play Mode and in Edit Mode. A scene tells the camera what it must show and which edges of the screen its UI covers; the camera works out the view. The main menu keeps a fixed camera: it uses the same camera, but no player input can zoom, move or scroll it. The refactor comes first, in steps that change nothing on screen, and the zoom and panning are built on top of it.
 
 ## User Stories
 
@@ -39,32 +39,67 @@ Before that, the camera gets one owner. A new `Camera` feature holds the camera 
 23. As a Sandbox user, I want the same camera in the Sandbox as in a mission, so that I see battles there as the player will.
 24. As a Sandbox user, I want the camera to keep working while the Sandbox is paused with Space, so that I can look around a frozen moment.
 25. As a Sandbox user, I want the wheel and edge movement to leave the side panel alone, and camera keys to do nothing while I type a value, so that using the panel never moves the map.
-26. As a designer, I want the starting zoom, the closest zoom, the border, the speeds and the easing set in the Inspector, so that I can tune them by playing without changing code.
-27. As a developer, I want one place that owns the camera, and one rule for the screen space UI covers, so that a change to the camera is made once and holds in every scene.
+26. As a Sandbox user, I want the Sandbox in Edit Mode to keep showing its whole battlefield as it does now, so that I can lay it out without a camera to steer.
+27. As a designer, I want the starting zoom, the closest zoom, the border, the speeds and the easing set in the Inspector, so that I can tune them by playing without changing code.
+28. As a developer, I want one place that owns the camera, and one rule for the screen space UI covers, so that a change to the camera is made once and holds in every scene.
 
 ## Implementation Decisions
 
+### Shared parts and their users
+
+Users were found as `AGENTS.md` > Changing a shared part describes: C# references, the fields the builders set by name through `SceneWiring`, and GUID references to the rig's script in scenes, prefabs and assets. No UXML, USS class or prefab refers to the camera.
+
+**The camera rig** (`CameraRig`). Owner today: `Visuals`. Owner after: `Camera/View`.
+
+| User | What it uses | How it is brought along |
+| --- | --- | --- |
+| `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `Sandbox/Scenes/Sandbox.unity` | The rig's script, by GUID | The script moves with its `.meta`, keeping its class name and namespace, so the references hold. |
+| `SquadraSceneBuilder` (mission scene; `BuildCamera` also serves the main menu) | Builds the rig and sets its area to 17.8 × 10 around the origin; wires `rig` into `GameController`, `HudView`, `Backdrop` and `SoundLayer` | Field names unchanged. It also adds the camera controls to the mission scene and wires them by name. |
+| `SquadraMenuBuilder` | `BuildCamera`; wires `rig` into `Backdrop` and `MenuScenery` | Unchanged. Adds no camera controls. |
+| `SquadraSandboxBuilder` | Finds the rig; wires `rig` into `SandboxPreview` | Unchanged. Adds the camera controls when missing; keeps the authored worlds. |
+| `GameController` (mission) | Fits the rig to `Battlefield.Frame` | Hands the camera the worlds' area, the covered edges, the starting world and whether it takes input, and locks it when the match ends. |
+| `SandboxRun` (Sandbox, Play Mode) | Fits the rig to `Battlefield.Frame`, widened for the panel | Hands the camera the same as a mission, with the panel as a covered edge; stops widening the area. |
+| `SandboxPreview` (Sandbox, Edit Mode) | Fits the rig to `Battlefield.Frame`; exposes the rig to `SandboxRun` | Hands the camera the worlds' area and today's covered edges (top and bottom, no panel). Edit Mode has no zoom or controls and shows the whole-map view, as today. |
+| Main menu | Shows the rig's area set by the builder; hands nothing at runtime | Unchanged: it shows the same 17.8 × 10 area around the origin and has no camera controls. |
+| `HudView` (HUD and results scrim), `Backdrop` (space backdrop and sun), `SoundLayer` (sound panning), `MenuScenery` | Read `CameraRig.View` | Unchanged: they keep reading `View`, which stays the rectangle shown, without shake. |
+| `MatchFeedback` (mission and Sandbox) | `CameraRig.Shake` with fixed amplitudes | Calls unchanged; the rig scales the shake by the zoom (see What zooms and what does not). |
+
+**The area to show** (`Battlefield.Frame`). Users: `GameController`, `SandboxRun`, `SandboxPreview`. It keeps working out the area the worlds and what is drawn around them take. The bands it adds for the HUD move to the covered edges, and its minimum area (17.8 × 10) becomes the camera's starting view area.
+
+**The screen covered by UI.** Two rules today, one after: the camera rules hold the covered edges, as shares of the screen, and fit the area into the rest.
+
+- Mission: the top and bottom bands `Battlefield.Frame` adds today, for the HUD's top bar and hint line.
+- Sandbox in Play Mode: the same top and bottom bands, which today's frame keeps there too and where the Sandbox menu sits, and the panel's share on the right. As today, the panel's share counts whether the panel is in or slid away.
+- Sandbox in Edit Mode: the same top and bottom bands, no panel.
+
+**Kept apart: the mission editor's `MapViewport`.** It pans and zooms its canvas by other rules: zoom in pixels per map unit over a range of 1e-7 to 1e5, zoom toward the cursor, no border, no easing and no covered edges, with rounding of picked positions and grid steps of its own. It draws on a UI Toolkit canvas, and the editor is also built as a program of its own. Sharing code with the game's camera would force one set of rules on the other and tie the editor to the game, for a few lines of coordinate conversion. They are not the same rule, so they stay apart.
+
 ### Order of work
 
-Each step is its own commit and is checked on its own. Steps 1 to 3 change nothing on screen.
+Each step is its own commit, passes the tests on its own and is checked on its own. Steps 1 to 3 change nothing on screen.
 
 1. **Move the rig.** `CameraRig` moves, with its `.meta`, from `Visuals` to `Camera/View`. Its class name and namespace stay, so every scene and builder keeps its reference. A pure move, committed alone.
-2. **One fitting rule.** The arithmetic that fits an area to the window at any aspect ratio moves out of `CameraRig` into the camera rules, with tests. The main menu, the mission and the Sandbox all fit through it. Every scene shows exactly the view it shows today.
-3. **Covered screen edges.** A scene tells the camera which shares of the screen its UI covers: the HUD's top bar and hint line in a mission, the panel on the right in the Sandbox. The camera fits the worlds into the rest of the screen. `Battlefield.Frame` then gives only the area the worlds and what is drawn around them take, and `SandboxRun` stops widening it. Each scene still shows exactly today's view, at every window shape.
+2. **One fitting rule.** The arithmetic that fits an area to the window at any aspect ratio moves out of `CameraRig` into the camera rules, with tests. The main menu, the mission and the Sandbox (Play Mode and Edit Mode) all fit through it. Every scene shows exactly the view it shows today.
+3. **Covered screen edges.** Each scene tells the camera which shares of the screen its UI covers, as listed in Shared parts and their users. The camera fits the worlds into the rest of the screen. `Battlefield.Frame` then gives only the area the worlds and what is drawn around them take, and `SandboxRun` stops widening it. Each scene, the Sandbox in Edit Mode included, still shows exactly today's view, at every window shape.
 4. **Zoom and panning,** as described below, on that camera.
 
-### One camera for every scene
+### The camera feature
 
-- `Camera/View` holds `CameraRig` (the view, the fit and the shake) and the camera controls (the component that reads the mouse and keyboard). `Camera/Rules` holds the camera rules: fitting, covered edges, zoom limits, the border, the starting view, movement, drag and the eases.
-- The main menu, the mission and the Sandbox all use the rig and the fitting rule. Only the mission and the Sandbox have the camera controls, so in the main menu no key, wheel, edge or drag can zoom or move the camera.
-- What follows the view keeps reading `CameraRig.View`: the HUD, the results scrim, the space backdrop, sound panning and the menu's scenery. `View` is the rectangle actually shown, without shake.
-- **Not merged: the mission editor's `MapViewport`.** It pans and zooms its canvas by other rules: zoom in pixels per map unit over a range of 1e-7 to 1e5, zoom toward the cursor, no border, no easing and no covered edges, with rounding of picked positions and grid steps of its own. It draws on a UI Toolkit canvas, and the editor is also built as a program of its own. Sharing code with the game's camera would force one set of rules on the other and tie the editor to the game, for a few lines of coordinate conversion. They stay apart, and `AGENTS.md` asks to deduplicate only the same rule.
+- New feature folder `Camera`:
+  - `Camera/Rules`: the camera rules (fitting, covered edges, zoom limits, the border, the starting view, movement, drag and the eases). Assembly and namespace `Squadra.Viewpoint`, plain C# with `noEngineReferences` and no references, working on its own small point and rectangle values and real seconds, so it can be tested without a scene. It is not called `Squadra.Camera`: a namespace `Squadra.Camera` would hide `UnityEngine.Camera` from every script in `namespace Squadra`, the rig's own `Camera` property included. The folder can still be `Camera`, as `MissionEditor/Missions` holds `Squadra.Missions`.
+  - `Camera/View`: `CameraRig` (the view, the fit and the shake) and the camera controls (the component that reads the mouse and keyboard), in `Assembly-CSharp`.
+  - `Camera/Tests`: the camera rule tests, assembly `Squadra.Viewpoint.Tests`.
+
+  It is a feature of its own rather than part of `Visuals` because it has rules, and a rules folder in `Visuals` would move every `Visuals` script into `View`.
+- The scenes decide what to show and the camera decides how. The scenes hand the camera the worlds' area, the covered edges, the starting world, and each frame whether it takes input and whether the pointer is over their UI. The camera never looks at the pause menu, the Sandbox panel or the match itself. None of the scenes works out a view of its own.
+- Only the mission and the Sandbox in Play Mode have the camera controls, so in the main menu and in the Sandbox's Edit Mode no key, wheel, edge or drag can zoom or move the camera.
+- **Dependencies.** The mission, Sandbox and main menu presentation depend on `Camera/View` to show their battlefield or scenery. `Visuals` (`Backdrop`) and `Audio` (`SoundLayer`) also depend on it, to place the backdrop and pan sounds by the shown view; today they depend on the rig inside `Visuals` for the same reason. `Camera/View` depends on none of them, only on its rules and Unity's input, so the graph stays acyclic. `Visuals` no longer holds the camera.
 
 ### Where zoom and panning apply
 
 - The mission scene (`Match/Scenes/Mission.unity`) and the Sandbox scene (`Sandbox/Scenes/Sandbox.unity`) in Play Mode, with the same behaviour in both.
 - The **whole-map view** is what the scene fits today: every world with what is drawn around it, clear of the covered edges.
-- The main menu's camera stays fixed, and the mission editor's canvas keeps its own pan and zoom unchanged.
+- The main menu's camera and the Sandbox's Edit Mode view stay fixed, and the mission editor's canvas keeps its own pan and zoom unchanged.
 
 ### Zoom
 
@@ -72,7 +107,7 @@ Each step is its own commit and is checked on its own. Steps 1 to 3 change nothi
   - **Starting view area**, Inspector value, first set to 17.8 × 10 units: the 16:9 view the battlefield was designed for. It is fitted to the window by the camera's fitting rule, like any other area: at 16:9 the view is exactly that, a wider window keeps the height and shows more to the sides, and a narrower one keeps the width and shows more above and below. So the starting view depends on the window's shape, never on the map's size, and no window shape starts with less of the battlefield than it was designed to show.
   - **Closest view height**, Inspector value, first set to 3.5 units (about 3× closer than the starting view at 16:9).
   - **Furthest:** the whole-map view. The view never goes further out than the whole map.
-- The whole-map view is never smaller than the starting view. The starting view area takes over from `Battlefield`'s minimum area (17.8 × 10), which keeps a small map from being blown up today: the two are the same idea, the area the battlefield was designed for, and only the starting view area remains, in the camera. A small map therefore opens exactly as it does today, showing all of it; the player can zoom in, but not further out.
+- The whole-map view is never smaller than the starting view. The starting view area takes over from the battlefield's minimum area (17.8 × 10), which keeps a small map from being blown up today: the two are the same idea, the area the battlefield was designed for, and only the starting view area remains, in the camera. A small map therefore opens exactly as it does today, showing all of it; the player can zoom in, but not further out.
 - Inputs:
   - The mouse wheel and touchpad scroll zoom by an amount in proportion to the scroll, with one wheel notch a fixed zoom step (Inspector value, a factor on the view height).
   - The `+` keys (the `=`/`+` key and numpad `+`) zoom in and the `-` keys (`-` and numpad `-`) zoom out, one step per press, repeating at a steady rate while held.
@@ -92,7 +127,7 @@ Each step is its own commit and is checked on its own. Steps 1 to 3 change nothi
 ### Starting view
 
 - Each mission start, restart and Next Mission, and each Sandbox run, opens at the starting view area, fitted to the window. The player's zoom and position are never saved, in `GameSettings` or elsewhere.
-- The view is centred on the human player's starting world (`Match.Human`; Blue today, the first listed player in the Sandbox). When that player starts with several worlds, it is the one furthest from the centre of the whole-map view; on a tie, the first in the mission's order. The code does not assume the human is Blue, so each player can later get their own starting view.
+- The view is centred on the human player's starting world (Blue today, the first listed player in the Sandbox). When that player starts with several worlds, it is the one furthest from the centre of the whole-map view; on a tie, the first in the mission's order. Nothing assumes the human is Blue, so each player can later get their own starting view.
 - If centring on that world would pass the border, the view stops at the border and the world sits off-centre toward its edge.
 - Mission preparation already refuses a mission where a player owns no world, so a mission always has a starting world. A Sandbox setup can give its first player no world; the Sandbox then opens centred on the whole-map view.
 - The Sandbox's Reset lays the battlefield down again and leaves the camera where it is.
@@ -108,29 +143,25 @@ Each step is its own commit and is checked on its own. Steps 1 to 3 change nothi
 ### What zooms and what does not
 
 - The battlefield zooms: worlds, Darts, routes, courses and effects. Hovering and clicking a world work at every zoom, because they already go through the camera.
-- The HUD, the results scrim and the space backdrop with its sun keep their size and place on screen. They already place themselves from `CameraRig.View`, scaled by its height.
+- The HUD, the results scrim and the space backdrop with its sun keep their size and place on screen. They already place themselves from the shown view, scaled by its height.
 - The shown view is settled before anything reads it in a frame, so the HUD and backdrop never trail the battlefield by a frame while the view moves.
 - Screen shake is scaled by the zoom: its amplitudes keep their current meaning on a view 10 units high (the starting view at 16:9) and grow or shrink with the shown view's height, so a shake looks equally strong on screen at every zoom.
 - Sounds pan by where they are in the shown view, as today; their volume does not change with zoom or with being off screen.
 
-### Ownership and boundaries
+### Documentation
 
-- New feature folder `Camera`:
-  - `Camera/Rules`: assembly `Squadra.Camera`, plain C# with `noEngineReferences` and no references, working on its own small point and rectangle values and real seconds, so it can be tested without a scene.
-  - `Camera/View`: `CameraRig` and the camera controls, in `Assembly-CSharp`.
-  - `Camera/Tests`: the camera rule tests.
-
-  It is a feature of its own rather than part of `Visuals` because it has rules, and a rules folder in `Visuals` would move every `Visuals` script into `View`.
-- The scenes decide what to show and the camera decides how. `GameController` and `SandboxRun` hand the camera the worlds' area, the covered edges, the starting world and the pause state, and the mission's controller locks it when the match ends. `MainMenu` hands the menu's area. None of them works out a view of its own.
-- The mission, Sandbox and main menu presentation depend on `Camera/View`, as they depend on `Visuals` for the rig today; that is the stated reason for the dependency. `Visuals` no longer holds the camera.
-- `SquadraSceneBuilder.BuildCamera` keeps building the rig for the mission and the main menu. `SquadraSceneBuilder` adds the camera controls to the mission scene and wires them by name through `SceneWiring`; `SquadraSandboxBuilder` adds them to the Sandbox scene when missing and keeps the authored worlds. The main menu builder adds no controls.
-- `README.md` (Project layout: `Camera` added, the camera rig removed from `Visuals`) and the assembly table in `AGENTS.md` describe the change.
+- `README.md`:
+  - **Playing:** the camera controls in a mission (wheel and `+`/`-`, `Home`, arrow keys and WASD, middle-button drag, edge scrolling), the starting view, and that the view eases to the whole map when a mission ends.
+  - **Sandbox:** the same camera in Play Mode, the wheel over the panel, the keys while typing, Space pause, Reset leaving the camera where it is, and the fixed whole-map view in Edit Mode. Its note that sliding the panel leaves the camera where it is stays true.
+  - **Project layout:** `Camera` added; the camera rig removed from `Visuals`.
+- `AGENTS.md`: the assembly table gains `Squadra.Viewpoint` in `Camera/Rules`.
+- This specification replaces the fixed whole-map camera of two landed specifications, which each get a note pointing here: `node-rts-first-playable-spec.md` (user story 1, Map and presentation) and `mission-scene-generation-spec.md` (Camera and preserved presentation).
 
 ## Testing Decisions
 
-Edit Mode tests in `Camera/Tests` hold the rules, in terms of what the player sees:
+Edit Mode tests in `Camera/Tests` hold the rules through the public surface of `Squadra.Viewpoint`, in terms of what the player sees. They follow `Menus/Tests/MenuStepTests.cs` for a small presentation rule tested without a scene, `Pause/Tests/GameSpeedTests.cs` for real-time behaviour, and `Match/Tests/MatchTests.cs` for one large time step equalling many small ones.
 
-- **Fitting:** for maps of several shapes, with and without covered edges, at 16:9, 4:3 and 21:9, the fitted view is the one the game shows today: the expected values are taken from today's `Battlefield.Frame`, `SandboxRun` widening and `CameraRig` fit before steps 2 and 3 replace them.
+- **Fitting:** for maps of several shapes, with and without covered edges, at 16:9, 4:3 and 21:9, the fitted view is the one the game shows today in the mission, the Sandbox in Play Mode and the Sandbox in Edit Mode. The expected values are recorded from the game before steps 2 and 3 change the code.
 - A scene opens at the starting view area fitted to the window (17.8 × 10 at 16:9, more height at 4:3 and 16:10, more width at 21:9), whatever the map's size, centred on the human's starting world; with several, the one furthest from the map's centre, the first on a tie; stopped at the border when centring would pass it; on the whole-map centre when the human owns no world (Sandbox). The whole-map view is never smaller than the starting view, and a small map opens on the same view as today.
 - Zoom never goes closer than the closest height or further than the whole map; zooming keeps the centre, except that zooming out near a border slides the view back inside.
 - No movement (keys, edge, drag) and no zoom ever takes the view past the border, at any zoom, and the border keeps the outermost worlds clear of the covered edges.
@@ -140,34 +171,43 @@ Edit Mode tests in `Camera/Tests` hold the rules, in terms of what the player se
 - A window aspect change keeps the zoom and keeps the view inside the border.
 - A held camera takes no input; a locked camera eases to the whole map and then takes no input.
 
-The existing tests run after every step and still pass.
+The existing tests, `TypeFileConventionTests` included, run after every step and still pass.
 
 Not covered by tests, checked by playing:
 
-- **After steps 1 to 3:** `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity` and `Sandbox/Scenes/Sandbox.unity` look exactly as before at 16:9, 4:3 and 21:9 and while the window is resized, compared with screenshots taken before step 1: the menu scenery in its corner, the worlds framed clear of the HUD and the Sandbox panel, the HUD, backdrop and sun in place, shake and sound panning as before. No missing scripts or lost serialized values after the move.
+- **After steps 1 to 3:** `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity` and `Sandbox/Scenes/Sandbox.unity` (in Edit Mode and in Play Mode) look exactly as before at 16:9, 4:3 and 21:9 and while the window is resized, compared with screenshots taken before step 1: the menu scenery in its corner, the worlds framed clear of the HUD and the Sandbox panel, the HUD, backdrop and sun in place, shake and sound panning as before. No missing scripts or lost serialized values after the move.
 - **After step 4,** in the mission (from the menu, including Restart and Next Mission) and the Sandbox:
   - Wheel, touchpad, `+`/`-` (main row and numpad), `Home`, arrow keys, WASD, middle-button drag and edge scrolling, in fullscreen and windowed mode, with the cursor leaving the window and the window losing focus.
   - The HUD and backdrop stay unchanged on screen while zooming and moving, with no frame of lag; worlds can be hovered and clicked at every zoom; a middle-button drag gives no order.
   - Shake looks the same at every zoom; sound panning follows the view.
   - The pause menu holds the camera; the end of a mission eases to the whole map behind the results screen.
-  - In the Sandbox: the wheel over the panel, edge scrolling over the panel, typing a value, Space pause and Reset.
+  - In the Sandbox: the wheel over the panel, edge scrolling over the panel, typing a value, Space pause and Reset; in Edit Mode the view stays the whole battlefield and nothing moves it.
   - In the main menu, the wheel, the camera keys, a middle-button drag and the cursor at every edge move nothing.
-  - The mission editor's canvas pans and zooms as before.
+  - `MissionEditor/Scenes/MissionEditor.unity`: the canvas pans and zooms as before.
   - The rebuilt mission scene and the Sandbox scene have no missing scripts or lost serialized values, and the Sandbox keeps its authored worlds.
 
 ## Out of Scope
 
-- Camera settings (movement sensitivity, screen shake Off/Standard/Immersive): see the backlog, `specifications/backlog.md`. Until then the Inspector values are the only tuning.
-- Off-screen warnings (edge arrows, a minimap): see the backlog.
-- Zoom or movement in the main menu.
-- Changing the mission editor's canvas or sharing its `MapViewport` with the game's camera (see One camera for every scene).
-- Zoom toward the cursor, pinch and touch gestures, gamepad input, rotating the camera, following a fleet or jumping to a world.
+In the backlog (`specifications/backlog.md`):
+
+- Camera settings (movement sensitivity, screen shake Off/Standard/Immersive). Until then the Inspector values are the only tuning.
+- Off-screen warnings (edge arrows, a minimap).
+
+Decided against, and not in the backlog:
+
+- Zoom or movement in the main menu, or in the Sandbox's Edit Mode.
+- Changing the mission editor's canvas or sharing its `MapViewport` with the game's camera (see Shared parts and their users).
+- Zoom toward the cursor: zoom goes toward the centre of the screen.
+- Rotating the camera.
+
+Left out, not planned; each would need its own reason to be added to the backlog:
+
+- Pinch and touch gestures, and gamepad input: the game has neither touch nor gamepad controls.
+- Following a fleet or jumping to a world.
 - Hint-line text about the camera controls.
 - A view for a player who has lost and only watches (a future multiplayer topic).
 
-## Further Notes
-
-### Assumptions still to validate
+## Assumptions to Validate
 
 - The first values (starting area 17.8 × 10 units, closest 3.5 units, a 10-pixel edge strip) are comfortable. They are Inspector values so they can be tuned by playing. Today's missions may fit within the starting view, so the difference shows mostly on larger maps.
 - On a narrow window (4:3, 16:10) the starting view keeps the designed width, so worlds are drawn a little smaller there than at 16:9, as they are today.
