@@ -178,7 +178,7 @@ The builders add these menu items. **Squadra > Rebuild Mission Scene** regenerat
 
 Every feature's tests are in its `Tests` folder. Run them all from **Window > General > Test Runner** (EditMode).
 
-`AGENTS.md` holds the workflow, what a finished change needs and how to verify and hand it over, the contracts a change must keep, the architecture boundaries and the shared parts with their owners, the code conventions, and the rules for documentation, git and the engine. `.editorconfig` holds the formatting rules; `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` checks them.
+`AGENTS.md` holds the workflow, the contracts a change must keep, the architecture boundaries, the code conventions, the rules for documentation, git and the engine, and how to verify and hand over a change. `.editorconfig` holds the formatting rules; `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` checks them.
 
 The [visual catalog](docs/visual-catalog.md) shows every look the game has (planet, moon and asteroid surfaces, space backdrops and the Dart), each with a rendered picture, what makes it recognizable and the assets that define it; the pictures are in `docs/visual-catalog`.
 

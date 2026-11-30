@@ -20,7 +20,7 @@ The decisions that were agreed, grouped by topic. Always include these two subse
 
 ### Shared parts and their users
 
-Every part this change touches that more than one feature uses (see AGENTS.md > Shared parts). For each one: its owner, every user, and how each user is brought along, or why something that only looks alike stays apart.
+Every part this change touches that more than one feature uses, found as AGENTS.md > Changing a shared part describes. For each one: its owner, every user, and how each user is brought along, or why something that only looks alike stays apart.
 
 ### Order of work
 
