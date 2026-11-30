@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Squadra.Preparation;
+using Squadra.Simulation;
 using Squadra.Viewpoint;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -11,8 +12,8 @@ namespace Squadra
     /// Builds a prepared mission's worlds in the scene: one copy of the world template per world, at its
     /// game position and radius, with the surface and name its look was given, in front of the space
     /// backdrop the mission was given. It also works out the area the worlds take, with what is drawn
-    /// around them, for the camera to show, and the bands the HUD covers. It decides no rule and rolls no
-    /// look of its own.
+    /// around them, for the camera to show, the bands the HUD covers, and where the camera opens for a
+    /// mission or a Sandbox run. It decides no rule and rolls no look of its own.
     /// </summary>
     static class Battlefield
     {
@@ -88,6 +89,23 @@ namespace Squadra
             }
 
             return new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
+        }
+
+        /// <summary>
+        /// Opens the camera on the worlds' <see cref="Frame"/>, clear of <paramref name="coveredEdges"/>,
+        /// at the starting view on one of the worlds <paramref name="player"/> owns as
+        /// <paramref name="match"/> starts. <paramref name="worlds"/> are by match index.
+        /// </summary>
+        public static void OpenCamera(CameraRig rig, IReadOnlyList<WorldView> worlds, Match match, Faction player,
+            CoveredEdges coveredEdges)
+        {
+            var startingWorlds = new List<Vector2>();
+            for (int i = 0; i < worlds.Count; i++)
+            {
+                if (match.Nodes[i].Owner == player) startingWorlds.Add(worlds[i].Position);
+            }
+
+            rig.Open(Frame(worlds), coveredEdges, startingWorlds);
         }
     }
 }

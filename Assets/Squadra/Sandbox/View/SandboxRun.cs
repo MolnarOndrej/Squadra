@@ -108,9 +108,9 @@ namespace Squadra
 
             fronts = SandboxPreview.FrontAngles(worlds);
             preview.ShowBackdrop();
-            preview.Rig.Open(Battlefield.Frame(views),
-                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands,
-                StartingWorlds(setup.Players[0]));
+            // The camera opens on a world of the first listed player.
+            Battlefield.OpenCamera(preview.Rig, views, session.Match, setup.Players[0],
+                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands);
             if (controls == null)
                 Debug.LogError("Squadra: the sandbox has no camera controls. Run Squadra > Build Sandbox Scene.", this);
 
@@ -125,18 +125,6 @@ namespace Squadra
             GameSettings.Clock.BeginRun();
             running = true;
             if (panel != null) panel.Bind(this);
-        }
-
-        // Where the worlds of the first listed player are as the run starts: the camera opens on one of them.
-        List<Vector2> StartingWorlds(Faction player)
-        {
-            var positions = new List<Vector2>();
-            for (int i = 0; i < views.Length; i++)
-            {
-                if (session.Match.Nodes[i].Owner == player) positions.Add(views[i].Position);
-            }
-
-            return positions;
         }
 
         // Draws a newly set up match: its worlds, Darts and fleets as they stand, and what it does next.

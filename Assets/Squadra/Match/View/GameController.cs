@@ -146,7 +146,7 @@ namespace Squadra
             hud.SetSubtitle(Subtitle());
 
             match = new Match(BuildConfig());
-            rig.Open(Battlefield.Frame(worlds), Battlefield.HudBands, StartingWorlds());
+            Battlefield.OpenCamera(rig, worlds, match, Player, Battlefield.HudBands);
             if (controls == null)
                 Debug.LogError("Squadra: the mission scene has no camera controls. Run Squadra > Rebuild Mission Scene.", this);
             new MatchFeedback(worlds, fleets, effects, sounds, rig).Attach(match);
@@ -159,18 +159,6 @@ namespace Squadra
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();
             running = true;
-        }
-
-        // Where the player's worlds are when the match starts: the camera opens on one of them.
-        List<Vector2> StartingWorlds()
-        {
-            var positions = new List<Vector2>();
-            for (int i = 0; i < worlds.Length; i++)
-            {
-                if (match.Nodes[i].Owner == Player) positions.Add(worlds[i].Position);
-            }
-
-            return positions;
         }
 
         // The mission launched from the map; a scene opened on its own plays its standalone mission,
