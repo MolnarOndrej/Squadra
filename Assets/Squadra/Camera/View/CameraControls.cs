@@ -7,9 +7,10 @@ namespace Squadra
 {
     /// <summary>
     /// Reads the mouse and the keyboard for the camera of a mission or of the Sandbox in Play Mode: the
-    /// wheel and the + and - keys zoom, Home shows the whole map, the arrow keys and WASD move the view, as
-    /// does the cursor at the edge of the window, and dragging with the left mouse button pans the map. A
-    /// scene without this component, such as the main menu, has a camera that nothing moves.
+    /// wheel zooms toward the cursor and the + and - keys toward the centre of the screen, Home shows the
+    /// whole map, the arrow keys and WASD move the view, as does the cursor at the edge of the window, and
+    /// dragging with the left mouse button pans the map. A scene without this component, such as the main
+    /// menu, has a camera that nothing moves.
     ///
     /// The left button is shared with the scene's orders, and this decides which a press is: one that moves
     /// further than the drag threshold pans the map and gives no order; one that does not is a
@@ -112,8 +113,10 @@ namespace Squadra
 
                 if (!pointerOverUi)
                 {
+                    // Toward the cursor; toward the centre while the cursor's place is not known yet.
                     float scroll = mouse.scroll.ReadValue().y;
-                    if (scroll != 0f) lens.Zoom(scroll);
+                    if (scroll != 0f && inside) lens.ZoomAt(scroll, ToScreen(position));
+                    else if (scroll != 0f) lens.Zoom(scroll);
                 }
 
                 if (inside && !pointerOverUi)

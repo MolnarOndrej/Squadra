@@ -9,11 +9,12 @@ namespace Squadra.Viewpoint
     ///
     /// Zoom is the height of the map shown, in map units, so every map is shown at the same scale. It goes
     /// no closer than the closest height and no further out than the whole-map view: every world with what
-    /// is drawn around it, clear of the covered edges, and never less than the starting area. Zoom goes
-    /// toward the centre of the screen and eases to its target; a new step while easing continues from
-    /// where the view is. The keys and the screen edges move the view at a speed that looks the same at
-    /// every zoom, easing in and stopping at once; a drag keeps the grabbed point under the cursor. Nothing ever takes
-    /// the view past the <see cref="ViewBorder"/>. Everything runs on the real seconds handed to
+    /// is drawn around it, clear of the covered edges, and never less than the starting area. The wheel
+    /// zooms toward the cursor, keeping the point under it where it is; the keys zoom toward the centre of
+    /// the screen. Zoom eases to its target; a new step while easing continues from where the view is. The
+    /// keys and the screen edges move the view at a speed that looks the same at every zoom, easing in and
+    /// stopping at once; a drag keeps the grabbed point under the cursor. Nothing ever takes the view past
+    /// the <see cref="ViewBorder"/>. Everything runs on the real seconds handed to
     /// <see cref="Advance"/>, and one large step gives the same view as many small ones.
     ///
     /// Held (under the pause menu), it takes no input: movement stops and a zoom under way settles. Locked (when a
@@ -42,6 +43,10 @@ namespace Squadra.Viewpoint
         MapPoint velocity; // in screen heights per second
         bool dragging;
         MapPoint grabbed;
+
+        // A zoom toward a point on the screen keeps this point of the map under it all the way.
+        bool anchored;
+        MapPoint anchorMap, anchorScreen;
 
         MapArea shown;
 
@@ -134,6 +139,7 @@ namespace Squadra.Viewpoint
             if (Math.Abs(windowAspect - aspect) < Precision) return;
 
             aspect = windowAspect;
+            anchored = false; // the anchor was for the old shape; the ease carries on in a straight line
             Layout();
             if (framed)
             {
@@ -182,8 +188,37 @@ namespace Squadra.Viewpoint
         {
             if (!TakesInput || steps == 0) return;
 
+            EaseTo(toCenter, ZoomedHeight(steps), tuning.ZoomEaseSeconds);
+        }
+
+        /// <summary>
+        /// Zooms by <paramref name="steps"/> zoom steps toward <paramref name="screen"/>, a point on the screen
+        /// from (0, 0) at the bottom left to (1, 1) at the top right, such as the cursor: the point of the map
+        /// under it stays there all the way, as far as the border allows.
+        /// </summary>
+        public void ZoomAt(double steps, MapPoint screen)
+        {
+            if (!TakesInput || steps == 0) return;
+
+            double height = ZoomedHeight(steps);
+            MapPoint anchor = ToMap(screen);
+            EaseTo(AnchoredCenter(anchor, screen, height), height, tuning.ZoomEaseSeconds);
+            anchored = true;
+            anchorMap = anchor;
+            anchorScreen = screen;
+            Settle();
+        }
+
+        double ZoomedHeight(double steps)
+        {
             double step = Math.Max(1 + Precision, tuning.ZoomStep);
-            EaseTo(toCenter, ClampHeight(toHeight * Math.Pow(step, -steps)), tuning.ZoomEaseSeconds);
+            return ClampHeight(toHeight * Math.Pow(step, -steps));
+        }
+
+        // The centre of a view of the given height that has the anchor on the map at the point on the screen.
+        MapPoint AnchoredCenter(MapPoint anchor, MapPoint screen, double height)
+        {
+            return new MapPoint(anchor.X - (screen.X - 0.5) * height * aspect, anchor.Y - (screen.Y - 0.5) * height);
         }
 
         /// <summary>Eases to the whole-map view.</summary>
@@ -334,6 +369,7 @@ namespace Squadra.Viewpoint
             fromHeight = toHeight = height;
             easeSeconds = 0;
             easeElapsed = 0;
+            anchored = false;
             Settle();
         }
 
@@ -346,6 +382,7 @@ namespace Squadra.Viewpoint
             toCenter = Clamp(center, height);
             easeElapsed = 0;
             easeSeconds = Math.Max(0, seconds);
+            anchored = false;
             Settle();
         }
 
@@ -354,11 +391,13 @@ namespace Squadra.Viewpoint
         {
             fromCenter = Clamp(fromCenter + step, fromHeight);
             toCenter = Clamp(toCenter + step, toHeight);
+            anchorMap = anchorMap + step;
             Settle();
         }
 
         // Works out the view shown from the ease. Zoom eases in proportion, so that each part of a zoom looks
-        // as large as any other; the centre eases along a straight line.
+        // as large as any other; the centre follows the anchor of a zoom toward a point, and otherwise eases
+        // along a straight line.
         void Settle()
         {
             if (easeSeconds > 0 && easeElapsed >= easeSeconds)
@@ -367,6 +406,7 @@ namespace Squadra.Viewpoint
                 fromHeight = toHeight;
                 easeSeconds = 0;
                 easeElapsed = 0;
+                anchored = false;
             }
 
             double height = toHeight;
@@ -376,7 +416,9 @@ namespace Squadra.Viewpoint
                 double t = easeElapsed / easeSeconds;
                 double eased = 1 - (1 - t) * (1 - t); // quick at first, settling at the end
                 height = fromHeight * Math.Pow(toHeight / fromHeight, eased);
-                center = fromCenter + (toCenter - fromCenter) * eased;
+                center = anchored
+                    ? AnchoredCenter(anchorMap, anchorScreen, height)
+                    : fromCenter + (toCenter - fromCenter) * eased;
             }
 
             center = Clamp(center, height);

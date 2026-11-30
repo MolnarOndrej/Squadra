@@ -194,6 +194,55 @@ namespace Squadra.Tests
             Assert.AreEqual(StartingHeightWide / 1.25 * Math.Sqrt(1.25), view.Shown.Height, Tolerance);
         }
 
+        [TestCase(1.0)]
+        [TestCase(-0.5)]
+        public void The_wheel_zooms_toward_the_cursor_keeping_the_point_under_it(double steps)
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, new MapPoint(5, 3));
+            view.Zoom(2);
+            view.Advance(1);
+            var cursor = new MapPoint(0.8, 0.3);
+            MapPoint under = view.ToMap(cursor);
+
+            view.ZoomAt(steps, cursor);
+            view.Advance(0.05);
+            AssertPoint(under, view.ToMap(cursor));
+            view.Advance(1);
+            AssertPoint(under, view.ToMap(cursor));
+            Assert.AreEqual(StartingHeightWide / Math.Pow(1.25, 2 + steps), view.Shown.Height, Tolerance);
+        }
+
+        [Test]
+        public void A_wheel_zoom_toward_the_cursor_stops_at_the_border()
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, new MapPoint(29, -19));
+
+            view.ZoomAt(-3, new MapPoint(0.1, 0.9));
+            view.Advance(1);
+
+            AssertInsideBorder(view.Shown, LargeMap, HudBands);
+            Assert.AreEqual(LargeMap.XMax + 1, view.Shown.XMax, Tolerance);
+        }
+
+        [Test]
+        public void A_drag_during_a_wheel_zoom_moves_the_map_and_the_zoom_still_finishes()
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
+            var cursor = new MapPoint(0.25, 0.75);
+            MapPoint under = view.ToMap(cursor);
+
+            view.ZoomAt(1, cursor);
+            view.Advance(0.05);
+            view.BeginDrag(cursor);
+            view.DragTo(new MapPoint(0.35, 0.75));
+            AssertPoint(under, view.ToMap(new MapPoint(0.35, 0.75)));
+            view.EndDrag();
+            view.Advance(1);
+
+            Assert.AreEqual(StartingHeightWide / 1.25, view.Shown.Height, Tolerance);
+            AssertInsideBorder(view.Shown, LargeMap, HudBands);
+        }
+
         [Test]
         public void Zooming_out_near_the_border_slides_the_view_back_inside()
         {
@@ -233,6 +282,7 @@ namespace Squadra.Tests
                     foreach (double zoom in new[] { 0.0, 3.0, 10.0, -2.0, -10.0 })
                     {
                         view.Zoom(zoom);
+                        view.ZoomAt(zoom / 2, new MapPoint(0.95, 0.05));
                         for (int direction = 0; direction < 8; direction++)
                         {
                             double angle = direction * Math.PI / 4;
@@ -400,11 +450,16 @@ namespace Squadra.Tests
             CameraView once = Opened(LargeMap, HudBands, Wide, Middle);
             CameraView often = Opened(LargeMap, HudBands, Wide, Middle);
 
-            // A zoom
+            // A zoom, and one toward the cursor
             once.Zoom(2);
             often.Zoom(2);
             once.Advance(0.1);
             for (int i = 0; i < 10; i++) often.Advance(0.01);
+            AssertArea(once.Shown, often.Shown);
+            once.ZoomAt(-1, new MapPoint(0.2, 0.7));
+            often.ZoomAt(-1, new MapPoint(0.2, 0.7));
+            once.Advance(0.12);
+            for (int i = 0; i < 12; i++) often.Advance(0.01);
             AssertArea(once.Shown, often.Shown);
 
             // Movement, easing in and running
