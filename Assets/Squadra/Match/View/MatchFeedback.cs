@@ -115,7 +115,7 @@ namespace Squadra
             effects.FloatText(world.Position + Vector2.up * (world.OrbitRadius + 0.72f), "BATTLE",
                 Palette.Bright(Palette.Accent, 0.2f), 2.6f, 0f, 1.2f);
             world.Flash(0.4f);
-            rig.Shake(0.07f);
+            rig.Shake(0.07f, world.Position);
             sounds.BattleStarted(world.Position);
         }
 
@@ -126,7 +126,7 @@ namespace Squadra
             WorldView world = worlds[battle.NodeId];
             world.Punch(0.3f);
             world.Flash(0.12f);
-            rig.Shake(0.015f);
+            rig.Shake(0.015f, world.Position);
         }
 
         void OnBattleEnded(BattleReport report)
@@ -139,7 +139,7 @@ namespace Squadra
             effects.Shockwave(world.Position, winner, world.OrbitRadius * 0.9f, world.OrbitRadius * 1.7f, 0.7f, 2.4f);
             world.Flash(0.6f);
             world.Punch(1f);
-            rig.Shake(Mathf.Min(0.16f, 0.05f + report.LossesPerSide * 0.003f));
+            rig.Shake(Mathf.Min(0.16f, 0.05f + report.LossesPerSide * 0.003f), world.Position);
 
             effects.FloatText(above + Vector2.up * 0.42f, "-" + report.LossesPerSide, Palette.Text, 4.2f);
             effects.FloatText(above, OutcomeTag(report.Outcome), Palette.Bright(winner, 0.3f), 2.4f, 0.15f, 1.3f);

@@ -661,8 +661,7 @@ MonoBehaviour:
     y: -5
     width: 17.8
     height: 10
-  shakeDecay: 5
-  maxShake: 0.3
+  style: {fileID: 11400000, guid: 6beeae16ebc653646923954c7c784b5d, type: 2}
 --- !u!114 &1046444552
 MonoBehaviour:
   m_ObjectHideFlags: 0

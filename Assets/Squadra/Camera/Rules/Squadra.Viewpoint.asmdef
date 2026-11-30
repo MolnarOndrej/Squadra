@@ -1,0 +1,14 @@
+{
+    "name": "Squadra.Viewpoint",
+    "rootNamespace": "Squadra.Viewpoint",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

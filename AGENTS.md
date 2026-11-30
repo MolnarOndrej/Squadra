@@ -36,6 +36,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.Pause` | `Pause/Rules` | Also the game clock and `AudioMix`, the rule for how pausing and background muting scale the volumes |
 | `Squadra.Menus` | `Menus/Rules` | Where a keyboard move goes along a declared line of menu controls |
 | `Squadra.Sandbox` | `Sandbox/Rules` | Sandbox starting setup and session commands; references `Squadra.Simulation` |
+| `Squadra.Viewpoint` | `Camera/Rules` | How the camera fits, zooms and moves; not `Squadra.Camera`, which would hide `UnityEngine.Camera` in `namespace Squadra` |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
 | `Squadra.MissionEditing` | `MissionEditor/Editing` | References `Squadra.Missions` only |
 | `Assembly-CSharp` (ns `Squadra`) | everything else | Unity, UI Toolkit, audio, `PlayerPrefs`, OS dialogs |

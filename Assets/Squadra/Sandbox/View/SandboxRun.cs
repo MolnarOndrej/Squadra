@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Squadra.Pause;
 using Squadra.Sandbox;
 using Squadra.Simulation;
+using Squadra.Viewpoint;
 using UnityEngine;
 
 namespace Squadra
@@ -32,13 +33,15 @@ namespace Squadra
     {
         // The part of the screen's width the panel covers on the right. The battlefield is framed beside
         // it, and the camera stays put while the panel slides away and back.
-        const float PanelShare = 0.23f;
+        const double PanelShare = 0.23;
 
         [SerializeField] SandboxPreview preview;
         [SerializeField] FleetLayer fleets;
         [SerializeField] EffectsLayer effects;
         [SerializeField] SoundLayer sounds;
         [SerializeField] SandboxPanel panel;
+        [Tooltip("Zooms and moves the camera, also while the run is paused; not under the pause menu.")]
+        [SerializeField] CameraControls controls;
 
         readonly List<SandboxWorld> worlds = new List<SandboxWorld>();
         WorldView[] views;
@@ -47,7 +50,6 @@ namespace Squadra
         SandboxOrders orders;
         SandboxDartTuning darts;
         RouteLanes lanes;
-        Rect battlefield;
         bool paused;
         bool menuOpen;
         bool running;
@@ -94,7 +96,8 @@ namespace Squadra
             // A run starts in the players' own colors, whatever an earlier run showed them in.
             Palette.ResetColors();
 
-            session = new SandboxSession(preview.Setup(worlds));
+            SandboxSetup setup = preview.Setup(worlds);
+            session = new SandboxSession(setup);
             preview.Report(session.Problems);
             views = new WorldView[worlds.Count];
             for (int i = 0; i < views.Length; i++)
@@ -105,8 +108,11 @@ namespace Squadra
 
             fronts = SandboxPreview.FrontAngles(worlds);
             preview.ShowBackdrop();
-            battlefield = Battlefield.Frame(views);
-            FitBattlefield();
+            // The camera opens on a world of the first listed player.
+            Battlefield.OpenCamera(preview.Rig, views, session.Match, setup.Players[0],
+                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands);
+            if (controls == null)
+                Debug.LogError("Squadra: the sandbox has no camera controls. Run Squadra > Build Sandbox Scene.", this);
 
             darts = preview.Behavior.DartTuning();
             darts.Changed += () => fleets.SetDisplay(darts.Display());
@@ -145,16 +151,21 @@ namespace Squadra
 
             // The frame the run resumes on still belongs to the button that resumed it. What the pointer
             // does over the panel is the panel's, and keys are the panel's while one of its controls has
-            // the keyboard, so typing a value never gives an order.
+            // the keyboard, so typing a value never gives an order and never moves the camera. The camera
+            // goes first, so that everything below sees this frame's view; the run's own pause leaves it
+            // working.
+            bool overPanel = panel != null && panel.IsPointerOver();
+            bool takesInput = !menuOpen && Time.frameCount != inputHeldFrame;
+            if (controls != null) controls.Tick(takesInput, overPanel, panel != null && panel.HasFocus);
+
             if (menuOpen)
             {
-                orders.ReadPointer(preview.Rig.Camera, true, false); // over no world: nothing hovered
+                orders.ReadPointer(preview.Rig.Camera, true, false, false); // over no world: nothing hovered
             }
-            else if (Time.frameCount != inputHeldFrame)
+            else if (takesInput)
             {
-                bool overPanel = panel != null && panel.IsPointerOver();
                 if (panel != null && !overPanel && PointerPressed()) panel.Blur();
-                orders.ReadPointer(preview.Rig.Camera, overPanel, !paused);
+                orders.ReadPointer(preview.Rig.Camera, overPanel, !paused, controls != null && controls.Clicked);
                 if (panel != null && !panel.HasFocus) panel.ReadShortcuts();
             }
 
@@ -178,14 +189,6 @@ namespace Squadra
             Faction issuer = selected >= 0 ? match.Nodes[selected].Owner : Faction.Neutral;
             lanes.Refresh(match, issuer, orders.OrderMode ? selected : -1, hovered);
             if (panel != null) panel.Refresh();
-        }
-
-        // Frames the battlefield in the part of the screen the panel leaves free.
-        void FitBattlefield()
-        {
-            Rect frame = battlefield;
-            if (panel != null) frame.width /= 1f - PanelShare;
-            preview.Rig.Fit(frame);
         }
 
         static bool PointerPressed()

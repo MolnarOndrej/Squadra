@@ -18,3 +18,14 @@ Add a camera section to the shared Settings (main menu and pause menu), saved wi
 Why: players differ in how fast they want the view to move, and some find screen shake uncomfortable while others want more of it. It was left out of the camera zoom specification because it adds saved settings and Settings controls; the zoom specification's Inspector values become the standard setting. Screen shake already exists, so its option does not have to wait for zoom.
 
 Open questions for its specification: whether Immersive is stronger than today's shake, whether sensitivity also changes zoom speed, and whether Off also turns off other impact effects or only the shake.
+
+## Sandbox panel keyboard navigation
+
+Make the Sandbox panel work from the keyboard as well as with the mouse:
+
+- Up and Down change a focused number field, such as Stationed Darts, as they do nowhere today.
+- An open dropdown list starts its Up and Down moves from the selected value, not from the top of the list.
+- Tab and Shift+Tab work while a dropdown list is open.
+- Up and Down reach the Tuning section, as Tab and Shift+Tab already do.
+
+Why: found while reviewing camera zoom (pull request 57). None of it comes from that change, which only keeps the arrow keys for the camera while nothing on the panel has the keyboard. It has a low priority, since the panel is meant mostly for the mouse.

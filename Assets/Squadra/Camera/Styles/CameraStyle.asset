@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d0dac0e026d16e4fabe2c1986d01c9e, type: 3}
+  m_Name: CameraStyle
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.CameraStyle
+  startingArea: {x: 17.8, y: 10}
+  wholeMapOpeningLimit: 1.5
+  closestHeight: 3.5
+  border: 1.5
+  zoomStep: 1.25
+  zoomEaseSeconds: 0.15
+  moveSpeed: 1
+  moveEaseSeconds: 0.15
+  wholeMapEaseSeconds: 1
+  edgeStripShare: 0.03
+  dragThresholdShare: 0.01
+  zoomRepeatSeconds: 0.1
+  shakeDecay: 5
+  maxShake: 0.3
+  shakeReach: 0.5
