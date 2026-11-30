@@ -15,6 +15,13 @@ namespace Squadra.Viewpoint
         /// <summary>Height of that area, in map units.</summary>
         public double StartingHeight { get; set; }
 
+        /// <summary>
+        /// How much larger than the starting area, as a factor on its height, the whole-map view may be for a
+        /// scene to open on the whole map rather than on the starting world. 1 or less opens on the whole map
+        /// only when it is no larger than the starting area.
+        /// </summary>
+        public double WholeMapOpeningLimit { get; set; }
+
         /// <summary>The height of the map shown when zoomed in as close as the camera goes, in map units.</summary>
         public double ClosestHeight { get; set; }
 

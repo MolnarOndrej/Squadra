@@ -90,15 +90,15 @@ namespace Squadra.Viewpoint
         /// Opens on the starting area fitted to the window, centred on the starting world: of
         /// <paramref name="startingWorlds"/>, the one furthest from the centre of the whole map, the first
         /// on a tie. With none, it opens on the whole map's centre; when centring on the world would pass
-        /// the border, the view stops at the border. A map no larger than the starting area opens on the
-        /// whole-map view, as a small map always has.
+        /// the border, the view stops at the border. A map whose whole-map view is no larger than the
+        /// starting area, or larger by no more than the whole-map opening limit, opens on the whole-map view.
         /// </summary>
         public void Open(MapArea worldsArea, CoveredEdges coveredEdges, double windowAspect,
             IReadOnlyList<MapPoint> startingWorlds)
         {
             Restart(worldsArea, coveredEdges, windowAspect);
             double height = StartingHeight();
-            if (height >= wholeMapHeight - Precision)
+            if (height * Math.Max(1, tuning.WholeMapOpeningLimit) >= wholeMapHeight - Precision)
             {
                 Place(wholeMapCenter, wholeMapHeight);
                 return;

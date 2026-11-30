@@ -121,6 +121,48 @@ namespace Squadra.Tests
             AssertArea(view.WholeMap, view.Shown);
         }
 
+        [TestCase(16.0 / 9.0)]
+        [TestCase(4.0 / 3.0)]
+        [TestCase(16.0 / 10.0)]
+        public void A_map_a_little_larger_than_the_starting_view_opens_on_the_whole_map(double aspect)
+        {
+            var map = new MapArea(-11, -3, 22, 6);
+            CameraTuning tuning = Tuning();
+            tuning.WholeMapOpeningLimit = 1.5;
+            var view = new CameraView(tuning);
+            view.Open(map, HudBands, aspect, new[] { new MapPoint(-10, 0) });
+
+            double starting = ViewFit.Fit(new MapArea(0, 0, 17.8, 10), aspect).Height;
+            Assert.That(view.WholeMap.Height, Is.GreaterThan(starting + Tolerance).And.LessThanOrEqualTo(1.5 * starting));
+            AssertArea(view.WholeMap, view.Shown);
+        }
+
+        [Test]
+        public void A_map_beyond_the_whole_map_opening_limit_opens_at_the_starting_scale_on_the_starting_world()
+        {
+            var map = new MapArea(-15, -3, 30, 6);
+            CameraTuning tuning = Tuning();
+            tuning.WholeMapOpeningLimit = 1.5;
+            var view = new CameraView(tuning);
+            view.Open(map, HudBands, Wide, new[] { new MapPoint(-14, 0) });
+
+            Assert.That(view.WholeMap.Height, Is.GreaterThan(1.5 * StartingHeightWide));
+            Assert.AreEqual(StartingHeightWide, view.Shown.Height, Tolerance);
+            Assert.AreEqual(map.XMin - 1, view.Shown.XMin, Tolerance); // centred on the world, stopped at the border
+        }
+
+        [TestCase(0.0)]
+        [TestCase(1.0)]
+        public void A_whole_map_opening_limit_of_one_or_less_opens_on_the_whole_map_only_when_it_fits_the_starting_view(double limit)
+        {
+            CameraTuning tuning = Tuning();
+            tuning.WholeMapOpeningLimit = limit;
+            var view = new CameraView(tuning);
+            view.Open(new MapArea(-11, -3, 22, 6), HudBands, Wide, new[] { new MapPoint(-10, 0) });
+
+            Assert.AreEqual(StartingHeightWide, view.Shown.Height, Tolerance);
+        }
+
         [Test]
         public void The_whole_map_view_is_never_smaller_than_the_starting_view()
         {

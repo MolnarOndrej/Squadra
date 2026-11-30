@@ -104,8 +104,9 @@ namespace Squadra
 
         /// <summary>
         /// Opens a mission or a Sandbox run on <paramref name="area"/>: at the starting view, centred on the
-        /// one of <paramref name="startingWorlds"/> furthest from the middle of the map, ready to be zoomed
-        /// and moved inside the part of the window <paramref name="coveredEdges"/> leaves free.
+        /// one of <paramref name="startingWorlds"/> furthest from the middle of the map, or on the whole map
+        /// when it is within the style's whole-map opening limit, ready to be zoomed and moved inside the part
+        /// of the window <paramref name="coveredEdges"/> leaves free.
         /// </summary>
         public void Open(Rect area, CoveredEdges coveredEdges, IReadOnlyList<Vector2> startingWorlds)
         {
@@ -179,6 +180,7 @@ namespace Squadra
             CameraStyle current = Style;
             tuning.StartingWidth = current.StartingArea.x;
             tuning.StartingHeight = current.StartingArea.y;
+            tuning.WholeMapOpeningLimit = current.WholeMapOpeningLimit;
             tuning.ClosestHeight = current.ClosestHeight;
             tuning.Border = current.Border;
             tuning.ZoomStep = current.ZoomStep;

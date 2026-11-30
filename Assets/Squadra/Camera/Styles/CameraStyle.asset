@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: CameraStyle
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.CameraStyle
   startingArea: {x: 17.8, y: 10}
+  wholeMapOpeningLimit: 1.5
   closestHeight: 3.5
   border: 1.5
   zoomStep: 1.25

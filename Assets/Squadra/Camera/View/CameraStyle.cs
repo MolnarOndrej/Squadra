@@ -17,6 +17,11 @@ namespace Squadra
             + "battlefield was designed for. The whole-map view is never smaller, so a smaller map is shown at "
             + "this scale rather than blown up.")]
         [SerializeField] Vector2 startingArea = new Vector2(17.8f, 10f);
+        [Tooltip("A map whose whole-map view is at most this many times the starting area's height opens on "
+            + "the whole map instead of on the player's starting world. 1 opens on the whole map only when it "
+            + "fits the starting area.")]
+        [Min(1f)]
+        [SerializeField] float wholeMapOpeningLimit = 1.5f;
         [Tooltip("The height of the map shown when zoomed in as close as the camera goes, in map units.")]
         [Min(0.1f)]
         [SerializeField] float closestHeight = 3.5f;
@@ -63,6 +68,7 @@ namespace Squadra
         [SerializeField] float shakeReach = 0.5f;
 
         public Vector2 StartingArea => startingArea;
+        public float WholeMapOpeningLimit => wholeMapOpeningLimit;
         public float ClosestHeight => closestHeight;
         public float Border => border;
         public float ZoomStep => zoomStep;
