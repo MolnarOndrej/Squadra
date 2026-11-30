@@ -34,7 +34,7 @@ Why: found while reviewing camera zoom (pull request 57). None of it comes from 
 
 Let the player make their Darts better, as one connected feature designed together:
 
-- **Training:** mini-games where the player trains and upgrades Darts, with one Dart shown large in the middle of the screen. The kind of feature Swords & Souls: Neverseen has for its hero is the inspiration, not something to copy.
+- **Training:** mini-games where the player trains and upgrades Darts, showing a Dart close up: still in the middle of the screen in some, moving around the screen in others. No mini-game shows it closer than the still view. The kind of feature Swords & Souls: Neverseen has for its hero is the inspiration, not something to copy.
 - **Upgrades:** Darts that are bigger, faster, stronger and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
 - **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
 - Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
@@ -61,6 +61,6 @@ Why: the author plans to revisit the game's sound, and the new Dart engine state
 
 ## Dart Showcase
 
-An authoring scene, not in the menu, that shows the Dart's close-up model in the middle of the screen with studio lighting over the space backdrop: a turntable, a button for each engine state, banking to either side, and a picker for each player color. Catalog thumbnails of the close-up model come from it.
+An authoring scene, not in the menu, that shows the Dart's close-up model in the middle of the screen, as large as a training mini-game shows it still (the closest it is ever seen), with studio lighting over the space backdrop: a turntable, a button for each engine state, banking to either side, a flight mode in which the Dart flies a path across the screen with its banking and engine states following its motion, and a picker for each player color. Catalog thumbnails of the close-up model come from it.
 
 Why: [stage 2](dart-look-stage-2-close-up-model-spec.md) of the Dart look must be reviewed in Unity as it will render, before training screens exist. It needs its own specification, written and built before stage 2 starts.

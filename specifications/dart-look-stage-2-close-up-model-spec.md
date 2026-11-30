@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-After [stage 1](dart-look-stage-1-concept-spec.md) the author has chosen a Dart design, but only as a rough blockout. Training screens will show one Dart large in the middle of the screen, and upgrades, shields and factions will later change it. The game has no Dart that holds up at that size, no engine that shows what the Dart is doing, and no way to swap a part or a whole look without remodeling.
+After [stage 1](dart-look-stage-1-concept-spec.md) the author has chosen a Dart design, but only as a rough blockout. Training mini-games will show a Dart close up, still in the middle of the screen or moving around it, and upgrades, shields and factions will later change it. The game has no Dart that holds up at that size, no engine that shows what the Dart is doing, and no way to swap a part or a whole look without remodeling.
 
 ## Solution
 
@@ -31,7 +31,7 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 ### The close-up model
 
 - Built from the chosen stage 1 draft by the same Blender 5.3 script, run headless, extended with full detail: bevels, panel seams, vents, fasteners and wear, UVs, and detail maps (normals and ambient occlusion) baked from a high-detail version onto the close-up model. The script, `.blend` files and renders stay in `Art/Darts/`; the exported FBX models and their textures go under `Assets/Squadra/Visuals`, beside the existing Dart material and mesh folders.
-- Shown one or a few at a time, so it has no 256-vertex limit. Its budget is set during implementation from what the Showcase's largest view needs.
+- Shown one or a few at a time, so it has no 256-vertex limit. Its budget is set during implementation from what the Showcase's largest view needs: the Dart still in the middle of the screen, as large as a training mini-game shows it. No mini-game shows it closer, and a moving Dart is shown at that size or smaller.
 - Lit by the scene's lights in URP, unlike the battlefield model's built-in shading.
 - Generated images may be used for concept and detail ideas through the art pipeline in AGENTS.md. Normal, height and roughness maps come only from the model, never from a generated image.
 
@@ -49,8 +49,8 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
   - **Cruising:** a medium, steady plume.
   - **Holding still:** a short, dim, pulsing glow, with small side thruster puffs now and then.
   - **Braking:** the main plume cut, and the two retro jets beside the nose firing forward.
-- A change of state eases over a short time instead of jumping. In this stage the Showcase sets the state; stage 3 sets it from the Darts' motion on the battlefield; per-Dart battles will set it directly.
-- Banking is a roll around the Dart's length with a set largest angle; the Showcase sets it in this stage.
+- A change of state eases over a short time instead of jumping. In this stage the Showcase sets the state; stage 3 sets it from the Darts' motion on the battlefield; per-Dart battles and training mini-games will set it directly.
+- Banking is a roll around the Dart's length, at any angle up to a set largest one, so a gentle turn banks only partway; the Showcase sets it in this stage.
 
 ### The Dart look
 
@@ -77,8 +77,9 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 - In the Dart Showcase, played in the Editor:
   - The Dart reads as a believable unmanned drone up close, from the top, side and three-quarter views, with no seams, gaps or stretched textures.
   - All six player colors and gray look right on the paint, and a color picked in the Showcase follows at once.
-  - Each engine state is recognizable on its own, and changes between states ease.
+  - Each engine state is recognizable on its own from the top, side and three-quarter views, and changes between states ease.
   - Banking to either side reads, and the parts stay attached at every angle.
+  - Flying a path across the screen, the Dart banks into its turns and its engine states follow its motion, reading as well as when it holds still.
   - Every mount point sits where the design puts it.
 - Rerunning the Blender script reproduces the same exported models and textures.
 
@@ -90,6 +91,6 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 
 ## Assumptions to Validate
 
-- That the engine states and banking can be driven by a few settings on the Dart look that stage 3 and per-Dart battles reuse unchanged.
+- That the engine states and banking can be driven by a few settings on the Dart look that stage 3, per-Dart battles and training mini-games reuse unchanged.
 - That one paint mask can keep all six player colors and gray readable under the Showcase's lighting and the game's bloom.
 - The close-up model's vertex and texture budget, set from the Showcase's largest view.

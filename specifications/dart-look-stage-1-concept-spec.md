@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-The Dart is the heart of Squadra, and today it is a round glowing dot a few pixels across. It shows no facing, no engine and no sense of being a machine. The game is heading toward Darts that fly, turn, bank, fight several enemies at once and carry shields and upgrades, and toward training screens where one Dart is shown large in the middle of the screen. A dot cannot carry any of that, and a detailed model built without first agreeing on its outline would risk the wrong shape for months of later work.
+The Dart is the heart of Squadra, and today it is a round glowing dot a few pixels across. It shows no facing, no engine and no sense of being a machine. The game is heading toward Darts that fly, turn, bank, fight several enemies at once and carry shields and upgrades, and toward training mini-games that show a Dart close up, still in the middle of the screen or moving around it. A dot cannot carry any of that, and a detailed model built without first agreeing on its outline would risk the wrong shape for months of later work.
 
 The author has no agreed design to judge. Concept images exist (see References), but generated images are not consistent between views and are never true top or side views, so they cannot settle proportions or prove the outline reads at gameplay size.
 
