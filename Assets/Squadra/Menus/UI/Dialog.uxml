@@ -2,7 +2,8 @@
     <!--
         The confirmation dialog, shared by the main menu and the pause menu. Each places it with
         <ui:Instance template="Dialog" name="dialog" class="modal hidden" />, so the instance itself is
-        the layer that covers the screen. The look comes from MainMenu.uss in the document that uses it.
+        the layer that covers the screen. The look comes from Menu.uss, which the document that uses it
+        loads.
     -->
     <ui:VisualElement class="dialog">
         <ui:Label name="dialogTitle" text="QUIT SQUADRA?" class="dialog__title" />
