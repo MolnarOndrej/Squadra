@@ -67,7 +67,7 @@ This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-sp
 
 ### References
 
-The concept references were generated with Codex and are kept in `Art/Darts/reference/` with the prompt that made them (`prompt.txt`). They are references only: they set the direction, they are never textures or traced, and they never ship.
+The concept references were generated with Codex and are kept in `Art/Darts/reference/`. They are references only: they set the direction, they are never textures or traced, and they never ship.
 
 - `dart-concept-a2-interceptor.png`: design A, top view and three-quarter view.
 - `dart-concept-c2-frame.png`: design C, top view and three-quarter view.
