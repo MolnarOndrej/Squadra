@@ -29,8 +29,9 @@ namespace Squadra.Viewpoint
         /// <summary>How far <paramref name="point"/> is from the area: 0 inside it or on its edge.</summary>
         public double DistanceTo(MapPoint point)
         {
-            double x = point.X < XMin ? XMin - point.X : point.X > XMax ? point.X - XMax : 0;
-            double y = point.Y < YMin ? YMin - point.Y : point.Y > YMax ? point.Y - YMax : 0;
+            // Along each axis, how far the point lies beyond the nearer edge: 0 between the two edges.
+            double x = System.Math.Max(0, System.Math.Max(XMin - point.X, point.X - XMax));
+            double y = System.Math.Max(0, System.Math.Max(YMin - point.Y, point.Y - YMax));
             return System.Math.Sqrt(x * x + y * y);
         }
 
