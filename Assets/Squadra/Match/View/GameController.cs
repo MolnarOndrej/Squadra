@@ -140,7 +140,7 @@ namespace Squadra
             WorldLooks looks = catalog != null ? catalog.Looks : null;
             worlds = Battlefield.Build(mission, worldTemplate, looks);
             Battlefield.ShowBackdrop(mission, backdrop, looks);
-            rig.Fit(Battlefield.Frame(worlds));
+            rig.Frame(Battlefield.Frame(worlds), Battlefield.HudBands);
             hud.SetSubtitle(Subtitle());
 
             match = new Match(BuildConfig());

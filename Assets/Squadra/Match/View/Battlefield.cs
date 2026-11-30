@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Squadra.Preparation;
+using Squadra.Viewpoint;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -9,9 +10,9 @@ namespace Squadra
     /// <summary>
     /// Builds a prepared mission's worlds in the scene: one copy of the world template per world, at its
     /// game position and radius, with the surface and name its look was given, in front of the space
-    /// backdrop the mission was given. It also works out the area
-    /// the camera must show so that every world, with what is drawn around it, is in view. It decides no
-    /// rule and rolls no look of its own.
+    /// backdrop the mission was given. It also works out the area the worlds take, with what is drawn
+    /// around them, for the camera to show, and the bands the HUD covers. It decides no rule and rolls no
+    /// look of its own.
     /// </summary>
     static class Battlefield
     {
@@ -22,12 +23,11 @@ namespace Squadra
         const float TopRoom = 1.0f;
         const float BottomRoom = 1.5f;
 
-        // Shares of the view's height kept clear for the HUD's top bar and its hint line.
-        const float TopBand = 0.16f;
-        const float BottomBand = 0.09f;
-
-        // A small map is shown at the scale the battlefield was designed at rather than blown up.
-        static readonly Vector2 MinimumArea = new Vector2(17.8f, 10f);
+        /// <summary>
+        /// The shares of the screen's height kept clear for the HUD's top bar and its hint line. The
+        /// Sandbox keeps the same bands, where its menu sits.
+        /// </summary>
+        public static readonly CoveredEdges HudBands = new CoveredEdges(0.16, 0.09, 0, 0);
 
         /// <summary>
         /// The mission's worlds, by match index. Throws when the looks have no surface for a world, which
@@ -68,12 +68,12 @@ namespace Squadra
         }
 
         /// <summary>
-        /// The area to show: every world with room for what is drawn around it, and bands above and below
-        /// for the HUD. Worlds stay where the mission put them; only the view is fitted to them.
+        /// The area the worlds take: every world with room for what is drawn around it. Worlds stay where
+        /// the mission put them; only the view is fitted to them.
         /// </summary>
         public static Rect Frame(IReadOnlyList<WorldView> worlds)
         {
-            if (worlds.Count == 0) return new Rect(-MinimumArea / 2f, MinimumArea);
+            if (worlds.Count == 0) return new Rect(0f, 0f, 0f, 0f);
 
             float xMin = float.MaxValue, xMax = float.MinValue, yMin = float.MaxValue, yMax = float.MinValue;
             foreach (WorldView world in worlds)
@@ -87,10 +87,7 @@ namespace Squadra
                 yMax = Mathf.Max(yMax, center.y + orbit + TopRoom);
             }
 
-            float height = (yMax - yMin) / (1f - TopBand - BottomBand);
-            Vector2 middle = new Rect(xMin, yMin - height * BottomBand, xMax - xMin, height).center;
-            Vector2 size = Vector2.Max(new Vector2(xMax - xMin, height), MinimumArea);
-            return new Rect(middle - size / 2f, size);
+            return new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
         }
     }
 }

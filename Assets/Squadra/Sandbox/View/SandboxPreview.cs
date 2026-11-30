@@ -218,7 +218,7 @@ namespace Squadra
                 worlds[i].Present(looks, state);
             }
 
-            if (views.Count > 0 && rig != null) rig.Fit(Battlefield.Frame(views));
+            if (views.Count > 0 && rig != null) rig.Frame(Battlefield.Frame(views), Battlefield.HudBands);
             ShowBackdrop();
 
             if (!SameShape(match)) Rebuild(match);

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Keeps the whole map on one screen at any aspect ratio, and adds a short shake on impacts. The
-    /// shake runs on game time, so it holds still while the mission is paused. A mission sets the area to
-    /// show once its worlds are built.
+    /// Keeps the whole map on one screen at any aspect ratio, clear of the edges the scene's UI covers, and
+    /// adds a short shake on impacts. The shake runs on game time, so it holds still while the mission is
+    /// paused. A mission sets the area to show once its worlds are built.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Camera))]
@@ -14,10 +14,14 @@ namespace Squadra
     {
         [Tooltip("World-space rectangle that must always be fully visible.")]
         [SerializeField] Rect content = new Rect(-8.9f, -5f, 17.8f, 10f);
+        [Tooltip("The area the battlefield was designed to show, a 16:9 view. A smaller map is shown at this "
+            + "scale rather than blown up.")]
+        [SerializeField] Vector2 startingArea = new Vector2(17.8f, 10f);
         [SerializeField] float shakeDecay = 5f;
         [SerializeField] float maxShake = 0.3f;
 
         Camera cam;
+        CoveredEdges covered = CoveredEdges.None;
         float shake;
 
         public Camera Camera
@@ -34,18 +38,21 @@ namespace Squadra
         {
             get
             {
-                MapArea view = ViewFit.Fit(new MapArea(content.x, content.y, content.width, content.height), Camera.aspect);
+                MapArea view = ViewFit.Fit(new MapArea(content.x, content.y, content.width, content.height), covered,
+                    Camera.aspect, startingArea.x, startingArea.y);
                 return new Rect((float)view.XMin, (float)view.YMin, (float)view.Width, (float)view.Height);
             }
         }
 
         /// <summary>
-        /// Shows <paramref name="area"/> from now on, centered and fitted to the window at whatever aspect
-        /// ratio it has or is resized to. Nothing in the scene moves.
+        /// Shows <paramref name="area"/> from now on, fitted to the part of the window that
+        /// <paramref name="coveredEdges"/> leaves free, at whatever aspect ratio the window has or is resized
+        /// to. Nothing in the scene moves.
         /// </summary>
-        public void Fit(Rect area)
+        public void Frame(Rect area, CoveredEdges coveredEdges)
         {
             content = area;
+            covered = coveredEdges;
             LateUpdate();
         }
 

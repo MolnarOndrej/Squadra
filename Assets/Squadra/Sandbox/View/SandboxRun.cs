@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Squadra.Pause;
 using Squadra.Sandbox;
 using Squadra.Simulation;
+using Squadra.Viewpoint;
 using UnityEngine;
 
 namespace Squadra
@@ -32,7 +33,7 @@ namespace Squadra
     {
         // The part of the screen's width the panel covers on the right. The battlefield is framed beside
         // it, and the camera stays put while the panel slides away and back.
-        const float PanelShare = 0.23f;
+        const double PanelShare = 0.23;
 
         [SerializeField] SandboxPreview preview;
         [SerializeField] FleetLayer fleets;
@@ -47,7 +48,6 @@ namespace Squadra
         SandboxOrders orders;
         SandboxDartTuning darts;
         RouteLanes lanes;
-        Rect battlefield;
         bool paused;
         bool menuOpen;
         bool running;
@@ -105,8 +105,8 @@ namespace Squadra
 
             fronts = SandboxPreview.FrontAngles(worlds);
             preview.ShowBackdrop();
-            battlefield = Battlefield.Frame(views);
-            FitBattlefield();
+            preview.Rig.Frame(Battlefield.Frame(views),
+                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands);
 
             darts = preview.Behavior.DartTuning();
             darts.Changed += () => fleets.SetDisplay(darts.Display());
@@ -178,14 +178,6 @@ namespace Squadra
             Faction issuer = selected >= 0 ? match.Nodes[selected].Owner : Faction.Neutral;
             lanes.Refresh(match, issuer, orders.OrderMode ? selected : -1, hovered);
             if (panel != null) panel.Refresh();
-        }
-
-        // Frames the battlefield in the part of the screen the panel leaves free.
-        void FitBattlefield()
-        {
-            Rect frame = battlefield;
-            if (panel != null) frame.width /= 1f - PanelShare;
-            preview.Rig.Fit(frame);
         }
 
         static bool PointerPressed()
