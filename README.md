@@ -178,11 +178,11 @@ The builders add these menu items. **Squadra > Rebuild Mission Scene** regenerat
 
 Every feature's tests are in its `Tests` folder. Run them all from **Window > General > Test Runner** (EditMode).
 
-`AGENTS.md` holds the workflow, the architecture boundaries, the code conventions, the contracts a change must keep and how to verify and hand over a change. `.editorconfig` holds the formatting rules; `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` checks them.
+`AGENTS.md` holds the workflow, the contracts a change must keep, the architecture boundaries, the code conventions, the rules for documentation, git and the engine, and how to verify and hand over a change. `.editorconfig` holds the formatting rules; `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` checks them.
 
 The [visual catalog](docs/visual-catalog.md) shows every look the game has (planet, moon and asteroid surfaces, space backdrops and the Dart), each with a rendered picture, what makes it recognizable and the assets that define it; the pictures are in `docs/visual-catalog`.
 
-The specifications are in `specifications/`. `dart-battle-spec.md` is the current word on the basic unit's name and on combat; the older specifications keep their original wording and carry a note where it replaces them.
+The specifications are in `specifications/`. New ones start from `spec-template.md`, and `backlog.md` lists features agreed but not yet specified. `dart-battle-spec.md` is the current word on the basic unit's name and on combat; the older specifications keep their original wording and carry a note where it replaces them.
 
 ## Mission map
 

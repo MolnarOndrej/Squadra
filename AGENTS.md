@@ -1,21 +1,39 @@
 # Project instructions
 
+Squadra is a Unity 6 real-time space strategy game. `README.md` describes what the game does and where everything lives (> Project layout). This file says how to change it.
+
 ## Workflow
 
-- **Feature specifications:** start with `grill-me`; ask only open product questions that change scope or behavior. When done, summarize the decisions and **end the turn**. Run `to-spec` only on an explicit go-ahead; it writes Markdown to `specifications/` with user stories, implementation decisions, behavior-level testing decisions, out-of-scope work and assumptions still to validate. A specification request is documentation only: implement or file issues only when asked.
-- Read the nearby code and follow its patterns before editing. Keep the diff to what was asked: no unrelated fixes, formatting, dependency upgrades or regenerated assets. Record a defect you find in passing, with repro steps, for a separate change.
-- **Refactors preserve behavior:** timing, event order, results, errors, input, navigation, visuals, audio, settings, file formats, persistence. Update every caller of a changed internal API. One subsystem at a time; commit pure moves/extractions separately from responsibility changes.
+- **Specifications:** a specification request is documentation only; implement or file issues only when asked. Interview first: ask only the open product questions that change scope or behavior. When the decisions are settled, summarize them and **end the turn**. Only on an explicit go-ahead, write `specifications/<topic>-spec.md` from [`specifications/spec-template.md`](specifications/spec-template.md). Where the `/grill-me` or `/to-spec` skills disagree with this file, this file wins.
+- **Before editing:** read the nearby code and follow its patterns. Keep the diff to what was asked: no unrelated fixes, formatting, dependency upgrades or regenerated assets. Report a defect you find in passing in the handover, with repro steps, for a separate change.
+- **Changing a shared part** (something more than one feature uses, such as the camera, settings or menus):
+  - First find every user: C# references, UXML `Style`/`Template` `src`, the field names the builders set through `SceneWiring`, USS classes queried from C#, and GUID references in `.unity`, `.prefab` and `.asset` files. A C# search alone misses the last four.
+  - Bring every user along: one owner, one rule, reused rather than copied. If two things only look alike, keep them apart and say why.
+  - Unify first, in behavior-preserving commits that pass the tests on their own, then build the feature on it. This is part of the change, not an unrelated fix. If the unifying outgrows the feature, stop and propose it as its own change.
+- **Refactors preserve behavior:** timing, event order, results, errors, input, navigation, visuals, audio, settings, file formats, persistence. Update every caller of a changed internal API. One subsystem at a time; commit pure moves and extractions separately from responsibility changes.
+
+## Contracts that break silently
+
+- **Simulation order:** within one instant: production → capture completion → arrivals in launch order → battle casualties. One large time step equals many small ones. Don't weaken the tests that hold this.
+- **Mission file format:** every field required, unknown/duplicate fields rejected, invariant-culture numbers that round-trip, UTF-8, atomic save, no silent overwrite of an externally changed file.
+- **Stable ids:** a mission catalog id is never reused or changed once shipped; progress is tracked by it.
+- **`.meta` files:** move/rename a script with its `.meta`. `MonoBehaviour`/`ScriptableObject` class name = file name.
+- **Serialized fields:** renaming a `[SerializeField]` needs `[FormerlySerializedAs]`, and the builders set fields by name via `SceneWiring`: update them too.
+- **UI Toolkit:** rename element names and USS classes in `.uxml`, `.uss` and C# queries together.
+- **Path strings:** a move must update UXML `Style`/`Template` `src` (relative), builder path constants, `ProjectSettings/EditorBuildSettings.asset` and mission catalog scene paths.
+- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild.
+- **Don't commit** changes to `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` or unrelated scene reserialization from play mode or saves.
 
 ## Architecture
 
-All code is in `Assets/Squadra`, one folder per feature (`README.md` > Project layout describes each). A feature holds its rules, scripts, UI, editor tooling, scenes, tests and assets in fixed subfolders: a rules folder (`Rules`, `Simulation`, `Preparation`, `Missions` or `Editing`), `View`, `UI`, `Editor`, `Scenes`, `Tests`. A feature without rules keeps scripts at its root. Shared things go to the feature that owns the idea (`Menus`, `Visuals`, `Audio`, `SceneBuilding`), never to kind-named folders (scripts, enums, helpers).
+All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: a rules folder (`Rules`, `Simulation`, `Preparation`, `Missions` or `Editing`), `View`, `UI`, `Editor`, `Scenes`, `Tests`, and asset folders named for what they hold. A feature without rules keeps its scripts at its root. Shared things go to the feature that owns the idea (`Menus`, `Visuals`, `Audio`, `SceneBuilding`), never to folders named for a kind of thing (scripts, enums, helpers).
 
 | Assembly | Folder | Notes |
 | --- | --- | --- |
 | `Squadra.Simulation` | `Match/Simulation` | The match |
 | `Squadra.Preparation` | `Match/Preparation` | Mission file to playable mission and world looks; references `Squadra.Missions` and `Squadra.Simulation` |
 | `Squadra.Campaign` | `Campaign/Rules` | |
-| `Squadra.Pause` | `Pause/Rules` | Also holds `AudioMix`; leave it there |
+| `Squadra.Pause` | `Pause/Rules` | Also the game clock and `AudioMix`, the rule for how pausing and background muting scale the volumes |
 | `Squadra.Menus` | `Menus/Rules` | Where a keyboard move goes along a declared line of menu controls |
 | `Squadra.Sandbox` | `Sandbox/Rules` | Sandbox starting setup and session commands; references `Squadra.Simulation` |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
@@ -31,28 +49,24 @@ All code is in `Assets/Squadra`, one folder per feature (`README.md` > Project l
 
 ## Code conventions
 
-- One top-level type per file, named like the file (enforced by `TypeFileConventionTests`). Nest only private helpers; the only public nested type is `MissionCatalog.Entry`.
-- No `partial` to split files; it exists only where a source generator needs it (`[UxmlElement]`, `[AutoStaticsCleanup]`).
+- One top-level type per file, named like the file (enforced by `TypeFileConventionTests`). Nest only private helpers; the one public nested type is `MissionCatalog.Entry`, which Unity serializes as the catalog's list element. `partial` only where a source generator needs it (`[UxmlElement]`, `[AutoStaticsCleanup]`).
 - Use the game's vocabulary (Darts, fleets, capture, battles, missions, campaign); no `Utils`/`Helpers`/`Types` names; don't rename agreed concepts.
 - One reason to change per type: separate rules, rendering, input, persistence and platform calls. Coordinators only coordinate; state changes stay with the owner (`Battle`, `Node`).
 - Interfaces only for real boundaries or test doubles. No DI framework or service locator; pass collaborators via constructors or serialized fields. Deduplicate only the same rule.
-- Comments explain why; keep existing timing and compatibility notes and move them with their code.
-- Formatting follows `.editorconfig`.
+- Per-frame code (`Update`, drawing) allocates nothing: no LINQ, closures, new collections or string building, and no component lookups. Draw many alike things through `DartBatch`/`DotBatch`.
+- Runtime code logs only setup problems, with `Debug.LogError`/`LogWarning`, a `Squadra: ` prefix and the object as context. Rules report through results and exceptions.
+- A rule change comes with Edit Mode tests in its feature's `Tests`; a rule bug fix starts with a failing test.
+- Comments explain why; keep existing timing and compatibility notes and move them with their code. Formatting follows `.editorconfig`.
 
-## Contracts that break silently
+## Docs, git and engine
 
-- **Simulation order:** within one instant: production → capture completion → arrivals in launch order → battle casualties. One large time step equals many small ones. Don't weaken the tests that hold this.
-- **Mission file format:** every field required, unknown/duplicate fields rejected, invariant-culture numbers that round-trip, UTF-8, atomic save, no silent overwrite of an externally changed file.
-- **`.meta` files:** move/rename a script with its `.meta`. `MonoBehaviour`/`ScriptableObject` class name = file name.
-- **Serialized fields:** renaming a `[SerializeField]` needs `[FormerlySerializedAs]`, and the builders set fields by name via `SceneWiring`: update them too.
-- **UI Toolkit:** rename element names and USS classes in `.uxml`, `.uss` and C# queries together.
-- **Path strings:** a move must update UXML `Style`/`Template` `src` (relative), builder path constants, `ProjectSettings/EditorBuildSettings.asset` and mission catalog scene paths.
-- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder`, `SquadraMissionEditorBuilder` generate the scenes; lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild.
-- **Don't commit** changes to `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` or unrelated scene reserialization from play mode/saves.
+- Update `README.md` for any behavior the player or mission author sees, and `docs/visual-catalog.md` for any new or changed look. Landed specifications aren't rewritten; a later one that replaces part of one adds a note to it. Features agreed but not yet specified go into `specifications/backlog.md`.
+- One branch and pull request per topic (`claude/<topic>` for agent work), never a commit to master. A specification lands in its own pull request before its implementation. Commit titles are imperative, without a closing period; pull requests are squash-merged.
+- Unity `6000.7.0b8`. Change the editor or packages only for a named need, in its own change. Binary assets go through Git LFS (`.gitattributes`).
 
 ## Verification
 
-No hosted CI. Run what covers the change; run everything for a larger one. All tests passed when this was written, so a failure is yours to explain.
+No hosted CI. Run what covers the change; run everything for a larger one. Master is kept green, so a failure on your branch is yours to explain unless it also fails on master.
 
 - **Tests:** `unity command test run -- --mode editor` (editor open), or Test Runner > EditMode > Run All.
 - **Compile:** let Unity compile; check the Console for runtime and editor errors.
@@ -60,4 +74,4 @@ No hosted CI. Run what covers the change; run everything for a larger one. All t
 - **Presentation/UI** (not covered by tests): play the affected scenes, `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `MissionEditor/Scenes/MissionEditor.unity` (open `Sandbox/Scenes/Sandbox.unity` for a change to how the battlefield is drawn), and check missing scripts and lost serialized values after moves.
 - **Builders:** run the changed builder's **Squadra** menu item; restore generated assets you didn't mean to change.
 
-**Handover:** report what ran and what it showed, which scenes were played, and what was not verified. Never present a failing or skipped check as passed. For refactors, also say what was hard to maintain and who owns what now.
+**Handover** (also the pull request description): report what ran and what it showed, which scenes were played, and what was not verified. Never present a failing or skipped check as passed. For refactors, also say what was hard to maintain and who owns what now.
