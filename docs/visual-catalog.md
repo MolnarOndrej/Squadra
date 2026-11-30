@@ -2,6 +2,8 @@
 
 Every look Squadra has, by type: what it is called, what makes it recognizable, how it renders, and the Unity assets that define it. Browse it before planning new visuals; the workflow for adding looks is in [the visual variant workflow](../specifications/visual-variant-workflow-spec.md).
 
+Every look here is made with AI tools: surfaces and backdrops from generated images, and shaders, meshes and models written or built by agents. The game is disclosed as AI-generated as a whole, so entries are not marked one by one; a look made by hand would say so in its entry.
+
 The pictures are rendered by the game, from the Sandbox scene with the game's camera, space backdrop and post-processing, by [`render-pictures.cs`](visual-catalog/render-pictures.cs) (see [Adding a look](#adding-a-look)). Each shows the look alone:
 
 - **Worlds**: a body of radius 1 in a view 3 units high, widened where needed to fit planetary rings. Ownership indicators, auras and labels are hidden.
