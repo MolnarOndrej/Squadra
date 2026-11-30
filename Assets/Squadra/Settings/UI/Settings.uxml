@@ -2,7 +2,8 @@
     <!--
         The contents of the Settings screen, shared by the main menu and the pause menu. Each places it
         with <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />, so the
-        instance itself is the screen. The look comes from MainMenu.uss in the document that uses it.
+        instance itself is the screen. The look comes from Menu.uss in Menus/UI, which the document that
+        uses it loads.
     -->
     <ui:Label text="SETTINGS" class="screen-title" />
     <ui:VisualElement class="settings-panel">

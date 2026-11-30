@@ -1,7 +1,7 @@
 /*
  * Squadra mission results. Laid out for a 1920 x 1080 panel, like the menu, and drawn over the faded
- * battlefield. It is used together with MainMenu.uss, which supplies the colors, the buttons and their
- * pointer and keyboard highlighting.
+ * battlefield. It is used together with Menu.uss in Menus/UI, which supplies the colors, the buttons
+ * and their pointer and keyboard highlighting.
  */
 
 .results-root {
