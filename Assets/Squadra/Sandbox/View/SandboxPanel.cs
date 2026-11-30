@@ -96,6 +96,7 @@ namespace Squadra
         PlayerRow openPicker;
         VisualElement sharedTree;
         StyleSheet sharedSheet;
+        VisualElement navigationTree;
         int shownWorld = -2;
         bool expanded = true;
 
@@ -152,6 +153,8 @@ namespace Squadra
             BuildTuning(root.Q("tuningRows"));
             new SandboxTooltip(root);
             ShareStyleWithDropdowns(root);
+            navigationTree = root.panel?.visualTree;
+            navigationTree?.RegisterCallback<NavigationMoveEvent>(KeepArrowsForCamera, TrickleDown.TrickleDown);
 
             // A run starts with the panel slid away, the battlefield in full view.
             SetExpanded(false);
@@ -170,6 +173,8 @@ namespace Squadra
             // hung there would give the main menu's dropdown lists the sandbox's sizes.
             if (sharedTree != null) sharedTree.styleSheets.Remove(sharedSheet);
             sharedTree = null;
+            navigationTree?.UnregisterCallback<NavigationMoveEvent>(KeepArrowsForCamera, TrickleDown.TrickleDown);
+            navigationTree = null;
             if (ReferenceEquals(run, null)) return;
             GameSettings.Clock.Changed -= ShowSpeed;
         }
@@ -222,6 +227,22 @@ namespace Squadra
             }
 
             return false;
+        }
+
+        // The arrow keys and WASD move the camera. While nothing on the panel has the keyboard, they do not
+        // give it to the first of the panel's controls, as UI Toolkit would; Tab still does. Under the
+        // pause menu the menu's own navigation is left alone.
+        void KeepArrowsForCamera(NavigationMoveEvent move)
+        {
+            if (run == null || run.MenuOpen) return;
+            if (move.direction == NavigationMoveEvent.Direction.Next
+                || move.direction == NavigationMoveEvent.Direction.Previous) return;
+
+            FocusController focus = navigationTree.focusController;
+            if (focus == null || focus.focusedElement != null) return;
+
+            move.StopPropagation();
+            focus.IgnoreEvent(move);
         }
 
         /// <summary>Slides the panel out, or away to the right so that only its arrow shows.</summary>

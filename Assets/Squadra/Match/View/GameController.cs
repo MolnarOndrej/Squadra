@@ -10,7 +10,7 @@ namespace Squadra
 {
     /// <summary>
     /// Runs one match in the shared mission scene. It builds the active campaign mission's battlefield
-    /// from the mission as it was prepared at startup, frames it, and only then starts the
+    /// from the mission as it was prepared at startup, opens the camera on it, and only then starts the
     /// <see cref="Match"/>. It turns clicks into fleet orders for Blue, advances time and tells the views
     /// what to show: fleets leaving and arriving, battles beginning, their casualties as they happen and
     /// how they end. When the match ends it hands the results to the results screen and carries out the
@@ -21,8 +21,9 @@ namespace Squadra
     /// shared <see cref="GameClock"/>; the controller starts the clock's run and leaves it, and never
     /// sets the time scale itself.
     ///
-    /// The controller sets the match up, runs the frame, owns the pause and leaves the scene. The worlds
-    /// are built by <see cref="Battlefield"/>, the player's selection and clicks are
+    /// The controller sets the match up, runs the frame, owns the pause and leaves the scene. It tells the
+    /// camera's <see cref="CameraControls"/> when they may take input and locks the camera when the match
+    /// ends; the camera decides the view. The worlds are built by <see cref="Battlefield"/>, the player's selection and clicks are
     /// <see cref="PlayerOrders"/>, the lines between worlds are <see cref="RouteLanes"/>, and what each
     /// match event looks and sounds like is <see cref="MatchFeedback"/>.
     /// </summary>
@@ -65,6 +66,8 @@ namespace Squadra
         [SerializeField] HudView hud;
         [SerializeField] ResultsScreen results;
         [SerializeField] CameraRig rig;
+        [Tooltip("Zooms and moves the camera. The mission takes it no input under the pause menu or once it has ended.")]
+        [SerializeField] CameraControls controls;
         [SerializeField] Material lineMaterial;
         [Tooltip("How the lines between worlds look. Shared with every mission.")]
         [SerializeField] RouteStyle routeStyle;
@@ -140,10 +143,12 @@ namespace Squadra
             WorldLooks looks = catalog != null ? catalog.Looks : null;
             worlds = Battlefield.Build(mission, worldTemplate, looks);
             Battlefield.ShowBackdrop(mission, backdrop, looks);
-            rig.Frame(Battlefield.Frame(worlds), Battlefield.HudBands);
             hud.SetSubtitle(Subtitle());
 
             match = new Match(BuildConfig());
+            rig.Open(Battlefield.Frame(worlds), Battlefield.HudBands, StartingWorlds());
+            if (controls == null)
+                Debug.LogError("Squadra: the mission scene has no camera controls. Run Squadra > Rebuild Mission Scene.", this);
             new MatchFeedback(worlds, fleets, effects, sounds, rig).Attach(match);
             match.StatusChanged += OnStatusChanged;
 
@@ -154,6 +159,18 @@ namespace Squadra
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();
             running = true;
+        }
+
+        // Where the player's worlds are when the match starts: the camera opens on one of them.
+        List<Vector2> StartingWorlds()
+        {
+            var positions = new List<Vector2>();
+            for (int i = 0; i < worlds.Length; i++)
+            {
+                if (match.Nodes[i].Owner == Player) positions.Add(worlds[i].Position);
+            }
+
+            return positions;
         }
 
         // The mission launched from the map; a scene opened on its own plays its standalone mission,
@@ -199,6 +216,11 @@ namespace Squadra
             // Paused, game time stands still: the views below redraw the same moment every frame.
             // Otherwise Unity's delta time already carries the game speed, once, for the match and the views.
             float deltaTime = paused ? 0f : Time.deltaTime;
+
+            // The camera first, so that everything below sees this frame's view. Its input is held like
+            // orders: under the pause menu, on the frame the menu closes and once the match has ended.
+            bool takesInput = !paused && match.Status == MatchStatus.InProgress && Time.frameCount != inputHeldFrame;
+            if (controls != null) controls.Tick(takesInput, false, false);
 
             if (paused)
             {
@@ -349,6 +371,7 @@ namespace Squadra
             // campaign decides what the results screen offers.
             bool victory = status == MatchStatus.BlueVictory;
             ResultsPlan plan = CampaignSession.ConcludeMission(catalog, victory);
+            rig.Lens.Lock(); // back to the whole map behind the results
             sounds.MatchEnded(victory);
             hud.ShowResult();
             results.Show(match.Results, plan, action => OnResultsAction(action, plan.NextMissionIndex));

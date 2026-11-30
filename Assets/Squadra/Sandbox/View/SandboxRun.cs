@@ -40,6 +40,8 @@ namespace Squadra
         [SerializeField] EffectsLayer effects;
         [SerializeField] SoundLayer sounds;
         [SerializeField] SandboxPanel panel;
+        [Tooltip("Zooms and moves the camera, also while the run is paused; not under the pause menu.")]
+        [SerializeField] CameraControls controls;
 
         readonly List<SandboxWorld> worlds = new List<SandboxWorld>();
         WorldView[] views;
@@ -94,7 +96,8 @@ namespace Squadra
             // A run starts in the players' own colors, whatever an earlier run showed them in.
             Palette.ResetColors();
 
-            session = new SandboxSession(preview.Setup(worlds));
+            SandboxSetup setup = preview.Setup(worlds);
+            session = new SandboxSession(setup);
             preview.Report(session.Problems);
             views = new WorldView[worlds.Count];
             for (int i = 0; i < views.Length; i++)
@@ -105,8 +108,11 @@ namespace Squadra
 
             fronts = SandboxPreview.FrontAngles(worlds);
             preview.ShowBackdrop();
-            preview.Rig.Frame(Battlefield.Frame(views),
-                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands);
+            preview.Rig.Open(Battlefield.Frame(views),
+                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands,
+                StartingWorlds(setup.Players[0]));
+            if (controls == null)
+                Debug.LogError("Squadra: the sandbox has no camera controls. Run Squadra > Build Sandbox Scene.", this);
 
             darts = preview.Behavior.DartTuning();
             darts.Changed += () => fleets.SetDisplay(darts.Display());
@@ -119,6 +125,18 @@ namespace Squadra
             GameSettings.Clock.BeginRun();
             running = true;
             if (panel != null) panel.Bind(this);
+        }
+
+        // Where the worlds of the first listed player are as the run starts: the camera opens on one of them.
+        List<Vector2> StartingWorlds(Faction player)
+        {
+            var positions = new List<Vector2>();
+            for (int i = 0; i < views.Length; i++)
+            {
+                if (session.Match.Nodes[i].Owner == player) positions.Add(views[i].Position);
+            }
+
+            return positions;
         }
 
         // Draws a newly set up match: its worlds, Darts and fleets as they stand, and what it does next.
@@ -145,14 +163,19 @@ namespace Squadra
 
             // The frame the run resumes on still belongs to the button that resumed it. What the pointer
             // does over the panel is the panel's, and keys are the panel's while one of its controls has
-            // the keyboard, so typing a value never gives an order.
+            // the keyboard, so typing a value never gives an order and never moves the camera. The camera
+            // goes first, so that everything below sees this frame's view; the run's own pause leaves it
+            // working.
+            bool overPanel = panel != null && panel.IsPointerOver();
+            bool takesInput = !menuOpen && Time.frameCount != inputHeldFrame;
+            if (controls != null) controls.Tick(takesInput, overPanel, panel != null && panel.HasFocus);
+
             if (menuOpen)
             {
                 orders.ReadPointer(preview.Rig.Camera, true, false); // over no world: nothing hovered
             }
-            else if (Time.frameCount != inputHeldFrame)
+            else if (takesInput)
             {
-                bool overPanel = panel != null && panel.IsPointerOver();
                 if (panel != null && !overPanel && PointerPressed()) panel.Blur();
                 orders.ReadPointer(preview.Rig.Camera, overPanel, !paused);
                 if (panel != null && !panel.HasFocus) panel.ReadShortcuts();

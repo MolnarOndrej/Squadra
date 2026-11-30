@@ -76,6 +76,7 @@ namespace Squadra.EditorTools
             SceneStyles styles = SquadraAssetBuilder.LoadStyles();
 
             CameraRig rig = BuildCamera();
+            CameraControls controls = BuildCameraControls(rig);
             BuildVolume(profile);
             Backdrop backdrop = BuildBackdrop(materials, rig);
 
@@ -101,6 +102,7 @@ namespace Squadra.EditorTools
             Wire(game, "hud", hud);
             Wire(game, "results", results);
             Wire(game, "rig", rig);
+            Wire(game, "controls", controls);
             Wire(game, "lineMaterial", materials.Line);
             Wire(game, "routeStyle", styles.Routes);
             BuildPause(game);
@@ -228,6 +230,17 @@ namespace Squadra.EditorTools
             WireRect(rig, "content", new Rect(-8.9f, -5f, 17.8f, 10f));
             Relayout(rig);
             return rig;
+        }
+
+        /// <summary>
+        /// Lets the player zoom and move the camera: only in a mission and in the Sandbox's Play Mode. The
+        /// main menu's camera has no controls, so nothing moves it.
+        /// </summary>
+        internal static CameraControls BuildCameraControls(CameraRig rig)
+        {
+            var controls = rig.gameObject.AddComponent<CameraControls>();
+            Wire(controls, "rig", rig);
+            return controls;
         }
 
         internal static void BuildVolume(VolumeProfile profile)

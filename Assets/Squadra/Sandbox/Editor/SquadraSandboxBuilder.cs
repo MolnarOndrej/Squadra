@@ -12,8 +12,8 @@ using static Squadra.EditorTools.SceneWiring;
 namespace Squadra.EditorTools
 {
     /// <summary>
-    /// Makes the Sandbox scene: camera, post-processing, space backdrop, the sandbox's worlds and its
-    /// preview, the fleet, effect and sound layers, the control panel its run plays with, the pause
+    /// Makes the Sandbox scene: camera and its controls, post-processing, space backdrop, the sandbox's
+    /// worlds and its preview, the fleet, effect and sound layers, the control panel its run plays with, the pause
     /// menu and a music player without a track, built from the same parts as the mission scene. Run from <c>Squadra &gt; Build Sandbox Scene</c>. The first
     /// run lays down the starting setup: three planets, one per player, at the corners of a triangle and a
     /// neutral moon in its middle, with routes along the edges and to the moon, a capture and a battle
@@ -65,6 +65,9 @@ namespace Squadra.EditorTools
 
             CameraRig rig = Object.FindAnyObjectByType<CameraRig>();
             if (rig == null) rig = SquadraSceneBuilder.BuildCamera();
+            CameraControls controls = rig.GetComponent<CameraControls>();
+            if (controls == null) controls = SquadraSceneBuilder.BuildCameraControls(rig);
+            else Wire(controls, "rig", rig);
             if (Object.FindAnyObjectByType<Volume>() == null) SquadraSceneBuilder.BuildVolume(profile);
             Backdrop backdrop = Object.FindAnyObjectByType<Backdrop>();
             if (backdrop == null) backdrop = SquadraSceneBuilder.BuildBackdrop(materials, rig);
@@ -101,6 +104,7 @@ namespace Squadra.EditorTools
             Wire(run, "effects", effects);
             Wire(run, "sounds", sounds);
             Wire(run, "panel", panel);
+            Wire(run, "controls", controls);
 
             PauseMenu pause = Object.FindAnyObjectByType<PauseMenu>();
             if (pause == null) SquadraSceneBuilder.BuildPause(run);
