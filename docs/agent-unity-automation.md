@@ -40,8 +40,10 @@ Simulated keys and pointer clicks do not reach the game while the editor is not 
 | Back in a menu | `MainMenu.Back()`, `PauseMenu.Back()` |
 | Pointer on the Mission Editor map | `MissionCanvas.PointerPress/PointerDrag/PointerRelease` |
 | A menu button | send it a `NavigationSubmitEvent` (with `e.target` set) |
+| Zoom, Home, the end-of-mission ease | `CameraRig.Lens.Zoom(steps)`, `.ShowWholeMap()`, `.Lock()` |
 
 - Menu hover cues are counted in `MenuAudio.HoverCount`; a synthetic pointer move can count twice.
+- **The camera's keys, drag and edges** can only be driven with queued input while the editor is in front (see [Unity tool workarounds](unity-tool-workarounds.md)): `CameraControls` sets the lens's steering and ends a drag every frame from the real devices, so calling `Lens.Steer` or `Lens.BeginDrag` from an eval is undone at once. A queued `MouseState` needs a non-zero `delta`: the camera ignores the window's edges until the mouse has moved. In the Sandbox, select a world (`SandboxRun.Select`) before focusing the panel's Darts field: its section is hidden until then.
 - UI Toolkit's Navigate input comes from the project-wide actions (`Assets/Settings/InputSystem_Actions.inputactions`, "UI/Navigate", which also binds WASD). How they reach UI Toolkit is in the Input System package source, `InputForUI/InputSystemProvider.cs` under `Library/PackageCache/com.unity.inputsystem*`.
 
 ### Timed checks

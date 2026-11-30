@@ -76,6 +76,8 @@ What Unity does that a driving tool could absorb but does not yet.
   Check: with the editor in the background, an eval that queues a `delayCall` writing a scratch file; the file still missing at the next two evals and present after the flush = still true. Seen 2026-11-30.
 - **Keys queued with `InputSystem.QueueStateEvent`** do not reach the game while the editor is not in front.
   Check: in MainMenu play mode, open Settings, queue Escape; still on Settings = still true. Seen 2026-11-30.
+- **Queued input works only while the editor is in front,** as it is right after `editor.playmode start`: keyboard and mouse states (position, buttons, scroll) then reach the game. Partway through one session queued mouse states stopped arriving, even straight after a new `editor.playmode start`, while queued keys still did. Start play mode again and queue at once; check that `Mouse.current.position` took the queued value.
+  Intermittent. Seen 2026-11-30.
 - **UI Toolkit `generateVisualContent` only runs when a frame is rendered,** so a loop in one eval that changes the view many times paints only the last state. Per state: one eval, then a capture.
   Check: in one eval, add an element whose `generateVisualContent` counts calls and `MarkDirtyRepaint` it three times; 0 calls at return and 1 by the next eval = still true. Seen 2026-11-30.
 - **TextMeshPro text set from code in Edit Mode** has no vertices until a render rebuilds it: call `ForceMeshUpdate(true, true)` on each label before a capture.
@@ -112,6 +114,8 @@ How Unity, UI Toolkit and Mono work. Easy to get wrong from an eval; only the na
 - **`PointerEnterEvent` trickles down and does not bubble,** so a root `TrickleDown` listener sees every enter. Propagation flags can be read by reflection on `EventBase` (`propagation`, `tricklesDown`, `bubbles`).
 - **`PointerCaptureHelper.GetCapturingElement(panel, id)`** (not `panel.GetCapturingElement`) shows a stuck pointer capture.
 - **`VisualElement.GetClasses()` order** is not the order the classes were added, and differs between editor sessions: sort before comparing across sessions.
+- **A queued mouse scroll is not normalized.** Real wheel events reach `Mouse.scroll` as ±1 per notch (the native runtime normalizes them, `InputSettings.scrollDeltaBehavior`), but a `MouseState.scroll` queued with `QueueStateEvent` arrives as given: queue 1 for one notch, not 120.
+- **The mouse position reads (0, 0) until the mouse first moves** in a fresh play session, which is the bottom-left corner of the Game view, not "unknown".
 - **Unity's Mono does not always write the shortest round-trip text for a double:** `ToString("R")` gave `4.9999999999999991` and `0.33333333333333331`.
 
 ## Rechecking
