@@ -12,11 +12,11 @@ namespace Squadra.Viewpoint
     /// is drawn around it, clear of the covered edges, and never less than the starting area. Zoom goes
     /// toward the centre of the screen and eases to its target; a new step while easing continues from
     /// where the view is. The keys and the screen edges move the view at a speed that looks the same at
-    /// every zoom, easing in and out; a drag keeps the grabbed point under the cursor. Nothing ever takes
+    /// every zoom, easing in and stopping at once; a drag keeps the grabbed point under the cursor. Nothing ever takes
     /// the view past the <see cref="ViewBorder"/>. Everything runs on the real seconds handed to
     /// <see cref="Advance"/>, and one large step gives the same view as many small ones.
     ///
-    /// Held (under the pause menu), it takes no input, and what is already moving settles. Locked (when a
+    /// Held (under the pause menu), it takes no input: movement stops and a zoom under way settles. Locked (when a
     /// mission ends), it eases to the whole map and takes no input any more.
     /// </summary>
     public sealed class CameraView
@@ -254,10 +254,22 @@ namespace Squadra.Viewpoint
 
         bool TakesInput => !Held && !Locked;
 
-        // Eases the velocity toward the wanted one, at a steady rate that reaches full speed in the move
-        // ease, and returns how far it took the view, exactly: the same in one step as in many.
+        // Movement stops, or turns away, at once: of the velocity only what runs along the wanted direction
+        // is kept, never faster than wanted. From there it eases toward the wanted velocity at a steady rate
+        // that reaches full speed in the move ease. Returns how far that took the view, exactly: the same in
+        // one step as in many.
         MapPoint Accelerate(MapPoint wanted, double seconds)
         {
+            double wantedLength = Math.Sqrt(wanted.X * wanted.X + wanted.Y * wanted.Y);
+            if (wantedLength == 0)
+            {
+                velocity = default;
+                return default;
+            }
+
+            double along = (velocity.X * wanted.X + velocity.Y * wanted.Y) / wantedLength;
+            velocity = wanted * (Math.Max(0, Math.Min(wantedLength, along)) / wantedLength);
+
             MapPoint gap = wanted - velocity;
             double gapLength = Math.Sqrt(gap.X * gap.X + gap.Y * gap.Y);
             double rate = tuning.MoveEaseSeconds > 0 ? tuning.MoveSpeed / tuning.MoveEaseSeconds : double.PositiveInfinity;

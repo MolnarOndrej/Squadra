@@ -32,8 +32,11 @@ namespace Squadra
         /// <summary>The index of the world under the pointer, or -1.</summary>
         public int Hovered { get; private set; } = -1;
 
-        /// <summary>Reads the pointer for this frame: what it is over, a cancelling right-click and a click.</summary>
-        public void ReadPointer(Camera cam)
+        /// <summary>
+        /// Reads the pointer for this frame: what it is over, a cancelling right-click and, when
+        /// <paramref name="clicked"/>, a click. The camera's controls tell a click from a drag that pans the map.
+        /// </summary>
+        public void ReadPointer(Camera cam, bool clicked)
         {
             Pointer pointer = Pointer.current;
             if (pointer == null)
@@ -50,7 +53,7 @@ namespace Squadra
             Mouse mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame) Selected = -1;
 
-            if (pointer.press.wasPressedThisFrame) Click(Hovered);
+            if (clicked) Click(Hovered);
         }
 
         /// <summary>The index of the world whose orbit <paramref name="point"/> is in, the nearest one first; -1 for none.</summary>

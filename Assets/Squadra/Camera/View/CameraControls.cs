@@ -1,27 +1,37 @@
 using Squadra.Viewpoint;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Squadra
 {
     /// <summary>
     /// Reads the mouse and the keyboard for the camera of a mission or of the Sandbox in Play Mode: the
     /// wheel and the + and - keys zoom, Home shows the whole map, the arrow keys and WASD move the view, as
-    /// does the cursor at the edge of the window, and the middle mouse button drags the map. A scene
-    /// without this component, such as the main menu, has a camera that nothing moves.
+    /// does the cursor at the edge of the window, and dragging with the left mouse button pans the map. A
+    /// scene without this component, such as the main menu, has a camera that nothing moves.
+    ///
+    /// The left button is shared with the scene's orders, and this decides which a press is: one that moves
+    /// further than the drag threshold pans the map and gives no order; one that does not is a
+    /// <see cref="Clicked"/> on release.
     ///
     /// The scene runs it once a frame, before anything reads the view, and says whether the camera takes
     /// input now (not under the pause menu, not after the mission ended), whether the pointer is over its
-    /// UI (whose wheel and edges are its own) and whether one of its controls has the keyboard. All of it
-    /// runs on real time, so the camera moves as fast at every game speed.
+    /// UI (whose presses, wheel and edges are its own) and whether one of its controls has the keyboard.
+    /// All of it runs on real time, so the camera moves as fast at every game speed.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CameraControls : MonoBehaviour
     {
         [SerializeField] CameraRig rig;
-        [Tooltip("How close to the edge of the window, in pixels, the cursor moves the view.")]
-        [Min(1f)]
-        [SerializeField] float edgeStrip = 10f;
+        [Tooltip("How close to the edge of the window the cursor moves the view, as a share of the window's "
+            + "height, so that it is as wide at every resolution.")]
+        [Range(0.002f, 0.1f)]
+        [SerializeField] float edgeStripShare = 0.02f;
+        [Tooltip("How far the cursor must move with the left button held, as a share of the window's height, "
+            + "before the press pans the map instead of being a click.")]
+        [Range(0.001f, 0.05f)]
+        [SerializeField] float dragThresholdShare = 0.01f;
         [Tooltip("Seconds between zoom steps while + or - is held.")]
         [Min(0.02f)]
         [SerializeField] float zoomRepeatSeconds = 0.1f;
@@ -33,12 +43,24 @@ namespace Squadra
         // its own: the edges count only once the mouse has moved since the window last had the focus.
         bool pointerMoved;
 
+        // A left press on the battlefield, until it is released, and whether it has turned into a drag.
+        bool pressing;
+        bool dragging;
+        Vector2 pressedAt;
+
+        /// <summary>
+        /// True on the frame the left button was released from a press on the battlefield that did not pan
+        /// the map: a click for the scene's orders.
+        /// </summary>
+        public bool Clicked { get; private set; }
+
         /// <summary>
         /// Reads this frame's camera input and moves the camera on by this frame's real time. Without input
-        /// the camera takes nothing new, and a zoom or a move under way settles.
+        /// the camera takes nothing new, movement stops and a zoom under way settles.
         /// </summary>
         public void Tick(bool takesInput, bool pointerOverUi, bool keysTaken)
         {
+            Clicked = false;
             if (rig == null) return;
 
             CameraView lens = rig.Lens;
@@ -50,6 +72,8 @@ namespace Squadra
             else
             {
                 heldZoom = 0;
+                pressing = false;
+                dragging = false;
                 lens.Steer(default);
             }
 
@@ -85,7 +109,6 @@ namespace Squadra
                 Vector2 position = mouse.position.ReadValue();
                 bool inside = pointerMoved && position.x >= 0f && position.y >= 0f
                     && position.x < Screen.width && position.y < Screen.height;
-                var screen = new MapPoint(position.x / Mathf.Max(1, Screen.width), position.y / Mathf.Max(1, Screen.height));
 
                 if (!pointerOverUi)
                 {
@@ -95,28 +118,52 @@ namespace Squadra
 
                 if (inside && !pointerOverUi)
                 {
-                    if (position.x < edgeStrip) x -= 1f;
-                    else if (position.x >= Screen.width - edgeStrip) x += 1f;
-                    if (position.y < edgeStrip) y -= 1f;
-                    else if (position.y >= Screen.height - edgeStrip) y += 1f;
+                    float strip = edgeStripShare * Screen.height;
+                    if (position.x < strip) x -= 1f;
+                    else if (position.x >= Screen.width - strip) x += 1f;
+                    if (position.y < strip) y -= 1f;
+                    else if (position.y >= Screen.height - strip) y += 1f;
                 }
 
-                // The middle button only ever moves the map: the clicks that select and send are the others.
-                if (mouse.middleButton.wasPressedThisFrame)
-                {
-                    if (inside && !pointerOverUi) lens.BeginDrag(screen);
-                }
-                else if (mouse.middleButton.isPressed)
-                {
-                    lens.DragTo(screen);
-                }
-                else
-                {
-                    lens.EndDrag();
-                }
+                ReadLeftButton(mouse.leftButton, position, pointerOverUi, lens);
             }
 
             lens.Steer(new MapPoint(Mathf.Clamp(x, -1f, 1f), Mathf.Clamp(y, -1f, 1f)));
+        }
+
+        // A press on the battlefield pans the map once it moves past the threshold, and is a click if it
+        // never does. A press on the scene's UI is the UI's.
+        void ReadLeftButton(ButtonControl button, Vector2 position, bool pointerOverUi, CameraView lens)
+        {
+            if (button.wasPressedThisFrame)
+            {
+                pressing = !pointerOverUi;
+                dragging = false;
+                pressedAt = position;
+            }
+            else if (pressing && button.isPressed)
+            {
+                if (!dragging && (position - pressedAt).magnitude >= dragThresholdShare * Screen.height)
+                {
+                    dragging = true;
+                    lens.BeginDrag(ToScreen(pressedAt)); // the map catches up with the cursor from where it was pressed
+                }
+
+                if (dragging) lens.DragTo(ToScreen(position));
+            }
+
+            if (!button.isPressed)
+            {
+                if (button.wasReleasedThisFrame && pressing && !dragging) Clicked = true;
+                pressing = false;
+                dragging = false;
+                lens.EndDrag();
+            }
+        }
+
+        static MapPoint ToScreen(Vector2 position)
+        {
+            return new MapPoint(position.x / Mathf.Max(1, Screen.width), position.y / Mathf.Max(1, Screen.height));
         }
 
         // One step per press, then steady steps while the key is held.

@@ -30,7 +30,7 @@ namespace Squadra.Viewpoint
         /// <summary>How fast the keys and the screen edges move the view, in screen heights per second.</summary>
         public double MoveSpeed { get; set; }
 
-        /// <summary>Seconds that movement takes to reach its full speed, and to stop.</summary>
+        /// <summary>Seconds that movement takes to reach its full speed. It stops at once.</summary>
         public double MoveEaseSeconds { get; set; }
 
         /// <summary>Seconds the view takes to ease back to the whole map when a mission ends.</summary>

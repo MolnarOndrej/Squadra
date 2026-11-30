@@ -1,5 +1,7 @@
 # Squadra camera zoom and panning
 
+> **Changed after playing the implementation.** The edge strip is a share of the window's height (first 2%) rather than 10 pixels, so it is equally wide at every resolution. Keyboard and edge movement still ease in but stop at once. The map is dragged with the left mouse button rather than the middle one: a press that moves further than a small threshold pans the map and gives no order, and an order's click counts on release. Screen shake is in map units again, so it is stronger the closer the camera is zoomed in, and it fades out for impacts outside the view, with none beyond its reach. Zooming in no longer brings the backdrop's sun glow onto the battlefield. The text below is kept as written.
+
 ## Problem Statement
 
 The camera of a mission always shows the whole map and cannot be moved. On a small map that is fine, but a larger map is shown from further away, so its worlds and Darts get smaller with every world added and each mission looks different in scale. The player cannot look closer at a battle, and cannot keep the part of the map they care about large on screen. The Sandbox has the same fixed camera.

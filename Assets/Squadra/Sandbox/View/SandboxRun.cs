@@ -172,12 +172,12 @@ namespace Squadra
 
             if (menuOpen)
             {
-                orders.ReadPointer(preview.Rig.Camera, true, false); // over no world: nothing hovered
+                orders.ReadPointer(preview.Rig.Camera, true, false, false); // over no world: nothing hovered
             }
             else if (takesInput)
             {
                 if (panel != null && !overPanel && PointerPressed()) panel.Blur();
-                orders.ReadPointer(preview.Rig.Camera, overPanel, !paused);
+                orders.ReadPointer(preview.Rig.Camera, overPanel, !paused, controls != null && controls.Clicked);
                 if (panel != null && !panel.HasFocus) panel.ReadShortcuts();
             }
 

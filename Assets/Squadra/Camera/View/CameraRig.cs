@@ -12,16 +12,15 @@ namespace Squadra
     /// without controls, such as the main menu or the Sandbox in Edit Mode, shows its whole area and
     /// nothing moves it.
     ///
-    /// It also adds a short shake on impacts, as strong on screen at every zoom. The shake runs on game
-    /// time, so it holds still while the mission is paused.
+    /// It also adds a short shake on impacts near what the player is looking at. Its strength is in map
+    /// units, so the closer the camera, the harder an impact shakes the screen; an impact off screen shakes
+    /// it less the further away it is, and not at all beyond the shake's reach. The shake runs on game time,
+    /// so it holds still while the mission is paused.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Camera))]
     public sealed class CameraRig : MonoBehaviour
     {
-        // A shake's amplitude is given for a view this many units high: the starting view at 16:9.
-        const float ShakeViewHeight = 10f;
-
         [Tooltip("World-space rectangle shown whole until the scene hands the camera its battlefield, such as "
             + "the menu's scenery.")]
         [SerializeField] Rect content = new Rect(-8.9f, -5f, 17.8f, 10f);
@@ -47,7 +46,7 @@ namespace Squadra
             + "the same at every zoom.")]
         [Min(0f)]
         [SerializeField] float moveSpeed = 1f;
-        [Tooltip("Seconds that keyboard and edge movement take to reach full speed, and to stop.")]
+        [Tooltip("Seconds that keyboard and edge movement take to reach full speed. They stop at once.")]
         [Min(0f)]
         [SerializeField] float moveEaseSeconds = 0.15f;
         [Tooltip("Seconds the view takes to ease back to the whole map when a mission ends.")]
@@ -56,7 +55,12 @@ namespace Squadra
 
         [Header("Shake")]
         [SerializeField] float shakeDecay = 5f;
+        [Tooltip("The strongest shake, in map units: a view zoomed in shows it larger on screen.")]
         [SerializeField] float maxShake = 0.3f;
+        [Tooltip("How far outside the view an impact still shakes the screen, fading out, in heights of the "
+            + "view. An impact in view shakes it fully.")]
+        [Min(0f)]
+        [SerializeField] float shakeReach = 0.5f;
 
         readonly CameraTuning tuning = new CameraTuning();
         Camera cam;
@@ -131,9 +135,17 @@ namespace Squadra
             Apply();
         }
 
-        public void Shake(float amplitude)
+        /// <summary>
+        /// Shakes the screen for an impact of <paramref name="amplitude"/> map units at
+        /// <paramref name="at"/>: fully when it is in view, fading out to nothing at the shake's reach.
+        /// </summary>
+        public void Shake(float amplitude, Vector2 at)
         {
-            shake = Mathf.Min(maxShake, Mathf.Max(shake, amplitude));
+            MapArea view = Lens.Shown;
+            double reach = shakeReach * view.Height;
+            double distance = view.DistanceTo(new MapPoint(at.x, at.y));
+            float share = reach > 0 ? Mathf.Clamp01(1f - (float)(distance / reach)) : distance > 0 ? 0f : 1f;
+            shake = Mathf.Min(maxShake, Mathf.Max(shake, amplitude * share));
         }
 
         /// <summary>Puts the camera where the lens says, with the current shake. Called after the lens moved.</summary>
@@ -144,7 +156,7 @@ namespace Squadra
             camera.orthographic = true;
             camera.orthographicSize = view.height * 0.5f;
 
-            Vector2 center = view.center + shakeOffset * (view.height / ShakeViewHeight);
+            Vector2 center = view.center + shakeOffset;
             transform.position = new Vector3(center.x, center.y, -10f);
         }
 

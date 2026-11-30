@@ -229,7 +229,7 @@ namespace Squadra
             else if (match.Status == MatchStatus.InProgress)
             {
                 // The frame the pause menu closes still belongs to the menu: its input is not an order.
-                if (Time.frameCount != inputHeldFrame) orders.ReadPointer(rig.Camera);
+                if (Time.frameCount != inputHeldFrame) orders.ReadPointer(rig.Camera, controls != null && controls.Clicked);
                 orders.CountDownNotice(Time.unscaledDeltaTime);
                 match.Advance(deltaTime);
                 orders.DropUnusableSelection();

@@ -103,6 +103,16 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void A_point_is_as_far_from_an_area_as_from_its_nearest_edge()
+        {
+            var area = new MapArea(0, 0, 10, 5);
+
+            Assert.AreEqual(0, area.DistanceTo(new MapPoint(3, 2)), Tolerance);
+            Assert.AreEqual(2, area.DistanceTo(new MapPoint(12, 4)), Tolerance);
+            Assert.AreEqual(5, area.DistanceTo(new MapPoint(-3, -4)), Tolerance);
+        }
+
+        [Test]
         public void An_edge_cannot_cover_the_whole_screen()
         {
             Assert.Throws<System.ArgumentOutOfRangeException>(() => new CoveredEdges(0.5, 0.5, 0, 0));

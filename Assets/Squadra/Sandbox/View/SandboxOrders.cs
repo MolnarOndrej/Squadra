@@ -49,10 +49,11 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Reads the pointer for this frame: what it is over, a cancelling right-click and a click. A pointer
-        /// over the panel is over no world, and its clicks are the panel's.
+        /// Reads the pointer for this frame: what it is over, a cancelling right-click and, when
+        /// <paramref name="clicked"/>, a click; the camera's controls tell a click from a drag that pans the
+        /// map. A pointer over the panel is over no world, and its clicks are the panel's.
         /// </summary>
-        public void ReadPointer(Camera cam, bool overPanel, bool canSend)
+        public void ReadPointer(Camera cam, bool overPanel, bool canSend, bool clicked)
         {
             Pointer pointer = Pointer.current;
             if (pointer == null || overPanel)
@@ -68,7 +69,7 @@ namespace Squadra
             Mouse mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame) Selected = -1;
 
-            if (pointer.press.wasPressedThisFrame) Click(Hovered, canSend);
+            if (clicked) Click(Hovered, canSend);
         }
 
         /// <summary>True for a world a click selects in the current mode.</summary>

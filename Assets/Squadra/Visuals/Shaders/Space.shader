@@ -19,6 +19,7 @@ Shader "Squadra/Space"
         _StarBrightness ("Star brightness", Range(0, 4)) = 1.3
         _SunColor ("Sun glow color", Color) = (1, 0.86, 0.68, 1)
         [PerRendererData] _SunPosition ("Sun position (world xy)", Vector) = (-12, 7.5, 0, 0)
+        [PerRendererData] _SunScale ("Sun glow scale (view height / 10, at most 1)", Float) = 1
         _SunOffset ("Sun offset from the view's top-left corner (for a view 10 high)", Vector) = (-3.1, 2.5, 0, 0)
         _SunStrength ("Sun glow strength", Range(0, 3)) = 0.7
         _Drift ("Drift speed", Float) = 0.012
@@ -73,6 +74,7 @@ Shader "Squadra/Space"
                 float _StarBrightness;
                 float4 _SunColor;
                 float4 _SunPosition;
+                float _SunScale;
                 float4 _SunOffset; // read by Backdrop, not by the shader
                 float _SunStrength;
                 float _Drift;
@@ -168,7 +170,8 @@ Shader "Squadra/Space"
                 color += stars * _StarBrightness * starOcclusion;
 
                 // ---- the sun that lights the planets, just outside the frame
-                float sunDistance = length(world - _SunPosition.xy);
+                // Measured as in a view 10 high, so that a view zoomed in closer never shows more of the glow.
+                float sunDistance = length(world - _SunPosition.xy) / max(_SunScale, 0.01);
                 float sun = exp(-sunDistance * 0.30) * 0.44 + exp(-sunDistance * 0.75) * 1.4;
                 color += _SunColor.rgb * sun * _SunStrength;
 

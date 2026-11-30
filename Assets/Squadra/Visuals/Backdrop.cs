@@ -13,6 +13,7 @@ namespace Squadra
     {
         static readonly int SunPositionId = Shader.PropertyToID("_SunPosition");
         static readonly int SunOffsetId = Shader.PropertyToID("_SunOffset");
+        static readonly int SunScaleId = Shader.PropertyToID("_SunScale");
 
         // A material's sun offset is measured for a view this many units high. Larger views move the
         // sun out with them.
@@ -61,6 +62,9 @@ namespace Squadra
             Vector2 sun = new Vector2(view.xMin, view.yMax) + offset * (view.height / ReferenceViewHeight);
             quad.GetPropertyBlock(block);
             block.SetVector(SunPositionId, new Vector4(sun.x, sun.y, 0f, 0f));
+            // The glow is drawn for a view 10 high. A closer view shrinks it with the view, so that zooming in
+            // never brings the sun's light onto the battlefield; a larger view keeps it as it always was.
+            block.SetFloat(SunScaleId, Mathf.Min(1f, view.height / ReferenceViewHeight));
             quad.SetPropertyBlock(block);
         }
     }

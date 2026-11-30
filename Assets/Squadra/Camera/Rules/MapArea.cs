@@ -26,6 +26,14 @@ namespace Squadra.Viewpoint
             return new MapArea(center.X - width / 2.0, center.Y - height / 2.0, width, height);
         }
 
+        /// <summary>How far <paramref name="point"/> is from the area: 0 inside it or on its edge.</summary>
+        public double DistanceTo(MapPoint point)
+        {
+            double x = point.X < XMin ? XMin - point.X : point.X > XMax ? point.X - XMax : 0;
+            double y = point.Y < YMin ? YMin - point.Y : point.Y > YMax ? point.Y - YMax : 0;
+            return System.Math.Sqrt(x * x + y * y);
+        }
+
         public override string ToString() => "(x " + XMin + ", y " + YMin + ", " + Width + " x " + Height + ")";
     }
 }

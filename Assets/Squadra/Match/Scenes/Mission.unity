@@ -212,7 +212,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.CameraControls
   rig: {fileID: 104469697}
-  edgeStrip: 10
+  edgeStripShare: 0.02
+  dragThresholdShare: 0.01
   zoomRepeatSeconds: 0.1
 --- !u!114 &104469697
 MonoBehaviour:

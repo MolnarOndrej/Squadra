@@ -303,7 +303,7 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Movement_eases_in_and_out_and_then_runs_at_its_speed_in_real_seconds()
+        public void Movement_eases_in_runs_at_its_speed_in_real_seconds_and_stops_at_once()
         {
             CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
             double height = view.Shown.Height;
@@ -314,7 +314,20 @@ namespace Squadra.Tests
 
             view.Steer(Middle);
             view.Advance(1);
-            Assert.AreEqual((0.075 + 0.85 + 0.075) * height, view.Shown.Center.X, Tolerance);
+            Assert.AreEqual((0.075 + 0.85) * height, view.Shown.Center.X, Tolerance);
+        }
+
+        [Test]
+        public void Turning_back_drops_the_old_direction_at_once()
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
+            double height = view.Shown.Height;
+            MoveFor(view, new MapPoint(1, 0), 1);
+            double reached = view.Shown.Center.X;
+
+            // Back the other way: no drift on to the right, only the ease in to the left.
+            MoveFor(view, new MapPoint(-1, 0), 0.15);
+            Assert.AreEqual(reached - 0.075 * height, view.Shown.Center.X, Tolerance);
         }
 
         [Test]
