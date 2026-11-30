@@ -9,13 +9,13 @@ Seen with:
 | Unity editor | `6000.7.0b8` |
 | `unity` CLI | `1.1.0` |
 | Pipeline package (`com.unity.pipeline`), which the CLI and unity-editor-mcp talk to | `0.10.0-exp.1` |
-| unity-mcp (the `Unity_*` tools; probably from `com.unity.ai.assistant`) | `2.21.0-pre.2` (not confirmed) |
+| unity-mcp (the `Unity_*` tools, from `com.unity.ai.assistant`) | `2.21.0-pre.2` |
 
-Last full recheck: none yet (entries recorded from work in November 2026).
+Last full recheck: 2026-11-30.
 
 Every entry ends with how it is rechecked:
 
-- **Check:** a short test; if it still shows the problem, the entry stays. **Seen** is the last month a check or real work showed it.
+- **Check:** a short test; if it still shows the problem, the entry stays. **Seen** is the last date a check or real work showed it.
 - **Intermittent:** no reliable test; note whether it showed up during the recheck.
 - **Rare:** needs a setup a recheck cannot make; keep it until Unity's release notes name the fix.
 - **By design:** how Unity is meant to work; only the names are rechecked.
@@ -30,43 +30,39 @@ Running C# in the editor: a Roslyn script that `return`s a string, in a file of 
 unity command script eval --project-path <project root> -- --file <scratchpad>/check.cs
 ```
 
+The last line on stdout is `result: <value>`. The CLI also prints a hint line on stderr, so drop stderr (`2>/dev/null`) before `| tail -1`, or pass `--result-only` (before the command name) for the result as JSON. `unity recompile` picks up new files and lists compile errors, and `unity command script recompile_status` (or `Temp/pipeline_recompile_status.json`) gives the last result. `unity command test run -- --mode editor` prints every test result: keep the `Summary:` line. When a modal dialog is open, a command answers with the dialog's text and buttons instead of running; see [Modal dialogs](#modal-dialogs).
+
 - **Only a `.cs` file is accepted.**
-  Check: eval the same script saved as `.txt`; refused = still true. Seen 2026-11.
-- **No extension-method syntax in an eval** on a `VisualElement` (`root.Q<T>()`): write `UnityEngine.UIElements.UQueryExtensions.Q<T>(root, name)`.
-  Check: with `using UnityEngine.UIElements;`, eval `return new VisualElement().Q<VisualElement>() == null ? "none" : "self";`; a compile error = still true. Seen 2026-11.
+  Check: eval the same script saved as `.txt`; "File must have a .cs extension" = still true. Seen 2026-11-30.
 - **Single calls time out at about 50 s for no visible reason.** Wrap an eval or capture in `timeout 60` and run it again.
-  Intermittent. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
 - **A call can hang past its own timeout** while the editor is fine. Stop it and run it again with the output redirected to a file.
-  Intermittent. Seen 2026-11.
-- **`script eval` output often ends with a blank line,** so `| tail -1` shows nothing; filter with `| grep result`.
-  Check: eval a script returning `"ok"`, piped through `tail -1`; empty = still true. Also try `--result-only` (listed by `unity command --help`, not tried yet); if it prints the result cleanly, recommend it instead. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
 - **After an editor restart `unity command` answers "still settling"** for a while; wait before recompiling or testing. `unity open . --until-ready` reopens the project when the editor was closed.
   Intermittent (only after a restart). Seen 2026-11.
-- **`unity recompile` only reports the last compile status;** it does not make an unfocused editor look for new files. Force that with an eval that calls `AssetDatabase.Refresh()`. To wait without `sleep`, loop an eval that returns `EditorApplication.isCompiling` until it is false; `Temp/pipeline_recompile_status.json` also shows when a recompile has finished.
-  Check: with the editor not in front, write a scratch script with a compile error under a scratch `Assets` folder, run `unity recompile`; the error not reported = still true. Delete the folder. Seen 2026-11.
-- **`unity command test run -- --mode editor` right after a recompile often fails once** with "Editor closed the connection" or "No Pipeline instance found". Wait about 10 s and run it again.
-  Check: change a script, recompile, run the tests at once; the error = still true (may take a few tries). Seen 2026-11.
-- **Play mode needs auto tick.** Run `unity command editor set_auto_tick` before `editor.playmode start`, and `editor set_auto_tick -- --enabled false` after `editor.playmode stop`.
-  Check: start play mode without it, with the editor not in front; `Time.frameCount` unchanged across two evals a few seconds apart = still needed. Seen 2026-11.
-- **`runtime simulate_key` does not reach UI Toolkit while the editor is not in front** (arrow keys included). Call the game's own methods instead.
-  Check: in MainMenu play mode, simulate a down arrow; focus unchanged = still true. Seen 2026-11.
-- **`runtime simulate_pointer` stops reaching UI Toolkit after a few clicks while the editor is not in front**, because the user's own mouse moves the same `Mouse` device; `editor focus` did not help. It takes screen pixels with the origin bottom left (screen = panel coordinates × `Screen.width / panel.visualTree.worldBound.width`): `runtime simulate_pointer -- --x <x> --y <y> --action click --button right`.
-  Check: ten clicks on a menu button in play mode; fewer than ten arrive = still true. Seen 2026-11.
+- **`unity command test run -- --mode editor` right after a recompile can fail once** with "Editor closed the connection" or "No Pipeline instance found". Wait about 10 s and run it again.
+  Intermittent; a run right after a recompile passed in the 2026-11-30 recheck. Seen 2026-11.
+- **`editor.playmode start` brings the editor to the front** (`Application.isFocused` turns true). To check how the game behaves in the background, bring another window to the front after starting play mode.
+  Check: an eval returning `Application.isFocused` before and after `editor.playmode start`. Seen 2026-11-30.
+- **`runtime simulate_key` does not reach UI Toolkit while the editor is not in front** (arrow keys and WASD included). Call the game's own methods instead.
+  Check: in MainMenu play mode with the editor in the background, `runtime simulate_key --key DownArrow`; the focused button unchanged = still true. Seen 2026-11-30.
+- **`runtime simulate_pointer` does not reach UI Toolkit while the editor is not in front.** Earlier a few clicks arrived before it stopped; in the recheck none did. The user's own mouse moves the same `Mouse` device, and `editor focus` did not help. It takes screen pixels with the origin bottom left (screen = panel coordinates × `Screen.width / panel.visualTree.worldBound.width`): `runtime simulate_pointer --x <x> --y <y> --action click --button left`.
+  Check: count `PointerDownEvent`s with a `TrickleDown` callback on the document root, send ten clicks; fewer than ten = still true. Seen 2026-11-30 (none of ten).
 - **`capture game_view` in play mode leaves an empty `Assets/Resources` folder** and its `.meta`: delete both. (It does show UI Toolkit overlays.) `console status` gives the error and warning counts; `console get` and `console clear` exist too.
-  Check: capture in play mode, then `git status`. Seen 2026-11.
+  Check: capture in play mode, then `git status`. Seen 2026-11-30.
 
 ## unity-mcp
 
 - **It can disconnect mid-session.** The `unity` CLI drives the same editor; switch to it.
-  Intermittent. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
 - **During a compile and domain reload every call fails** with "Unity not detected (no fresh discovery files found)". It is not a crash: retry after a few seconds; `Logs/Editor.log` shows progress.
-  Check: change a script and call any `Unity_*` tool during the compile. Seen 2026-11.
-- **`RunCommand` rejects `System.Reflection`;** a CLI `script eval` allows it.
-  Check: a `RunCommand` that calls `typeof(EditorApplication).GetMethods()`; refused = still true. Seen 2026-11.
-- **`Unity_Camera_Capture` does not show UI Toolkit overlays.** Use the CLI's `capture game_view`, or in play mode `ScreenCapture.CaptureScreenshot`.
-  Check: capture MainMenu in play mode with both; menu buttons missing from the first = still true. Seen 2026-11.
+  Check: change a script and call any `Unity_*` tool during the compile. Not caught in the 2026-11-30 recheck: the compile finished between calls. Seen 2026-11.
+- **`RunCommand` refuses `using System.Reflection`,** so no `BindingFlags` or non-public members; plain `Type.GetMethods()` is allowed. A CLI `script eval` allows reflection.
+  Check: a `RunCommand` with `using System.Reflection;`; "unauthorized namespaces" = still true. Seen 2026-11-30.
+- **`Unity_Camera_Capture` does not show UI Toolkit overlays,** and in play mode it fails with "Failed to render scene preview", with or without a camera id. Use the CLI's `capture game_view`, or in play mode `ScreenCapture.CaptureScreenshot`.
+  Check: capture in and out of play mode on MainMenu; an error, or a picture without the menu buttons = still true. Seen 2026-11-30.
 - **Edit Mode tests from `RunCommand`:** `UnityEditor.TestTools.TestRunner.Api.TestRunnerApi` with an `ICallbacks` class and `ExecutionSettings.runSynchronously = true`; the results are there when `Execute` returns.
-  Check: run it; results returned = still works. Seen 2026-11.
+  Check: run it with a filter on one test class; results returned = still works. Seen 2026-11-30.
 
 ## The editor
 
@@ -75,35 +71,36 @@ What Unity does that a driving tool could absorb but does not yet.
 - **Files that never compile.** Scripts and asmdefs written while the editor was still in a long first refresh (after starting with compile errors and leaving safe mode) got `.meta` files but never entered compilation: the `.rsp` in `Library/Bee/artifacts/*.dag/` kept the old source list, and a forced reimport did not help. What worked: move those files with their `.meta` out of `Assets`, refresh, move them back, refresh.
   Rare. Seen 2026-11.
 - **Win32 error 1224** (file mapped by the importer) when overwriting an imported asset right after a reload: run the step again.
-  Intermittent. Seen 2026-11.
-- **Edit Mode does not tick between commands.** With the editor in the background, `[ExecuteAlways]` `Update` and `EditorApplication.delayCall` do not run between `unity command` calls, even with auto tick on; `EditorApplication.update` only ticks while a command is being answered, so an edit seems to have no effect. Flush the delay queue from a later eval with `typeof(EditorApplication).GetMethod("Internal_CallDelayFunctions", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null)`. `ObjectChangeEvents` for edits made in an eval are published only after it returns.
-  Check: with the editor not in front, an eval that queues a `delayCall` writing a scratch file; the file still missing at the next eval = still true. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
+- **Edit Mode does not tick between commands.** With the editor in the background, `[ExecuteAlways]` `Update` and `EditorApplication.delayCall` do not run between `unity command` calls, even with auto tick on; `EditorApplication.update` only ticks while a command is being answered, so an edit seems to have no effect. Flush the delay queue from a later eval with `typeof(EditorApplication).GetMethod("Internal_CallDelayFunctions", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null)`. `ObjectChangeEvents` for edits made in an eval are published only after it returns. (Play mode does keep running in the background, with or without auto tick.)
+  Check: with the editor in the background, an eval that queues a `delayCall` writing a scratch file; the file still missing at the next two evals and present after the flush = still true. Seen 2026-11-30.
 - **Keys queued with `InputSystem.QueueStateEvent`** do not reach the game while the editor is not in front.
-  Check: in MainMenu play mode, open Settings, queue Escape; still on Settings = still true. Seen 2026-11.
+  Check: in MainMenu play mode, open Settings, queue Escape; still on Settings = still true. Seen 2026-11-30.
 - **UI Toolkit `generateVisualContent` only runs when a frame is rendered,** so a loop in one eval that changes the view many times paints only the last state. Per state: one eval, then a capture.
-  Check: in one eval, add an element whose `generateVisualContent` counts calls and `MarkDirtyRepaint` it three times; a count of 0 at return = still true. Seen 2026-11.
+  Check: in one eval, add an element whose `generateVisualContent` counts calls and `MarkDirtyRepaint` it three times; 0 calls at return and 1 by the next eval = still true. Seen 2026-11-30.
 - **TextMeshPro text set from code in Edit Mode** has no vertices until a render rebuilds it: call `ForceMeshUpdate(true, true)` on each label before a capture.
-  Check: in the Sandbox scene, set a label's text from an eval; `textInfo.characterCount` or the mesh's vertex count 0 = still true. Seen 2026-11.
+  Check: in the Sandbox scene, set a label's text from an eval; its mesh's vertex count 0 before `ForceMeshUpdate` = still true. Seen 2026-11-30.
 - **Several synthetic presses in one eval** (one frame) can leave a button drawn with its pressed tint in the next capture although `resolvedStyle` is normal. One press per call avoids it.
-  Check: two `NavigationSubmitEvent`s to a menu button in one eval, then capture. Seen 2026-11.
-- **An asset reference taken before `EditorSceneManager.NewScene`** can go stale in editor code, and assigning it afterwards silently stores null: load the asset again by path after the new scene. `EditorUtility.SetDirty` a ScriptableObject changed through `SerializedObject` before `AssetDatabase.SaveAssets`, or it is not written.
-  Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-11.
+  Check: two presses on a menu button in one eval, then capture; use a button whose click changes nothing. The 2026-11-30 recheck used a Settings tab, whose selected look hid any tint: inconclusive. Seen 2026-11.
+- **An asset reference taken before `EditorSceneManager.NewScene`** goes stale in editor code (the new scene unloads unused assets), and assigning it afterwards silently stores null: load the asset again by path after the new scene. `EditorUtility.SetDirty` a ScriptableObject changed through `SerializedObject` before `AssetDatabase.SaveAssets`, or it is not written.
+  Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-11-30.
 
 ### Modal dialogs
 
-A modal dialog blocks every `unity command` until it is answered.
+A modal dialog blocks the editor until it is answered. A `unity command` then answers with the dialog's text and buttons, and runs nothing.
 
 - **"Scene modified externally: Reload / Ignore"** appears when an open scene's file is replaced on disk, for example by `git checkout`. Open an empty scene first (`EditorSceneManager.NewScene`), change the file, then open the scene again. Close a scene the same way before editing its YAML on disk.
-  Check: open a scratch scene, change its file on disk, refresh; the dialog = still true. Seen 2026-11.
+  Check: open a scratch scene, change its file on disk, refresh; the dialog = still true (the refreshing eval itself returns first). Seen 2026-11-30.
 - **`EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()` opens a save dialog** when the open scene is dirty, also right after an eval that edited and saved, since the undo flush marks it dirty again. Save the scene first.
   By design.
-- **Clicking a dialog away** when one is already up: a PowerShell script that `EnumWindows` for the Unity process, finds class `#32770`, then the child `Button` with the wanted text, and sends it `BM_CLICK` (`0x00F5`) with `SendMessage`.
+- **Clicking a dialog away** when one is already up: a PowerShell script that `EnumWindows` for the Unity process, finds class `#32770`, then the child `Button` with the wanted text (strip `&`), and sends it `BM_CLICK` (`0x00F5`) with `SendMessage`. Worked in the 2026-11-30 recheck.
   By design (a technique, kept while the dialogs above exist).
 
 ## By design
 
 How Unity, UI Toolkit and Mono work. Easy to get wrong from an eval; only the names are rechecked.
 
+- **In Unity 6000.7, `Object.GetInstanceID()` is a compile error** (use `GetEntityId()`, which returns an `EntityId`), and `Object.FindFirstObjectByType` is obsolete (use `FindAnyObjectByType`).
 - **Never run Edit Mode tests in play mode,** and never start play mode during a run: the runner swaps in an empty scene, the Game view goes blank, and it logs "This cannot be used during play mode".
 - **Reimporting a `.uss` or `.uxml` in play mode** makes `UIDocument` rebuild its tree; references cached from the old tree go stale.
 - **`ScreenCapture.CaptureScreenshot`** writes at the end of the frame: read the file in a later step.
@@ -117,21 +114,16 @@ How Unity, UI Toolkit and Mono work. Easy to get wrong from an eval; only the na
 - **`VisualElement.GetClasses()` order** is not the order the classes were added, and differs between editor sessions: sort before comparing across sessions.
 - **Unity's Mono does not always write the shortest round-trip text for a double:** `ToString("R")` gave `4.9999999999999991` and `0.33333333333333331`.
 
-## Agent shells
-
-- **In Claude Code's Bash tool, a heredoc (`<<'EOF'`) with an apostrophe anywhere in it fails** with "unexpected EOF". Write scripts with a file tool instead.
-  Check: run a three-line heredoc containing `it's` through `cat`. Seen 2026-11.
-
 ## Rechecking
 
 Run a recheck when Unity, the `unity` CLI or a package in the table above changes (the pull request that upgrades it does this), or when asked: "recheck the Unity notes", or `/recheck-unity-notes` in Claude Code. It covers this page and [Driving the Unity editor from an agent](agent-unity-automation.md).
 
 1. **Versions.** Read `ProjectSettings/ProjectVersion.txt`, `unity --version` and `Packages/manifest.json` (`com.unity.pipeline`, `com.unity.ai.assistant`) and compare them with the table above.
 2. **Quick pass, always, no editor.** Check that every type, member, file, path, menu item, scene and PlayerPrefs key both pages name still exists: search the repository, and `Library/PackageCache` for package sources. Fix renames; delete entries whose subject is gone.
-3. **Full pass, only when a version changed or it was asked for.** Ask the user first: it drives their open editor (play mode, captures, scratch scenes and assets) and takes a while. Have them save their open scenes, and save `git status --porcelain` before starting. Then:
-   - Run every **Check**. Still happens: set **Seen** to this month. Fixed: delete the entry, and its mentions in the other page. Behaves differently: rewrite the entry and its check. Could not run: leave it and say why in the handover.
+3. **Full pass, only when a version changed or it was asked for.** Ask the user first: it drives their open editor (play mode, captures, scratch scenes and assets) and takes a while. Make sure no other session is using the editor, have the user save their open scenes, and save `git status --porcelain` of the checkout the editor has open before starting. Then:
+   - Run every **Check**. Background checks need another window in front, and starting play mode brings the editor forward. Still happens: set **Seen** to today. Fixed: delete the entry, and its mentions in the other page. Behaves differently: rewrite the entry and its check. Could not run or inconclusive: leave it and say why, in the entry and the handover.
    - **Intermittent** entries: set **Seen** if one showed up anywhere during the recheck. Delete one when no full recheck has seen it for six months, or the release notes name the fix.
    - **Rare** entries: keep unless the release notes name the fix. **By design** entries: not run.
    - Compare what the full pass changed on disk with the restore table in [Driving the Unity editor from an agent](agent-unity-automation.md#restoring-side-effects): add rows for files it changed that the table lacks. Do not remove a row only because the recheck did not trigger it.
-4. **Clean up.** Restore side effects by that table, delete scratch folders, turn auto tick off, leave play mode, and compare `git status --porcelain` with the saved one.
+4. **Clean up.** Restore side effects by that table, delete scratch folders, leave play mode, reopen the scene that was open, and compare `git status --porcelain` with the saved one.
 5. **Record.** Update the version table and the "Last full recheck" line (quick pass only: leave that line). Commit on `claude/recheck-unity-notes` and open a pull request whose description lists each entry as kept, updated, deleted or not run, with the reason for the last.
