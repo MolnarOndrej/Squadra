@@ -1,0 +1,103 @@
+# Driving the Unity editor from an agent
+
+How agents (Claude, Codex or any other) check their work in the Squadra editor without a person at the controls: which of the game's methods to drive, how to make runs comparable, what the project's builds and scripts leave behind and how to put it back. [AGENTS.md](../AGENTS.md) says what to verify and how to hand over; this page says how to do it in this project. The gaps in the tools and the editor themselves (timeouts, reloads, input while the editor is not in front, modal dialogs) are in [Unity tool workarounds](unity-tool-workarounds.md), to be dropped as the tools are fixed.
+
+Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most of this. The type, method and file names here were checked against the repository in November 2026; the editor behavior was observed while working. A [recheck](unity-tool-workarounds.md#rechecking) checks the names on this page too; when following it shows something here is wrong, fix the page in the same pull request.
+
+## Working with the user
+
+- **The editor is open on the user's desktop,** usually not in front. Agent worktrees are not the project it has open: pass `--project-path` with the checkout the editor has open, and expect it to see that checkout's files, not the worktree's.
+- **Say what is running before a long wait.** The user stops tool calls that go quiet; keep play checks short.
+
+## Compile
+
+- **A quicker compile check than the editor:** once the editor has generated the projects, `dotnet build Squadra.slnx` compiles them in seconds (`.sln`/`.slnx` are not in git).
+- **Unused usings:** add `dotnet_diagnostic.IDE0005.severity = warning` to the root `.editorconfig` for the run only, and build with `-p:GenerateDocumentationFile=true -p:EnforceCodeStyleInBuild=true --no-incremental`. Do not commit the line.
+
+## Tests
+
+- **Rules without Unity.** The rule assemblies have no engine references, so a scratch `dotnet test` project (kept in the scratchpad, not the repository) that compiles their sources and tests with NuGet NUnit 3.14 runs them in seconds, even while presentation code does not compile. It has handled `Match/Simulation`, `Match/Preparation`, `MissionEditor/Missions` and `Campaign/Rules` with their `Tests` together; target a .NET the machine has (net10.0 was needed). Unity's Test Runner remains the check that counts.
+- **Presentation code** (Assembly-CSharp) cannot be reached from the Edit Mode test assemblies. An eval harness can: build a `Match`, put a `FleetLayer` on a temporary GameObject, wire the match events to it and step both.
+- **Mission numbers:** Unity's Mono does not always print the shortest round-trip text for a double, but `MissionNumbers.Format` still round-trips exactly. A test compares values, not the short spelling.
+
+## Play-mode checks
+
+### Starting
+
+- **Play mode keeps running in the background:** `GameSettings` sets `Application.runInBackground` before the first scene loads, and the Player Setting is on.
+- **A Mission-scene run on a custom layout:** put the mission JSON in a scratch folder under `Assets`, set `GameController.standaloneMission` through a `SerializedObject` without saving the scene (it is used when `CampaignSession.ActiveMissionId` is null), then start play mode. Delete the scratch folder afterwards.
+
+### Driving the game
+
+Simulated keys and pointer clicks do not reach the game while the editor is not in front. Call the game's public methods instead:
+
+| What | Call |
+| --- | --- |
+| A click on a world in a mission | `GameController.Click(index)` |
+| Restart the mission | `GameController.Restart()` |
+| Launch for another side | `game.Match.TryLaunch(Faction.Red, ...)` |
+| Esc in the pause menu or the Mission Editor | `PauseMenu.PressEscape()`, `MissionEditorView.PressEscape()` |
+| Back in a menu | `MainMenu.Back()`, `PauseMenu.Back()` |
+| Pointer on the Mission Editor map | `MissionCanvas.PointerPress/PointerDrag/PointerRelease` |
+| A menu button | send it a `NavigationSubmitEvent` (with `e.target` set) |
+
+- Menu hover cues are counted in `MenuAudio.HoverCount`; a synthetic pointer move can count twice.
+- UI Toolkit's Navigate input comes from the project-wide actions (`Assets/Settings/InputSystem_Actions.inputactions`, "UI/Navigate", which also binds WASD). How they reach UI Toolkit is in the Input System package source, `InputForUI/InputSystemProvider.cs` under `Library/PackageCache/com.unity.inputsystem*`.
+
+### Timed checks
+
+Separate tool calls take seconds each, too slow to catch a moment of a battle. From one eval, register an `EditorApplication.update` callback that holds a list of steps (a condition on `game.Match.Elapsed` or on state, an action such as `game.Click(i)`, a `ScreenCapture.CaptureScreenshot`), then call `game.Restart()`. The callback survives the scene reload, so the steps run from t = 0 with frame accuracy; append state to a log file and wait for a DONE line.
+
+- The callback must ignore the match being torn down (`if (game.Match == first) return;`) and find `GameController` and `FleetLayer` again on every tick; otherwise its first step acts on the old match and logs a MissingReferenceException from `DartSwarm`.
+- `Time.timeScale` slows or speeds a match for such a run; set it back to 1. With a raised time scale and slow successive evals, match time runs far ahead between calls: condition on state, not on elapsed time.
+- For menus, a scheduled script (`root.schedule.Execute(...).StartingIn(t)`, 250 ms apart) that sends UI events and logs focus, `MenuAudio.HoverCount` and the mode per step does the same.
+
+### Before-and-after dumps
+
+Presentation code has no tests. Evidence that a change preserved behavior: an eval that drives the scene through public methods and writes a text dump (UI Toolkit tree with classes and texts, match state, TMP texts, renderers on or off, dot counts) to a file, run before and after the change, then `diff`.
+
+- For byte-identical runs of the Mission scene set `Time.captureDeltaTime = 1f / 60f` and `UnityEngine.Random.InitState(n)` before `game.Restart()`; shot and spark counts then match too. Set `captureDeltaTime` back to 0 afterwards.
+- Sort each element's classes before diffing dumps from different editor sessions.
+- Fleet dot positions follow `Time.time`, which `game.Restart()` does not reset: compare lanes, courses, wakes, labels, dot counts and colors, not dot positions.
+- The standalone mission picks world names and looks at random on each play: compare by node ID (`N1`), not by name.
+
+## Looks and the visual catalog
+
+- `docs/visual-catalog/render-pictures.cs` (run as its header says) rewrites every catalog PNG. Keep the new or changed ones, restore the rest.
+- A scratch copy with both `catalogPictures` and `comparison` false renders nothing; to render close-ups only, call `CloseUps(comparisonDir, ...)` directly.
+- Renders are not exactly repeatable: catalog pictures differed from the committed ones by up to about 60 per channel with unchanged code, and two renders in one session by up to about 13. To judge a change, render the old and the new code back to back, not against the committed PNGs.
+- PNGs are in Git LFS: `git show HEAD:<png>` gives the pointer text; pipe it through `git lfs smudge` for the image. Python may lack an imaging library; compare images in an eval with `Texture2D.LoadImage` and `GetPixels32` (an 8×8 texture means `LoadImage` failed).
+- Render-cost timings in the editor (`Camera.Render` into a 1080p render texture plus a one-pixel `ReadPixels`, median of 120–150) varied by about ±0.3 ms between runs. Compare a look against a baseline with a parameter sweep (for example a `MaterialPropertyBlock` count), not one before/after pair.
+
+## Builds
+
+- **`BuildPipeline.BuildPlayer` from an eval works** (about a minute) but re-serializes project settings; see [Restoring side effects](#restoring-side-effects).
+- **The Mission Editor:** an eval that calls `Squadra.EditorTools.SquadraMissionEditorBuilder.BuildPlayer()` with `--timeout 580` writes `Builds/MissionEditor`. Start the exe from PowerShell, capture its window, then `CloseMainWindow()`; an untouched new mission closes without a question.
+- **Looking at a built player** without capturing the desktop: PowerShell `PrintWindow(process.MainWindowHandle, hdc, 3)` into a bitmap captures just that window. Too early it returns a blank frame; wait about 25 s.
+- **Checking a player without input:** run it with `-logFile <scratch path>`, grep the log for `Squadra:` errors, and `grep -la` for the text of bundled TextAssets in `<Product>_Data/sharedassets*.assets`.
+- **Closing it:** `taskkill /IM <exe>` without `/F` sends a close request (useful to check quit handling); `/F` ends it.
+
+## Scenes and builders
+
+- **Save the open scene before running a builder.** The Mission Editor and Sandbox builders ask to save a dirty scene, and that dialog blocks the eval.
+- **Restoring a builder's scene** while it is open raises the editor's "modified externally" dialog: open an empty scene first (see [Modal dialogs](unity-tool-workarounds.md#modal-dialogs)).
+- **Moving assets with the editor open:** open an empty scene, `git mv` each file or folder together with its `.meta`, then `AssetDatabase.Refresh()`. Unity creates the `.meta` of new folders; remove emptied folders and their `.meta` yourself. What else a move must update is in AGENTS.md (Path strings).
+
+## Restoring side effects
+
+Many steps change files that are not part of the work. Restore them before the handover, and check `git status` at the end.
+
+| Step | What changes | What to do |
+| --- | --- | --- |
+| Scene save, or new glyphs drawn (in play mode, or by text set from code in Edit Mode) | `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` (dynamic glyph atlas) | Restore it **once, at the very end**. Restoring it while more play runs are to come leaves glyphs missing from UI Toolkit text until the editor restarts. |
+| Scene save or `AssetDatabase.SaveAssets` | Unrelated TMP and layout fields, camera-dependent `m_LocalScale` values and newly serialized fields in the open scene; `ProjectSettings/ProjectSettings.asset` (`cloudServicesEnabled`) | Keep only the intended scene hunks; restore the rest. |
+| `BuildPipeline.BuildPlayer`, the Mission Editor build | `Assets/Settings/UniversalRP.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, `ProjectSettings/ProjectSettings.asset`, `GraphicsSettings.asset`, `MultiplayerManager.asset`, `UnityConnectSettings.asset` | Restore. |
+| **Squadra > Rebuild Mission Scene** | Every object ID in `Match/Scenes/Mission.unity` | Restore the scene unless the builder changed. |
+| `unity command capture game_view` in play mode | Empty `Assets/Resources` and its `.meta` | Delete. |
+| `render-pictures.cs` | Every PNG in `docs/visual-catalog` | Restore all but the new or changed looks. |
+| Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
+| Entering play mode or saving after a style asset (`WorldStyle`, `RouteStyle`, `FleetStyle`) was edited in memory | The style asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
+| Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and off; tell the user about the size. |
+| Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
+
+**Never restore with a blanket `git checkout`** while the user may have uncommitted changes of their own. Stage your own work, save `git status --porcelain` before the run, and afterwards restore only the lines that are new.

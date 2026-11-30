@@ -180,7 +180,7 @@ Every feature's tests are in its `Tests` folder. Run them all from **Window > Ge
 
 `AGENTS.md` holds the workflow, the contracts a change must keep, the architecture boundaries, the code conventions, the rules for documentation, git and the engine, and how to verify and hand over a change. `.editorconfig` holds the formatting rules; `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` checks them.
 
-The [visual catalog](docs/visual-catalog.md) shows every look the game has (planet, moon and asteroid surfaces, space backdrops and the Dart), each with a rendered picture, what makes it recognizable and the assets that define it; the pictures are in `docs/visual-catalog`.
+The [visual catalog](docs/visual-catalog.md) shows every look the game has (planet, moon and asteroid surfaces, space backdrops and the Dart), each with a rendered picture, what makes it recognizable and the assets that define it; the pictures are in `docs/visual-catalog`. [Driving the Unity editor from an agent](docs/agent-unity-automation.md) says how agents check their work in the editor without a person at the controls: which methods drive the game, how to make runs comparable and which side effects to restore. [Unity tool workarounds](docs/unity-tool-workarounds.md) lists the gaps in the editor and the tools that drive it, with the tool versions, to be dropped as they are fixed.
 
 The specifications are in `specifications/`. New ones start from `spec-template.md`, and `backlog.md` lists features agreed but not yet specified. `dart-battle-spec.md` is the current word on the basic unit's name and on combat; the older specifications keep their original wording and carry a note where it replaces them.
 

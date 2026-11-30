@@ -62,7 +62,8 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 
 - Update `README.md` for any behavior the player or mission author sees, and `docs/visual-catalog.md` for any new or changed look. Landed specifications aren't rewritten; a later one that replaces part of one adds a note to it. Features agreed but not yet specified go into `specifications/backlog.md`.
 - One branch and pull request per topic (`claude/<topic>` for agent work), never a commit to master. A specification lands in its own pull request before its implementation. Commit titles are imperative, without a closing period; pull requests are squash-merged.
-- Unity `6000.7.0b8`. Change the editor or packages only for a named need, in its own change. Binary assets go through Git LFS (`.gitattributes`).
+- Unity `6000.7.0b8`. Change the editor or packages only for a named need, in its own change, which also rechecks the editor notes (`docs/unity-tool-workarounds.md` > Rechecking). Binary assets go through Git LFS (`.gitattributes`).
+- A new trap in driving the editor goes into `docs/unity-tool-workarounds.md` (or `docs/agent-unity-automation.md` if it is about Squadra) in the pull request that ran into it, not into an agent's private notes.
 
 ## Verification
 
@@ -73,5 +74,6 @@ No hosted CI. Run what covers the change; run everything for a larger one. Maste
 - **Format:** `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` (drop the flag to fix).
 - **Presentation/UI** (not covered by tests): play the affected scenes, `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `MissionEditor/Scenes/MissionEditor.unity` (open `Sandbox/Scenes/Sandbox.unity` for a change to how the battlefield is drawn), and check missing scripts and lost serialized values after moves.
 - **Builders:** run the changed builder's **Squadra** menu item; restore generated assets you didn't mean to change.
+- **Driving the editor:** [`docs/agent-unity-automation.md`](docs/agent-unity-automation.md) for this project (methods to drive, comparable runs, side effects to restore), [`docs/unity-tool-workarounds.md`](docs/unity-tool-workarounds.md) for gaps in the tools and the editor.
 
 **Handover** (also the pull request description): report what ran and what it showed, which scenes were played, and what was not verified. Never present a failing or skipped check as passed. For refactors, also say what was hard to maintain and who owns what now.
