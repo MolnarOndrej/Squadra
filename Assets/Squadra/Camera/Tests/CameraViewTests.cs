@@ -323,16 +323,93 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void The_whole_map_view_can_be_moved_by_the_border()
+        public void At_the_whole_map_view_nothing_pans()
         {
+            foreach (CoveredEdges covered in new[] { HudBands, BesidePanel })
+            {
+                CameraView view = Opened(LargeMap, covered, Wide, Middle);
+                view.ShowWholeMap();
+                view.Advance(1);
+                MapArea whole = view.WholeMap;
+
+                foreach (MapPoint direction in new[] { new MapPoint(1, 0), new MapPoint(-1, 0), new MapPoint(0, 1), new MapPoint(0, -1) })
+                    AssertArea(whole, MoveFor(view, direction, 5));
+
+                view.Steer(Middle);
+                view.BeginDrag(new MapPoint(0.5, 0.5));
+                view.DragTo(new MapPoint(0.1, 0.9));
+                view.EndDrag();
+                AssertArea(whole, view.Shown);
+            }
+        }
+
+        [Test]
+        public void Once_the_worlds_fit_along_one_axis_only_the_other_axis_pans()
+        {
+            // A wide, low map: zoomed out to about 20 units, its height fits clear of the HUD, its width does not.
+            var wide = new MapArea(-30, -5, 60, 10);
+            CameraView view = Opened(wide, HudBands, Wide, Middle);
+            view.Zoom(-3);
+            view.Advance(1);
+            MapArea before = view.Shown;
+            Assert.That(before.Height * (1 - HudBands.Top - HudBands.Bottom), Is.GreaterThan(wide.Height));
+            Assert.That(before.Width, Is.LessThan(wide.Width));
+
+            MapArea up = MoveFor(view, new MapPoint(0, 1), 2);
+            Assert.AreEqual(before.Center.Y, up.Center.Y, Tolerance);
+
+            MapArea right = MoveFor(view, new MapPoint(1, 0), 2);
+            Assert.That(right.Center.X, Is.GreaterThan(before.Center.X + 1));
+            Assert.AreEqual(before.Center.Y, right.Center.Y, Tolerance);
+        }
+
+        [Test]
+        public void Panning_fades_out_as_the_view_grows_to_hold_every_world()
+        {
+            // LargeMap is 40 high; at 16:9 its height fits clear of the HUD only at the whole-map view. From
+            // there, zooming in a little at a time gives back the room to pan bit by bit.
             CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
             view.ShowWholeMap();
             view.Advance(1);
-            MapArea whole = view.Shown;
+            double previous = -1;
+            bool between = false;
+            foreach (double steps in new[] { 0.0, 0.05, 0.05, 0.1, 0.2, 0.5, 1.0 })
+            {
+                view.Zoom(steps);
+                view.Advance(1);
+                double uncovered = view.Shown.Height * (1 - HudBands.Top - HudBands.Bottom);
+                double border = Math.Max(0, Math.Min(1, (LargeMap.Height - uncovered) / 2));
 
-            MapArea moved = MoveFor(view, new MapPoint(0, 1), 10);
+                double top = MoveFor(view, new MapPoint(0, 1), 60).Center.Y;
+                double bottom = MoveFor(view, new MapPoint(0, -1), 60).Center.Y;
+                view.Steer(Middle);
 
-            Assert.AreEqual(1, moved.Center.Y - whole.Center.Y, Tolerance);
+                double range = top - bottom;
+                Assert.AreEqual(Math.Max(0, LargeMap.Height + 2 * border - uncovered), range, Tolerance);
+                if (previous < 0) Assert.AreEqual(0, range, Tolerance, "at the whole-map view");
+                else Assert.That(range, Is.GreaterThan(previous));
+                if (range > Tolerance && border < 1 - Tolerance) between = true;
+                previous = range;
+            }
+
+            Assert.That(between, "no zoom fell where the border is shrinking");
+        }
+
+        [Test]
+        public void A_map_that_fits_at_the_starting_scale_opens_with_every_world_in_place()
+        {
+            // Beside the Sandbox's panel the whole-map view is larger than the starting view, but the small
+            // map's worlds already fit: wherever the player's world is, the view opens on the same place.
+            CameraView left = Opened(SmallMap, BesidePanel, Wide, new MapPoint(-3, -2));
+            CameraView right = Opened(SmallMap, BesidePanel, Wide, new MapPoint(3, 2));
+
+            AssertArea(left.Shown, right.Shown);
+            Assert.AreEqual(StartingHeightWide, left.Shown.Height, Tolerance);
+            MapArea shown = left.Shown;
+            Assert.That(SmallMap.XMin, Is.GreaterThanOrEqualTo(shown.XMin - Tolerance));
+            Assert.That(SmallMap.XMax, Is.LessThanOrEqualTo(shown.XMax - shown.Width * BesidePanel.Right + Tolerance));
+            Assert.That(SmallMap.YMin, Is.GreaterThanOrEqualTo(shown.YMin + shown.Height * BesidePanel.Bottom - Tolerance));
+            Assert.That(SmallMap.YMax, Is.LessThanOrEqualTo(shown.YMax - shown.Height * BesidePanel.Top + Tolerance));
         }
 
         // ------------------------------------------------------------ moving
