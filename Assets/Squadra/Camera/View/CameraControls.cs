@@ -136,8 +136,10 @@ namespace Squadra
                 dragging = false;
                 pressedAt = position;
             }
-            else if (pressing && button.isPressed)
+            else if (pressing)
             {
+                // Also on the frame of the release: a quick drag, or a slow frame, can move past the threshold
+                // and let go between two frames, and is still a drag, not a click.
                 if (!dragging && (position - pressedAt).magnitude >= rig.Style.DragThresholdShare * Screen.height)
                 {
                     dragging = true;
