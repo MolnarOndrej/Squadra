@@ -2,7 +2,7 @@
 
 How agents (Claude, Codex or any other) check their work in the Squadra editor without a person at the controls: which of the game's methods to drive, how to make runs comparable, what the project's builds and scripts leave behind and how to put it back. [AGENTS.md](../AGENTS.md) says what to verify and how to hand over; this page says how to do it in this project. The gaps in the tools and the editor themselves (timeouts, reloads, input while the editor is not in front, modal dialogs) are in [Unity tool workarounds](unity-tool-workarounds.md), to be dropped as the tools are fixed.
 
-Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most of this. The type, method and file names here were checked against the repository in November 2026; the editor behavior was observed while working, not run again for this page.
+Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most of this. The type, method and file names here were checked against the repository in November 2026; the editor behavior was observed while working. A [recheck](unity-tool-workarounds.md#rechecking) checks the names on this page too; when following it shows something here is wrong, fix the page in the same pull request.
 
 ## Working with the user
 
