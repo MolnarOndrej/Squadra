@@ -405,8 +405,12 @@ namespace Squadra.Viewpoint
         void Shift(MapPoint step)
         {
             fromCenter = Clamp(fromCenter + step, fromHeight);
-            toCenter = Clamp(toCenter + step, toHeight);
             anchorMap = anchorMap + step;
+            // A zoom toward a point ends where its anchor puts it. Moving its end, already held at the
+            // border, apart from the anchor would make the view jump to that end when the zoom settles.
+            toCenter = anchored
+                ? Clamp(AnchoredCenter(anchorMap, anchorScreen, toHeight), toHeight)
+                : Clamp(toCenter + step, toHeight);
             Settle();
         }
 

@@ -299,6 +299,27 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void A_move_during_a_wheel_zoom_held_at_the_border_does_not_jump_when_the_zoom_settles()
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, new MapPoint(29, -19));
+
+            // Zooming out toward the bottom right corner would carry the view past the border there.
+            view.ZoomAt(-3, new MapPoint(0.9, 0.1));
+            view.Advance(0.05);
+            view.BeginDrag(new MapPoint(0.5, 0.5));
+            view.DragTo(new MapPoint(0.54, 0.54)); // about a map unit back inward along each axis
+            view.EndDrag();
+
+            view.Advance(0.1 - 1e-5);
+            MapPoint justBefore = view.Shown.Center;
+            view.Advance(2e-5);
+
+            Assert.AreEqual(justBefore.X, view.Shown.Center.X, 1e-3, "x");
+            Assert.AreEqual(justBefore.Y, view.Shown.Center.Y, 1e-3, "y");
+            AssertInsideBorder(view.Shown, LargeMap, HudBands);
+        }
+
+        [Test]
         public void Zooming_out_near_the_border_slides_the_view_back_inside()
         {
             CameraView view = Opened(LargeMap, HudBands, Wide, new MapPoint(29, -19));
