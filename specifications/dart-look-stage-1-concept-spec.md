@@ -18,7 +18,7 @@ The three drafts follow the concept references:
 
 Each draft is reviewed from Blender renders: close up, and at battlefield size beside today's dot and a planet.
 
-This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-spec.md) builds the chosen design as a detailed close-up model, after the Dart Showcase exists; [stage 3](dart-look-stage-3-battlefield-spec.md) builds the battlefield model and puts it in missions and the Sandbox, after the [camera zoom](camera-zoom-spec.md) is implemented.
+This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-spec.md) builds the chosen design as a detailed close-up model, after the Dart Showcase exists; [stage 3](dart-look-stage-3-battlefield-spec.md) builds the battlefield model and puts it in missions and the Sandbox, sized for the zoomable camera that [camera zoom](camera-zoom-spec.md) added.
 
 ### The Dart, as agreed for all three stages
 
@@ -61,7 +61,7 @@ This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-sp
 
 ### Renders for the review
 
-- Per draft: a close-up three-quarter view and a side view, lit like a studio over a dark background; a top view at gameplay size (about 16 to 24 pixels long, matching today's starting view of 10 units at 1080p) in the six player colors and gray; and a top view rolled into a turn.
+- Per draft: a close-up three-quarter view and a side view, lit like a studio over a dark background; a top view at gameplay size (about 16 to 24 pixels long, matching the camera's starting view, 10 units high at 1080p) in the six player colors and gray; and a top view rolled into a turn.
 - One comparison picture per draft at gameplay size with today's dot and a planet, made by placing the draft's top-view render beside a Sandbox capture at the same scale. The Sandbox scene itself is not changed or saved.
 - These gameplay-size renders replace the readability sheets in the references, whose smallest Darts came out about twice as large as requested.
 
@@ -110,6 +110,6 @@ No game behavior changes, so there are no tests. The review is visual:
 
 ## Assumptions to Validate
 
-- That about 16 to 24 pixels is the right gameplay length for the starting view. The camera zoom specification changes the starting view; stage 3 sets the final size after it is implemented.
+- That about 16 to 24 pixels is the right gameplay length for the starting view. Camera zoom keeps the starting view 10 units high at 16:9 and adds a closest zoom 3.5 units high; stage 3 sets the final size against both.
 - That yellow and orange stay apart at the smallest sizes. If not, the player colors may need adjusting, in a change of their own.
 - That a Python script in headless Blender 5.3 can produce the renders this stage needs, including the banked view, without opening Blender.

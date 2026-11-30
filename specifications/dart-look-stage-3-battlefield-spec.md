@@ -8,7 +8,7 @@ Missions and the Sandbox still draw every Dart as a round dot with trailing dots
 
 Stage 3 builds the battlefield model of the same design and makes it the game's Dart. Every drawn Dart, stationed, travelling or fighting, in every mission and the Sandbox, is the drone in its owner's paint. It banks into turns, and its engine plume shows whether it is pushing, cruising, holding still or braking, following the motion the game already has. The plume replaces the trail dots. The Dart grows to a size where all of this reads, tuned against the zoomable camera. The round dot is removed.
 
-This stage starts after the [camera zoom](camera-zoom-spec.md) is implemented, because the Dart's size depends on the new starting view and closest zoom. The battle choreography, the count rules and how many Darts are drawn stay as they are.
+The Dart's size depends on the starting view and closest zoom that [camera zoom](camera-zoom-spec.md) added, so it is tuned against them. The battle choreography, the count rules and how many Darts are drawn stay as they are.
 
 The Dart this stage brings to the battlefield is the one agreed in [stage 1](dart-look-stage-1-concept-spec.md#the-dart-as-agreed-for-all-three-stages) and built in stage 2.
 
@@ -45,7 +45,7 @@ The Dart this stage brings to the battlefield is the one agreed in [stage 1](dar
 
 ### Size and spacing
 
-- The Dart grows from today's 0.11 units long to a size where its outline, banking and plume read in the starting view of the zoomable camera. It must also look good at the closest zoom. The value is tuned in the Sandbox once the camera zoom is implemented; the earlier estimate was about 16 to 24 pixels long at 1080p in today's starting view, roughly 1.5 to 2 times today's length.
+- The Dart grows from today's 0.11 units long to a size where its outline, banking and plume read in the starting view of the zoomable camera. It must also look good at the closest zoom. The value is tuned in the Sandbox against the camera's starting view and closest zoom (`Camera/Styles/CameraStyle.asset`, first set to 10 and 3.5 units high at 16:9); the earlier estimate was about 16 to 24 pixels long at 1080p in the starting view, roughly 1.5 to 2 times today's length.
 - Orbit lanes, battle-front spacing and row spacing grow with the Dart, so formations keep their gaps.
 
 ### What the new look replaces
