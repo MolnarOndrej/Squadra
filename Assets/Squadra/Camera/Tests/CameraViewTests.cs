@@ -138,6 +138,19 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void The_room_for_the_hud_and_the_panel_does_not_count_against_the_whole_map_opening_limit()
+        {
+            var map = new MapArea(-11, -3, 22, 6);
+            CameraTuning tuning = Tuning();
+            tuning.WholeMapOpeningLimit = 1.5;
+            var view = new CameraView(tuning);
+            view.Open(map, BesidePanel, Wide, new[] { new MapPoint(-10, 0) });
+
+            Assert.That(view.WholeMap.Height, Is.GreaterThan(1.5 * StartingHeightWide)); // only with the panel's room
+            AssertArea(view.WholeMap, view.Shown);
+        }
+
+        [Test]
         public void A_map_beyond_the_whole_map_opening_limit_opens_at_the_starting_scale_on_the_starting_world()
         {
             var map = new MapArea(-15, -3, 30, 6);

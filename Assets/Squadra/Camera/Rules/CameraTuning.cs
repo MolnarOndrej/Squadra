@@ -16,9 +16,9 @@ namespace Squadra.Viewpoint
         public double StartingHeight { get; set; }
 
         /// <summary>
-        /// How much larger than the starting area, as a factor on its height, the whole-map view may be for a
-        /// scene to open on the whole map rather than on the starting world. 1 or less opens on the whole map
-        /// only when it is no larger than the starting area.
+        /// How much larger than the starting area, as a factor on its height, the worlds may be for a scene to
+        /// open on the whole map rather than on the starting world. The room the covered edges take is left
+        /// out. 1 or less opens on the whole map only when the worlds fit the starting area.
         /// </summary>
         public double WholeMapOpeningLimit { get; set; }
 

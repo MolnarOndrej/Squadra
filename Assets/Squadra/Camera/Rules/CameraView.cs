@@ -90,15 +90,17 @@ namespace Squadra.Viewpoint
         /// Opens on the starting area fitted to the window, centred on the starting world: of
         /// <paramref name="startingWorlds"/>, the one furthest from the centre of the whole map, the first
         /// on a tie. With none, it opens on the whole map's centre; when centring on the world would pass
-        /// the border, the view stops at the border. A map whose whole-map view is no larger than the
-        /// starting area, or larger by no more than the whole-map opening limit, opens on the whole-map view.
+        /// the border, the view stops at the border. It opens on the whole-map view instead when that view
+        /// is no larger than the starting area, or when some world would be out of the starting view but the
+        /// worlds, leaving out the covered edges, are larger than the starting area by no more than the
+        /// whole-map opening limit.
         /// </summary>
         public void Open(MapArea worldsArea, CoveredEdges coveredEdges, double windowAspect,
             IReadOnlyList<MapPoint> startingWorlds)
         {
             Restart(worldsArea, coveredEdges, windowAspect);
             double height = StartingHeight();
-            if (height * Math.Max(1, tuning.WholeMapOpeningLimit) >= wholeMapHeight - Precision)
+            if (OpensOnWholeMap(height))
             {
                 Place(wholeMapCenter, wholeMapHeight);
                 return;
@@ -106,6 +108,19 @@ namespace Squadra.Viewpoint
 
             int start = StartingWorld(startingWorlds, wholeMapCenter);
             Place(Clamp(start >= 0 ? startingWorlds[start] : wholeMapCenter, height), height);
+        }
+
+        bool OpensOnWholeMap(double startingHeight)
+        {
+            if (startingHeight >= wholeMapHeight - Precision) return true;
+
+            // Worlds that all fit clear of the UI at the starting scale are shown there, larger than the
+            // whole-map view would show them; the view holds them in place.
+            if (ViewFit.Fit(worlds, covered, aspect, 0, 0).Height <= startingHeight + Precision) return false;
+
+            // Measured on the worlds alone: the room the HUD or the Sandbox panel takes is not the map's size.
+            double worldsHeight = ViewFit.Fit(worlds, CoveredEdges.None, aspect, tuning.StartingWidth, tuning.StartingHeight).Height;
+            return startingHeight * Math.Max(1, tuning.WholeMapOpeningLimit) >= worldsHeight - Precision;
         }
 
         /// <summary>
