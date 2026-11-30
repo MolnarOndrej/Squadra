@@ -228,6 +228,7 @@ namespace Squadra.EditorTools
 
             var rig = go.AddComponent<CameraRig>();
             WireRect(rig, "content", new Rect(-8.9f, -5f, 17.8f, 10f));
+            Wire(rig, "style", CameraStyleAsset.Ensure());
             Relayout(rig);
             return rig;
         }

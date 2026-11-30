@@ -3204,16 +3204,7 @@ MonoBehaviour:
     y: -7.0068
     width: 17.8
     height: 16.52
-  startingArea: {x: 17.8, y: 10}
-  closestHeight: 3.5
-  border: 1.5
-  zoomStep: 1.25
-  zoomEaseSeconds: 0.15
-  moveSpeed: 1
-  moveEaseSeconds: 0.15
-  wholeMapEaseSeconds: 1
-  shakeDecay: 5
-  maxShake: 0.3
+  style: {fileID: 11400000, guid: 6beeae16ebc653646923954c7c784b5d, type: 2}
 --- !u!114 &1465770651
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3345,9 +3336,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.CameraControls
   rig: {fileID: 1465770650}
-  edgeStripShare: 0.02
-  dragThresholdShare: 0.01
-  zoomRepeatSeconds: 0.1
 --- !u!1 &1534621883
 GameObject:
   m_ObjectHideFlags: 0

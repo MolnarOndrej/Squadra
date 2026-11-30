@@ -16,6 +16,9 @@ namespace Squadra
     /// further than the drag threshold pans the map and gives no order; one that does not is a
     /// <see cref="Clicked"/> on release.
     ///
+    /// How wide the edges are, how far a press moves before it pans and how fast + and - repeat come from
+    /// the rig's <see cref="CameraStyle"/>, with the rest of the camera's tuning.
+    ///
     /// The scene runs it once a frame, before anything reads the view, and says whether the camera takes
     /// input now (not under the pause menu, not after the mission ended), whether the pointer is over its
     /// UI (whose presses, wheel and edges are its own) and whether one of its controls has the keyboard.
@@ -25,17 +28,6 @@ namespace Squadra
     public sealed class CameraControls : MonoBehaviour
     {
         [SerializeField] CameraRig rig;
-        [Tooltip("How close to the edge of the window the cursor moves the view, as a share of the window's "
-            + "height, so that it is as wide at every resolution.")]
-        [Range(0.002f, 0.1f)]
-        [SerializeField] float edgeStripShare = 0.02f;
-        [Tooltip("How far the cursor must move with the left button held, as a share of the window's height, "
-            + "before the press pans the map instead of being a click.")]
-        [Range(0.001f, 0.05f)]
-        [SerializeField] float dragThresholdShare = 0.01f;
-        [Tooltip("Seconds between zoom steps while + or - is held.")]
-        [Min(0.02f)]
-        [SerializeField] float zoomRepeatSeconds = 0.1f;
 
         int heldZoom;
         float zoomRepeatIn;
@@ -121,7 +113,7 @@ namespace Squadra
 
                 if (inside && !pointerOverUi)
                 {
-                    float strip = edgeStripShare * Screen.height;
+                    float strip = rig.Style.EdgeStripShare * Screen.height;
                     if (position.x < strip) x -= 1f;
                     else if (position.x >= Screen.width - strip) x += 1f;
                     if (position.y < strip) y -= 1f;
@@ -146,7 +138,7 @@ namespace Squadra
             }
             else if (pressing && button.isPressed)
             {
-                if (!dragging && (position - pressedAt).magnitude >= dragThresholdShare * Screen.height)
+                if (!dragging && (position - pressedAt).magnitude >= rig.Style.DragThresholdShare * Screen.height)
                 {
                     dragging = true;
                     lens.BeginDrag(ToScreen(pressedAt)); // the map catches up with the cursor from where it was pressed
@@ -179,7 +171,7 @@ namespace Squadra
             if (wanted != heldZoom)
             {
                 heldZoom = wanted;
-                zoomRepeatIn = zoomRepeatSeconds;
+                zoomRepeatIn = rig.Style.ZoomRepeatSeconds;
                 if (wanted != 0) lens.Zoom(wanted);
                 return;
             }
@@ -190,7 +182,7 @@ namespace Squadra
             while (zoomRepeatIn <= 0f)
             {
                 lens.Zoom(wanted);
-                zoomRepeatIn += zoomRepeatSeconds;
+                zoomRepeatIn += rig.Style.ZoomRepeatSeconds;
             }
         }
     }

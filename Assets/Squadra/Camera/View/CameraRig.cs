@@ -25,44 +25,11 @@ namespace Squadra
             + "the menu's scenery.")]
         [SerializeField] Rect content = new Rect(-8.9f, -5f, 17.8f, 10f);
 
-        [Header("Zoom and movement")]
-        [Tooltip("The area every mission and Sandbox run opens on, fitted to the window: the 16:9 view the "
-            + "battlefield was designed for. The whole-map view is never smaller, so a smaller map is shown at "
-            + "this scale rather than blown up.")]
-        [SerializeField] Vector2 startingArea = new Vector2(17.8f, 10f);
-        [Tooltip("The height of the map shown when zoomed in as close as the camera goes, in map units.")]
-        [Min(0.1f)]
-        [SerializeField] float closestHeight = 3.5f;
-        [Tooltip("How far past the outermost worlds, with their orbits and names, the view can be moved, in map units.")]
-        [Min(0f)]
-        [SerializeField] float border = 1.5f;
-        [Tooltip("How much one wheel notch or one press of + or - zooms, as a factor on the height of the map shown.")]
-        [Min(1.01f)]
-        [SerializeField] float zoomStep = 1.25f;
-        [Tooltip("Seconds a zoom, or Home's way to the whole map, takes to reach its target.")]
-        [Min(0f)]
-        [SerializeField] float zoomEaseSeconds = 0.15f;
-        [Tooltip("How fast the keys and the screen edges move the view, in screen heights per second. It looks "
-            + "the same at every zoom.")]
-        [Min(0f)]
-        [SerializeField] float moveSpeed = 1f;
-        [Tooltip("Seconds that keyboard and edge movement take to reach full speed. They stop at once.")]
-        [Min(0f)]
-        [SerializeField] float moveEaseSeconds = 0.15f;
-        [Tooltip("Seconds the view takes to ease back to the whole map when a mission ends.")]
-        [Min(0f)]
-        [SerializeField] float wholeMapEaseSeconds = 1f;
-
-        [Header("Shake")]
-        [SerializeField] float shakeDecay = 5f;
-        [Tooltip("The strongest shake, in map units: a view zoomed in shows it larger on screen.")]
-        [SerializeField] float maxShake = 0.3f;
-        [Tooltip("How far outside the view an impact still shakes the screen, fading out, in heights of the "
-            + "view. An impact in view shakes it fully.")]
-        [Min(0f)]
-        [SerializeField] float shakeReach = 0.5f;
+        [Tooltip("How the camera zooms, moves and shakes, shared by every scene's camera.")]
+        [SerializeField] CameraStyle style;
 
         readonly CameraTuning tuning = new CameraTuning();
+        CameraStyle defaultStyle;
         Camera cam;
         CameraView lens;
         float shake;
@@ -74,6 +41,22 @@ namespace Squadra
             {
                 if (cam == null) cam = GetComponent<Camera>();
                 return cam;
+            }
+        }
+
+        /// <summary>How the camera zooms, moves and shakes; the defaults when the scene gives it no style.</summary>
+        public CameraStyle Style
+        {
+            get
+            {
+                if (style != null) return style;
+                if (defaultStyle == null)
+                {
+                    defaultStyle = ScriptableObject.CreateInstance<CameraStyle>();
+                    defaultStyle.hideFlags = HideFlags.DontSave;
+                }
+
+                return defaultStyle;
             }
         }
 
@@ -142,10 +125,10 @@ namespace Squadra
         public void Shake(float amplitude, Vector2 at)
         {
             MapArea view = Lens.Shown;
-            double reach = shakeReach * view.Height;
+            double reach = Style.ShakeReach * view.Height;
             double distance = view.DistanceTo(new MapPoint(at.x, at.y));
             float share = reach > 0 ? Mathf.Clamp01(1f - (float)(distance / reach)) : distance > 0 ? 0f : 1f;
-            shake = Mathf.Min(maxShake, Mathf.Max(shake, amplitude * share));
+            shake = Mathf.Min(Style.MaxShake, Mathf.Max(shake, amplitude * share));
         }
 
         /// <summary>Puts the camera where the lens says, with the current shake. Called after the lens moved.</summary>
@@ -163,23 +146,29 @@ namespace Squadra
         // A scene may already have opened its battlefield in an Awake that ran first: the lens is kept.
         void OnEnable()
         {
+            if (style == null)
+                Debug.LogError("Squadra: the camera has no camera style and uses the defaults. Run the scene's builder.", this);
             LateUpdate();
         }
 
-        // An Inspector change is used at once, also while playing.
-        void OnValidate()
+        void OnDestroy()
         {
-            Tune();
+            if (defaultStyle == null) return;
+            if (Application.isPlaying) Destroy(defaultStyle);
+            else DestroyImmediate(defaultStyle);
         }
 
+        // The style is read again every frame, so that a change to it in the Inspector is used at once,
+        // also while playing.
         void LateUpdate()
         {
+            Tune();
             shakeOffset = Vector2.zero;
             if (Application.isPlaying && shake > 0.0005f)
             {
                 float t = Time.time * 38f;
                 shakeOffset = new Vector2(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f) * (2f * shake);
-                shake = Mathf.MoveTowards(shake, 0f, shakeDecay * shake * Time.deltaTime + 0.02f * Time.deltaTime);
+                shake = Mathf.MoveTowards(shake, 0f, Style.ShakeDecay * shake * Time.deltaTime + 0.02f * Time.deltaTime);
             }
 
             Apply();
@@ -187,15 +176,16 @@ namespace Squadra
 
         void Tune()
         {
-            tuning.StartingWidth = startingArea.x;
-            tuning.StartingHeight = startingArea.y;
-            tuning.ClosestHeight = closestHeight;
-            tuning.Border = border;
-            tuning.ZoomStep = zoomStep;
-            tuning.ZoomEaseSeconds = zoomEaseSeconds;
-            tuning.MoveSpeed = moveSpeed;
-            tuning.MoveEaseSeconds = moveEaseSeconds;
-            tuning.WholeMapEaseSeconds = wholeMapEaseSeconds;
+            CameraStyle current = Style;
+            tuning.StartingWidth = current.StartingArea.x;
+            tuning.StartingHeight = current.StartingArea.y;
+            tuning.ClosestHeight = current.ClosestHeight;
+            tuning.Border = current.Border;
+            tuning.ZoomStep = current.ZoomStep;
+            tuning.ZoomEaseSeconds = current.ZoomEaseSeconds;
+            tuning.MoveSpeed = current.MoveSpeed;
+            tuning.MoveEaseSeconds = current.MoveEaseSeconds;
+            tuning.WholeMapEaseSeconds = current.WholeMapEaseSeconds;
         }
 
         static MapArea ToArea(Rect area)

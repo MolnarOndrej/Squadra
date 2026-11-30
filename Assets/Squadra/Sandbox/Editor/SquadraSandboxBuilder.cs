@@ -65,6 +65,7 @@ namespace Squadra.EditorTools
 
             CameraRig rig = Object.FindAnyObjectByType<CameraRig>();
             if (rig == null) rig = SquadraSceneBuilder.BuildCamera();
+            Wire(rig, "style", CameraStyleAsset.Ensure());
             CameraControls controls = rig.GetComponent<CameraControls>();
             if (controls == null) controls = SquadraSceneBuilder.BuildCameraControls(rig);
             else Wire(controls, "rig", rig);
