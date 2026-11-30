@@ -4,6 +4,7 @@
 
 - **Feature specifications:** start with `grill-me`; ask only open product questions that change scope or behavior. When done, summarize the decisions and **end the turn**. Run `to-spec` only on an explicit go-ahead; it writes Markdown to `specifications/` with user stories, implementation decisions, behavior-level testing decisions, out-of-scope work and assumptions still to validate. A specification request is documentation only: implement or file issues only when asked.
 - Read the nearby code and follow its patterns before editing. Keep the diff to what was asked: no unrelated fixes, formatting, dependency upgrades or regenerated assets. Record a defect you find in passing, with repro steps, for a separate change.
+- **Changing a shared part:** when a change touches something several features use (the camera, settings, menus), bring every user of it along: one owner, one rule, reused rather than copied. If something only looks alike, keep it apart and say why. A specification names who else uses the part and how each is brought along. Do the unifying first, as behavior-preserving refactor steps, then build the feature on it. This is part of the change, not an unrelated fix.
 - **Refactors preserve behavior:** timing, event order, results, errors, input, navigation, visuals, audio, settings, file formats, persistence. Update every caller of a changed internal API. One subsystem at a time; commit pure moves/extractions separately from responsibility changes.
 
 ## Architecture
