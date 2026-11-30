@@ -1,3 +1,4 @@
+using Squadra.Viewpoint;
 using UnityEngine;
 
 namespace Squadra
@@ -33,10 +34,8 @@ namespace Squadra
         {
             get
             {
-                float halfHeight = Camera.orthographicSize;
-                float halfWidth = halfHeight * Camera.aspect;
-                Vector2 center = content.center;
-                return new Rect(center.x - halfWidth, center.y - halfHeight, halfWidth * 2f, halfHeight * 2f);
+                MapArea view = ViewFit.Fit(new MapArea(content.x, content.y, content.width, content.height), Camera.aspect);
+                return new Rect((float)view.XMin, (float)view.YMin, (float)view.Width, (float)view.Height);
             }
         }
 
@@ -63,11 +62,11 @@ namespace Squadra
         void LateUpdate()
         {
             Camera camera = Camera;
-            float aspect = Mathf.Max(0.1f, camera.aspect);
+            Rect view = View;
             camera.orthographic = true;
-            camera.orthographicSize = Mathf.Max(content.height * 0.5f, content.width * 0.5f / aspect);
+            camera.orthographicSize = view.height * 0.5f;
 
-            Vector2 center = content.center;
+            Vector2 center = view.center;
             Vector2 offset = Vector2.zero;
             if (Application.isPlaying && shake > 0.0005f)
             {
