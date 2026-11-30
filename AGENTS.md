@@ -73,6 +73,6 @@ No hosted CI. Run what covers the change; run everything for a larger one. Maste
 - **Format:** `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` (drop the flag to fix).
 - **Presentation/UI** (not covered by tests): play the affected scenes, `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `MissionEditor/Scenes/MissionEditor.unity` (open `Sandbox/Scenes/Sandbox.unity` for a change to how the battlefield is drawn), and check missing scripts and lost serialized values after moves.
 - **Builders:** run the changed builder's **Squadra** menu item; restore generated assets you didn't mean to change.
-- **Driving the editor** (CLI, evals, play checks, captures, builds, side effects to restore): [`docs/agent-unity-automation.md`](docs/agent-unity-automation.md).
+- **Driving the editor:** [`docs/agent-unity-automation.md`](docs/agent-unity-automation.md) for this project (methods to drive, comparable runs, side effects to restore), [`docs/unity-tool-workarounds.md`](docs/unity-tool-workarounds.md) for gaps in the tools and the editor.
 
 **Handover** (also the pull request description): report what ran and what it showed, which scenes were played, and what was not verified. Never present a failing or skipped check as passed. For refactors, also say what was hard to maintain and who owns what now.

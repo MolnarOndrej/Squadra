@@ -1,62 +1,35 @@
 # Driving the Unity editor from an agent
 
-What agents (Claude, Codex or any other) have learned driving the Squadra editor without a person at the controls: through the `unity` command-line tool, which reaches the open editor through the Pipeline package, and through the unity-mcp tools. Each entry is a trap and the way around it. [AGENTS.md](../AGENTS.md) says what to verify and how to hand over; this guide says how to get it done in the editor.
+How agents (Claude, Codex or any other) check their work in the Squadra editor without a person at the controls: which of the game's methods to drive, how to make runs comparable, what the project's builds and scripts leave behind and how to put it back. [AGENTS.md](../AGENTS.md) says what to verify and how to hand over; this page says how to do it in this project. The gaps in the tools and the editor themselves (timeouts, reloads, input while the editor is not in front, modal dialogs) are in [Unity tool workarounds](unity-tool-workarounds.md), to be dropped as the tools are fixed.
 
-Everything here was observed on Unity `6000.7.0b8` in November 2026, usually with the editor open on the user's desktop but not in front. The type, method and file names were checked against the repository when the guide was written; the editor behavior was not run again for it. Command names can change with the Pipeline package: `unity command --query <term>` lists the current ones.
+Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most of this. The type, method and file names here were checked against the repository in November 2026; the editor behavior was observed while working, not run again for this page.
 
-## Talking to the editor
+## Working with the user
 
-- **Prefer the `unity` CLI.** unity-mcp can drop out mid-session; the CLI drives the same editor. Run C# in the editor with a Roslyn script that `return`s a string:
+- **The editor is open on the user's desktop,** usually not in front. Agent worktrees are not the project it has open: pass `--project-path` with the checkout the editor has open, and expect it to see that checkout's files, not the worktree's.
+- **Say what is running before a long wait.** The user stops tool calls that go quiet; keep play checks short.
 
-  ```
-  unity command script eval --project-path <project root> -- --file <scratchpad>/check.cs
-  ```
+## Compile
 
-  The file must end in `.cs`. Write it with a file tool: in the Bash tool, a heredoc (`<<'EOF'`) with an apostrophe anywhere in it fails with "unexpected EOF".
-- **`--project-path`** is needed whenever the shell is not in the project root. A worktree is not the project the editor has open.
-- **Timeouts.** A single eval or capture sometimes times out at about 50 s for no visible reason: wrap it in `timeout 60` and run it again. Now and then a call hangs past its own timeout while the editor is fine: stop it and run it again with the output redirected to a file. For long work such as a build pass `--timeout 580` to `unity command`.
-- **Output.** `script eval` output often ends with a blank line, so `| tail -1` shows nothing; filter with `| grep result`. (`--result-only`, listed by `unity command --help`, was not tried.)
-- **Say what is running.** The user stops long tool calls that go quiet. Say what is running before a long wait, and keep play checks short.
-- **After an editor restart** `unity command` answers "still settling" for a while; wait before recompiling or testing. `unity open . --until-ready` reopens the project when the editor was closed.
-- **unity-mcp `RunCommand` rejects `System.Reflection`; `script eval` allows it.** Use an eval for private members rather than adding public code for the check.
-- **Roslyn evals cannot call extension methods with extension syntax** on a `VisualElement` (`root.Q<T>()`): write `UnityEngine.UIElements.UQueryExtensions.Q<T>(root, name)`.
+- **A quicker compile check than the editor:** once the editor has generated the projects, `dotnet build Squadra.slnx` compiles them in seconds (`.sln`/`.slnx` are not in git).
+- **Unused usings:** add `dotnet_diagnostic.IDE0005.severity = warning` to the root `.editorconfig` for the run only, and build with `-p:GenerateDocumentationFile=true -p:EnforceCodeStyleInBuild=true --no-incremental`. Do not commit the line.
 
-## Compile and refresh
+## Tests
 
-- **Domain reloads.** The editor refreshes when scripts change on disk. During the compile and reload every unity-mcp call fails with "Unity not detected (no fresh discovery files found)". It is not a crash: retry after a few seconds; `Logs/Editor.log` shows progress.
-- **An unfocused editor may not notice new files.** `unity recompile` only reports the last compile status (with its errors); it does not make the editor look. Force it with an eval that calls `AssetDatabase.Refresh()`.
-- **Waiting for a compile without `sleep`:** loop an eval that returns `EditorApplication.isCompiling` until it is false. `Temp/pipeline_recompile_status.json` also shows when a recompile has finished.
-- **Files that never compile.** Scripts and asmdefs written while the editor was still in a long first refresh (after starting with compile errors and leaving safe mode) got `.meta` files but never entered compilation; the `.rsp` in `Library/Bee/artifacts/*.dag/` kept the old source list and a forced reimport did not help. What worked: move those files with their `.meta` out of `Assets`, refresh, move them back, refresh.
-- **Win32 error 1224** (file mapped by the importer) when overwriting an imported asset right after a reload: run the step again.
-- **Background ticking in Edit Mode.** With the editor in the background, `[ExecuteAlways]` `Update` and `EditorApplication.delayCall` do not run between `unity command` calls, even with `editor set_auto_tick` on; `EditorApplication.update` only ticks while a command is being answered, so an edit seems to have no effect. Flush the delay queue from a later eval with `typeof(EditorApplication).GetMethod("Internal_CallDelayFunctions", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null)`. `ObjectChangeEvents` for edits made in an eval are published only after it returns.
-- **A quicker compile check:** once the editor has generated the projects, `dotnet build Squadra.slnx` compiles them in seconds (`.sln`/`.slnx` are not in git). To list unused usings, add `dotnet_diagnostic.IDE0005.severity = warning` to the root `.editorconfig` for the run only, and build with `-p:GenerateDocumentationFile=true -p:EnforceCodeStyleInBuild=true --no-incremental`.
-
-## Running tests
-
-- **`unity command test run -- --mode editor`** right after a recompile often fails once with "Editor closed the connection" or "No Pipeline instance found" (the domain reload). Wait about 10 s and run it again.
-- **Never run Edit Mode tests in play mode**, and never start play mode during a run: the runner swaps in an empty scene, the user sees a blank Game view, and it logs "This cannot be used during play mode".
-- **From unity-mcp `RunCommand`:** `UnityEditor.TestTools.TestRunner.Api.TestRunnerApi` with an `ICallbacks` class and `ExecutionSettings.runSynchronously = true`; the results are there when `Execute` returns.
 - **Rules without Unity.** The rule assemblies have no engine references, so a scratch `dotnet test` project (kept in the scratchpad, not the repository) that compiles their sources and tests with NuGet NUnit 3.14 runs them in seconds, even while presentation code does not compile. It has handled `Match/Simulation`, `Match/Preparation`, `MissionEditor/Missions` and `Campaign/Rules` with their `Tests` together; target a .NET the machine has (net10.0 was needed). Unity's Test Runner remains the check that counts.
 - **Presentation code** (Assembly-CSharp) cannot be reached from the Edit Mode test assemblies. An eval harness can: build a `Match`, put a `FleetLayer` on a temporary GameObject, wire the match events to it and step both.
-- **Doubles in Unity's Mono** do not always come out in the shortest round-trip spelling: `ToString("R")` gave `4.9999999999999991` and `0.33333333333333331`. `MissionNumbers.Format` still round-trips exactly, so a test compares values, not the short spelling.
+- **Mission numbers:** Unity's Mono does not always print the shortest round-trip text for a double, but `MissionNumbers.Format` still round-trips exactly. A test compares values, not the short spelling.
 
 ## Play-mode checks
 
-### Starting and stopping
+### Starting
 
-- **Running in the background.** `GameSettings` sets `Application.runInBackground` at startup and the Player Setting is on, so play mode keeps running while the editor is not in front.
-- **Auto tick.** Run `unity command editor set_auto_tick` before `unity command editor.playmode start`, and `unity command editor set_auto_tick -- --enabled false` after `editor.playmode stop`.
+- **Play mode keeps running in the background:** `GameSettings` sets `Application.runInBackground` before the first scene loads, and the Player Setting is on.
 - **A Mission-scene run on a custom layout:** put the mission JSON in a scratch folder under `Assets`, set `GameController.standaloneMission` through a `SerializedObject` without saving the scene (it is used when `CampaignSession.ActiveMissionId` is null), then start play mode. Delete the scratch folder afterwards.
-- **Reimporting a `.uss` or `.uxml` in play mode** makes `UIDocument` rebuild its tree; references cached from the old tree go stale.
 
-### Input while the editor is not in front
+### Driving the game
 
-Keys and the pointer mostly do not reach the game while the editor is unfocused:
-
-- A key queued with `InputSystem.QueueStateEvent` and `unity command runtime simulate_key` (arrow keys included) do not reach UI Toolkit.
-- `unity command runtime simulate_pointer -- --x <x> --y <y> --action click --button right` takes screen pixels with the origin bottom left (screen = panel coordinates × `Screen.width / panel.visualTree.worldBound.width`). It reaches UI Toolkit for a few clicks, then silently stops while `Application.isFocused` is false, because the user's own mouse moves the same `Mouse` device. `editor focus` did not help.
-
-So drive the game through its public methods instead:
+Keys and pointer clicks mostly do not reach the game while the editor is not in front. Call the game's public methods instead:
 
 | What | Call |
 | --- | --- |
@@ -66,15 +39,10 @@ So drive the game through its public methods instead:
 | Esc in the pause menu or the Mission Editor | `PauseMenu.PressEscape()`, `MissionEditorView.PressEscape()` |
 | Back in a menu | `MainMenu.Back()`, `PauseMenu.Back()` |
 | Pointer on the Mission Editor map | `MissionCanvas.PointerPress/PointerDrag/PointerRelease` |
-| A menu button | send it a `NavigationSubmitEvent` |
+| A menu button | send it a `NavigationSubmitEvent` (with `e.target` set) |
 
-UI Toolkit events sent from an eval (`PointerEnterEvent`, `PointerMoveEvent`, `PointerDownEvent.GetPooled(Event)`, `NavigationMoveEvent`, `NavigationSubmitEvent`) need `e.target = element` before `element.SendEvent(e)`; without it pointer events throw a NullReferenceException in `PreDispatch`. Further:
-
-- A synthetic pointer move can make the panel send a second, real enter, so hover-cue counts (`MenuAudio.HoverCount`) may read double.
-- `PointerEnterEvent` trickles down and does not bubble, so a root `TrickleDown` listener sees every enter. Propagation flags can be read by reflection on `EventBase` (`propagation`, `tricklesDown`, `bubbles`).
-- `PointerCaptureHelper.GetCapturingElement(panel, id)` (not `panel.GetCapturingElement`) shows a stuck pointer capture.
-- Several synthetic presses in one eval (one frame) can leave a button drawn with its pressed tint in the next capture although `resolvedStyle` is normal. One press per call avoids it; it is not a game bug.
-- UI Toolkit's Navigate input comes from the project-wide actions (`Assets/Settings/InputSystem_Actions.inputactions`, "UI/Navigate", which also binds WASD). How they reach UI Toolkit is answered by the Input System package source, `InputForUI/InputSystemProvider.cs` under `Library/PackageCache/com.unity.inputsystem*`.
+- Menu hover cues are counted in `MenuAudio.HoverCount`; a synthetic pointer move can count twice.
+- UI Toolkit's Navigate input comes from the project-wide actions (`Assets/Settings/InputSystem_Actions.inputactions`, "UI/Navigate", which also binds WASD). How they reach UI Toolkit is in the Input System package source, `InputForUI/InputSystemProvider.cs` under `Library/PackageCache/com.unity.inputsystem*`.
 
 ### Timed checks
 
@@ -89,20 +57,11 @@ Separate tool calls take seconds each, too slow to catch a moment of a battle. F
 Presentation code has no tests. Evidence that a change preserved behavior: an eval that drives the scene through public methods and writes a text dump (UI Toolkit tree with classes and texts, match state, TMP texts, renderers on or off, dot counts) to a file, run before and after the change, then `diff`.
 
 - For byte-identical runs of the Mission scene set `Time.captureDeltaTime = 1f / 60f` and `UnityEngine.Random.InitState(n)` before `game.Restart()`; shot and spark counts then match too. Set `captureDeltaTime` back to 0 afterwards.
-- `VisualElement.GetClasses()` order is not the order the classes were added, and differs between editor sessions: sort each element's classes before diffing across sessions.
+- Sort each element's classes before diffing dumps from different editor sessions.
 - Fleet dot positions follow `Time.time`, which `game.Restart()` does not reset: compare lanes, courses, wakes, labels, dot counts and colors, not dot positions.
 - The standalone mission picks world names and looks at random on each play: compare by node ID (`N1`), not by name.
 
-## Captures
-
-- **UI Toolkit overlays.** unity-mcp `Unity_Camera_Capture` does not show them. `unity command capture game_view -- --output-path <png>` does; in play mode, so does `ScreenCapture.CaptureScreenshot(<path>)`, which writes at the end of the frame, so read the file in a later step.
-- **`capture game_view` in play mode leaves an empty `Assets/Resources` folder** and its `.meta`: remove both.
-- **One state per eval.** UI Toolkit `generateVisualContent` only runs when a frame is rendered, so a loop in one eval that changes the view many times paints only the last state. Per state: one eval, then `capture game_view`, then `unity command console status` (error and warning counts; `console get` and `console clear` exist too).
-- **TextMeshPro text set from code in Edit Mode** has no vertices until a render rebuilds it: call `ForceMeshUpdate(true, true)` on each label before a capture.
-- **`PlayModeWindow.SetCustomRenderingResolution`** leaves a named custom size in the user's Game view list; tell the user if you used it.
-- **Temporary meshes and materials.** A ScriptableObject field set through `SerializedObject` to an in-memory Mesh or Material (never saved as an asset) silently stays null. `AssetDatabase.CreateAsset` it under a scratch folder in `Assets` and delete the folder afterwards.
-
-### Visual catalog pictures
+## Looks and the visual catalog
 
 - `docs/visual-catalog/render-pictures.cs` (run as its header says) rewrites every catalog PNG. Keep the new or changed ones, restore the rest.
 - A scratch copy with both `catalogPictures` and `comparison` false renders nothing; to render close-ups only, call `CloseUps(comparisonDir, ...)` directly.
@@ -118,14 +77,10 @@ Presentation code has no tests. Evidence that a change preserved behavior: an ev
 - **Checking a player without input:** run it with `-logFile <scratch path>`, grep the log for `Squadra:` errors, and `grep -la` for the text of bundled TextAssets in `<Product>_Data/sharedassets*.assets`.
 - **Closing it:** `taskkill /IM <exe>` without `/F` sends a close request (useful to check quit handling); `/F` ends it.
 
-## Scenes, builders and modal dialogs
+## Scenes and builders
 
-A modal dialog in the editor blocks every `unity command` until it is answered.
-
-- **"Scene modified externally: Reload / Ignore"** appears when an open scene's file is replaced on disk, for example by a `git checkout` after a builder run. Open an empty scene first (`EditorSceneManager.NewScene`), restore, then open the wanted scene. Close a scene the same way before editing its YAML on disk.
-- **Builders that call `EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()`** (the Mission Editor and Sandbox builders) block the eval with a save dialog when the open scene is dirty, also right after an eval that edited and saved, since the undo flush marks it dirty again. Save the scene first.
-- **Clicking a dialog away** when one is already up: a PowerShell script that `EnumWindows` for the Unity process, finds class `#32770`, then the child `Button` with the wanted text, and sends it `BM_CLICK` (`0x00F5`) with `SendMessage`.
-- **In a builder,** an asset reference taken before `EditorSceneManager.NewScene` can go stale, and wiring it afterwards silently stores null: load it again by path after the new scene. `EditorUtility.SetDirty` a ScriptableObject changed through `SerializedObject` before `AssetDatabase.SaveAssets`, or it is not written.
+- **Save the open scene before running a builder.** The Mission Editor and Sandbox builders ask to save a dirty scene, and that dialog blocks the eval.
+- **Restoring a builder's scene** while it is open raises the editor's "modified externally" dialog: open an empty scene first (see [Modal dialogs](unity-tool-workarounds.md#modal-dialogs)).
 - **Moving assets with the editor open:** open an empty scene, `git mv` each file or folder together with its `.meta`, then `AssetDatabase.Refresh()`. Unity creates the `.meta` of new folders; remove emptied folders and their `.meta` yourself. What else a move must update is in AGENTS.md (Path strings).
 
 ## Restoring side effects
@@ -138,10 +93,10 @@ Many steps change files that are not part of the work. Restore them before the h
 | Scene save or `AssetDatabase.SaveAssets` | Unrelated TMP and layout fields, camera-dependent `m_LocalScale` values and newly serialized fields in the open scene; `ProjectSettings/ProjectSettings.asset` (`cloudServicesEnabled`) | Keep only the intended scene hunks; restore the rest. |
 | `BuildPipeline.BuildPlayer`, the Mission Editor build | `Assets/Settings/UniversalRP.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, `ProjectSettings/ProjectSettings.asset`, `GraphicsSettings.asset`, `MultiplayerManager.asset`, `UnityConnectSettings.asset` | Restore. |
 | **Squadra > Rebuild Mission Scene** | Every object ID in `Match/Scenes/Mission.unity` | Restore the scene unless the builder changed. |
-| `capture game_view` in play mode | Empty `Assets/Resources` and its `.meta` | Delete. |
+| `unity command capture game_view` in play mode | Empty `Assets/Resources` and its `.meta` | Delete. |
 | `render-pictures.cs` | Every PNG in `docs/visual-catalog` | Restore all but the new or changed looks. |
 | Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
-| Entering play mode or saving after a style asset was edited in memory | The style asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
+| Entering play mode or saving after a style asset (`WorldStyle`, `RouteStyle`, `FleetStyle`) was edited in memory | The style asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
 | Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and off; tell the user about the size. |
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
 
