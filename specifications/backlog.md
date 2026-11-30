@@ -7,3 +7,14 @@ Features agreed as worth doing but not yet specified. Each entry says what it is
 Show the player what happens on worlds outside the visible view: for example arrows at the screen edge pointing to an attack on one of their worlds, or a minimap.
 
 Why: camera zoom and panning mean a mission no longer opens on the whole map, so an attack on a world the player cannot see is easy to miss. It was left out of the camera zoom specification to keep that change small; whether it is needed, and which form fits, is to be checked by playing with the zoomable camera.
+
+## Camera settings
+
+Add a camera section to the shared Settings (main menu and pause menu), saved with the other preferences:
+
+- **Movement sensitivity:** how fast the view pans with the keys, edge scrolling and the middle-button drag.
+- **Screen shake:** Off, Standard or Immersive.
+
+Why: players differ in how fast they want the view to move, and some find screen shake uncomfortable while others want more of it. It was left out of the camera zoom specification because it adds saved settings and Settings controls; the zoom specification's Inspector values become the standard setting. Screen shake already exists, so its option does not have to wait for zoom.
+
+Open questions for its specification: whether Immersive is stronger than today's shake, whether sensitivity also changes zoom speed, and whether Off also turns off other impact effects or only the shake.
