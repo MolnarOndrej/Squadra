@@ -12,6 +12,8 @@ The close-up model is reviewed in the **Dart Showcase**, an authoring scene with
 
 The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-concept-spec.md#the-dart-as-agreed-for-all-three-stages), in the design chosen there.
 
+**Chosen in stage 1:** design A, interceptor, built as the draft in `Art/Darts/drafts/dart-draft-a.blend` by `Art/Darts/build_drafts.py`, with its review renders in `Art/Darts/renders/a/` and the references it was matched against in `Art/Darts/reference/` (see `Art/Darts/README.md`). Designs C and the mix were drafted and set aside. Two details are settled beyond the stage 1 agreement: the retro jets hang in pods under the nose ledges, out of sight from above, and each gun's charge glow area is the copper band at the front of its receiver. Left for this stage: panel lines, fasteners and the segment lines on the wing edges' sides.
+
 ## User Stories
 
 1. As the author, I want the chosen Dart built in full detail, so that it looks like believable sci-fi hardware when shown large.
