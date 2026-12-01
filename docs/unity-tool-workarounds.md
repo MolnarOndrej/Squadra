@@ -80,6 +80,10 @@ What Unity does that a driving tool could absorb but does not yet.
   Check: in the Sandbox scene, set a label's text from an eval; its mesh's vertex count 0 before `ForceMeshUpdate` = still true. Seen 2026-12-01.
 - **An asset reference taken before `EditorSceneManager.NewScene`** goes stale in editor code (the new scene unloads unused assets), and assigning it afterwards silently stores null: load the asset again by path after the new scene. `EditorUtility.SetDirty` a ScriptableObject changed through `SerializedObject` before `AssetDatabase.SaveAssets`, or it is not written.
   Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-12-01.
+- **A shader drawn for the first time shows as flat cyan** until its compile in the background finishes, so a capture right after opening a scene or importing a shader can catch the placeholder. Call `ShaderUtil.CompilePass(material, 0, true)` for the material first, or capture again a moment later.
+  Check: change a shader, open a scene that uses it and capture the Game view at once; cyan in place of the material = still true. Seen 2026-12-02.
+- **An `AssetDatabase.Refresh` in Play Mode that picks up a changed script reloads the domain:** objects made at runtime and not saved are gone (the Showcase's model), and UI Toolkit text can come back with jumbled glyphs until Play Mode restarts. Change scripts only outside Play Mode; shaders, materials and other assets reimport in Play Mode without a reload.
+  Check: in Showcase Play Mode, touch a script and refresh from an eval; the model gone = still true. Seen 2026-12-02.
 
 ### Modal dialogs
 
@@ -113,6 +117,7 @@ How Unity, UI Toolkit and Mono work. Easy to get wrong from an eval; only the na
 - **An eval runs in the user's culture:** `float.Parse("0.3")` throws a FormatException where the decimal sign is a comma. Parse and format numbers in an eval with `CultureInfo.InvariantCulture`.
 - **URP's Lit sets `_EMISSION` from the material's `globalIlluminationFlags`** (`RealtimeDirectEmission`) whenever it checks the material, so a keyword switched on from code without that flag is gone again, also in the saved `.mat`. A glowing material made in code sets the flag and an emission color.
 - **Unity's Mono does not always write the shortest round-trip text for a double:** `ToString("R")` gave `4.9999999999999991` and `0.33333333333333331`.
+- **A material keeps the values it was saved with** when its shader's default for a property changes: change the `.mat` too (its `m_Floats`, `m_Colors`), or the new default never shows.
 
 ## Rechecking
 

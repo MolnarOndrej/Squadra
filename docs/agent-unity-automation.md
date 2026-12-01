@@ -41,7 +41,7 @@ Simulated keys and pointer clicks do not reach the game while the editor is not 
 | Pointer on the Mission Editor map | `MissionCanvas.PointerPress/PointerDrag/PointerRelease` |
 | A menu button | send it a `NavigationSubmitEvent` (with `e.target` set) |
 | Zoom, Home, the end-of-mission ease | `CameraRig.Lens.Zoom(steps)`, `.ShowWholeMap()`, `.Lock()` |
-| A Showcase preset, model or flight | `Showcase.ShowView(view)`, `.ShowModel(index)`, `.SetFlying(bool)`; the model's controls through `Showcase.Paint`, `.Engine`, `.Bank`, `.Charge` |
+| A Showcase preset, model or flight | `Showcase.ShowView(view)`, `.ShowModel(index)`, `.SetFlying(bool)`; the model's controls through `Showcase.Paint`, `.Engine`, `.Bank`, `.Charge`, and its points through `.Points` (the Dart's engine eases into a new state over about a third of a second: capture a moment later) |
 | The Showcase camera at an angle and zoom | `ShowcaseCamera.Show(view, height)`; its drag and wheel only with queued mouse input, as the battlefield camera's |
 
 - Menu hover cues are counted in `MenuAudio.HoverCount`; a synthetic pointer move can count twice.
@@ -100,7 +100,7 @@ Many steps change files that are not part of the work. Restore them before the h
 | Entering play mode (the Microsoft GDK package writes `Assets/Resources/GDKEditionAutoGen` and removes only that subfolder when play mode ends) | Empty `Assets/Resources` and its `.meta` | Delete. |
 | `render-pictures.cs` | Every PNG in `docs/visual-catalog` | Restore all but the new or changed looks. |
 | Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
-| Entering play mode or saving after a style asset (`WorldStyle`, `RouteStyle`, `FleetStyle`) or the Showcase's list (`Showcase/Models.asset`, such as a temporary second model) was edited in memory | The asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
+| Entering play mode or saving after a style asset (`WorldStyle`, `RouteStyle`, `FleetStyle`), the Showcase's list (`Showcase/Models.asset`, such as a temporary second model) or the Dart look (`Visuals/Models/Dart/DartLook.asset`, such as engine states tried out) was edited in memory | The asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
 | **Squadra > Build Showcase Scene** on a project without the `Showcase` layer or the Universal renderer | `Assets/Settings/UniversalRP.asset` and `ProjectSettings/TagManager.asset` reserialized with fields of the current Unity beside the added renderer and layer | Keep only the renderer list entry and the layer line, unless the change is meant to add them. |
 | Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and the auto tick state it had; tell the user about the size. |
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
