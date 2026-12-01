@@ -242,15 +242,18 @@ def empty(name, parent, location, display="PLAIN_AXES", size=0.03, rotation=(0, 
 
 # The left half of the outline from above, from the nose round to the tail centre (measured from the
 # concept's top view: the nose ledge, the kink where the wing's leading edge starts, the cut wingtip, the
-# trailing edge, the small tail fin and the wing root at the engine collar).
-A_OUTLINE = [(0.470, 0.0), (0.440, 0.024), (0.300, 0.054), (0.111, 0.098), (-0.016, 0.122), (-0.439, 0.313),
+# trailing edge, the small tail fin and the wing root at the engine collar). The concept is drawn very slightly
+# tilted, its nose about 6 pixels above the line between its wingtips, so the nose ledges are measured across
+# both edges (full width halved), not from that line.
+A_OUTLINE = [(0.470, 0.0), (0.440, 0.0145), (0.400, 0.024), (0.350, 0.0345), (0.300, 0.0452), (0.250, 0.0573),
+             (0.200, 0.0719), (0.150, 0.0846), (0.111, 0.0935), (-0.016, 0.120), (-0.439, 0.313),
              (-0.500, 0.313), (-0.448, 0.160), (-0.492, 0.137), (-0.489, 0.130), (-0.448, 0.122), (-0.414, 0.114),
              (-0.398, 0.107), (-0.387, 0.084), (-0.385, 0.060), (-0.385, 0.0)]
 
 # The blue wing panel (left half), traced from the concept's paint (the trailing edge's grey band by eye,
 # where shading hid the paint from the trace); its inner edge runs under the body.
 A_WING_PANEL = [(-0.474, 0.300), (-0.447, 0.300), (-0.327, 0.246), (-0.262, 0.208), (-0.257, 0.201),
-                (-0.209, 0.178), (-0.085, 0.132), (-0.026, 0.117), (0.086, 0.094), (0.158, 0.079), (0.158, 0.041),
+                (-0.209, 0.178), (-0.085, 0.132), (-0.026, 0.117), (0.086, 0.0895), (0.158, 0.0745), (0.158, 0.041),
                 (0.158, 0.02), (-0.13, 0.02), (-0.13, 0.073), (-0.308, 0.079), (-0.330, 0.117), (-0.351, 0.155),
                 (-0.430, 0.178)]
 
@@ -261,11 +264,16 @@ A_BODY = [(-0.385, 0.028, 0.056, 0.050, 0.032, 0.046),
           (-0.250, 0.028, 0.082, 0.056, 0.033, 0.048),
           (-0.185, 0.027, 0.085, 0.054, 0.032, 0.047),
           (-0.070, 0.026, 0.087, 0.051, 0.030, 0.045),
-          (0.060, 0.023, 0.086, 0.046, 0.027, 0.041),
-          (0.180, 0.019, 0.078, 0.040, 0.023, 0.035),
-          (0.300, 0.014, 0.050, 0.033, 0.017, 0.027),
-          (0.400, 0.008, 0.027, 0.024, 0.011, 0.017),
-          (0.465, 0.004, 0.012, 0.014, 0.006, 0.009),
+          (0.060, 0.023, 0.086, 0.043, 0.027, 0.041),
+          (0.180, 0.019, 0.078, 0.031, 0.023, 0.035),
+          # Extra sections where the nose ledges ease down, so the body's shoulder follows that curve and the
+          # cover laid over it fits.
+          (0.210, 0.01775, 0.071, 0.02975, 0.0215, 0.033),
+          (0.240, 0.0165, 0.064, 0.0285, 0.020, 0.031),
+          (0.260, 0.01567, 0.0593, 0.02767, 0.019, 0.02967),
+          (0.300, 0.014, 0.050, 0.026, 0.017, 0.027),
+          (0.400, 0.008, 0.027, 0.020, 0.010, 0.017),
+          (0.465, 0.004, 0.012, 0.012, 0.006, 0.009),
           (0.490, 0.0015, 0.006, 0.006, 0.003, 0.004)]
 A_TOP_PAINT_FROM = -0.326    # the top of the body is painted ahead of the grey tail section
 A_SIDE_PAINT_FROM = -0.185   # its upper sides are painted ahead of the grilles
@@ -280,15 +288,15 @@ A_LEDGE_TOP = 0.0025
 A_EDGE_BAND = 0.006          # the chamfer round the wing's thick edge
 A_PANEL_DEPTH = 0.0025       # how deep the blue panels sit in the grey frame
 
-A_GUN = (0.180, 0.053, 0.0070)       # rear of each gun, its axis below the nose ledge's top
+A_GUN = (0.180, 0.047, 0.0070)       # rear of each gun, its axis below the nose ledge's top
 # The bore the feed pipe comes out of: wider than the pipe, and under the nose ledge's top, which slopes down
 # from the spine toward the edge there.
 A_GUN_BORE = 0.0060
-A_RETRO = (0.262, 0.046, -0.0272)    # front of each retro jet's pod, hanging under the nose ledge
+A_RETRO = (0.262, 0.042, -0.0272)    # front of each retro jet's pod, hanging under the nose ledge
 A_ENGINE = (-0.377, 0.0, 0.0)        # front of the engine collar
 A_SHIELD_X = -0.064
 # The two blocks beside the spine: front and back, and how far out they reach.
-A_BLOCK = (0.016, 0.071, 0.062)
+A_BLOCK = (0.016, 0.071, 0.058)
 
 
 def block_top(x):
@@ -374,8 +382,11 @@ def build_wing(materials):
     face = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in outline])
     bm.normal_update()
     bmesh.ops.inset_region(bm, faces=[face], thickness=A_EDGE_BAND, depth=0, use_even_offset=True)
+    # Cut lines where the top bends, and through the stretch where it eases from the wing root down to the
+    # flat nose ledges, so no large face is left to be triangulated above where the formula puts it.
     for co, no in (((0, 0, 0), (0, 1, 0)), ((A_NOSE_TAPER_FROM, 0, 0), (1, 0, 0)),
-                   ((A_LEDGE_FLAT_FROM, 0, 0), (1, 0, 0))):
+                   ((A_LEDGE_FLAT_FROM, 0, 0), (1, 0, 0)), ((0.21, 0, 0), (1, 0, 0)),
+                   ((0, 0.025, 0), (0, 1, 0)), ((0, -0.025, 0), (0, 1, 0))):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no)
     edge = {v for e in bm.edges if e.is_boundary for v in e.verts}
@@ -633,8 +644,9 @@ def wing_cutters(materials):
         # to come out from under it; the bay is dark and a little wider than the gun, as the concept draws it.
         part.lathe([(gx - 0.013, 0.0), (gx - 0.013, A_GUN_BORE), (gx + 0.004, A_GUN_BORE), (gx + 0.004, 0.0)],
                    [NOZZLE_INSIDE] * 3, segments=24, centre=(0, sign * gy, gz))
-        trough = [(0.003, 0.0), (0.003, 0.0105), (0.008, 0.0135), (0.016, 0.0158), (0.024, 0.0165),
-                  (0.042, 0.0165), (0.054, 0.0115), (0.066, 0.0100), (0.072, 0.0090), (0.075, 0.0045),
+        # Its inner edge stops at the spine's side, so the bay sits against the spine as in the concept.
+        trough = [(0.003, 0.0), (0.003, 0.0100), (0.008, 0.0128), (0.016, 0.0150), (0.024, 0.0155),
+                  (0.042, 0.0155), (0.054, 0.0110), (0.066, 0.0098), (0.072, 0.0088), (0.075, 0.0045),
                   (0.112, 0.0045), (0.112, 0.0)]
         part.lathe([(gx + x, r) for x, r in trough], [NOZZLE_INSIDE] * (len(trough) - 1), segments=32,
                    centre=(0, sign * gy, gz))
@@ -695,11 +707,11 @@ def body_cutters(materials):
     for sign in (1, -1):
         for x in (0.030, 0.057):
             z = block_top(x)
-            points = [(x + 0.0033 * math.cos(2 * math.pi * i / 12), sign * 0.051 + 0.0033 * math.sin(2 * math.pi * i / 12),
+            points = [(x + 0.0033 * math.cos(2 * math.pi * i / 12), sign * 0.047 + 0.0033 * math.sin(2 * math.pi * i / 12),
                        h) for i in range(12) for h in (z - 0.003, z + 0.03)]
             part.convex(points, NOZZLE_INSIDE)
         z = block_top(0.0435)
-        part.convex([(x, sign * 0.051 + dy, h) for x in (0.0405, 0.0465) for dy in (-0.0007, 0.0007)
+        part.convex([(x, sign * 0.047 + dy, h) for x in (0.0405, 0.0465) for dy in (-0.0007, 0.0007)
                      for h in (z - 0.0015, z + 0.03)], NOZZLE_INSIDE)
     # The sensor vent on the spine behind the nose: square at the back, pointed at the front, its floor
     # ramping up from a deep back to nothing at the tip.
