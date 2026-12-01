@@ -2,7 +2,7 @@
 (Part: convex hulls, boxes, turned profiles, spheres), boolean cuts, joining a hull's pieces, scenes, lights
 and cameras, rendering and saving pictures, and the side-by-side comparison with the concept.
 
-A look's script (such as Art/Darts/build_drafts.py) imports it, running in Blender 5.3 headless:
+A look's script (such as Art/Darts/build_dart.py) imports it, running in Blender 5.3 headless:
 
     import os, sys
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ConceptToModel"))
@@ -241,12 +241,24 @@ def carve(obj, cutter):
 
 
 def join(objects, name, parent):
-    """Joins the hull's pieces into one object, keeping each face's material."""
+    """Joins the hull's pieces into one object, keeping each face's material and the whole-number face
+    attributes the pieces carry (such as which detail a face takes)."""
     bm = bmesh.new()
+    names = sorted({a.name for obj in objects for a in obj.data.attributes
+                    if a.domain == "FACE" and a.data_type == "INT" and not a.name.startswith(".")})
+    layers = {n: bm.faces.layers.int.new(n) for n in names}
     for obj in objects:
         verts = [bm.verts.new(v.co) for v in obj.data.vertices]
+        values = {}
+        for n in names:
+            attribute = obj.data.attributes.get(n)
+            if attribute is not None and attribute.domain == "FACE":
+                values[n] = [d.value for d in attribute.data]
         for polygon in obj.data.polygons:
-            bm.faces.new([verts[i] for i in polygon.vertices]).material_index = polygon.material_index
+            face = bm.faces.new([verts[i] for i in polygon.vertices])
+            face.material_index = polygon.material_index
+            for n, data in values.items():
+                face[layers[n]] = data[polygon.index]
     materials = list(objects[0].data.materials)
     for obj in objects:
         bpy.data.objects.remove(obj)
@@ -389,6 +401,20 @@ def save_rgb(array, path):
     rgba[:, :, :3] = np.clip(array[::-1], 0, 1)
     image = bpy.data.images.new("save", width, height, alpha=False)
     image.pixels.foreach_set(rgba.ravel())
+    image.filepath_raw = temporary(path)
+    image.file_format = "PNG"
+    image.save()
+    bpy.data.images.remove(image)
+    move_into_place(temporary(path), path)
+
+
+def save_rgba(array, path):
+    """Saves top-down rows of RGBA values in 0..1 as an 8-bit PNG, the values written as they are."""
+    height, width, _ = array.shape
+    image = bpy.data.images.new("save", width, height, alpha=True)
+    image.colorspace_settings.name = "Non-Color"
+    image.alpha_mode = "CHANNEL_PACKED"
+    image.pixels.foreach_set(np.ascontiguousarray(np.clip(array[::-1], 0, 1), dtype=np.float32).ravel())
     image.filepath_raw = temporary(path)
     image.file_format = "PNG"
     image.save()

@@ -1,29 +1,35 @@
-"""Builds the stage 1 Dart draft (blockout) of design A, interceptor, and renders it for review.
+"""Builds the Dart's close-up model, design A, interceptor: the stage 1 draft with full detail, its baked maps,
+the parts the engine states drive, and the export for Unity, and renders it for review.
 
 Run from the repository root with Blender 5.3, headless and without local add-ons:
 
-    blender --background --factory-startup --python Art/Darts/build_drafts.py
+    blender --background --factory-startup --python Art/Darts/build_dart.py
 
-Options after `--`: `--no-render` only saves the .blend file and the export; `--renders <dir>` renders into
-another folder without saving the .blend or the export (for looking before replacing the review renders);
-`--compare <dir>` only renders the views compared with the concept into that folder.
+Options after `--`: `--no-render` only saves the .blend file, the export and the textures; `--renders <dir>`
+renders into another folder, with the maps in its `textures` folder, without saving the .blend, the export or
+the textures (for looking before replacing them); `--compare <dir>` only renders the views compared with the concept into that
+folder, from the model before its detail and bakes, which is quick.
 
 What it writes (see Art/Darts/README.md for how to read the pictures):
 
-    Art/Darts/drafts/dart-draft-a.blend   hull, engine, retro jets, guns, shield emitter, mount points and
-                                          muzzle points, nose along +X, top along +Z
+    Art/Darts/model/dart-a.blend          the close-up model: hull, engine, retro jets, guns, shield emitter,
+                                          their plumes and puffs, mount points and muzzle points, nose along
+                                          +X, top along +Z, with the baked maps packed in
     Art/Darts/renders/a/*.png             close-ups, parts, gameplay-size colors, banking, the comparison with
                                           today's Darts, and the comparisons with the concept
-    Assets/Squadra/Visuals/Models/DartStandIn/DartDraftA.fbx
-                                          the draft for the Showcase, until stage 2's close-up model replaces it
+    Assets/Squadra/Visuals/Models/Dart/Dart.fbx
+    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask,Normal}.png
+                                          the close-up model and its maps, for the Dart look
 
-The specification is specifications/dart-look-stage-1-concept-spec.md. A change made by hand in the .blend
-goes back into this script: the .blend file is rebuilt from scratch on every run.
+The specifications are specifications/dart-look-stage-1-concept-spec.md (the design) and
+specifications/dart-look-stage-2-close-up-model-spec.md (the close-up model). A change made by hand in the
+.blend goes back into this script: the .blend file is rebuilt from scratch on every run.
 """
 
 import math
 import os
 import sys
+import time
 
 import bmesh
 import bpy
@@ -38,12 +44,14 @@ sys.path.insert(0, os.path.join(HERE, "..", "ConceptToModel"))
 from blender_model import (PLAYER_COLORS, STUDIO_BACKGROUND, VOID, Part, add_camera, battlefield_rig,  # noqa: E402
                            bmesh_object, carve, compare_with_concept, empty, enlarge, hex_linear, join,
                            load_rgb, make_material, mirror_y, mirrored, oriented_box, render, render_cell,
-                           save_rgb, setup_scene, signed_area, solid, studio_rig, triangulate)
-DRAFTS_DIR = os.path.join(HERE, "drafts")
+                           save_rgb, save_rgba, setup_scene, signed_area, solid, studio_rig, triangulate)
+MODEL_DIR = os.path.join(HERE, "model")
 RENDERS_DIR = os.path.join(HERE, "renders")
-# The draft as the Showcase's stand-in for the Dart (specifications/showcase-spec.md). Unity imports it with the
-# materials of the stand-in made in Unity in place of the ones it names; nothing in a mission or the Sandbox uses it.
-EXPORT_PATH = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Models", "DartStandIn", "DartDraftA.fbx")
+# The close-up model for the Dart look (specifications/dart-look-stage-2-close-up-model-spec.md). Unity imports it
+# with the look's own materials in place of the ones it names; nothing in a mission or the Sandbox uses it yet.
+EXPORT_DIR = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Models", "Dart")
+EXPORT_PATH = os.path.join(EXPORT_DIR, "Dart.fbx")
+TEXTURE_DIR = os.path.join(EXPORT_DIR, "Textures")
 
 # A Sandbox capture from the game at the starting view's scale (10 world units high at 1920x1080), the scale
 # the comparison pictures are made at. It comes from the game's renderer; README.md says how it was taken.
@@ -57,6 +65,16 @@ GAMEPLAY_LENGTH = 20
 BANK_ANGLES = (0, 30, 60)
 GAMEPLAY_BANK_ANGLES = (30, 50)
 
+# Round parts are turned with this many segments: enough that no facet shows on a rim at the Showcase's closest
+# view, where the Dart fills about half the screen's height.
+ROUND = 64          # the engine
+GUN_ROUND = 32      # the guns, their bays and the shield emitter
+SMALL_ROUND = 24    # the retro jets, the screws and the needle
+
+# The baked maps: one square atlas shared by the hull and every part. At the Showcase's closest view the Dart is
+# about 540 pixels long on a 1080p screen, and this gives about four texels to each of those pixels.
+TEXTURE_SIZE = 2048
+
 
 # ---------------------------------------------------------------------------------------------------------
 # The Dart's materials
@@ -68,6 +86,28 @@ PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLO
 # hot white. Per-Dart battles will give shots one look and the charge glow follows it; until then this
 # placeholder only has to stand apart.
 CHARGE_COLOR = 0xFF3CA0
+
+# What each surface is made of, baked into the maps: linear base color, metallic and roughness. Painted areas
+# take the owner's color at runtime; their base color is the grime the paint is multiplied by.
+SURFACES = {
+    PAINT: ((0.96, 0.96, 0.96), 0.0, 0.50),
+    GUNMETAL: (hex_linear(0x5A6068), 0.65, 0.42),
+    GRAPHITE: (hex_linear(0x2C3036), 0.35, 0.62),
+    HEAT_RIM: (hex_linear(0x4A3528), 0.85, 0.38),
+    NOZZLE_INSIDE: (hex_linear(0x1C1D22), 0.70, 0.50),
+    SHIELD_NODE: (hex_linear(0x6E757E), 0.55, 0.30),
+    EYE: (hex_linear(0x7FEFFF), 0.0, 0.3),
+    ENGINE_GLOW: (hex_linear(0xFFE2B8), 0.0, 0.4),
+    CHARGE_GLOW: (hex_linear(0xB07848), 0.9, 0.35),
+}
+BARE_METAL = hex_linear(0x8C9299)   # where the paint is worn through, and on worn metal edges
+
+# The materials the export carries, by name; Unity puts the Dart look's own in their place. Every surface the
+# maps describe is one hull material; the glows and the plumes have their own, since they are set at runtime.
+HULL, EXPORT_EYE, EXPORT_ENGINE_GLOW, EXPORT_CHARGE_GLOW, PLUME = range(5)
+EXPORT_SLOT = {PAINT: HULL, GUNMETAL: HULL, GRAPHITE: HULL, HEAT_RIM: HULL, NOZZLE_INSIDE: HULL,
+               SHIELD_NODE: HULL, EYE: EXPORT_EYE, ENGINE_GLOW: EXPORT_ENGINE_GLOW,
+               CHARGE_GLOW: EXPORT_CHARGE_GLOW}
 
 
 def make_materials():
@@ -90,6 +130,11 @@ def make_materials():
 
 
 def set_paint(materials, color_hex):
+    """The owner's color, on the hull's preview material once the maps are baked, on the draft's paint before."""
+    paint = bpy.data.materials.get("DartHull")
+    if paint is not None:
+        paint.node_tree.nodes["Paint"].outputs[0].default_value = (*hex_linear(color_hex), 1.0)
+        return
     bsdf = materials[PAINT].node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*hex_linear(color_hex), 1.0)
 
@@ -291,6 +336,17 @@ def build_wing(materials):
     return bmesh_object("Hull.Wing", bm, materials)
 
 
+def remove_hidden_undersides(panels):
+    """The panels' undersides lie hidden in their pockets once carved, so they take no room in the maps."""
+    bm = bmesh.new()
+    bm.from_mesh(panels.data)
+    bm.normal_update()
+    hidden = [f for f in bm.faces if f.material_index == GRAPHITE and f.normal.z < -0.9]
+    bmesh.ops.delete(bm, geom=hidden, context="FACES")
+    bm.to_mesh(panels.data)
+    bm.free()
+
+
 def build_wing_panels(materials):
     """The blue paint panels, each sunk into a pocket in the grey frame."""
     part = Part("Hull.Panels")
@@ -466,7 +522,7 @@ def build_body(materials):
         faces.append(cap)
     bmesh.ops.recalc_face_normals(bm, faces=faces)
     # The needle beyond the sensor eye.
-    part.lathe([(0.488, 0.0), (0.488, 0.0042), (0.509, 0.0)], [GUNMETAL, GUNMETAL], segments=8)
+    part.lathe([(0.488, 0.0), (0.488, 0.0042), (0.509, 0.0)], [GUNMETAL, GUNMETAL], segments=SMALL_ROUND)
     # The two blocks beside the spine: each a wedge whose inner face lies on the spine's ledge, standing on
     # a base flange on the wing root.
     for sign in (1, -1):
@@ -501,12 +557,12 @@ def wing_cutters(materials):
         # The wall stands just ahead of the gun's rear, so the hull's edge covers the pipe and the gun seems
         # to come out from under it; the bay is dark and a little wider than the gun, as the concept draws it.
         part.lathe([(gx - 0.013, 0.0), (gx - 0.013, A_GUN_BORE), (gx + 0.004, A_GUN_BORE), (gx + 0.004, 0.0)],
-                   [NOZZLE_INSIDE] * 3, segments=24, centre=(0, sign * gy, gz))
+                   [NOZZLE_INSIDE] * 3, segments=GUN_ROUND, centre=(0, sign * gy, gz))
         # Its inner edge stops at the spine's side, so the bay sits against the spine as in the concept.
         trough = [(0.003, 0.0), (0.003, 0.0100), (0.008, 0.0128), (0.016, 0.0150), (0.024, 0.0155),
                   (0.042, 0.0155), (0.054, 0.0110), (0.066, 0.0098), (0.072, 0.0088), (0.075, 0.0045),
                   (0.112, 0.0045), (0.112, 0.0)]
-        part.lathe([(gx + x, r) for x, r in trough], [NOZZLE_INSIDE] * (len(trough) - 1), segments=32,
+        part.lathe([(gx + x, r) for x, r in trough], [NOZZLE_INSIDE] * (len(trough) - 1), segments=48,
                    centre=(0, sign * gy, gz))
     wing_vents(part)
     panel_pockets(part)
@@ -538,8 +594,8 @@ def body_cutters(materials):
     for sign in (1, -1):
         for x in (0.030, 0.057):
             z = block_top(x)
-            points = [(x + 0.0033 * math.cos(2 * math.pi * i / 12), sign * 0.047 + 0.0033 * math.sin(2 * math.pi * i / 12),
-                       h) for i in range(12) for h in (z - 0.003, z + 0.03)]
+            points = [(x + 0.0033 * math.cos(2 * math.pi * i / 16), sign * 0.047 + 0.0033 * math.sin(2 * math.pi * i / 16),
+                       h) for i in range(16) for h in (z - 0.003, z + 0.03)]
             part.convex(points, NOZZLE_INSIDE)
         z = block_top(0.0435)
         part.convex([(x, sign * 0.047 + dy, h) for x in (0.0405, 0.0465) for dy in (-0.0007, 0.0007)
@@ -587,12 +643,12 @@ def wing_vents(part):
 
 def build_engine(materials, mount):
     """The main engine: an armoured collar with eight clamps round a heat-stained bell that stands out
-    behind it, the hot glow deep inside at the throat."""
+    behind it, the hot glow deep inside at the throat. Its plume and its two side puffs belong to it."""
     part = Part("Engine")
     # Collar: front lip, two segments split by a groove, rear lip.
     part.lathe([(0.004, 0.055), (0.004, 0.067), (0.0, 0.070), (-0.022, 0.070), (-0.024, 0.0675),
                 (-0.026, 0.070), (-0.046, 0.070), (-0.049, 0.065), (-0.049, 0.056)],
-               [GUNMETAL, GUNMETAL, GUNMETAL, GRAPHITE, GRAPHITE, GUNMETAL, GUNMETAL, GRAPHITE], segments=48)
+               [GUNMETAL, GUNMETAL, GUNMETAL, GRAPHITE, GRAPHITE, GUNMETAL, GUNMETAL, GRAPHITE], segments=ROUND)
     for i in range(8):
         a = 2 * math.pi * (i + 0.5) / 8
         radial = Vector((0, math.cos(a), math.sin(a)))
@@ -603,26 +659,38 @@ def build_engine(materials, mount):
     part.lathe([(-0.049, 0.056), (-0.066, 0.0595), (-0.082, 0.065), (-0.0845, 0.064), (-0.082, 0.061),
                 (-0.060, 0.051), (-0.035, 0.040), (-0.015, 0.032)],
                [GRAPHITE, HEAT_RIM, HEAT_RIM, NOZZLE_INSIDE, NOZZLE_INSIDE, NOZZLE_INSIDE, NOZZLE_INSIDE],
-               segments=48)
-    part.lathe([(-0.015, 0.032), (-0.012, 0.016), (-0.011, 0.0)], [ENGINE_GLOW, ENGINE_GLOW], segments=48)
-    return part.finish(materials, parent=mount)
+               segments=ROUND)
+    part.lathe([(-0.015, 0.032), (-0.012, 0.016), (-0.011, 0.0)], [ENGINE_GLOW, ENGINE_GLOW], segments=ROUND)
+    engine = part.finish(materials, parent=mount)
+    # The plume starts inside the bell, so its root glows in the nozzle, and streams back along -X.
+    build_plume("Engine.Plume", materials, engine, (-0.030, 0.0, 0.0), math.pi, 0.043, ENGINE_PLUME)
+    # The side thrusters' puffs, out of the collar's sides, which hold the Dart still.
+    for side, sign in (("L", 1), ("R", -1)):
+        build_plume("Engine.Puff." + side, materials, engine, (-0.024, sign * 0.071, 0.0), sign * math.pi / 2,
+                    0.0045, PUFF)
+    return engine
 
 
-def build_retro_jet(materials, mount, name):
+def build_retro_jet(materials, mount, name, sign):
     """A retro jet: a braking thruster that fires forward to slow the Dart while the main engine is cut. A
-    pod hung under the nose ledge on a short pylon, with a small nozzle sunk in its open front. The whole
-    jet is the part, so moving or swapping its mount takes all of it."""
+    pod hung under the nose ledge on a short pylon, with a small nozzle sunk in its open front, the throat
+    glowing while it fires. The whole jet is the part, so moving or swapping its mount takes all of it,
+    its flame and its side puff with it. `sign` is the side, 1 on the left and -1 on the right."""
     part = Part(name)
     # The pod: a tapered rear, then a cylinder open at the front down to the nozzle.
     part.lathe([(-0.075, 0.0), (-0.075, 0.004), (-0.050, 0.0125), (0.0, 0.0125), (0.0, 0.0098),
                 (-0.028, 0.0098), (-0.028, 0.0)],
-               [GRAPHITE, GRAPHITE, GRAPHITE, GUNMETAL, NOZZLE_INSIDE, NOZZLE_INSIDE], segments=16)
+               [GRAPHITE, GRAPHITE, GRAPHITE, GUNMETAL, NOZZLE_INSIDE, NOZZLE_INSIDE], segments=SMALL_ROUND)
     # The pylon up into the ledge.
     part.convex([(x, y, z) for x in (-0.062, -0.006) for y in (-0.003, 0.003) for z in (0.010, 0.016)], GRAPHITE)
     part.lathe([(-0.028, 0.0), (-0.028, 0.006), (-0.004, 0.0085), (0.0, 0.0095), (0.0015, 0.0090),
                 (-0.002, 0.0075), (-0.020, 0.0045), (-0.020, 0.0)],
-               [GRAPHITE, GRAPHITE, HEAT_RIM, HEAT_RIM, NOZZLE_INSIDE, NOZZLE_INSIDE, NOZZLE_INSIDE], segments=16)
-    return part.finish(materials, parent=mount)
+               [GRAPHITE, GRAPHITE, HEAT_RIM, HEAT_RIM, NOZZLE_INSIDE, NOZZLE_INSIDE, ENGINE_GLOW],
+               segments=SMALL_ROUND)
+    jet = part.finish(materials, parent=mount)
+    build_plume(name + ".Flame", materials, jet, (-0.004, 0.0, 0.0), 0.0, 0.0072, RETRO_FLAME)
+    build_plume(name + ".Puff", materials, jet, (-0.040, sign * 0.0125, 0.0), sign * math.pi / 2, 0.0035, PUFF)
+    return jet
 
 
 GUN_PROFILE = [(0.0, 0.0), (0.0025, 0.0040), (0.006, 0.0068), (0.010, 0.0088), (0.015, 0.0104),
@@ -644,13 +712,13 @@ def build_gun(materials, mount, name):
     # The feed pipe from the hull, coming out through a flange in the bay's back wall into the gun's rear.
     # Straight back along the gun's axis, down a bore in the bay's back wall with a gap round it, to a ring
     # at the bottom of the bore.
-    part.lathe([(-0.024, 0.0), (-0.024, 0.0045), (0.006, 0.0045), (0.006, 0.0)], [GUNMETAL] * 3, segments=24)
+    part.lathe([(-0.024, 0.0), (-0.024, 0.0045), (0.006, 0.0045), (0.006, 0.0)], [GUNMETAL] * 3, segments=GUN_ROUND)
     part.lathe([(-0.0175, 0.0), (-0.0175, 0.0060), (-0.0150, 0.0060), (-0.0150, 0.0)], [GRAPHITE] * 3,
-               segments=24)
-    part.lathe(GUN_PROFILE, [GUNMETAL] * (len(GUN_PROFILE) - 1), segments=24)
+               segments=GUN_ROUND)
+    part.lathe(GUN_PROFILE, [GUNMETAL] * (len(GUN_PROFILE) - 1), segments=GUN_ROUND)
     part.lathe([(0.0418, 0.0115), (0.0418, 0.0118), (0.0440, 0.0118), (0.0440, 0.0112)], [CHARGE_GLOW] * 3,
-               segments=24)
-    part.lathe(GUN_FRONT, [GUNMETAL] * (len(GUN_FRONT) - 3) + [NOZZLE_INSIDE] * 2, segments=20)
+               segments=GUN_ROUND)
+    part.lathe(GUN_FRONT, [GUNMETAL] * (len(GUN_FRONT) - 3) + [NOZZLE_INSIDE] * 2, segments=GUN_ROUND)
     # The ribbed ring: sixteen short ribs round the receiver's back.
     for k in range(16):
         a = 2 * math.pi * k / 16
@@ -669,11 +737,11 @@ def build_shield_emitter(materials, mount):
     """The round hatch on the spine that the shield is projected from."""
     part = Part("ShieldEmitter")
     part.lathe([(0.0, 0.0), (0.0, 0.025), (0.003, 0.0245), (0.0035, 0.022), (0.0032, 0.021), (0.0045, 0.0)],
-               [GUNMETAL, GUNMETAL, GRAPHITE, GRAPHITE, SHIELD_NODE], segments=32)
+               [GUNMETAL, GUNMETAL, GRAPHITE, GRAPHITE, SHIELD_NODE], segments=GUN_ROUND + 16)
     for i in range(8):
         a = 2 * math.pi * (i + 0.5) / 8
         part.lathe([(0.0030, 0.0), (0.0030, 0.0017), (0.0047, 0.0017), (0.0051, 0.0009), (0.0051, 0.0)],
-                   [GRAPHITE, GRAPHITE, GUNMETAL, GUNMETAL], segments=8,
+                   [GRAPHITE, GRAPHITE, GUNMETAL, GUNMETAL], segments=12,
                    centre=(0, 0.0195 * math.cos(a), 0.0195 * math.sin(a)))
     obj = part.finish(materials, parent=mount)
     obj.rotation_euler = (0, -math.pi / 2, 0)  # the lathe turns round X; lay the hatch on the spine
@@ -681,13 +749,77 @@ def build_shield_emitter(materials, mount):
 
 
 def build_sensor_eye(materials, hull):
+    """The glowing sensor eye: a ball, turned like the other round parts so that every run builds it alike."""
     part = Part("SensorEye")
-    part.sphere((0, 0, 0), 0.0055, EYE)
+    radius = 0.0055
+    profile = [(-radius * math.cos(math.pi * i / 12), radius * math.sin(math.pi * i / 12)) for i in range(13)]
+    part.lathe(profile, [EYE] * 12, segments=SMALL_ROUND)
     return part.finish(materials, parent=hull, location=(0.479, 0, 0.002), smooth=True)
 
 
+# ---------------------------------------------------------------------------------------------------------
+# The plumes: what the engine states drive. Each is a soft cone one unit long from its root along its own +X,
+# turned to stream the way its thruster fires; the Dart look stretches it to the length and width a state
+# asks for, and its shader glows it from the root to the tip (its UVs: u round, v from root to tip).
+
+# (rings along it, radius along it as a share of the root's, from root to tip)
+ENGINE_PLUME = (16, [(0.0, 0.92), (0.06, 1.0), (0.18, 0.96), (0.45, 0.72), (0.75, 0.38), (1.0, 0.0)])
+RETRO_FLAME = (10, [(0.0, 0.9), (0.10, 1.0), (0.45, 0.70), (1.0, 0.0)])
+PUFF = (8, [(0.0, 0.8), (0.25, 1.6), (0.6, 2.0), (1.0, 0.0)])
+
+
+def build_plume(name, materials, parent, location, turn, radius, shape):
+    """A plume of the given root radius and shape at location in the parent's space, turned round Z so that
+    its +X streams the way it fires."""
+    rings, profile = shape
+    segments = 24
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    grid = []
+    for r in range(rings + 1):
+        t = r / rings
+        for (t0, s0), (t1, s1) in zip(profile, profile[1:]):
+            if t <= t1:
+                share = s0 + (s1 - s0) * (t - t0) / (t1 - t0)
+                break
+        grid.append([bm.verts.new((t, radius * share * math.cos(2 * math.pi * s / segments),
+                                   radius * share * math.sin(2 * math.pi * s / segments)))
+                     for s in range(segments)])
+    for r in range(rings):
+        for s in range(segments):
+            t = (s + 1) % segments
+            face = bm.faces.new((grid[r][s], grid[r + 1][s], grid[r + 1][t], grid[r][t]))
+            face.material_index = PLUME_INDEX
+            for loop, (u, v) in zip(face.loops, ((s, r), (s, r + 1), (s + 1, r + 1), (s + 1, r))):
+                loop[uv].uv = (u / segments, v / rings)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # The root's cap, so a plume seen from behind is filled: on vertices of its own, so it stays flat and never
+    # shows as a bright line seen edge on.
+    cap = bm.faces.new([bm.verts.new(v.co) for v in reversed(grid[0])])
+    cap.material_index = PLUME_INDEX
+    for loop in cap.loops:
+        loop[uv].uv = (0.5, 0.0)
+    bm.normal_update()
+    obj = bmesh_object(name, bm, materials + [plume_material()])
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+    obj.parent = parent
+    obj.location = location
+    obj.rotation_euler = (0, 0, turn)
+    obj.hide_render = True  # the plumes are judged in the Showcase, as the game draws them
+    return obj
+
+
+PLUME_INDEX = 12  # after the twelve materials of make_materials
+
+
+def plume_material():
+    material = bpy.data.materials.get("DartPlume")
+    return material or make_material("DartPlume", (0, 0, 0), 0.0, 1.0, hex_linear(0xFFF4E6), 4.0)
+
+
 def build_dart():
-    """Builds draft A under a root empty named Dart. Returns the root, the materials and the review marks."""
+    """Builds the Dart under a root empty named Dart. Returns the root, the materials and the review marks."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = make_materials()
     root = empty("Dart", None, (0, 0, 0), size=0.1)
@@ -701,7 +833,12 @@ def build_dart():
         for obj in targets:
             carve(obj, cutter)
         bpy.data.objects.remove(cutter)
+    remove_hidden_undersides(panels)
     tail = build_tail(materials)
+    # Which panel-line drawing each piece of the hull takes (detail_map below).
+    for obj, zone in ((wing, ZONE_WING), (panels, ZONE_WING), (body, ZONE_BODY), (cover, ZONE_COVER),
+                      (tail, ZONE_BODY)):
+        set_zone(obj, zone)
     hull = join([body, cover, wing, panels, tail], "Hull", root)
     build_sensor_eye(materials, hull)
 
@@ -722,7 +859,7 @@ def build_dart():
         mount = empty("Mount.Gun." + side, hull, (gx, sign * gy, gz))
         gun, charge = build_gun(materials, mount, "Gun." + side)
         retro_mount = empty("Mount.RetroJet." + side, hull, (rx, sign * ry, rz))
-        build_retro_jet(materials, retro_mount, "RetroJet." + side)
+        build_retro_jet(materials, retro_mount, "RetroJet." + side, sign)
         wing_mount = empty("Mount.Wing." + side, hull, (-0.24, sign * 0.19, 0.0))
         if side == "L":
             marks.append(("gun mount", Vector(mount.location), 1))
@@ -731,6 +868,629 @@ def build_dart():
             marks.append(("retro jet", Vector(retro_mount.location), 1))
             marks.append(("wing/armor mount", Vector(wing_mount.location), 1))
     return root, materials, marks
+
+
+# ---------------------------------------------------------------------------------------------------------
+# The close-up detail: panel lines, fasteners and the segment lines on the wing edges' sides, drawn as a height
+# map seen from above in the Dart's own units and laid on the hull by its zone; wear on the edges; and the
+# maps baked from all of it onto the model's UVs.
+
+ZONE_WING, ZONE_COVER, ZONE_BODY = 1, 2, 3
+# The height map's extent (x from, x to, y from, y to) and how many pixels it draws per unit.
+DETAIL_RANGE = (-0.53, 0.53, -0.355, 0.355)
+DETAIL_PIXELS = 3200
+# Sized to read at the Showcase's closest view, where the Dart is about 540 pixels long on a 1080p screen: a panel
+# line about a pixel and a half wide, a fastener about two pixels across.
+GROOVE = 0.0012     # a panel line's half width
+RIVET = 0.0017      # a fastener's radius
+
+
+def set_zone(obj, zone):
+    attribute = obj.data.attributes.new("zone", "INT", "FACE")
+    attribute.data.foreach_set("value", [zone] * len(obj.data.polygons))
+
+
+class DetailMap:
+    """The panel lines and fasteners, one height channel per zone: 0 is the surface, -1 the bottom of a groove
+    and up to 0.8 the top of a fastener. Rows run up the Dart's +Y, as Blender stores an image's rows."""
+
+    def __init__(self):
+        x0, x1, y0, y1 = DETAIL_RANGE
+        self.width = int(round((x1 - x0) * DETAIL_PIXELS))
+        self.height = int(round((y1 - y0) * DETAIL_PIXELS))
+        self.channels = np.zeros((3, self.height, self.width), np.float32)
+
+    def _window(self, xmin, xmax, ymin, ymax):
+        x0, _, y0, _ = DETAIL_RANGE
+        c0 = max(int((xmin - x0) * DETAIL_PIXELS) - 1, 0)
+        c1 = min(int((xmax - x0) * DETAIL_PIXELS) + 2, self.width)
+        r0 = max(int((ymin - y0) * DETAIL_PIXELS) - 1, 0)
+        r1 = min(int((ymax - y0) * DETAIL_PIXELS) + 2, self.height)
+        xs = x0 + (np.arange(c0, c1) + 0.5) / DETAIL_PIXELS
+        ys = y0 + (np.arange(r0, r1) + 0.5) / DETAIL_PIXELS
+        return (slice(r0, r1), slice(c0, c1)), np.meshgrid(xs, ys)
+
+    def groove(self, zone, a, b, mirror=True, half=GROOVE):
+        """A panel line from a to b, and its mirror image on the right side."""
+        for sign in ((1, -1) if mirror else (1,)):
+            (ax, ay), (bx, by) = (a[0], sign * a[1]), (b[0], sign * b[1])
+            window, (x, y) = self._window(min(ax, bx) - half, max(ax, bx) + half, min(ay, by) - half,
+                                          max(ay, by) + half)
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-12), 0.0, 1.0)
+            d = np.hypot(x - (ax + t * dx), y - (ay + t * dy))
+            profile = np.clip(1.0 - (d / half) ** 2, 0.0, 1.0)
+            channel = self.channels[zone - 1][window]
+            np.minimum(channel, -profile, out=channel)
+
+    def polyline(self, zone, points, mirror=True):
+        for a, b in zip(points, points[1:]):
+            self.groove(zone, a, b, mirror)
+
+    def rivet(self, zone, p, mirror=True, radius=RIVET):
+        """A domed fastener at p, and its mirror image."""
+        for sign in ((1, -1) if mirror else (1,)):
+            px, py = p[0], sign * p[1]
+            window, (x, y) = self._window(px - radius, px + radius, py - radius, py + radius)
+            d = np.hypot(x - px, y - py)
+            dome = 0.8 * np.sqrt(np.clip(1.0 - (d / radius) ** 2, 0.0, 1.0))
+            channel = self.channels[zone - 1][window]
+            np.maximum(channel, np.where(d < radius, dome, channel), out=channel)
+
+    def rivets(self, zone, points, spacing, mirror=True, inset=0.0):
+        """Fasteners along a polyline, evenly spaced, starting and ending `inset` from its ends."""
+        for p in along(points, spacing, inset):
+            self.rivet(zone, p, mirror)
+
+    def image(self):
+        rgba = np.ones((self.height, self.width, 4), np.float32)
+        rgba[:, :, :3] = np.clip(0.5 + 0.5 * np.moveaxis(self.channels, 0, -1), 0.0, 1.0)
+        image = bpy.data.images.new("DartDetail", self.width, self.height, alpha=True, float_buffer=True)
+        image.colorspace_settings.name = "Non-Color"
+        image.pixels.foreach_set(rgba.ravel())
+        return image
+
+
+def along(points, spacing, inset=0.0):
+    """Points spaced evenly along a polyline, `inset` from its ends."""
+    total = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+    count = max(int((total - 2 * inset) / spacing), 0)
+    step = (total - 2 * inset) / count if count else 0.0
+    return [point_along(points, (inset + i * step) / total)[0] for i in range(count + 1)]
+
+
+def offset_polyline(points, distance):
+    """The polyline moved `distance` to its left (as it runs), with mitred corners."""
+    result = []
+    for i, p in enumerate(points):
+        normals = []
+        neighbours = ([(points[i - 1], p)] if i > 0 else []) + ([(p, points[i + 1])] if i < len(points) - 1 else [])
+        for a, b in neighbours:
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dx, dy)
+            normals.append((-dy / length, dx / length))
+        nx, ny = sum(n[0] for n in normals), sum(n[1] for n in normals)
+        length = math.hypot(nx, ny)
+        nx, ny = nx / length, ny / length
+        scale = distance / max(nx * normals[0][0] + ny * normals[0][1], 0.3)
+        result.append((p[0] + nx * scale, p[1] + ny * scale))
+    return result
+
+
+def detail_map():
+    """The panel lines and fasteners of the left half, mirrored onto the right."""
+    detail = DetailMap()
+
+    # The wing: the segment lines across its thick edge, which run down its sides as well, every 0.03 round the
+    # outline from the nose ledge to the tail fin.
+    outline = A_OUTLINE[1:20]
+    for p, (tx, ty) in ticks(outline, 0.030, 0.006):
+        nx, ny = -ty, tx
+        detail.groove(ZONE_WING, (p[0] - nx * 0.0095, p[1] - ny * 0.0095), (p[0] + nx * 0.0095, p[1] + ny * 0.0095))
+    # The paint panel's leading edge, from its tip to the nose ledge, and lines inside it: one along the leading
+    # edge and two across, the panel's own seams, each with a row of fasteners.
+    leading = list(reversed(A_WING_PANEL[1:10]))
+    seam = offset_polyline(leading, -0.022)[1:-1]
+    detail.polyline(ZONE_WING, seam)
+    detail.rivets(ZONE_WING, offset_polyline(seam, -0.0048), 0.013, inset=0.006)
+    for t, length in ((0.30, 0.125), (0.62, 0.15)):
+        p, (tx, ty) = point_along(leading, t)
+        nx, ny = ty, -tx  # inward, toward the body
+        start = (p[0] + nx * 0.003, p[1] + ny * 0.003)
+        end = (p[0] + nx * length, p[1] + ny * length)
+        detail.groove(ZONE_WING, start, end)
+        detail.rivets(ZONE_WING, [(start[0] + tx * 0.0048, start[1] + ty * 0.0048),
+                                  (end[0] + tx * 0.0048, end[1] + ty * 0.0048)], 0.013, inset=0.008)
+    # Fasteners along the grey strip between the panel and the leading edge.
+    detail.rivets(ZONE_WING, offset_polyline(leading, 0.0105)[1:], 0.012, inset=0.012)
+    # The nose ledges: plates across, between the gun bays and the tip.
+    for x in (0.215, 0.300, 0.385):
+        detail.groove(ZONE_WING, (x, 0.0), (x, 0.11))
+        detail.rivets(ZONE_WING, [(x - 0.005, 0.025), (x - 0.005, 0.08)], 0.012)
+
+    # The cover on the spine: plates across it, fastened at each end, and a seam down the nose.
+    for x in (-0.250, -0.150, 0.025, 0.130, 0.240, 0.350):
+        detail.groove(ZONE_COVER, (x, -0.05), (x, 0.05), mirror=False)
+        for dx in (-0.006, 0.006):
+            detail.rivet(ZONE_COVER, (x + dx, cover_width(x) * 0.55))
+    detail.groove(ZONE_COVER, (0.240, 0.0), (0.410, 0.0), mirror=False)
+
+    # The body and the tail: plates across the body's sides, a seam round the tail housing, and fasteners along
+    # the armour over the tail fins.
+    for x in (-0.200, -0.060, 0.105, 0.265):
+        detail.groove(ZONE_BODY, (x, -0.075), (x, 0.075), mirror=False)
+    detail.groove(ZONE_BODY, (-0.355, -0.07), (-0.355, 0.07), mirror=False)
+    armour = [(-0.373, 0.062), (-0.3755, 0.087), (-0.3895, 0.1155), (-0.41, 0.1255), (-0.445, 0.1335)]
+    detail.rivets(ZONE_BODY, armour, 0.012, inset=0.005)
+    return detail
+
+
+def ticks(points, spacing, corner):
+    """Points every `spacing` along a polyline, each with its direction, keeping `corner` clear of its corners."""
+    result = []
+    s = spacing / 2
+    for a, b in zip(points, points[1:]):
+        length = math.dist(a, b)
+        tx, ty = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        while s <= length:
+            if corner <= s <= length - corner:
+                result.append(((a[0] + tx * s, a[1] + ty * s), (tx, ty)))
+            s += spacing
+        s -= length
+    return result
+
+
+def point_along(points, share):
+    """The point a share of the way along a polyline, with its direction."""
+    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
+    s = share * sum(lengths)
+    for (a, b), length in zip(zip(points, points[1:]), lengths):
+        if s <= length:
+            f = s / length
+            return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), \
+                ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+        s -= length
+    a, b = points[-2], points[-1]
+    return b, ((b[0] - a[0]) / lengths[-1], (b[1] - a[1]) / lengths[-1])
+
+
+class Nodes:
+    """Builds a material's node graph from small expressions: each takes sockets or plain numbers."""
+
+    def __init__(self, material):
+        self.tree = material.node_tree
+        self.tree.nodes.clear()
+
+    def node(self, kind, **settings):
+        node = self.tree.nodes.new(kind)
+        for key, value in settings.items():
+            setattr(node, key, value)
+        return node
+
+    def link(self, value, socket):
+        if hasattr(value, "is_output"):
+            self.tree.links.new(value, socket)
+        else:
+            socket.default_value = value
+
+    def math(self, operation, a, b=0.0, c=None):
+        node = self.node("ShaderNodeMath", operation=operation)
+        self.link(a, node.inputs[0])
+        self.link(b, node.inputs[1])
+        if c is not None:
+            self.link(c, node.inputs[2])
+        return node.outputs[0]
+
+    def vector(self, operation, a, b=(0.0, 0.0, 0.0)):
+        node = self.node("ShaderNodeVectorMath", operation=operation)
+        self.link(a, node.inputs[0])
+        self.link(b, node.inputs[1])
+        return node.outputs["Value" if operation in ("DOT_PRODUCT", "LENGTH") else "Vector"]
+
+    def scale(self, v, factor):
+        node = self.node("ShaderNodeVectorMath", operation="SCALE")
+        self.link(v, node.inputs[0])
+        self.link(factor, node.inputs["Scale"])
+        return node.outputs["Vector"]
+
+    def mix(self, a, b, f):
+        """a where f is 0, b where f is 1, for colors as vectors."""
+        return self.vector("ADD", self.scale(a, self.math("SUBTRACT", 1.0, f)), self.scale(b, f))
+
+    def ramp(self, value, low, high):
+        node = self.node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP", clamp=True)
+        self.link(value, node.inputs["Value"])
+        node.inputs["From Min"].default_value = low
+        node.inputs["From Max"].default_value = high
+        return node.outputs["Result"]
+
+    def noise(self, scale, detail=4.0, vector=None):
+        node = self.node("ShaderNodeTexNoise")
+        node.inputs["Scale"].default_value = scale
+        node.inputs["Detail"].default_value = detail
+        if vector is not None:
+            self.link(vector, node.inputs["Vector"])
+        else:
+            self.link(self.node("ShaderNodeTexCoord").outputs["Object"], node.inputs["Vector"])
+        return node.outputs["Fac"]
+
+    def output(self, shader):
+        out = self.node("ShaderNodeOutputMaterial")
+        self.link(shader, out.inputs["Surface"])
+
+    def emit(self, value):
+        emission = self.node("ShaderNodeEmission")
+        if isinstance(value, (int, float)):
+            value = (value, value, value)
+        if isinstance(value, tuple):
+            value = (*value[:3], 1.0)
+        self.link(value, emission.inputs["Color"])
+        emission.inputs["Strength"].default_value = 1.0
+        self.output(emission.outputs[0])
+
+    def target(self, image):
+        """The image a bake writes into: the active image node."""
+        node = self.node("ShaderNodeTexImage", image=image)
+        self.tree.nodes.active = node
+
+
+def detail_height(n, detail_image):
+    """The height of the panel lines and fasteners where the surface is, by its zone (0 off the hull)."""
+    x0, x1, y0, y1 = DETAIL_RANGE
+    mapping = n.node("ShaderNodeMapping", vector_type="POINT")
+    n.link(n.node("ShaderNodeTexCoord").outputs["Object"], mapping.inputs["Vector"])
+    mapping.inputs["Location"].default_value = (-x0 / (x1 - x0), -y0 / (y1 - y0), 0.0)
+    mapping.inputs["Scale"].default_value = (1.0 / (x1 - x0), 1.0 / (y1 - y0), 1.0)
+    texture = n.node("ShaderNodeTexImage", image=detail_image, interpolation="Cubic", extension="CLIP")
+    n.link(mapping.outputs["Vector"], texture.inputs["Vector"])
+    channels = n.node("ShaderNodeSeparateColor")
+    n.link(texture.outputs["Color"], channels.inputs["Color"])
+    zone = n.node("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="zone").outputs["Fac"]
+    height = 0.0
+    for index, name in enumerate(("Red", "Green", "Blue")):
+        value = n.math("SUBTRACT", n.math("MULTIPLY", channels.outputs[name], 2.0), 1.0)
+        height = n.math("ADD", height, n.math("MULTIPLY", value, n.math("COMPARE", zone, index + 1.0, 0.5)))
+    return height
+
+
+def edge_wear(n):
+    """How worn an edge is: none on flat surfaces, rising on sharp edges where it rubs, broken up into chips."""
+    bevel = n.node("ShaderNodeBevel", samples=16)
+    bevel.inputs["Radius"].default_value = 0.0010
+    geometry = n.node("ShaderNodeNewGeometry")
+    edge = n.math("SUBTRACT", 1.0, n.vector("DOT_PRODUCT", bevel.outputs["Normal"], geometry.outputs["True Normal"]))
+    edge = n.ramp(edge, 0.03, 0.15)
+    # Worn through along about a third of an edge's length, in chips of a few millimetres on a real drone.
+    chips = n.ramp(n.noise(120.0, 5.0), 0.54, 0.62)
+    return n.ramp(n.math("MULTIPLY", edge, chips), 0.35, 0.75)
+
+
+def bake_quantity(n, index, quantity, detail_image):
+    """What a surface bakes for one map: 'color' (linear base color; the grime the paint is multiplied by on
+    painted areas), 'metallic', 'roughness' or 'paint' (1 where the owner's paint shows)."""
+    color, metallic, roughness = SURFACES.get(index, ((0, 0, 0), 0.0, 1.0))
+    detailed = index in (PAINT, GUNMETAL, GRAPHITE)
+    wear = edge_wear(n) if index in (PAINT, GUNMETAL, GRAPHITE, SHIELD_NODE) else 0.0
+    grime = n.noise(28.0, 6.0)
+    # Faint streaks along the Dart's length, as if left by its own exhaust and the wind of launches.
+    coords = n.node("ShaderNodeTexCoord").outputs["Object"]
+    streaks = n.noise(1.0, 3.0, n.vector("MULTIPLY", coords, (6.0, 90.0, 90.0)))
+    if quantity == "paint":
+        return n.math("SUBTRACT", 1.0, wear) if index == PAINT else 0.0
+    if quantity == "metallic":
+        return n.math("ADD", metallic, n.math("MULTIPLY", wear, 0.75 - metallic)) if wear != 0.0 else metallic
+    if quantity == "roughness":
+        value = n.math("ADD", roughness, n.math("MULTIPLY", n.math("SUBTRACT", streaks, 0.5), 0.22))
+        value = n.math("ADD", value, n.math("MULTIPLY", n.math("SUBTRACT", grime, 0.5), 0.15))
+        if wear != 0.0:
+            value = n.math("ADD", value, n.math("MULTIPLY", wear, 0.32 - roughness))
+        return n.math("MAXIMUM", value, 0.12)
+    # The base color: grime and streaks, darker in the panel lines, heat-stained toward the engine, bare metal
+    # where the edges are worn.
+    shade = n.math("ADD", 0.92, n.math("MULTIPLY", grime, 0.16))
+    shade = n.math("MULTIPLY", shade, n.math("ADD", 0.94, n.math("MULTIPLY", streaks, 0.12)))
+    if detailed:
+        height = detail_height(n, detail_image)
+        shade = n.math("MULTIPLY", shade, n.math("SUBTRACT", 1.0,
+                                                 n.math("MULTIPLY", n.math("MINIMUM", height, 0.0), -0.55)))
+        heat = n.ramp(n.math("MULTIPLY", coords_x(n), -1.0), 0.30, 0.40)
+        heat = n.math("MULTIPLY", heat, 0.0 if index == PAINT else 0.55)
+        tinted = n.mix(color, hex_linear(0x2E2A2C), heat)
+    else:
+        tinted = color
+    if index == HEAT_RIM:
+        # Bronze to a bluish purple round the rim, as hot steel tempers.
+        tinted = n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
+    base = n.scale(tinted, shade)
+    if wear != 0.0:
+        base = n.mix(base, BARE_METAL, wear)
+    return base
+
+
+def coords_x(n):
+    separate = n.node("ShaderNodeSeparateXYZ")
+    n.link(n.node("ShaderNodeTexCoord").outputs["Object"], separate.inputs["Vector"])
+    return separate.outputs["X"]
+
+
+def detail_material(name, index, detail_image):
+    """The high-detail surface the normal map is baked from: the panel lines and fasteners as relief."""
+    material = bpy.data.materials.new(name)
+    n = Nodes(material)
+    bsdf = n.node("ShaderNodeBsdfDiffuse")
+    if index in (PAINT, GUNMETAL, GRAPHITE):
+        bump = n.node("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 0.0008
+        n.link(detail_height(n, detail_image), bump.inputs["Height"])
+        n.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    n.output(bsdf.outputs[0])
+    return material
+
+
+def low_meshes(root):
+    return [o for o in root.children_recursive if o.type == "MESH" and not is_plume(o)]
+
+
+def is_plume(obj):
+    return obj.name.endswith(("Plume", "Flame")) or ".Puff" in obj.name
+
+
+def finish_low(objects):
+    """Readies each mesh for its maps and for Unity: triangles (so Unity and the bake agree on them), split
+    where the surface turns sharply, smooth elsewhere."""
+    for obj in objects:
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+        sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(30)]
+        bmesh.ops.split_edges(bm, edges=sharp)
+        for face in bm.faces:
+            face.smooth = True
+        bm.to_mesh(obj.data)
+        bm.free()
+
+
+def select_only(objects, active):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = active
+
+
+def unwrap(objects):
+    """One atlas for every mesh: projected by facing, the same texel size everywhere, packed with room for the
+    bakes' margins."""
+    select_only(objects, objects[0])
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(32), island_margin=0.0, area_weight=0.0,
+                             correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, margin_method="FRACTION",
+                            margin=8.0 / TEXTURE_SIZE, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def bake_image(name):
+    image = bpy.data.images.new(name, TEXTURE_SIZE, TEXTURE_SIZE, alpha=True, float_buffer=True)
+    image.colorspace_settings.name = "Non-Color"
+    return image
+
+
+def setup_bake(samples):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = samples
+    scene.cycles.seed = 0
+    scene.cycles.use_denoising = False
+    scene.render.bake.margin = 6
+    scene.render.bake.margin_type = "EXTEND"
+
+
+def with_materials(objects, materials):
+    """Gives every mesh the same material list (slot i is surface i), returning what to put back."""
+    saved = {o: list(o.data.materials) for o in objects}
+    for obj in objects:
+        for i, material in enumerate(materials):
+            if i < len(obj.data.materials):
+                obj.data.materials[i] = material
+    return saved
+
+
+def restore_materials(saved):
+    for obj, materials in saved.items():
+        for i, material in enumerate(materials):
+            obj.data.materials[i] = material
+
+
+def bake_maps(root):
+    """Bakes the atlas maps onto every mesh of the Dart and returns them as linear arrays (rows from the top):
+    base color with the paint in alpha, and metallic, occlusion and smoothness."""
+    started = time.time()
+    lows = low_meshes(root)
+    setup_bake(1)
+    detail_image = detail_map().image()
+    images = {}
+    # The surfaces' own values, straight from their shading.
+    for quantity in ("color", "metallic", "roughness", "paint"):
+        image = images[quantity] = bake_image("Bake." + quantity)
+        materials = []
+        for index in range(12):
+            material = bpy.data.materials.new("Bake.%s.%d" % (quantity, index))
+            n = Nodes(material)
+            n.emit(bake_quantity(n, index, quantity, detail_image))
+            n.target(image)
+            materials.append(material)
+        saved = with_materials(lows, materials)
+        select_only(lows, lows[0])
+        bpy.ops.object.bake(type="EMIT", use_clear=True, target="IMAGE_TEXTURES")
+        restore_materials(saved)
+        for material in materials:
+            bpy.data.materials.remove(material)
+    print("Squadra: baked the surfaces in %.0f s" % (time.time() - started))
+
+    # Ambient occlusion from the model itself: bays, the undersides of ledges, round the blocks and parts.
+    setup_bake(96)
+    if bpy.context.scene.world is None:
+        bpy.context.scene.world = bpy.data.worlds.new("Bake")
+    bpy.context.scene.world.light_settings.distance = 0.05
+    image = images["occlusion"] = bake_image("Bake.occlusion")
+    materials = []
+    for index in range(12):
+        material = bpy.data.materials.new("Bake.occlusion.%d" % index)
+        n = Nodes(material)
+        n.output(n.node("ShaderNodeBsdfDiffuse").outputs[0])
+        n.target(image)
+        materials.append(material)
+    saved = with_materials(lows, materials)
+    select_only(lows, lows[0])
+    bpy.ops.object.bake(type="AO", use_clear=True, target="IMAGE_TEXTURES")
+    restore_materials(saved)
+    print("Squadra: baked the occlusion in %.0f s" % (time.time() - started))
+
+    # Normals from a high-detail copy of each mesh: its edges bevelled and its panel lines and fasteners in relief.
+    setup_bake(1)
+    image = images["normal"] = bake_image("Bake.normal")
+    for material in materials:
+        material.node_tree.nodes.active.image = image
+    saved = with_materials(lows, materials)
+    detail_materials = [detail_material("Detail.%d" % i, i, detail_image) for i in range(12)]
+    first = True
+    for low in lows:
+        high = low.copy()
+        high.data = low.data.copy()
+        bpy.context.scene.collection.objects.link(high)
+        high.matrix_world = low.matrix_world
+        for i, material in enumerate(detail_materials):
+            if i < len(high.data.materials):
+                high.data.materials[i] = material
+        bevel = high.modifiers.new("Bevel", "BEVEL")
+        bevel.limit_method = "ANGLE"
+        bevel.angle_limit = math.radians(30)
+        bevel.width = 0.0006
+        bevel.segments = 3
+        bevel.harden_normals = True
+        bevel.use_clamp_overlap = True
+        bevel.miter_outer = "MITER_ARC"
+        select_only([high, low], low)
+        bpy.ops.object.bake(type="NORMAL", use_selected_to_active=True, cage_extrusion=0.0015,
+                            max_ray_distance=0.004, normal_space="TANGENT", use_clear=first,
+                            target="IMAGE_TEXTURES")
+        first = False
+        bpy.data.objects.remove(high)
+    restore_materials(saved)
+    for material in materials + detail_materials:
+        bpy.data.materials.remove(material)
+    bpy.data.images.remove(detail_image)
+    print("Squadra: baked the normals in %.0f s" % (time.time() - started))
+
+    arrays = {}
+    for quantity, image in images.items():
+        pixels = np.empty(TEXTURE_SIZE * TEXTURE_SIZE * 4, np.float32)
+        image.pixels.foreach_get(pixels)
+        arrays[quantity] = pixels.reshape(TEXTURE_SIZE, TEXTURE_SIZE, 4)[::-1].copy()
+        bpy.data.images.remove(image)
+    return arrays
+
+
+def textures(arrays):
+    """The three maps the Dart look's hull material reads, as linear arrays (rows from the top):
+
+    - base color: RGB the base color (the grime the paint is multiplied by, where painted), A the paint;
+    - mask: R metallic, G ambient occlusion, B unused, A smoothness (as URP's Lit reads metallic and smoothness);
+    - normal: tangent space, +Y up as Unity reads it."""
+    base = arrays["color"].copy()
+    base[:, :, 3] = arrays["paint"][:, :, 0]
+    mask = np.zeros_like(base)
+    mask[:, :, 0] = arrays["metallic"][:, :, 0]
+    mask[:, :, 1] = arrays["occlusion"][:, :, 0]
+    mask[:, :, 3] = 1.0 - arrays["roughness"][:, :, 0]
+    normal = arrays["normal"].copy()
+    normal[:, :, 3] = 1.0
+    return {"BaseColor": base, "Mask": mask, "Normal": normal}
+
+
+def encode_srgb(rgb):
+    rgb = np.clip(rgb, 0.0, 1.0)
+    return np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(rgb, 1.0 / 2.4) - 0.055)
+
+
+def save_textures(maps, directory):
+    os.makedirs(directory, exist_ok=True)
+    for name, array in maps.items():
+        out = array.copy()
+        if name == "BaseColor":
+            out[:, :, :3] = encode_srgb(out[:, :, :3])
+        save_rgba(np.clip(out, 0.0, 1.0), os.path.join(directory, "Dart" + name + ".png"))
+
+
+def preview_images(maps, saved):
+    """The maps as Blender images for the hull's material: the saved textures when they were saved, which the
+    .blend then refers to, or else linear images in memory."""
+    images = {}
+    for name, array in maps.items():
+        if saved:
+            image = bpy.data.images.load(os.path.join(TEXTURE_DIR, "Dart" + name + ".png"))
+            image.filepath = bpy.path.relpath(image.filepath, start=MODEL_DIR)
+            image.colorspace_settings.name = "sRGB" if name == "BaseColor" else "Non-Color"
+        else:
+            image = bpy.data.images.new("Dart" + name, TEXTURE_SIZE, TEXTURE_SIZE, alpha=True, float_buffer=True)
+            image.colorspace_settings.name = "Non-Color"
+            image.pixels.foreach_set(np.ascontiguousarray(array[::-1]).ravel())
+        image.alpha_mode = "CHANNEL_PACKED"
+        images[name] = image
+    return images
+
+
+def hull_material(images):
+    """The hull's material in Blender, reading the maps as the Dart look's shader does: the base color
+    multiplied by the paint where the paint shows, metallic and smoothness from the mask, its occlusion
+    darkening the base color, and the normal map."""
+    material = bpy.data.materials.new("DartHull")
+    n = Nodes(material)
+    uv = n.node("ShaderNodeUVMap", uv_map="UVMap").outputs["UV"]
+
+    def texture(name):
+        node = n.node("ShaderNodeTexImage", image=images[name], interpolation="Linear")
+        n.link(uv, node.inputs["Vector"])
+        return node
+
+    base, mask, normal = texture("BaseColor"), texture("Mask"), texture("Normal")
+    paint = n.node("ShaderNodeRGB", name="Paint")
+    paint.outputs[0].default_value = (*hex_linear(0x3FA9FF), 1.0)
+    channels = n.node("ShaderNodeSeparateColor")
+    n.link(mask.outputs["Color"], channels.inputs["Color"])
+    tint = n.mix((1.0, 1.0, 1.0), paint.outputs[0], base.outputs["Alpha"])
+    albedo = n.scale(n.vector("MULTIPLY", base.outputs["Color"], tint), channels.outputs["Green"])
+    bsdf = n.node("ShaderNodeBsdfPrincipled")
+    n.link(albedo, bsdf.inputs["Base Color"])
+    n.link(channels.outputs["Red"], bsdf.inputs["Metallic"])
+    n.link(n.math("SUBTRACT", 1.0, mask.outputs["Alpha"]), bsdf.inputs["Roughness"])
+    normal_map = n.node("ShaderNodeNormalMap", uv_map="UVMap")
+    n.link(normal.outputs["Color"], normal_map.inputs["Color"])
+    n.link(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    n.output(bsdf.outputs[0])
+    return material
+
+
+def export_materials(objects, materials, hull):
+    """Gives each mesh the export's materials: every surface the maps describe becomes the hull's one material;
+    the glows and the plumes keep their own. Only the materials a mesh uses stay on it."""
+    by_slot = {HULL: hull, EXPORT_EYE: materials[EYE], EXPORT_ENGINE_GLOW: materials[ENGINE_GLOW],
+               EXPORT_CHARGE_GLOW: materials[CHARGE_GLOW], PLUME: plume_material()}
+    for obj in objects:
+        mesh = obj.data
+        if is_plume(obj):
+            slots = [PLUME] * len(mesh.materials)
+        else:
+            slots = [EXPORT_SLOT.get(i, HULL) for i in range(len(mesh.materials))]
+        used = sorted({slots[p.material_index] for p in mesh.polygons})
+        indices = [slots[p.material_index] for p in mesh.polygons]
+        mesh.materials.clear()
+        for slot in used:
+            mesh.materials.append(by_slot[slot])
+        mesh.polygons.foreach_set("material_index", [used.index(i) for i in indices])
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -765,7 +1525,7 @@ def review_markers(materials, marks):
     return objects
 
 
-def render_draft(draft_id, root, materials, marks):
+def render_dart(draft_id, root, materials, marks):
     out = os.path.join(RENDERS_DIR, draft_id)
     os.makedirs(out, exist_ok=True)
     temp = os.path.join(out, "_cell.png")
@@ -783,6 +1543,11 @@ def render_draft(draft_id, root, materials, marks):
         render(os.path.join(out, file), camera, 1600, 1000)
     side = add_camera("Side", (0, -3, 0.0), (0, 0, 0), ortho_scale=1.12)
     render(os.path.join(out, "closeup-side.png"), side, 1600, 520)
+    # Details close up: the nose with its guns and retro jets, the spine's hatch and blocks, the tail.
+    for file, location, target in (("detail-nose.png", (0.55, 0.42, 0.28), (0.26, 0.02, 0.0)),
+                                   ("detail-spine.png", (0.18, 0.30, 0.42), (-0.06, 0.03, 0.04)),
+                                   ("detail-tail.png", (-0.80, 0.42, 0.30), (-0.40, 0.06, 0.0))):
+        render(os.path.join(out, file), add_camera("Detail", location, target, lens=60), 1600, 1000)
 
     # Parts: straight from above, the guns charged, each mount point labeled.
     set_charge(materials, 1.0)
@@ -845,7 +1610,7 @@ SANDBOX_CROP = (540, 130, 500, 440)
 
 
 def comparison(out, sheet, cell_size):
-    """Today's Darts and a planet beside the draft at the same scale: the 20-pixel rows of the sheet."""
+    """Today's Darts and a planet beside the model at the same scale: the 20-pixel rows of the sheet."""
     capture = load_rgb(SANDBOX_CAPTURE)
     left, top, width, height = SANDBOX_CROP
     crop = capture[top:top + height, left:left + width]
@@ -897,20 +1662,43 @@ def concept_views():
             "turnaround-front": (TURNAROUND, (1, 0, 0), (0, -0.0125, 0.031), 0, 881.0, (250, 880, 200, 130))}
 
 
-def export_draft(root):
-    """Writes the draft as an FBX for Unity: the hull, its parts, mount points and muzzle points under the root,
-    with their names and materials. Unity turns only the root to stand the model up; under it the hull comes in
-    with its nose along +X, its left along +Y and its top along -Z, as a Dart lies on the battlefield seen by the
-    game's camera, so the stand-in in Unity sets the root's rotation back to none. An FBX records when it was
-    written, so a rerun changes the file even when the draft is the same."""
-    os.makedirs(os.path.dirname(EXPORT_PATH), exist_ok=True)
+def stable_fbx_ids():
+    """Blender's FBX exporter gives each object an ID from Python's hash of its name, which changes from run to run;
+    a hash of the name's bytes in its place makes a rerun write the same file, but for when it was written."""
+    import hashlib
+    from io_scene_fbx import fbx_utils
+    original = getattr(fbx_utils, "_squadra_key_to_uuid", fbx_utils._key_to_uuid)
+    fbx_utils._squadra_key_to_uuid = original
+
+    def key_to_uuid(uuids, key):
+        if not (isinstance(key, int) and 0 <= key < 2 ** 63):
+            key = int.from_bytes(hashlib.sha1(repr(key).encode("utf-8")).digest()[:8], "little") >> 1
+        return original(uuids, key)
+
+    fbx_utils._key_to_uuid = key_to_uuid
+
+
+def export_dart(root):
+    """Writes the close-up model as an FBX for Unity: the hull, its parts, plumes, mount points and muzzle points
+    under the root, with their names, UVs and materials, normals as built (sharp where the surface turns
+    sharply) and no tangents: Unity computes them the way the bake did. Unity turns only the root to stand the
+    model up; under it the hull comes in with its nose along +X, its left along +Y and its top along -Z, as a
+    Dart lies on the battlefield seen by the game's camera, so the Dart look sets the root's rotation back to
+    none. An FBX records when it was written, so a rerun changes the file even when the model is the same."""
+    os.makedirs(EXPORT_DIR, exist_ok=True)
+    stable_fbx_ids()
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [root] + list(root.children_recursive):
         obj.select_set(True)
     bpy.ops.export_scene.fbx(filepath=os.path.abspath(EXPORT_PATH), use_selection=True,
                              object_types={"EMPTY", "MESH"}, apply_scale_options="FBX_SCALE_UNITS",
-                             axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE",
+                             axis_forward="-Z", axis_up="Y", mesh_smooth_type="OFF", use_tspace=False,
                              add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+
+
+def count_vertices(root):
+    meshes = [o for o in root.children_recursive if o.type == "MESH"]
+    return {o.name: len(o.data.vertices) for o in meshes}
 
 
 def main():
@@ -922,17 +1710,29 @@ def main():
     if "--compare" in args:
         compare_dart_with_concept(args[args.index("--compare") + 1], materials)
         return
-    if "--renders" not in args:
-        os.makedirs(DRAFTS_DIR, exist_ok=True)
-        blend = os.path.join(DRAFTS_DIR, "dart-draft-a.blend")
-        bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
+    plumes = [o for o in root.children_recursive if is_plume(o)]
+    lows = low_meshes(root)
+    finish_low(lows)
+    unwrap(lows)
+    maps = textures(bake_maps(root))
+    saving = "--renders" not in args
+    # Beside the trial renders, the trial maps, to look at; otherwise the maps for Unity.
+    save_textures(maps, TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"))
+    export_materials(lows + plumes, materials, hull_material(preview_images(maps, saving)))
+    counts = count_vertices(root)
+    print("Squadra: %d vertices (%s)" % (sum(counts.values()),
+                                         ", ".join("%s %d" % item for item in sorted(counts.items()))))
+    if saving:
+        os.makedirs(MODEL_DIR, exist_ok=True)
+        blend = os.path.join(MODEL_DIR, "dart-a.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True, relative_remap=True)
         if os.path.exists(blend + "1"):
             os.remove(blend + "1")  # Blender's backup of the previous build
-        export_draft(root)
+        export_dart(root)
     if "--no-render" not in args:
-        render_draft("a", root, materials, marks)
+        render_dart("a", root, materials, marks)
         compare_dart_with_concept(os.path.join(RENDERS_DIR, "a"), materials)
-    print("Squadra: built draft A")
+    print("Squadra: built the Dart's close-up model")
 
 
 main()

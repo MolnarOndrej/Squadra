@@ -1,16 +1,16 @@
 # Dart art sources
 
-The Dart's art sources: the Blender script, the draft it builds, its renders and the references. Unity never imports this folder. The specifications are [stage 1, concept](../../specifications/dart-look-stage-1-concept-spec.md), [stage 2, close-up model](../../specifications/dart-look-stage-2-close-up-model-spec.md) and [stage 3, battlefield](../../specifications/dart-look-stage-3-battlefield-spec.md).
+The Dart's art sources: the Blender script, the close-up model it builds, its renders and the references. Unity never imports this folder. The specifications are [stage 1, concept](../../specifications/dart-look-stage-1-concept-spec.md), [stage 2, close-up model](../../specifications/dart-look-stage-2-close-up-model-spec.md) and [stage 3, battlefield](../../specifications/dart-look-stage-3-battlefield-spec.md).
 
 | Path | What it is |
 | --- | --- |
-| `build_drafts.py` | Builds the stage 1 draft of design A, interceptor, renders it and exports it for the Showcase, using the shared Blender code in `Art/ConceptToModel/blender_model.py`. |
-| `drafts/dart-draft-a.blend` | The draft, rebuilt from scratch on every run. |
+| `build_dart.py` | Builds the close-up model of design A, interceptor (stage 2): the stage 1 draft with full detail, its baked maps and the parts the engine states drive. Renders it and exports it for the Dart look, using the shared Blender code in `Art/ConceptToModel/blender_model.py`. |
+| `model/dart-a.blend` | The close-up model, rebuilt from scratch on every run. Its hull material reads the maps the run writes into `Assets/Squadra/Visuals/Models/Dart/Textures`. |
 | `renders/a/` | The review pictures (below). |
 | `renders/sandbox-10-units-high.png` | A capture from the game, the scale the gameplay comparison uses. |
 | `reference/` | The generated references. They set the direction only; they are never textures, never traced and never ship. |
 
-Designs C (frame) and the mix of A and C were drafted too and set aside by the author in favour of A.
+Designs C (frame) and the mix of A and C were drafted too and set aside by the author in favour of A. Stage 1's draft, `drafts/dart-draft-a.blend` built by `build_drafts.py`, is in the history before stage 2: the same script, extended and renamed, builds the close-up model from it.
 
 ## The references
 
@@ -25,50 +25,64 @@ Designs C (frame) and the mix of A and C were drafted too and set aside by the a
 From the repository root, with Blender 5.3:
 
 ```powershell
-& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python Art/Darts/build_drafts.py
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python Art/Darts/build_dart.py
 ```
 
-A run takes about 20 seconds. After `--`, `--no-render` only saves the `.blend` and the export; `--renders <dir>` renders into another folder without saving the `.blend` or the export, to look before replacing the review pictures; `--compare <dir>` renders only the comparisons with the concept. A rerun reproduces the renders to within 1/255 per channel. A change made by hand in the `.blend` goes back into the script, since the next run overwrites it.
+A run takes about a minute and a half, most of it baking the maps. After `--`, `--no-render` only saves the `.blend`, the export and the maps; `--renders <dir>` renders into another folder, with the maps in its `textures` folder, without saving the `.blend`, the export or the maps, to look before replacing them; `--compare <dir>` renders only the comparisons with the concept, from the model before its detail, in seconds. A rerun writes the same maps, byte for byte, and the same model but for the time the FBX records: the bakes run on the CPU with a fixed seed, and the export's object IDs come from their names. A change made by hand in the `.blend` goes back into the script, since the next run overwrites it.
 
 ## The export
 
-Every run that saves the `.blend` also exports the draft to `Assets/Squadra/Visuals/Models/DartStandIn/DartDraftA.fbx`: the hull, the parts, the mount points and the muzzle points under the root, with the names and materials listed below. It is the Dart's stand-in in the [Showcase](../../README.md#showcase) until stage 2's close-up model takes its place; missions and the Sandbox never use it. Unity turns only the root to stand the model up, so the stand-in sets the root's rotation back to none and the hull lies as a Dart lies on the battlefield: nose along +X, left along +Y and top toward the game's camera.
+Every run that saves the `.blend` also writes, into `Assets/Squadra/Visuals/Models/Dart`:
 
-Unity imports it with the stand-in's own URP materials in place of the draft's (`Models/DartStandIn/Materials`, in the draft's paint, metal and glow colors), and the `DartStandIn` prefab beside it offers the Dart's controls with what the draft has: the paint, the bank, the charge glow on the copper bands and the mount and muzzle points. **Squadra > Build Showcase Scene** makes the materials and the prefab when they are missing (`DartStandInAsset`). An FBX records when it was written, so a rerun changes the file even when the draft is the same: commit it only when the draft changed.
+- `Dart.fbx`: the hull, the parts, their plumes, the mount points and the muzzle points under the root, with the names and materials listed below, normals as built (sharp where the surface turns by more than 30°) and no tangents: Unity computes them as the bake did, so the normal map fits. Unity turns only the root to stand the model up, so the Dart look sets the root's rotation back to none and the hull lies as a Dart lies on the battlefield: nose along +X, left along +Y and top toward the game's camera.
+- `Textures/DartBaseColor.png`: the base color in RGB (where painted, the grime the owner's paint is multiplied by) and the **paint mask** in alpha.
+- `Textures/DartMask.png`: metallic in R, ambient occlusion in G and smoothness in A, as URP's Lit reads metallic and smoothness.
+- `Textures/DartNormal.png`: the tangent-space normals, +Y up as Unity reads them.
 
-## What the draft holds
+The maps are one 2048-pixel atlas shared by the hull and every part. At the Showcase's closest view, the training still size, the Dart is about 540 pixels long on a 1080p screen; the atlas gives about four texels to each of those pixels, enough to zoom in further.
 
-A blockout: outline, volumes, part placement and paint areas, with flat paint and metal colors. Built one Blender unit long from the nose tip to the rear corner of the wingtips, nose along +X, top along +Z, the wings' mid-plane at z = 0, under a root empty `Dart`:
+Unity imports the model with the Dart look's own materials in place of the ones it names (`Models/Dart/Materials`): `DartHull` (shader `Squadra/DartHull`, URP's Lit reading the maps with the owner's paint laid on where the mask marks it), the glows in URP's Lit and `DartPlume` (shader `Squadra/DartPlume`). The `Dart` prefab beside it carries `DartCloseUp`, the Dart's controls, and `DartLook.asset` holds the whole look (see the README's Showcase section). **Squadra > Build Showcase Scene** makes the materials, the prefab and the look when they are missing (`DartLookAsset`). An FBX records when it was written, so a rerun changes the file even when the model is the same: commit it, and the maps, only when the model changed.
+
+## What the model holds
+
+The stage 1 draft's outline, volumes, part placement and paint areas, built one Blender unit long from the nose tip to the rear corner of the wingtips, nose along +X, top along +Z, the wings' mid-plane at z = 0, under a root empty `Dart`:
 
 - `Hull`, one mesh of five pieces:
   - the body: a faceted fuselage on three levels above the wing roots (a flat top, a steep side, a lower ledge out to the wing), then an upright side and a flat keel; blue above the wing roots where the cover leaves it showing, bare metal beside the cover at the rear and in a strip along the ledge beside the cover all the way to the nose, grey below; flat along the top from the tail to about the guns, then a straight taper to the needle nose; grilles along the grey rear of the ledge; the two blocks beside the spine, each a wedge lying on the ledge on a base flange, with two sockets and a slot on top; the sensor vent behind the nose, square at the back and pointed at the front, its floor ramping up to nothing;
   - the blue cover: a raised plate on the spine, following its levels a little above them with a stepped edge all round; from above it is narrow where it starts over the grey tail, widest at the hatch, and narrows along the nose to the tip, with the nose vent cut through it;
   - the wing and nose ledges: a solid grey frame, thick at the root and still thick at the tips, with a chamfered edge all round whose side wall has a groove along it, and the vents; from the gun bays forward the nose ledges are a flat plate running to the nose, just below the barrels;
-  - the blue paint panels, sunk into pockets in the grey frame;
+  - the blue paint panels, sunk into pockets in the grey frame (their undersides, hidden in the pockets, are left out);
   - the tail: the boxy grey housing ahead of the engine collar that the blue spine grows out of, the raised grey armour over the tail fins, a band of even width from the fin to the engine, standing tallest beside the engine, and the sensor blade lying in the nose vent.
 
   The `SensorEye` is set into the nose.
-- Mount points, empties on the hull: `Mount.Engine`, `Mount.Gun.L/R`, `Mount.RetroJet.L/R`, `Mount.Shield`, `Mount.Wing.L/R` (wings or armour; empty in this draft).
+- Mount points, empties on the hull: `Mount.Engine`, `Mount.Gun.L/R`, `Mount.RetroJet.L/R`, `Mount.Shield`, `Mount.Wing.L/R` (wings or armour; empty in this model). They are the names every Dart look provides (`DartLook.MountNames`).
 - Parts, each under its mount and built in the mount's space, so another can take its place, and each set into the hull rather than on it:
-  - `Engine`: an armoured collar with eight clamps round a heat-stained bell, the hot glow deep inside at the throat;
+  - `Engine`: an armoured collar with eight clamps round a heat-stained bell, the hot glow deep inside at the throat (material `DartEngineGlow`, its brightness set by the engine state); with it its plume, `Engine.Plume`, rooted inside the bell, and the side thrusters' puffs out of the collar's sides, `Engine.Puff.L/R`;
   - `Gun.L/R`: a bullet-shaped rear growing into the fattest part, a ribbed ring, the receiver, a copper band, a sharp cone down to a sleeve, a step and a long thin barrel with two rings, then the muzzle. It grows out of a straight feed pipe that runs back under the nose ledge down a dark bore in the bay's back wall, with a gap round it, so from above the gun's rear disappears under the ledge's edge; it lies cradled in a dark trough turned round its own axis, a little wider than the gun, so the ledge holds it from the wing side and the opening comes out as the concept's teardrop, the body's side being the trough's inner wall; its barrel lies in the open over the flat nose ledge, so it has a clear line of fire;
-  - `RetroJet.L/R`: braking thrusters that fire forward to slow the Dart while the main engine is cut (the braking engine state), not for turning: each a pod hung under the nose ledge on a short pylon, with a small nozzle sunk in its open front. The pod belongs to the part, so moving or swapping the mount takes the whole jet;
+  - `RetroJet.L/R`: braking thrusters that fire forward to slow the Dart while the main engine is cut (the braking engine state), not for turning: each a pod hung under the nose ledge on a short pylon, with a small nozzle sunk in its open front, its throat glowing while it fires. The pod, its flame (`RetroJet.L/R.Flame`) and a side puff out of its outboard side (`RetroJet.L/R.Puff`) belong to the part, so moving or swapping the mount takes the whole jet;
   - `ShieldEmitter`: the round hatch on the spine, with its ring of eight screws.
+- The plumes, flames and puffs are soft cones one unit long from their roots along their own +X, turned to stream the way they fire, in material `DartPlume`; the Dart look stretches them to what an engine state asks for and sets how bright they burn. They are hidden in the review renders: the engine states are judged in the Showcase.
 - Each gun's muzzle point, `Muzzle.Gun.L/R`: an arrow empty at the barrel tip pointing the way it fires (+X).
-- Each gun's charge glow area: the copper band at the front of its receiver, material `DartChargeGlow`, copper while uncharged, its emission the charge value. Its pink glow is a placeholder: per-Dart battles will give shots a look of their own and the charge glow follows it.
-- The draft has about 5,700 vertices (the hull about 2,300, each gun about 870, the engine about 980). It is the close-up model's starting point, not the battlefield model: that one, at most 256 vertices, is made in stage 3.
-- Materials: `DartPaint` (the owner's color), `DartGunmetal` (bare metal: the edge bands, nose ledges, tail section and blocks), `DartGraphite` (dark structure and the underside), `DartHeatRim`, `DartNozzleInside`, `DartSensorEye`, `DartEngineGlow`, `DartShieldNode`.
+- Each gun's charge glow area: the copper band at the front of its receiver, material `DartChargeGlow`, copper while uncharged, its emission the charge value in the Dart look's charge glow color. That pink is a placeholder: per-Dart battles will give shots a look of their own and the charge glow follows it.
+- The close-up detail, baked into the maps from a high-detail copy of every mesh:
+  - its edges bevelled, so every edge catches the light as a narrow rounded highlight;
+  - panel lines and fasteners, drawn as a height map seen from above (`detail_map`): seams across the cover, the body's sides and the nose ledges, the paint panels' own seams along and across their leading edges, rows of fasteners along them and along the grey strip of the leading edge and the tail armour, and the segment lines across the wing's thick edge, which run down its sides. Each piece of the hull takes its own drawing (face attribute `zone`), and they are sized to read at the Showcase's closest view: a panel line about a pixel and a half wide, a fastener about two pixels across;
+  - grime and faint streaks along the Dart's length, darker panel lines, heat staining toward the engine, a tempered bronze-to-purple rim on the bell, and wear on the edges: paint worn through to bare metal along about a third of an edge's length, and worn metal edges brighter;
+  - ambient occlusion from the model itself: the bays, under the ledges, round the blocks and the parts.
+- The model has about 18,400 vertices in Unity (the hull about 6,400, each gun about 2,500, the engine about 2,300, the plumes, flames and puffs about 2,000 together), with its maps in one 2048-pixel atlas: the budget the Showcase's closest view needs. The battlefield model, at most 256 vertices, is made in stage 3.
+- Materials in Blender: the surfaces are `DartPaint`, `DartGunmetal`, `DartGraphite`, `DartHeatRim`, `DartNozzleInside` and `DartShieldNode` while the model is built and baked, then one `DartHull` reading the maps; besides it `DartSensorEye`, `DartEngineGlow`, `DartChargeGlow` and `DartPlume`. The export carries those five names.
 
 ## The renders
 
-In `renders/a/`:
+In `renders/a/`, with the maps on the hull:
 
 | Picture | What it shows |
 | --- | --- |
-| `concept-top.png`, `concept-top-overlay.png` | The concept from above over the draft at the same scale, and the two blended. |
-| `concept-three-quarter.png` | The concept's three-quarter view over the draft seen by the same camera, solved from five landmarks (nose tip, nozzle, both wingtips, hatch). The concept is painted with some perspective, so its engine looks larger. |
-| `concept-turnaround-side.png`, `concept-turnaround-front.png` | The generated turnaround over the draft, for heights. |
+| `concept-top.png`, `concept-top-overlay.png` | The concept from above over the model at the same scale, and the two blended. |
+| `concept-three-quarter.png` | The concept's three-quarter view over the model seen by the same camera, solved from five landmarks (nose tip, nozzle, both wingtips, hatch). The concept is painted with some perspective, so its engine looks larger. |
+| `concept-turnaround-side.png`, `concept-turnaround-front.png` | The generated turnaround over the model, for heights. |
 | `closeup-three-quarter-rear.png`, `closeup-three-quarter-front.png`, `closeup-side.png` | Blue, close up, studio lighting over a dark background, guns uncharged. |
+| `detail-nose.png`, `detail-spine.png`, `detail-tail.png` | Closer still: the nose with a gun in its bay and a retro jet under the ledge, the spine with the hatch and a block, the tail with the engine and the armour. |
 | `parts-top.png` | From straight above with the guns fully charged; each mount point, the muzzle point, the charge glow, the sensor eye and the shield emitter labeled on the left side (the right mirrors it). The retro jets sit under the nose ledges, out of sight from above. |
 | `banked-closeup.png` | From above in the battlefield's light: level, rolled 30° and rolled 60° into a right turn. |
 | `gameplay-colors.png` | At gameplay size over the battlefield background, lit by its warm sun from the top left. Columns: blue, red, green, yellow, purple, orange, gray (neutral). Rows: 16, 20 and 24 pixels long, then 20 pixels rolled 30° and 50°. Each cell is 48 pixels square. `-x4` is the same enlarged four times, pixel for pixel. |
