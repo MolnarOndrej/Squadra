@@ -95,11 +95,11 @@ Many steps change files that are not part of the work. Restore them before the h
 | Scene save or `AssetDatabase.SaveAssets` | Unrelated TMP and layout fields, camera-dependent `m_LocalScale` values and newly serialized fields in the open scene; `ProjectSettings/ProjectSettings.asset` (`cloudServicesEnabled`) | Keep only the intended scene hunks; restore the rest. |
 | `BuildPipeline.BuildPlayer`, the Mission Editor build | `Assets/Settings/UniversalRP.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, `ProjectSettings/ProjectSettings.asset`, `GraphicsSettings.asset`, `MultiplayerManager.asset`, `UnityConnectSettings.asset` | Restore. |
 | **Squadra > Rebuild Mission Scene** | Every object ID in `Match/Scenes/Mission.unity` | Restore the scene unless the builder changed. |
-| `unity command capture game_view` in play mode | Empty `Assets/Resources` and its `.meta` | Delete. |
+| Entering play mode (the Microsoft GDK package writes `Assets/Resources/GDKEditionAutoGen` and removes only that subfolder when play mode ends) | Empty `Assets/Resources` and its `.meta` | Delete. |
 | `render-pictures.cs` | Every PNG in `docs/visual-catalog` | Restore all but the new or changed looks. |
 | Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
 | Entering play mode or saving after a style asset (`WorldStyle`, `RouteStyle`, `FleetStyle`) was edited in memory | The style asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
-| Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and off; tell the user about the size. |
+| Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and the auto tick state it had; tell the user about the size. |
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
 
 **Never restore with a blanket `git checkout`** while the user may have uncommitted changes of their own. Stage your own work, save `git status --porcelain` before the run, and afterwards restore only the lines that are new.
