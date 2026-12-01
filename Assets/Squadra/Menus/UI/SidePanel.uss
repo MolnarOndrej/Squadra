@@ -1,7 +1,8 @@
 /*
  * A side panel (SidePanel): laid out for a 1920 x 1080 panel, like the menu, on the right of the screen, as
  * tall as what it shows, sliding off to the right when collapsed and leaving only its arrow; and the look of
- * what goes in it: headings, rows, labels, notes, problems, text boxes, dropdowns, toggles and icons. A
+ * what goes in it: headings, rows, labels, notes, problems, text boxes, dropdowns, toggles, buttons,
+ * sliders and icons. A
  * layout that instances SidePanel.uxml includes this sheet, and SidePanel hangs it on the panel's root as
  * well, for the list a dropdown opens, which is laid over the whole panel outside the layout. Only these
  * classes, the dropdown list's and the colors below are named here, so nothing else on the panel changes.
@@ -260,4 +261,83 @@
 
 .side-panel__toggle:disabled {
     opacity: 0.4;
+}
+
+/* A row of buttons with text, wrapping when the panel is too narrow for them. */
+.side-panel__buttons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 2px 0;
+}
+
+/* A button with text in the look of the text box and dropdowns; lit while what it stands for is on. */
+.side-panel__button {
+    height: var(--control-height);
+    margin: 3px 6px 3px 0;
+    padding: 0 10px;
+    border-width: 1px;
+    border-radius: 3px;
+    border-color: var(--line);
+    background-color: var(--panel-solid);
+    color: var(--text);
+    font-size: var(--control-font-size);
+}
+
+.side-panel__button:hover,
+.side-panel__button:focus {
+    border-color: var(--accent);
+}
+
+.side-panel__button:active {
+    background-color: var(--accent-wash);
+}
+
+.side-panel__button--on {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Shown but not to be changed: still readable, the one that is on still lit. */
+.side-panel__button:disabled,
+.side-panel__slider:disabled {
+    opacity: 0.6;
+}
+
+/* A slider in the look of the text box and dropdowns: a thin track and a round handle. */
+.side-panel__slider {
+    flex-grow: 1;
+    margin: 3px 8px 3px 3px;
+    height: var(--control-height);
+}
+
+.side-panel__slider .unity-base-slider__tracker {
+    height: 4px;
+    margin-top: -2px;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: var(--line);
+}
+
+.side-panel__slider .unity-base-slider__dragger {
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: var(--line);
+    background-color: var(--text);
+}
+
+.side-panel__slider:hover .unity-base-slider__dragger,
+.side-panel__slider:focus .unity-base-slider__dragger {
+    border-color: var(--accent);
+    background-color: var(--accent);
+}
+
+/* The value beside a slider. */
+.side-panel__value {
+    min-width: 64px;
+    font-size: 15px;
+    color: var(--text-dim);
+    -unity-text-align: middle-right;
 }

@@ -3,7 +3,8 @@
  * (--line, --accent, --text-dim) come from the sheet of the panel that shows it.
  */
 
-/* A press opens or closes the picker under it; lit while the picker is open. */
+/* A press opens or closes the picker under it, or picks its color; lit while the picker is open, or while
+   its color is the one chosen. */
 .color-picker__swatch {
     width: 34px;
     height: 28px;
@@ -16,7 +17,8 @@
 
 .color-picker__swatch:hover,
 .color-picker__swatch:focus,
-.color-picker__swatch--open {
+.color-picker__swatch--open,
+.color-picker__swatch--chosen {
     border-color: var(--accent);
 }
 

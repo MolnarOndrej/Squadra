@@ -1,0 +1,58 @@
+/*
+ * The Showcase's controls, laid out for a 1920 x 1080 panel like the menu: the side panel
+ * (Menus/UI/SidePanel.uss, whose colors these rules use too) filled with the Showcase's sections, and the
+ * markers of the model's named points under it. Everything else lets the pointer through to the view.
+ */
+
+.showcase-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: var(--text);
+    font-size: 18px;
+}
+
+/* On the right, where the Sandbox's panel sits under the row its menu takes (SandboxPanel.uss). */
+.showcase-side {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 420px;
+    padding-top: 72px;
+    align-items: flex-end;
+}
+
+/* ------------------------------------------------------------------ color */
+
+.showcase-swatches {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 4px 0 2px 0;
+}
+
+/* Room on the right for the markers, which sit half outside the square and the strip at their ends. */
+.showcase-picker {
+    margin: 2px 8px 6px 0;
+}
+
+/* ------------------------------------------------------------------ the named points */
+
+.showcase-markers {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.showcase-marker {
+    position: absolute;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background-color: var(--panel);
+    font-size: 14px;
+    color: var(--text);
+}
