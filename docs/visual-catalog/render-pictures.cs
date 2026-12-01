@@ -53,11 +53,11 @@ bool comparison = false;
 // can sit in a subfolder the scene builder does not list, such as Materials/Planets/Work. The ID is the
 // file name in lower case. A Dart is "material" or "material;mesh"; without a mesh it is drawn with the
 // FleetStyle's. The FleetStyle's mesh rotation and Dot Radius apply to every Dart. A close-up model is
-// the model of an entry in the Showcase's list, such as the Dart's stand-in, which stays a candidate
-// until stage 2's model replaces it.
+// the model of an entry in the Showcase's list, such as the Dart's close-up model, which stays a candidate
+// until stage 3 of the Dart look adds it to the catalog.
 string[] candidates =
 {
-    "Assets/Squadra/Visuals/Models/DartStandIn/DartStandIn.prefab",
+    "Assets/Squadra/Visuals/Models/Dart/Dart.prefab",
     // "Assets/Squadra/Visuals/Materials/Planets/Work/Aurora.mat",
     // "Assets/Squadra/Visuals/Materials/Darts/Work/Arrow.mat;Assets/Squadra/Visuals/Meshes/Arrow.asset",
 };

@@ -11,7 +11,7 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// Makes the Showcase scene and its list of models, from <c>Squadra &gt; Build Showcase Scene</c>. The
-    /// first run makes the list with the Dart's stand-in as its one model, and the scene: a still camera that
+    /// first run makes the list with the Dart's close-up model as its one model, and the scene: a still camera that
     /// only draws the space backdrop, as a mission shows it at its starting view; the orbit camera that draws
     /// the model over it; studio lights that light only the model; the game's post-processing; the panel; and
     /// the Showcase itself. From then on both are the author's, as the Sandbox is: a later run adds only what
@@ -177,12 +177,12 @@ namespace Squadra.EditorTools
 
         // ------------------------------------------------------------------ the list
 
-        // The list, made with the Dart's stand-in as its one model when missing; otherwise left as it is.
+        // The list, made with the Dart's close-up model as its one model when missing; otherwise left as it is.
         static void EnsureModels()
         {
             if (AssetDatabase.LoadAssetAtPath<ShowcaseModels>(ModelsPath) != null) return;
 
-            GameObject dart = DartStandInAsset.Ensure();
+            GameObject dart = DartLookAsset.Ensure();
             var models = ScriptableObject.CreateInstance<ShowcaseModels>();
             AssetDatabase.CreateAsset(models, ModelsPath);
 
