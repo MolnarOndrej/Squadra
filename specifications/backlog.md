@@ -58,3 +58,9 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 Review and redo the existing sounds, and add engine sounds for Darts.
 
 Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications.
+
+## Visual catalog pictures out of date
+
+Re-render the catalog pictures of the planets and asteroids so they match what `docs/visual-catalog/render-pictures.cs` draws today, and keep them that way.
+
+Why: running the script on the Showcase branch drew every planet and asteroid the same as the committed pictures, but with a different patch of the space backdrop behind them, up to 238 per color channel apart (the moons, the backdrop and the Dart differed by 9 or less). The script places the backdrop where the Sandbox scene frames its battlefield in Edit Mode, and that framing has changed since the pictures were committed, so any change that renders the catalog now shows the backdrop behind every body changing. To see it, run the script and compare `planet-pelagos.png` with the committed one. Open question for its change: whether the close-ups should keep the backdrop behind them at all, or show the bodies on a fixed patch of sky that no scene change moves.
