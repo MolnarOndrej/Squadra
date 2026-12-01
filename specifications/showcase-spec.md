@@ -8,7 +8,7 @@ The Dart is the first detailed 3D model, but not the last: more models may follo
 
 ## Solution
 
-The **Showcase** is a 3D view of one model at a time: the lit model in the middle of an otherwise empty scene, over the space backdrop. The author orbits it with the mouse and zooms freely, unlike the battlefield's flat top-down view. A side panel holds what every model gets (preset camera angles, a turntable, the model's named points) and the actions the shown model offers.
+The **Showcase** is a 3D view of one model at a time: the lit model in the middle of an otherwise empty scene, over the space backdrop. The author orbits it with the mouse and zooms freely, unlike the battlefield's flat top-down view. A side panel holds what every model gets (preset camera angles, a turntable, the model's named points) and the actions the shown model offers. It is the Sandbox's side panel, unified into one shared part: its controls are the Showcase's own, but it looks, slides away, scrolls and takes the pointer and keyboard exactly as the Sandbox's does.
 
 The Showcase is built for any model, and the Dart is its first and, for now, only one. The models it can show are listed in one list. Adding a model whose actions the Showcase already knows means adding a list entry, with no new scene or code. The Dart's actions are owner color, the four engine states, banking to either side, the guns' charge glow, and a flight mode in which the Dart flies a fixed loop with its banking and engine states following its motion.
 
@@ -26,15 +26,17 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 8. As the author, I want to pick the model from the Showcase's list once it holds more than one, so that one scene serves every model.
 9. As the developer, I want to add a model to the Showcase by adding it to the list, so that a new model needs no new scene and, if its actions are ones the Showcase knows, no new code.
 10. As the author, I want the panel to show only the actions the shown model offers, so that it never offers a control that does nothing.
-11. As the author, I want to pick any of the six player colors, neutral gray or any other color for a model painted in its owner's color, so that I see the paint in every owner color and in colors not yet in the game.
-12. As the author, I want a button for each of the Dart's engine states (pushing, cruising, holding still, braking), so that I can judge each state and the eases between them.
-13. As the author, I want a slider that banks the Dart from its largest bank to the left to its largest bank to the right, so that I see the bank at every angle and check the parts and points stay attached.
-14. As the author, I want a slider for the Dart's charge glow from none to full, so that I can judge the glow against the paint, the sensor eye and the engine.
-15. As the author, I want a flight mode in which the Dart flies a fixed loop that pushes, cruises, turns both ways, brakes and holds, with its banking and engine states following its motion, so that I see the Dart in motion as a moving training screen will show it, the same way on every run.
-16. As the author, I want to keep orbiting and zooming while the Dart flies, so that I can watch the flight from any angle.
-17. As the author, I want the Showcase to show the stage 1 draft until the Dart's close-up model exists, so that the scene and its controls are ready and tried out before stage 2 starts.
-18. As the author, I want the visual catalog's close-up pictures rendered by the catalog script in the Showcase's setup, so that they match the Showcase and can be repeated without anyone at the controls.
-19. As the developer, I want how a Dart's motion becomes its engine state and bank to be one rule with its own tests, so that stage 3, per-Dart battles and training mini-games reuse what the Showcase shows instead of each guessing again.
+11. As the author, I want the Showcase's panel to look and behave like the Sandbox's (sliding away to the right, scrolling, owning the pointer and keyboard over it), even though its controls are different, so that both authoring scenes are worked the same way.
+12. As the developer, I want that panel to be one shared part used by the Sandbox and the Showcase, so that a fix or a change to how it behaves reaches both instead of being copied.
+13. As the author, I want to pick any of the six player colors, neutral gray or any other color for a model painted in its owner's color, so that I see the paint in every owner color and in colors not yet in the game.
+14. As the author, I want a button for each of the Dart's engine states (pushing, cruising, holding still, braking), so that I can judge each state and the eases between them.
+15. As the author, I want a slider that banks the Dart from its largest bank to the left to its largest bank to the right, so that I see the bank at every angle and check the parts and points stay attached.
+16. As the author, I want a slider for the Dart's charge glow from none to full, so that I can judge the glow against the paint, the sensor eye and the engine.
+17. As the author, I want a flight mode in which the Dart flies a fixed loop that pushes, cruises, turns both ways, brakes and holds, with its banking and engine states following its motion, so that I see the Dart in motion as a moving training screen will show it, the same way on every run.
+18. As the author, I want to keep orbiting and zooming while the Dart flies, so that I can watch the flight from any angle.
+19. As the author, I want the Showcase to show the stage 1 draft until the Dart's close-up model exists, so that the scene and its controls are ready and tried out before stage 2 starts.
+20. As the author, I want the visual catalog's close-up pictures rendered by the catalog script in the Showcase's setup, so that they match the Showcase and can be repeated without anyone at the controls.
+21. As the developer, I want how a Dart's motion becomes its engine state and bank to be one rule with its own tests, so that stage 3, per-Dart battles and training mini-games reuse what the Showcase shows instead of each guessing again.
 
 ## Implementation Decisions
 
@@ -68,11 +70,18 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 - **Perspective:** the camera uses perspective while orbiting, so the model has depth as in a 3D editor. The top preset switches to an orthographic view straight down, at the game's angle, front to the right. The first drag away from it returns to perspective at the same apparent size.
 - **Zoom:** the mouse wheel zooms freely, closer than the model's closest view and further away. A model's closest view is its starting distance; for the Dart, stage 2's vertex and texture budget is judged there, not at the closest zoom.
 - **Presets:** top, side, front, rear and three-quarter (from above, behind and to one side). Each sets the angle and returns to the model's closest view. Play starts on the top preset.
-- The model is framed in the part of the screen the panel leaves free.
+- The model is framed in the part of the screen beside the panel, whether the panel is in or slid away, as the Sandbox's view is, so sliding the panel never moves the camera.
 
 ### Panel
 
-- A side panel on the right, built with UI Toolkit, in `Showcase/UI`. From the top: the model picker (when shown), the sections every model gets, then one section for each action the shown model offers. Sections for actions the model doesn't offer aren't shown.
+- The Sandbox's side panel, built on the same shared part (see Shared parts), filled with the Showcase's own sections. Its layout, in `Showcase/UI`, holds only those sections. From the top: the model picker (when shown), the sections every model gets, then one section for each action the shown model offers. Sections for actions the model doesn't offer aren't shown.
+- **Behaves as the Sandbox's panel does**, through the same code, not a copy of it:
+  - it sits on the right where the Sandbox's does, is only as tall as what it shows and scrolls when that's taller than the window;
+  - it starts slid away to the right; the arrow halfway down its left edge brings it in and slides it away again, and the camera stays where it is;
+  - the pointer over it is the panel's: a press on it never orbits, the wheel over it scrolls it and never zooms, and an open dropdown list counts as the panel;
+  - Tab gives the keyboard to its controls, sliding it away takes the keyboard back, and a value being typed is applied first;
+  - its headings, rows, labels, notes, buttons, toggles, dropdowns, scroll bar and arrow look the same. The sliders, which the Sandbox's panel doesn't have yet, are styled in the shared sheet to match.
+- What stays the Sandbox's own: its menu in the top right corner, its sections, and its dimming under the pause menu (the Showcase has no pause menu).
 - **View:** the five presets.
 - **Turntable:** on or off. It turns the model, not the camera, slowly around its vertical axis. It stops while the model flies.
 - **Points:** a toggle that shows the points the model names as markers with their names, and a direction as an arrow where a point has one. The markers follow the model as it moves and are drawn over it so none hides inside it. For the Dart, these are every mount point and both muzzle points with their firing direction. A model with no named points has no Points section.
@@ -114,6 +123,7 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 ### Shared parts and their users
 
 - **The color picker:** `SandboxColorPicker` in `Sandbox/View`, styled by the `sandbox-picker` USS classes in `SandboxPanel.uss`. Its only user today is `SandboxPanel`. It moves to `Menus/View` as `ColorPicker`, its rules to a stylesheet of its own in `Menus/UI` with the classes renamed `color-picker`, and the Sandbox panel includes that stylesheet. This is its own behavior-preserving step: the Sandbox panel looks and works as before. The Showcase panel is then its second user.
+- **The side panel:** today part of `SandboxPanel` (`Sandbox/View`), `SandboxPanel.uxml` and `SandboxPanel.uss` (`Sandbox/UI`). Its frame is what the Showcase shares: the panel element, its slide-away arrow (`panelToggleButton`, the `sandbox-panel--collapsed` class, `SetExpanded`), the scroll view (`panelScroll`), whether the pointer and keyboard are the panel's (`IsPointerOver`, `HasFocus`, `Blur`, dropdown lists counting as the panel) and keeping the arrow keys from giving it the keyboard, plus the look of what goes in it (the `sandbox-panel`, `-panel-toggle`, `-scroll`, `-heading`, `-row`, `-label`, `-note`, `-problem`, `-field`, `-dropdown` and `-toggle` classes). The frame moves to `Menus/View` as `SidePanel`, its layout to a template in `Menus/UI` that the Sandbox's layout instances, and its rules to a stylesheet of its own there with the classes renamed `side-panel`. The arrow is drawn by `SandboxIcon`, which moves with it as `PanelIcon` (with its shapes); the Sandbox's menu buttons keep using it. `SandboxPanel` keeps the menu, its sections, the pause-menu dimming and the Sandbox's shortcuts, and builds on `SidePanel`. Its users to bring along: `SandboxPanel` and `SandboxRun` (which asks whether the pointer and keyboard are the panel's), the element names and classes queried from C#, the `Style` and `Template` `src` in the layouts, `SquadraSandboxBuilder` (its panel layout path and the fields it sets through `SceneWiring`) and the Sandbox scene's references. This is its own behavior-preserving step: the Sandbox panel looks and works as before. The Showcase panel is then its second user.
 - **The space backdrop:** `Backdrop` in `Visuals` covers a `CameraRig`'s view with the backdrop and keeps its sun outside the top-left corner. Its users are the mission scene, the main menu and the Sandbox, wired by their builders. The Showcase uses it unchanged, with a still `CameraRig` of its own that only draws the backdrop, and the orbit camera draws the model over it. One rule for covering the view and placing the sun, nothing copied.
 - **The camera:** `CameraRig` and `CameraStyle` are one orthographic camera looking straight down that fits a flat area clear of the UI, with zoom limits, panning and shake. The Showcase's orbit camera only looks alike: it turns around one point in 3D, switches between perspective and orthographic, and has no map, limits or shake. It stays apart, and neither `CameraRig` nor `CameraStyle` changes.
 - **The palette** (`Visuals`): the Showcase only reads the player colors and gray.
@@ -125,22 +135,25 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 ### Order of work
 
 1. Move the color picker from `Sandbox` to `Menus` as described under Shared parts. Behavior-preserving; the Sandbox panel looks and works as before.
-2. Add the motion rule's assembly in `Visuals/Rules`, with its tests.
-3. Add the Dart's controls in `Visuals`, and export the stage 1 draft as the stand-in that provides them.
-4. Add the Showcase scene, its list and its builder: the model from the list, the backdrop, the lights, post-processing and the orbit camera with its zoom and presets.
-5. Add the panel: the model picker, presets, turntable and points, then a section for each kind of Dart control (color, engine, bank, charge).
-6. Add flight mode, driven by the motion rule.
-7. Add the close-up render to the catalog script.
-8. Update `README.md` (the Showcase, its list, its menu item and project layout), `AGENTS.md` (the new assembly in the table, the new builder under Generated scenes), `docs/visual-catalog.md` (the close-up render) and `Art/Darts/README.md` (the export).
+2. Move the side panel's frame and look from `Sandbox` to `Menus` as described under Shared parts. Behavior-preserving; the Sandbox panel looks and works as before.
+3. Add the motion rule's assembly in `Visuals/Rules`, with its tests.
+4. Add the Dart's controls in `Visuals`, and export the stage 1 draft as the stand-in that provides them.
+5. Add the Showcase scene, its list and its builder: the model from the list, the backdrop, the lights, post-processing and the orbit camera with its zoom and presets.
+6. Add the panel on the shared side panel: the model picker, presets, turntable and points, then a section for each kind of Dart control (color, engine, bank, charge).
+7. Add flight mode, driven by the motion rule.
+8. Add the close-up render to the catalog script.
+9. Update `README.md` (the Showcase, its list, its menu item, its panel working as the Sandbox's, and project layout, including where the side panel now lives), `AGENTS.md` (the new assembly in the table, the new builder under Generated scenes), `docs/visual-catalog.md` (the close-up render) and `Art/Darts/README.md` (the export).
 
 ## Testing Decisions
 
 - **Motion rule** (Edit Mode, `Visuals/Tests`, following the camera rule tests in `Camera/Tests`): each engine state from its motion; holding still at no speed; the bank toward the inside of the turn in both directions, level when flying straight, growing with the turn rate and never past the largest bank; the edges at each threshold.
 - **Color picker move:** the existing tests pass, `TypeFileConventionTests` included, and the Sandbox panel's picker is checked by playing the Sandbox: it looks the same, and picking a color still paints the player.
+- **Side panel move:** the existing tests pass, and the Sandbox is played to check its panel looks and works as before: it starts slid away and its arrow slides it in and out with the camera staying put, it scrolls when the window is short, the wheel over it scrolls it, a press on it never pans or gives an order, the edge of the window doesn't move the view under it, Tab reaches its controls while the arrow keys and WASD still move the camera, every section edits as before, and it dims under the pause menu.
 - No match rules change. All existing tests must still pass.
 - **By playing `Showcase/Scenes/Showcase.unity` in the Editor:**
   - The Dart's stand-in shows in the middle, lit, over the backdrop, with bloom on its glows, in the Game view at 1920×1080 and in a narrower window.
   - Dragging orbits in every direction without flipping and without moving the model; a drag on the panel doesn't orbit; the wheel zooms both ways.
+  - The panel behaves as the Sandbox's: it starts slid away, its arrow slides it in and out without the model moving on screen, it's only as tall as what it shows and scrolls when the window is short, the wheel over it scrolls it without zooming, picking from a dropdown doesn't orbit, and Tab reaches its controls. Side by side with the Sandbox's panel, its headings, rows, buttons, toggles and arrow look the same.
   - Each preset shows its angle at the closest view; the top preset matches the Dart's direction and look from the game's camera, and the first drag returns to perspective without a jump in size.
   - The turntable turns the model, and stops in flight mode.
   - Each color, gray and a picked color paint the Dart at once, and nothing else changes color.
@@ -162,7 +175,7 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 - Training mini-games, upgrades, shields and choosing a look per faction (Dart progression, Factions in `backlog.md`).
 - Shots, muzzle flashes and charging timing (Per-Dart battles in `backlog.md`). The charge is only set by hand here.
 - A capture button. Review shots come from the Game view; catalog pictures come from the script.
-- Showing several models at once, lighting per model, other backdrops, sound, and keyboard control of the panel.
+- Showing several models at once, lighting per model, other backdrops, sound, and keyboard shortcuts for the panel's actions (Tab reaches its controls, as in the Sandbox).
 
 ## Assumptions to Validate
 
@@ -171,3 +184,4 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 - That the motion rule's thresholds give a flight that reads naturally: no flicker between states at their edges, and braking that shows before the Dart stops.
 - That the backdrop drawn by a still camera under the orbit camera gets bloom and color grading the same as in a mission.
 - That the stand-in's materials, made in Unity to match the draft's colors, are close enough to judge the lighting, until stage 2 brings the real ones.
+- That the Sandbox panel's frame comes apart from its sections and menu as a behavior-preserving move of a reasonable size. If it outgrows the Showcase, it is proposed as its own change before the Showcase's panel is built.
