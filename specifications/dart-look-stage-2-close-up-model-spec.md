@@ -10,7 +10,7 @@ Stage 2 builds the chosen design as a detailed close-up model: realistic hard-su
 
 The close-up model is reviewed in the **Dart Showcase**, an authoring scene with its own specification. That specification is in `backlog.md` and must be written and built before this stage starts. Missions and the Sandbox keep drawing today's dot in this stage.
 
-> **Note:** the Dart Showcase is now specified in [dart-showcase-spec.md](dart-showcase-spec.md). It is a 3D view the author orbits and zooms freely, so "the Showcase's largest view" below means its starting distance, the training still size: the close-up model's budget is judged there, not at the closest zoom. The engine states, bank, charge and points are driven through a set of controls in `Visuals` that this stage's Dart look provides, and the Showcase's motion rule is what turns motion into an engine state and a bank.
+> **Note:** the Dart Showcase is now specified as the **Showcase** in [showcase-spec.md](showcase-spec.md): a 3D view of any model in its list, with the Dart as the first. The author orbits and zooms freely, so "the Showcase's largest view" below means the Dart's starting distance, the training still size: the close-up model's budget is judged there, not at the closest zoom. This stage points the Showcase's Dart entry at its Dart look. The engine states, bank, charge and points are driven through a set of controls in `Visuals` that this stage's Dart look provides, and the Showcase's motion rule is what turns motion into an engine state and a bank.
 
 The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-concept-spec.md#the-dart-as-agreed-for-all-three-stages), in the design chosen there.
 
