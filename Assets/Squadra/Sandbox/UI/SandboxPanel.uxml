@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../../Menus/UI/ColorPicker.uss" />
     <ui:Style src="SandboxPanel.uss" />
     <ui:VisualElement name="sandboxRoot" picking-mode="Ignore" class="sandbox-root">
         <ui:VisualElement name="sandboxSide" picking-mode="Ignore" class="sandbox-side">

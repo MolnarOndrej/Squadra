@@ -389,22 +389,6 @@
     margin: 2px 0;
 }
 
-.sandbox-swatch {
-    width: 34px;
-    height: 28px;
-    margin: 3px 8px 3px 0;
-    padding: 0;
-    border-radius: 4px;
-    border-width: 1px;
-    border-color: var(--line);
-}
-
-.sandbox-swatch:hover,
-.sandbox-swatch:focus,
-.sandbox-swatch--open {
-    border-color: var(--accent);
-}
-
 .sandbox-player__name {
     font-size: 17px;
     -unity-font-style: bold;
@@ -420,46 +404,6 @@
 /* Room on the right for the markers, which sit half outside the square and the strip at their ends. */
 .sandbox-player__picker {
     margin: 2px 8px 6px 42px;
-}
-
-.sandbox-picker__square {
-    height: 110px;
-    border-radius: 3px;
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.sandbox-picker__marker {
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    margin: -7px 0 0 -7px;
-    border-width: 2px;
-    border-radius: 7px;
-    border-color: #FFFFFF;
-}
-
-.sandbox-picker__hues {
-    height: 18px;
-    margin-top: 6px;
-    border-radius: 3px;
-    -unity-background-scale-mode: stretch-to-fill;
-}
-
-.sandbox-picker__hue-marker {
-    position: absolute;
-    top: -2px;
-    bottom: -2px;
-    width: 6px;
-    margin-left: -3px;
-    border-width: 2px;
-    border-radius: 2px;
-    border-color: #FFFFFF;
-}
-
-.sandbox-picker__hex {
-    flex-grow: 1;
-    font-size: 15px;
-    color: var(--text-dim);
 }
 
 /* ------------------------------------------------------------------ tuning */

@@ -5,11 +5,12 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// Picks a color on the sandbox panel: a square of strength (left to right) and brightness (bottom to
-    /// top) for the chosen hue, and a strip of hues below it. Press and drag on either. It keeps the hue
-    /// while the color is gray or black, so going back to a strong color keeps the hue it had.
+    /// Picks a color on a panel: a square of strength (left to right) and brightness (bottom to top) for
+    /// the chosen hue, and a strip of hues below it. Press and drag on either. It keeps the hue while the
+    /// color is gray or black, so going back to a strong color keeps the hue it had. Its look is
+    /// <c>Menus/UI/ColorPicker.uss</c>, which a layout that shows it includes.
     /// </summary>
-    public sealed class SandboxColorPicker : VisualElement
+    public sealed class ColorPicker : VisualElement
     {
         // Texels per side of the square; filtering blends them, and the blend of strength and brightness
         // at one hue is exact between texels.
@@ -30,20 +31,20 @@ namespace Squadra
         /// <summary>Raised with the new color while the user presses or drags.</summary>
         public event Action<Color> Picked;
 
-        public SandboxColorPicker()
+        public ColorPicker()
         {
-            AddToClassList("sandbox-picker");
+            AddToClassList("color-picker");
 
             square = new VisualElement();
-            square.AddToClassList("sandbox-picker__square");
+            square.AddToClassList("color-picker__square");
             squareMarker = new VisualElement { pickingMode = PickingMode.Ignore };
-            squareMarker.AddToClassList("sandbox-picker__marker");
+            squareMarker.AddToClassList("color-picker__marker");
             square.Add(squareMarker);
 
             hueStrip = new VisualElement();
-            hueStrip.AddToClassList("sandbox-picker__hues");
+            hueStrip.AddToClassList("color-picker__hues");
             hueMarker = new VisualElement { pickingMode = PickingMode.Ignore };
-            hueMarker.AddToClassList("sandbox-picker__hue-marker");
+            hueMarker.AddToClassList("color-picker__hue-marker");
             hueStrip.Add(hueMarker);
 
             Add(square);

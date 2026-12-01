@@ -29,7 +29,7 @@ namespace Squadra
     {
         const string OnClass = "sandbox-menu-button--on";
         const string CollapsedClass = "sandbox-panel--collapsed";
-        const string OpenSwatchClass = "sandbox-swatch--open";
+        const string OpenSwatchClass = "color-picker__swatch--open";
         const string OverriddenClass = "sandbox-tuning__name--overridden";
         const string ScrimOnClass = "sandbox-scrim--on";
 
@@ -63,7 +63,7 @@ namespace Squadra
             public Label Count;
             public Button ResetColor;
             public VisualElement PickerBox;
-            public SandboxColorPicker Picker;
+            public ColorPicker Picker;
             public Label Hex;
         }
 
@@ -495,7 +495,7 @@ namespace Squadra
                 var top = new VisualElement();
                 top.AddToClassList("sandbox-row");
                 row.Swatch = new Button(() => TogglePicker(row));
-                row.Swatch.AddToClassList("sandbox-swatch");
+                row.Swatch.AddToClassList("color-picker__swatch");
                 var name = new Label(player.Name);
                 name.AddToClassList("sandbox-player__name");
                 row.Count = new Label();
@@ -509,12 +509,12 @@ namespace Squadra
                 row.PickerBox = new VisualElement();
                 row.PickerBox.AddToClassList("sandbox-player__picker");
                 row.PickerBox.style.display = DisplayStyle.None;
-                row.Picker = new SandboxColorPicker();
+                row.Picker = new ColorPicker();
                 row.Picker.Picked += color => Palette.Recolor(row.Faction, color);
                 var under = new VisualElement();
                 under.AddToClassList("sandbox-row");
                 row.Hex = new Label();
-                row.Hex.AddToClassList("sandbox-picker__hex");
+                row.Hex.AddToClassList("color-picker__hex");
                 under.Add(row.Hex);
                 row.PickerBox.Add(row.Picker);
                 row.PickerBox.Add(under);
