@@ -30,7 +30,7 @@ Squadra is a Unity 6 real-time space strategy game. `README.md` describes what t
 - **Serialized fields:** renaming a `[SerializeField]` needs `[FormerlySerializedAs]`, and the builders set fields by name via `SceneWiring`: update them too.
 - **UI Toolkit:** rename element names and USS classes in `.uxml`, `.uss` and C# queries together.
 - **Path strings:** a move must update UXML `Style`/`Template` `src` (relative), builder path constants, `ProjectSettings/EditorBuildSettings.asset` and mission catalog scene paths.
-- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild.
+- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild. `SquadraShowcaseBuilder` does the same for the Showcase scene and its list of models: its lights, the list's entries and the values tuned in the scene must survive a rebuild.
 - **Don't commit** changes to `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` or unrelated scene reserialization from play mode or saves.
 
 ## Architecture
@@ -46,6 +46,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.Menus` | `Menus/Rules` | Where a keyboard move goes along a declared line of menu controls |
 | `Squadra.Sandbox` | `Sandbox/Rules` | Sandbox starting setup and session commands; references `Squadra.Simulation` |
 | `Squadra.Viewpoint` | `Camera/Rules` | How the camera fits, zooms and moves; not `Squadra.Camera`, which would hide `UnityEngine.Camera` in `namespace Squadra` |
+| `Squadra.Visuals` | `Visuals/Rules` | How a Dart's motion becomes its engine state and bank |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
 | `Squadra.MissionEditing` | `MissionEditor/Editing` | References `Squadra.Missions` only |
 | `Assembly-CSharp` (ns `Squadra`) | everything else | Unity, UI Toolkit, audio, `PlayerPrefs`, OS dialogs |
@@ -82,7 +83,7 @@ No hosted CI. Run what covers the change; run everything for a larger one. Maste
 - **Tests:** `unity command test run -- --mode editor` (editor open), or Test Runner > EditMode > Run All.
 - **Compile:** let Unity compile; check the Console for runtime and editor errors.
 - **Format:** `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` (drop the flag to fix).
-- **Presentation/UI** (not covered by tests): play the affected scenes, `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `MissionEditor/Scenes/MissionEditor.unity` (open `Sandbox/Scenes/Sandbox.unity` for a change to how the battlefield is drawn), and check missing scripts and lost serialized values after moves.
+- **Presentation/UI** (not covered by tests): play the affected scenes, `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `MissionEditor/Scenes/MissionEditor.unity` (open `Sandbox/Scenes/Sandbox.unity` for a change to how the battlefield is drawn, and `Showcase/Scenes/Showcase.unity` for a change to the Showcase, the side panel or a close-up model), and check missing scripts and lost serialized values after moves.
 - **Builders:** run the changed builder's **Squadra** menu item; restore generated assets you didn't mean to change.
 - **Driving the editor:** [`docs/agent-unity-automation.md`](docs/agent-unity-automation.md) for this project (methods to drive, comparable runs, side effects to restore), [`docs/unity-tool-workarounds.md`](docs/unity-tool-workarounds.md) for gaps in the tools and the editor.
 

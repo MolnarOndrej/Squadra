@@ -110,6 +110,8 @@ How Unity, UI Toolkit and Mono work. Easy to get wrong from an eval; only the na
 - **`VisualElement.GetClasses()` order** is not the order the classes were added, and differs between editor sessions: sort before comparing across sessions.
 - **A queued mouse scroll is not normalized.** Real wheel events reach `Mouse.scroll` as ±1 per notch (the native runtime normalizes them, `InputSettings.scrollDeltaBehavior`), but a `MouseState.scroll` queued with `QueueStateEvent` arrives as given: queue 1 for one notch, not 120.
 - **The mouse position reads (0, 0) until the mouse first moves** in a fresh play session, which is the bottom-left corner of the Game view, not "unknown".
+- **An eval runs in the user's culture:** `float.Parse("0.3")` throws a FormatException where the decimal sign is a comma. Parse and format numbers in an eval with `CultureInfo.InvariantCulture`.
+- **URP's Lit sets `_EMISSION` from the material's `globalIlluminationFlags`** (`RealtimeDirectEmission`) whenever it checks the material, so a keyword switched on from code without that flag is gone again, also in the saved `.mat`. A glowing material made in code sets the flag and an emission color.
 - **Unity's Mono does not always write the shortest round-trip text for a double:** `ToString("R")` gave `4.9999999999999991` and `0.33333333333333331`.
 
 ## Rechecking

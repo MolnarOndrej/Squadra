@@ -4,7 +4,7 @@ The Dart's art sources: the Blender script, the draft it builds, its renders and
 
 | Path | What it is |
 | --- | --- |
-| `build_drafts.py` | Builds the stage 1 draft of design A, interceptor, and renders it, using the shared Blender code in `Art/ConceptToModel/blender_model.py`. |
+| `build_drafts.py` | Builds the stage 1 draft of design A, interceptor, renders it and exports it for the Showcase, using the shared Blender code in `Art/ConceptToModel/blender_model.py`. |
 | `drafts/dart-draft-a.blend` | The draft, rebuilt from scratch on every run. |
 | `renders/a/` | The review pictures (below). |
 | `renders/sandbox-10-units-high.png` | A capture from the game, the scale the gameplay comparison uses. |
@@ -28,7 +28,13 @@ From the repository root, with Blender 5.3:
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python Art/Darts/build_drafts.py
 ```
 
-A run takes about 20 seconds. After `--`, `--no-render` only saves the `.blend`; `--renders <dir>` renders into another folder without saving the `.blend`, to look before replacing the review pictures; `--compare <dir>` renders only the comparisons with the concept. A rerun reproduces the renders to within 1/255 per channel. A change made by hand in the `.blend` goes back into the script, since the next run overwrites it.
+A run takes about 20 seconds. After `--`, `--no-render` only saves the `.blend` and the export; `--renders <dir>` renders into another folder without saving the `.blend` or the export, to look before replacing the review pictures; `--compare <dir>` renders only the comparisons with the concept. A rerun reproduces the renders to within 1/255 per channel. A change made by hand in the `.blend` goes back into the script, since the next run overwrites it.
+
+## The export
+
+Every run that saves the `.blend` also exports the draft to `Assets/Squadra/Visuals/Models/DartStandIn/DartDraftA.fbx`: the hull, the parts, the mount points and the muzzle points under the root, with the names and materials listed below. It is the Dart's stand-in in the [Showcase](../../README.md#showcase) until stage 2's close-up model takes its place; missions and the Sandbox never use it. Unity turns only the root to stand the model up, so the stand-in sets the root's rotation back to none and the hull lies as a Dart lies on the battlefield: nose along +X, left along +Y and top toward the game's camera.
+
+Unity imports it with the stand-in's own URP materials in place of the draft's (`Models/DartStandIn/Materials`, in the draft's paint, metal and glow colors), and the `DartStandIn` prefab beside it offers the Dart's controls with what the draft has: the paint, the bank, the charge glow on the copper bands and the mount and muzzle points. **Squadra > Build Showcase Scene** makes the materials and the prefab when they are missing (`DartStandInAsset`). An FBX records when it was written, so a rerun changes the file even when the draft is the same: commit it only when the draft changed.
 
 ## What the draft holds
 
