@@ -58,3 +58,15 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 Review and redo the existing sounds, and add engine sounds for Darts.
 
 Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications.
+
+## Anti-aliasing setting
+
+Add **Anti-aliasing** to Settings > Graphics, saved with the other preferences, offering the techniques the render pipeline (URP) has: Off, FXAA (fast, softens the whole image a little), SMAA (sharper, a little slower), MSAA at 2x, 4x or 8x (smooths the edges of models only, costs more at higher counts) and TAA (smoothest, can blur or ghost in motion).
+
+Why: the game's worlds, routes and dots are drawn with soft edges and have needed none, so it runs with none today (MSAA off in `Assets/Settings/UniversalRP.asset`, no anti-aliasing on any camera). 3D models show stepped edges without it, as the Dart did in the Showcase, and stage 3 brings a 3D Dart to the battlefield, where players may want to trade speed for smoother edges. Open questions for its specification: the default; whether all of the techniques are worth offering or a few; how MSAA, set in the pipeline asset for every camera, and the others, set per camera, are applied at runtime to every scene's cameras; and whether the Showcase, an authoring scene, follows the setting or keeps a fixed one so reviews compare.
+
+## Visual catalog pictures out of date
+
+Re-render the catalog pictures of the planets and asteroids so they match what `docs/visual-catalog/render-pictures.cs` draws today, and keep them that way.
+
+Why: running the script on the Showcase branch drew every planet and asteroid the same as the committed pictures, but with a different patch of the space backdrop behind them, up to 238 per color channel apart (the moons, the backdrop and the Dart differed by 9 or less). The script places the backdrop where the Sandbox scene frames its battlefield in Edit Mode, and that framing has changed since the pictures were committed, so any change that renders the catalog now shows the backdrop behind every body changing. To see it, run the script and compare `planet-pelagos.png` with the committed one. Open question for its change: whether the close-ups should keep the backdrop behind them at all, or show the bodies on a fixed patch of sky that no scene change moves.

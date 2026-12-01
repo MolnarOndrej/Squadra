@@ -1,0 +1,208 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8108567054310421206
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4687013255737905257}
+  - component: {fileID: 7986183189852425538}
+  m_Layer: 0
+  m_Name: DartStandIn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4687013255737905257
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8108567054310421206}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7808957273728830992}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7986183189852425538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8108567054310421206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41e5e50152b00b242b9504ffce191372, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DartStandIn
+  body: {fileID: 7808957273728830992}
+  paint: {fileID: 2100000, guid: 858bc86ca5047f94b97a94f27b32c240, type: 2}
+  chargeGlow: {fileID: 2100000, guid: 033de425ccdbd4e4b95744cd24b7f721, type: 2}
+  largestBank: 60
+  bankEaseSeconds: 0.2
+  mountPoints:
+  - {fileID: 4366853141777478489}
+  - {fileID: 4563829678703749270}
+  - {fileID: 9171111172513322420}
+  - {fileID: 2874326071771289426}
+  - {fileID: 5603338321108600053}
+  - {fileID: 4415417536549714891}
+  - {fileID: 2508802473258806781}
+  - {fileID: 4395829700698713289}
+  muzzlePoints:
+  - {fileID: 6740700646602434074}
+  - {fileID: 6908284198284259513}
+--- !u!1 &8296249975243421744
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7808957273728830992}
+  m_Layer: 0
+  m_Name: Body
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7808957273728830992
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8296249975243421744}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7473016228705820477}
+  m_Father: {fileID: 4687013255737905257}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &6935479482375485654
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7808957273728830992}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+      propertyPath: m_Name
+      value: DartDraftA
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+--- !u!4 &2508802473258806781 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4400356201570347733, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2874326071771289426 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4045237957176430716, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4366853141777478489 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2547374805843063921, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4395829700698713289 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2504324625794460641, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4415417536549714891 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6735541216962888477, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4563829678703749270 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -2347994718311968704, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5603338321108600053 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3313746987542854691, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6740700646602434074 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4777190754194039092, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6908284198284259513 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4620444489680598929, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7473016228705820477 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &9171111172513322420 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2268003122184318306, guid: 1e723b585f3c65049b5133c656755e82, type: 3}
+  m_PrefabInstance: {fileID: 6935479482375485654}
+  m_PrefabAsset: {fileID: 0}

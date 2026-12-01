@@ -1,0 +1,64 @@
+/*
+ * The color picker (ColorPicker) and the swatch that opens it, laid out for a 1920 x 1080 panel. The colors
+ * (--line, --accent, --text-dim) come from the sheet of the panel that shows it.
+ */
+
+/* A press opens or closes the picker under it, or picks its color; lit while the picker is open, or while
+   its color is the one chosen. */
+.color-picker__swatch {
+    width: 34px;
+    height: 28px;
+    margin: 3px 8px 3px 0;
+    padding: 0;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: var(--line);
+}
+
+.color-picker__swatch:hover,
+.color-picker__swatch:focus,
+.color-picker__swatch--open,
+.color-picker__swatch--chosen {
+    border-color: var(--accent);
+}
+
+.color-picker__square {
+    height: 110px;
+    border-radius: 3px;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.color-picker__marker {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-width: 2px;
+    border-radius: 7px;
+    border-color: #FFFFFF;
+}
+
+.color-picker__hues {
+    height: 18px;
+    margin-top: 6px;
+    border-radius: 3px;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.color-picker__hue-marker {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 6px;
+    margin-left: -3px;
+    border-width: 2px;
+    border-radius: 2px;
+    border-color: #FFFFFF;
+}
+
+/* The picked color as text, under the picker. */
+.color-picker__hex {
+    flex-grow: 1;
+    font-size: 15px;
+    color: var(--text-dim);
+}

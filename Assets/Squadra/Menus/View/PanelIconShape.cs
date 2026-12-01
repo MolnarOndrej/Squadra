@@ -1,7 +1,7 @@
 namespace Squadra
 {
-    /// <summary>What a <see cref="SandboxIcon"/> shows.</summary>
-    public enum SandboxIconShape
+    /// <summary>What a <see cref="PanelIcon"/> shows.</summary>
+    public enum PanelIconShape
     {
         /// <summary>A pointing hand: Order mode, where clicks send fleets.</summary>
         Hand,

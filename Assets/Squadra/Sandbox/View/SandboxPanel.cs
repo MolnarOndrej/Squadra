@@ -12,7 +12,7 @@ namespace Squadra
 {
     /// <summary>
     /// The sandbox's controls. A menu in the top right corner switches between Inspect and Order mode,
-    /// pauses and resumes, steps the game speed and resets the setup. The panel below it
+    /// pauses and resumes, steps the game speed and resets the setup. The <see cref="SidePanel"/> below it
     /// edits the inspected world's Darts, owner, type and production, each player's color, and the run's
     /// tuning; its arrow slides it off to the right and back. It shows the live state every frame and hands
     /// every edit to the <see cref="SandboxRun"/> or its session, which carries it out or says why not; the
@@ -28,16 +28,11 @@ namespace Squadra
     public sealed class SandboxPanel : MonoBehaviour
     {
         const string OnClass = "sandbox-menu-button--on";
-        const string CollapsedClass = "sandbox-panel--collapsed";
-        const string OpenSwatchClass = "sandbox-swatch--open";
+        const string OpenSwatchClass = "color-picker__swatch--open";
         const string OverriddenClass = "sandbox-tuning__name--overridden";
         const string ScrimOnClass = "sandbox-scrim--on";
 
         static readonly NodeKind[] Kinds = { NodeKind.Planet, NodeKind.Moon, NodeKind.Asteroid };
-
-        // The popup list of a dropdown is laid over the whole screen, outside the panel; it is the panel's too.
-        const string DropdownClass = "unity-base-dropdown";
-        const string StyleSheetName = "SandboxPanel";
 
         [SerializeField] UIDocument document;
 
@@ -63,7 +58,7 @@ namespace Squadra
             public Label Count;
             public Button ResetColor;
             public VisualElement PickerBox;
-            public SandboxColorPicker Picker;
+            public ColorPicker Picker;
             public Label Hex;
         }
 
@@ -74,14 +69,12 @@ namespace Squadra
         SandboxRun run;
         VisualElement sideElement;
         VisualElement scrimElement;
-        VisualElement panelElement;
-        VisualElement menuElement;
+        SidePanel side;
         Button orderButton;
         Button pauseButton;
         Button speedButton;
-        SandboxIcon orderIcon;
-        SandboxIcon pauseIcon;
-        SandboxIcon toggleIcon;
+        PanelIcon orderIcon;
+        PanelIcon pauseIcon;
         Label noWorldLabel;
         VisualElement worldSection;
         Label worldNameLabel;
@@ -94,11 +87,7 @@ namespace Squadra
         Label worldProblemLabel;
         Label setupProblemsLabel;
         PlayerRow openPicker;
-        VisualElement sharedTree;
-        StyleSheet sharedSheet;
-        VisualElement navigationTree;
         int shownWorld = -2;
-        bool expanded = true;
 
         SandboxSession Session => run.Session;
 
@@ -111,8 +100,6 @@ namespace Squadra
 
             sideElement = root.Q("sandboxSide");
             scrimElement = root.Q("sandboxScrim");
-            panelElement = root.Q("sandboxPanel");
-            menuElement = root.Q("sandboxMenu");
             orderButton = root.Q<Button>("orderModeButton");
             pauseButton = root.Q<Button>("pauseButton");
             speedButton = root.Q<Button>("speedButton");
@@ -129,21 +116,17 @@ namespace Squadra
             setupProblemsLabel = root.Q<Label>("setupProblemsLabel");
 
             // The icon itself says the mode: the hand in Order mode, the arrow pointer in Inspect mode.
-            orderIcon = new SandboxIcon(SandboxIconShape.Hand);
+            orderIcon = new PanelIcon(PanelIconShape.Hand);
             orderButton.Add(orderIcon);
-            pauseIcon = new SandboxIcon(SandboxIconShape.Pause);
+            pauseIcon = new PanelIcon(PanelIconShape.Pause);
             pauseButton.Add(pauseIcon);
             Button resetButton = root.Q<Button>("resetButton");
-            resetButton.Add(new SandboxIcon(SandboxIconShape.Reset));
-            Button toggleButton = root.Q<Button>("panelToggleButton");
-            toggleIcon = new SandboxIcon(SandboxIconShape.Collapse);
-            toggleButton.Add(toggleIcon);
+            resetButton.Add(new PanelIcon(PanelIconShape.Reset));
 
             orderButton.clicked += () => run.SetOrderMode(!run.OrderMode);
             pauseButton.clicked += () => run.SetPaused(!run.Paused);
             speedButton.clicked += NextSpeed;
             resetButton.clicked += run.ResetSetup;
-            toggleButton.clicked += () => SetExpanded(!expanded);
             dartsField.RegisterValueChangedCallback(e => SetDarts(e.newValue));
             productionToggle.RegisterValueChangedCallback(e => SetProducing(e.newValue));
 
@@ -152,12 +135,11 @@ namespace Squadra
             BuildPlayers(root.Q("playerRows"));
             BuildTuning(root.Q("tuningRows"));
             new SandboxTooltip(root);
-            ShareStyleWithDropdowns(root);
-            navigationTree = root.panel?.visualTree;
-            navigationTree?.RegisterCallback<NavigationMoveEvent>(KeepArrowsForCamera, TrickleDown.TrickleDown);
+            // The menu beside the panel takes the pointer and the keyboard as the panel does.
+            side = new SidePanel(root, root.Q("sandboxMenu"));
 
             // A run starts with the panel slid away, the battlefield in full view.
-            SetExpanded(false);
+            side.SetExpanded(false);
 
             Session.Started += ShowSetupProblems;
             ShowSetupProblems();
@@ -169,91 +151,20 @@ namespace Squadra
         void OnDestroy()
         {
             // The run may already be destroyed, as when play mode ends, and then compares equal to null; so
-            // this asks only whether the panel was bound. Every menu shares the panel's root: a sheet left
-            // hung there would give the main menu's dropdown lists the sandbox's sizes.
-            if (sharedTree != null) sharedTree.styleSheets.Remove(sharedSheet);
-            sharedTree = null;
-            navigationTree?.UnregisterCallback<NavigationMoveEvent>(KeepArrowsForCamera, TrickleDown.TrickleDown);
-            navigationTree = null;
+            // this asks only whether the panel was bound.
+            side?.Release();
+            side = null;
             if (ReferenceEquals(run, null)) return;
             GameSettings.Clock.Changed -= ShowSpeed;
-        }
-
-        // The list a dropdown opens is laid over the whole panel, outside this document, so it only takes
-        // the sandbox's look from this document's style sheet hung on the panel's root as well. Its rules
-        // name the sandbox's own classes and the dropdown list's, so nothing else on the panel changes.
-        void ShareStyleWithDropdowns(VisualElement root)
-        {
-            VisualElement tree = root.panel?.visualTree;
-            if (tree == null) return;
-
-            for (int i = 0; i < root.styleSheets.count; i++)
-            {
-                if (root.styleSheets[i].name != StyleSheetName) continue;
-                sharedSheet = root.styleSheets[i];
-                sharedTree = tree;
-                tree.styleSheets.Add(sharedSheet);
-                return;
-            }
         }
 
         // ------------------------------------------------------------------ input
 
         /// <summary>True while the pointer is over the menu or the panel: its clicks are theirs.</summary>
-        public bool IsPointerOver()
-        {
-            if (panelElement == null || panelElement.panel == null) return false;
-            Pointer pointer = Pointer.current;
-            if (pointer == null) return false;
-
-            Vector2 screen = pointer.position.ReadValue();
-            Vector2 local = RuntimePanelUtils.ScreenToPanel(panelElement.panel,
-                new Vector2(screen.x, Screen.height - screen.y));
-            return IsOurs(panelElement.panel.Pick(local));
-        }
+        public bool IsPointerOver() => side != null && side.IsPointerOver();
 
         /// <summary>True while one of the menu's or the panel's controls has the keyboard.</summary>
-        public bool HasFocus => IsOurs(panelElement?.panel?.focusController?.focusedElement as VisualElement);
-
-        bool IsOurs(VisualElement element)
-        {
-            if (element == null) return false;
-            if (element == panelElement || panelElement.Contains(element)
-                || element == menuElement || menuElement.Contains(element)) return true;
-
-            for (VisualElement at = element; at != null; at = at.parent)
-            {
-                if (at.ClassListContains(DropdownClass)) return true;
-            }
-
-            return false;
-        }
-
-        // The arrow keys and WASD move the camera. While nothing on the panel has the keyboard, they do not
-        // give it to the first of the panel's controls, as UI Toolkit would; Tab still does. Under the
-        // pause menu the menu's own navigation is left alone.
-        void KeepArrowsForCamera(NavigationMoveEvent move)
-        {
-            if (run == null || run.MenuOpen) return;
-            if (move.direction == NavigationMoveEvent.Direction.Next
-                || move.direction == NavigationMoveEvent.Direction.Previous) return;
-
-            FocusController focus = navigationTree.focusController;
-            if (focus == null || focus.focusedElement != null) return;
-
-            move.StopPropagation();
-            focus.IgnoreEvent(move);
-        }
-
-        /// <summary>Slides the panel out, or away to the right so that only its arrow shows.</summary>
-        public void SetExpanded(bool value)
-        {
-            if (expanded == value) return;
-            expanded = value;
-            if (!value) Blur();
-            panelElement.EnableInClassList(CollapsedClass, !value);
-            toggleIcon.Shape = value ? SandboxIconShape.Collapse : SandboxIconShape.Expand;
-        }
+        public bool HasFocus => side != null && side.HasFocus;
 
         /// <summary>
         /// Dims the battlefield and the controls under the pause menu, or lifts the dimming. Held, the menu
@@ -263,16 +174,10 @@ namespace Squadra
         {
             if (sideElement == null) return;
 
-            if (value) Blur();
+            // The pause menu shares this panel, and its Settings and their dropdown lists keep the menu's
+            // own sizes and keys while the side panel is held.
+            side.SetHeld(value);
             sideElement.SetEnabled(!value);
-
-            // The pause menu shares this panel. Its Settings and their dropdown lists keep the menu's own
-            // sizes only while the sandbox's sheet is off the panel's root; no sandbox list is open now.
-            if (sharedTree != null)
-            {
-                if (value) sharedTree.styleSheets.Remove(sharedSheet);
-                else if (!sharedTree.styleSheets.Contains(sharedSheet)) sharedTree.styleSheets.Add(sharedSheet);
-            }
 
             scrimElement.pickingMode = value ? PickingMode.Position : PickingMode.Ignore;
             scrimElement.EnableInClassList(ScrimOnClass, value);
@@ -281,7 +186,7 @@ namespace Squadra
         /// <summary>Takes the keyboard away from the panel. A value being typed is applied first.</summary>
         public void Blur()
         {
-            panelElement?.panel?.focusController?.focusedElement?.Blur();
+            side?.Blur();
         }
 
         /// <summary>The panel's keys, read while nothing in it has the keyboard.</summary>
@@ -301,8 +206,8 @@ namespace Squadra
         {
             if (run == null) return;
 
-            orderIcon.Shape = run.OrderMode ? SandboxIconShape.Hand : SandboxIconShape.Cursor;
-            pauseIcon.Shape = run.Paused ? SandboxIconShape.Play : SandboxIconShape.Pause;
+            orderIcon.Shape = run.OrderMode ? PanelIconShape.Hand : PanelIconShape.Cursor;
+            pauseIcon.Shape = run.Paused ? PanelIconShape.Play : PanelIconShape.Pause;
             pauseButton.EnableInClassList(OnClass, run.Paused);
 
             ShowWorld();
@@ -493,9 +398,9 @@ namespace Squadra
                 box.AddToClassList("sandbox-player");
 
                 var top = new VisualElement();
-                top.AddToClassList("sandbox-row");
+                top.AddToClassList("side-panel__row");
                 row.Swatch = new Button(() => TogglePicker(row));
-                row.Swatch.AddToClassList("sandbox-swatch");
+                row.Swatch.AddToClassList("color-picker__swatch");
                 var name = new Label(player.Name);
                 name.AddToClassList("sandbox-player__name");
                 row.Count = new Label();
@@ -509,12 +414,12 @@ namespace Squadra
                 row.PickerBox = new VisualElement();
                 row.PickerBox.AddToClassList("sandbox-player__picker");
                 row.PickerBox.style.display = DisplayStyle.None;
-                row.Picker = new SandboxColorPicker();
+                row.Picker = new ColorPicker();
                 row.Picker.Picked += color => Palette.Recolor(row.Faction, color);
                 var under = new VisualElement();
-                under.AddToClassList("sandbox-row");
+                under.AddToClassList("side-panel__row");
                 row.Hex = new Label();
-                row.Hex.AddToClassList("sandbox-picker__hex");
+                row.Hex.AddToClassList("color-picker__hex");
                 under.Add(row.Hex);
                 row.PickerBox.Add(row.Picker);
                 row.PickerBox.Add(under);
@@ -644,7 +549,7 @@ namespace Squadra
             row.Name = new Label(name);
             row.Name.AddToClassList("sandbox-tuning__name");
             row.Field = new TextField { isDelayed = true };
-            row.Field.AddToClassList("sandbox-field");
+            row.Field.AddToClassList("side-panel__field");
             row.Field.AddToClassList("sandbox-tuning__field");
             row.Field.RegisterValueChangedCallback(e => ShowProblem(row, Set(row, e.newValue)));
             row.ResetButton = ResetButton(() => ShowProblem(row, row.Reset()));
@@ -653,7 +558,7 @@ namespace Squadra
             line.Add(row.ResetButton);
 
             row.Problem = new Label();
-            row.Problem.AddToClassList("sandbox-problem");
+            row.Problem.AddToClassList("side-panel__problem");
             row.Problem.AddToClassList("sandbox-tuning__problem");
             ShowProblem(row, null);
             parent.Add(line);
@@ -674,7 +579,7 @@ namespace Squadra
         {
             var button = new Button(clicked) { tooltip = "Set Default" };
             button.AddToClassList("sandbox-reset");
-            button.Add(new SandboxIcon(SandboxIconShape.Reset));
+            button.Add(new PanelIcon(PanelIconShape.Reset));
             return button;
         }
 

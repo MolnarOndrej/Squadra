@@ -1,0 +1,86 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="SidePanel" src="../../Menus/UI/SidePanel.uxml" />
+    <ui:Style src="../../Menus/UI/SidePanel.uss" />
+    <ui:Style src="../../Menus/UI/ColorPicker.uss" />
+    <ui:Style src="Showcase.uss" />
+    <ui:VisualElement name="showcaseRoot" picking-mode="Ignore" class="showcase-root">
+        <ui:VisualElement name="showcaseSide" picking-mode="Ignore" class="showcase-side">
+            <ui:Instance template="SidePanel" picking-mode="Ignore" class="side-panel-frame">
+                <ui:VisualElement name="modelSection">
+                    <ui:Label text="MODEL" class="side-panel__heading side-panel__heading--first" />
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Label text="Shown" class="side-panel__label" />
+                        <ui:DropdownField name="modelField" class="side-panel__dropdown" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:Label name="viewHeading" text="VIEW" class="side-panel__heading" />
+                <ui:VisualElement class="side-panel__buttons">
+                    <ui:Button name="topButton" text="Top" class="side-panel__button" />
+                    <ui:Button name="sideButton" text="Side" class="side-panel__button" />
+                    <ui:Button name="frontButton" text="Front" class="side-panel__button" />
+                    <ui:Button name="rearButton" text="Rear" class="side-panel__button" />
+                    <ui:Button name="threeQuarterButton" text="Three-quarter" class="side-panel__button" />
+                </ui:VisualElement>
+                <ui:VisualElement class="side-panel__row">
+                    <ui:Label text="Anti-aliasing" class="side-panel__label" />
+                    <ui:DropdownField name="antialiasingField" class="side-panel__dropdown" />
+                </ui:VisualElement>
+                <ui:Label text="Drag to orbit, scroll to zoom." class="side-panel__note" />
+
+                <ui:Label text="TURNTABLE" class="side-panel__heading" />
+                <ui:VisualElement class="side-panel__row">
+                    <ui:Label text="Turn the model" class="side-panel__label" />
+                    <ui:Toggle name="turntableToggle" class="side-panel__toggle" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="pointsSection">
+                    <ui:Label text="POINTS" class="side-panel__heading" />
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Label text="Show points" class="side-panel__label" />
+                        <ui:Toggle name="pointsToggle" class="side-panel__toggle" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="colorSection">
+                    <ui:Label text="COLOR" class="side-panel__heading" />
+                    <ui:VisualElement name="swatches" class="showcase-swatches" />
+                    <ui:VisualElement name="pickerBox" class="showcase-picker">
+                        <ui:Label name="hexLabel" class="color-picker__hex" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="engineSection">
+                    <ui:Label text="ENGINE" class="side-panel__heading" />
+                    <ui:VisualElement name="engineButtons" class="side-panel__buttons" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="bankSection">
+                    <ui:Label text="BANK" class="side-panel__heading" />
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Slider name="bankSlider" class="side-panel__slider" />
+                        <ui:Label name="bankValue" class="side-panel__value" />
+                    </ui:VisualElement>
+                    <ui:Label text="Left to right, level in the middle." class="side-panel__note" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="chargeSection">
+                    <ui:Label text="CHARGE" class="side-panel__heading" />
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Slider name="chargeSlider" low-value="0" high-value="1" class="side-panel__slider" />
+                        <ui:Label name="chargeValue" class="side-panel__value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="flightSection">
+                    <ui:Label text="FLIGHT" class="side-panel__heading" />
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Label text="Fly the loop" class="side-panel__label" />
+                        <ui:Toggle name="flightToggle" class="side-panel__toggle" />
+                    </ui:VisualElement>
+                    <ui:Label text="Its engine and bank follow its motion while it flies." class="side-panel__note" />
+                </ui:VisualElement>
+            </ui:Instance>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

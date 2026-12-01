@@ -31,10 +31,6 @@ namespace Squadra
     [DisallowMultipleComponent]
     public sealed class SandboxRun : MonoBehaviour, IPausableRun
     {
-        // The part of the screen's width the panel covers on the right. The battlefield is framed beside
-        // it, and the camera stays put while the panel slides away and back.
-        const double PanelShare = 0.23;
-
         [SerializeField] SandboxPreview preview;
         [SerializeField] FleetLayer fleets;
         [SerializeField] EffectsLayer effects;
@@ -110,7 +106,7 @@ namespace Squadra
             preview.ShowBackdrop();
             // The camera opens on a world of the first listed player.
             Battlefield.OpenCamera(preview.Rig, views, session.Match, setup.Players[0],
-                panel != null ? Battlefield.HudBands.WithRight(PanelShare) : Battlefield.HudBands);
+                panel != null ? Battlefield.HudBands.WithRight(SidePanel.ScreenShare) : Battlefield.HudBands);
             if (controls == null)
                 Debug.LogError("Squadra: the sandbox has no camera controls. Run Squadra > Build Sandbox Scene.", this);
 

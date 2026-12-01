@@ -4,9 +4,9 @@ Run from the repository root with Blender 5.3, headless and without local add-on
 
     blender --background --factory-startup --python Art/Darts/build_drafts.py
 
-Options after `--`: `--no-render` only saves the .blend file; `--renders <dir>` renders into another folder
-without saving the .blend (for looking before replacing the review renders); `--compare <dir>` only renders
-the views compared with the concept into that folder.
+Options after `--`: `--no-render` only saves the .blend file and the export; `--renders <dir>` renders into
+another folder without saving the .blend or the export (for looking before replacing the review renders);
+`--compare <dir>` only renders the views compared with the concept into that folder.
 
 What it writes (see Art/Darts/README.md for how to read the pictures):
 
@@ -14,6 +14,8 @@ What it writes (see Art/Darts/README.md for how to read the pictures):
                                           muzzle points, nose along +X, top along +Z
     Art/Darts/renders/a/*.png             close-ups, parts, gameplay-size colors, banking, the comparison with
                                           today's Darts, and the comparisons with the concept
+    Assets/Squadra/Visuals/Models/DartStandIn/DartDraftA.fbx
+                                          the draft for the Showcase, until stage 2's close-up model replaces it
 
 The specification is specifications/dart-look-stage-1-concept-spec.md. A change made by hand in the .blend
 goes back into this script: the .blend file is rebuilt from scratch on every run.
@@ -39,6 +41,9 @@ from blender_model import (PLAYER_COLORS, STUDIO_BACKGROUND, VOID, Part, add_cam
                            save_rgb, setup_scene, signed_area, solid, studio_rig, triangulate)
 DRAFTS_DIR = os.path.join(HERE, "drafts")
 RENDERS_DIR = os.path.join(HERE, "renders")
+# The draft as the Showcase's stand-in for the Dart (specifications/showcase-spec.md). Unity imports it with the
+# materials of the stand-in made in Unity in place of the ones it names; nothing in a mission or the Sandbox uses it.
+EXPORT_PATH = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Models", "DartStandIn", "DartDraftA.fbx")
 
 # A Sandbox capture from the game at the starting view's scale (10 world units high at 1920x1080), the scale
 # the comparison pictures are made at. It comes from the game's renderer; README.md says how it was taken.
@@ -892,6 +897,22 @@ def concept_views():
             "turnaround-front": (TURNAROUND, (1, 0, 0), (0, -0.0125, 0.031), 0, 881.0, (250, 880, 200, 130))}
 
 
+def export_draft(root):
+    """Writes the draft as an FBX for Unity: the hull, its parts, mount points and muzzle points under the root,
+    with their names and materials. Unity turns only the root to stand the model up; under it the hull comes in
+    with its nose along +X, its left along +Y and its top along -Z, as a Dart lies on the battlefield seen by the
+    game's camera, so the stand-in in Unity sets the root's rotation back to none. An FBX records when it was
+    written, so a rerun changes the file even when the draft is the same."""
+    os.makedirs(os.path.dirname(EXPORT_PATH), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in [root] + list(root.children_recursive):
+        obj.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=os.path.abspath(EXPORT_PATH), use_selection=True,
+                             object_types={"EMPTY", "MESH"}, apply_scale_options="FBX_SCALE_UNITS",
+                             axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE",
+                             add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
+
+
 def main():
     global RENDERS_DIR
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -907,6 +928,7 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True)
         if os.path.exists(blend + "1"):
             os.remove(blend + "1")  # Blender's backup of the previous build
+        export_draft(root)
     if "--no-render" not in args:
         render_draft("a", root, materials, marks)
         compare_dart_with_concept(os.path.join(RENDERS_DIR, "a"), materials)

@@ -14,6 +14,12 @@
 // Scene lists the materials put in Materials/Planets, Moons, Asteroids and Backdrops) and every material
 // in Materials/Darts, drawn with the mesh of the same name in Visuals/Meshes, or else the FleetStyle's.
 //
+// The close-up models are the models in the Showcase's list (Showcase/Models.asset). Each is drawn as the
+// Showcase shows it, in the Showcase scene with its lights, backdrop and post-processing, from the
+// three-quarter preset at the model's closest view, with its actions at their defaults (Blue, level,
+// cruising and uncharged for a Dart), into showcase-<id>.png, the ID being the model's file name in lower
+// case; without the side panel, so the model sits in the middle.
+//
 // This file lives outside Assets, so Unity never compiles it or puts it in a build.
 
 using System;
@@ -46,9 +52,12 @@ bool comparison = false;
 // is the nearest folder in the path named Planets, Moons, Asteroids, Backdrops or Darts, so a candidate
 // can sit in a subfolder the scene builder does not list, such as Materials/Planets/Work. The ID is the
 // file name in lower case. A Dart is "material" or "material;mesh"; without a mesh it is drawn with the
-// FleetStyle's. The FleetStyle's mesh rotation and Dot Radius apply to every Dart.
+// FleetStyle's. The FleetStyle's mesh rotation and Dot Radius apply to every Dart. A close-up model is
+// the model of an entry in the Showcase's list, such as the Dart's stand-in, which stays a candidate
+// until stage 2's model replaces it.
 string[] candidates =
 {
+    "Assets/Squadra/Visuals/Models/DartStandIn/DartStandIn.prefab",
     // "Assets/Squadra/Visuals/Materials/Planets/Work/Aurora.mat",
     // "Assets/Squadra/Visuals/Materials/Darts/Work/Arrow.mat;Assets/Squadra/Visuals/Meshes/Arrow.asset",
 };
@@ -56,6 +65,8 @@ string[] candidates =
 // ---------------------------------------------------------------------------------- the run
 
 const string SandboxScene = "Assets/Squadra/Sandbox/Scenes/Sandbox.unity";
+const string ShowcaseScene = "Assets/Squadra/Showcase/Scenes/Showcase.unity";
+const string ShowcaseModelsPath = "Assets/Squadra/Showcase/Models.asset";
 const string LooksPath = "Assets/Squadra/Visuals/WorldLooks.asset";
 const string FleetStylePath = "Assets/Squadra/Visuals/Styles/FleetStyle.asset";
 const string DartFolder = "Assets/Squadra/Visuals/Materials/Darts";
@@ -74,7 +85,8 @@ for (int i = 0; i < EditorSceneManager.sceneCount; i++)
 var log = new StringBuilder();
 var looks = AssetDatabase.LoadAssetAtPath<WorldLooks>(LooksPath);
 var fleetStyle = AssetDatabase.LoadAssetAtPath<FleetStyle>(FleetStylePath);
-if (looks == null || fleetStyle == null) return $"Missing {LooksPath} or {FleetStylePath}.";
+var showcaseModels = AssetDatabase.LoadAssetAtPath<ShowcaseModels>(ShowcaseModelsPath);
+if (looks == null || fleetStyle == null || showcaseModels == null) return $"Missing {LooksPath}, {FleetStylePath} or {ShowcaseModelsPath}.";
 
 // The world types, with the name of the folder their materials sit in.
 var bodyTypes = new[]
@@ -89,6 +101,7 @@ const string DartTypeFolder = "Darts";
 var bodies = new List<(string type, MissionNodeType missionType, string id, Material material, bool candidate)>();
 var backdrops = new List<(string id, Material material, bool candidate)>();
 var darts = new List<(string id, Material material, Mesh mesh, bool candidate)>();
+var candidateModels = new HashSet<GameObject>();
 
 // The looks of the game: the pools missions are dealt from, and the Dart materials.
 WorldPools pools = looks.ToPools();
@@ -128,6 +141,15 @@ foreach (string entry in candidates)
 {
     string[] parts = entry.Split(';');
     string path = parts[0].Trim();
+    var candidateModel = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+    if (candidateModel != null)
+    {
+        if (!showcaseModels.Models.Any(m => m.Model == candidateModel))
+            return $"Candidate model {path} is not in the Showcase's list ({ShowcaseModelsPath}); add it there first.";
+        candidateModels.Add(candidateModel);
+        continue;
+    }
+
     var material = AssetDatabase.LoadAssetAtPath<Material>(path);
     if (material == null) return $"Candidate material not found: {path}";
     if (bodies.Any(b => b.material == material) || backdrops.Any(b => b.material == material) || darts.Any(d => d.material == material))
@@ -413,6 +435,72 @@ try
         if (dartCells.Count > 0) Save(Strip(dartCells), comparisonDir, "compare-dart.png", ": " + string.Join(", ", drawn));
 
         log.AppendLine($"Gameplay scale: {pixelsPerUnit:0.#} pixels per world unit.");
+    }
+
+    // The close-up models, in the Showcase scene. What was made for the battlefield's pictures goes first:
+    // it is not saved with the scene, so it would stay and be drawn there too.
+    foreach (UnityEngine.Object o in made) if (o != null) UnityEngine.Object.DestroyImmediate(o);
+    made.Clear();
+
+    EditorSceneManager.OpenScene(ShowcaseScene, OpenSceneMode.Single);
+    var showcase = UnityEngine.Object.FindAnyObjectByType<Showcase>();
+    var orbit = UnityEngine.Object.FindAnyObjectByType<ShowcaseCamera>();
+    var showcaseRig = UnityEngine.Object.FindAnyObjectByType<CameraRig>();
+    var showcaseBackdrop = UnityEngine.Object.FindAnyObjectByType<Backdrop>();
+    if (showcase == null || orbit == null || showcaseRig == null || showcaseBackdrop == null)
+        return "The Showcase scene has no Showcase, orbit camera, backdrop camera or backdrop. Run Squadra > Build Showcase Scene.";
+    Material showcaseSky = showcaseBackdrop.GetComponent<MeshRenderer>().sharedMaterial;
+
+    // The backdrop's camera draws the backdrop and, stacked on it, the orbit camera draws the model.
+    Texture2D RenderShowcase(int width, int height)
+    {
+        float aspect = width / (float)height;
+        showcaseRig.Camera.aspect = aspect;
+        orbit.Camera.aspect = aspect;
+        showcaseRig.Apply();
+        showcaseBackdrop.Show(showcaseSky);
+        orbit.SetPanelShare(0f);
+        const int Supersample = 2;
+        var desc = new RenderTextureDescriptor(width * Supersample, height * Supersample, RenderTextureFormat.ARGB32, 24)
+        {
+            sRGB = true,
+            msaaSamples = 4,
+        };
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture full = RenderTexture.GetTemporary(desc);
+        RenderTexture small = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        try
+        {
+            var request = new RenderPipeline.StandardRequest { destination = full };
+            if (!RenderPipeline.SupportsRenderRequest(showcaseRig.Camera, request)) throw new InvalidOperationException("The render pipeline refused the render request.");
+            RenderPipeline.SubmitRenderRequest(showcaseRig.Camera, request);
+
+            Graphics.Blit(full, small);
+            RenderTexture.active = small;
+            var picture = Made(new Texture2D(width, height, TextureFormat.RGB24, false));
+            picture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            picture.Apply();
+            return picture;
+        }
+        finally
+        {
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(small);
+            RenderTexture.ReleaseTemporary(full);
+        }
+    }
+
+    for (int i = 0; i < showcase.Models.Count; i++)
+    {
+        GameObject model = showcase.Models[i].Model;
+        if (model == null) continue;
+        bool candidate = candidateModels.Contains(model);
+        if (candidate ? !comparison : !catalogPictures) continue;
+
+        showcase.ShowModel(i);
+        if (showcase.Paint != null) showcase.Paint.Paint = Palette.Blue;
+        showcase.ShowView(ShowcaseView.ThreeQuarter);
+        Save(RenderShowcase(640, 360), candidate ? comparisonDir : catalogDir, $"showcase-{model.name.ToLowerInvariant()}.png", Mark(candidate));
     }
 }
 finally
