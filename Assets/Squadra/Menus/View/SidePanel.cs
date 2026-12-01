@@ -18,6 +18,12 @@ namespace Squadra
     /// </summary>
     public sealed class SidePanel
     {
+        /// <summary>
+        /// The part of the screen's width the panel covers on the right. A scene frames what it shows beside
+        /// it, and its camera stays put while the panel slides away and back.
+        /// </summary>
+        public const double ScreenShare = 0.23;
+
         const string CollapsedClass = "side-panel--collapsed";
 
         // The popup list of a dropdown is laid over the whole screen, outside the panel; it is the panel's too.
