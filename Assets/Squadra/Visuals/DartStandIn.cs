@@ -11,7 +11,8 @@ namespace Squadra
     /// on their copper bands, and the mount and muzzle points. It takes an engine state and keeps it, but the
     /// draft has no plume or retro jets firing to show it. Missions and the Sandbox never use it.
     ///
-    /// The paint and the charge are set per renderer, so the shared materials never change. The bank rolls
+    /// The paint and the charge are set per renderer, so the shared materials never change; the charge glow
+    /// material's own emission is the glow at full charge, scaled down to none. The bank rolls
     /// the body around its length, nose along +X; in Play Mode it eases toward a new bank over a moment, as
     /// the Dart look will, so that a bank following the Dart's turns does not jump.
     /// </summary>
@@ -27,15 +28,9 @@ namespace Squadra
         [Tooltip("The material the owner's color is painted on.")]
         [SerializeField] Material paint;
 
-        [Tooltip("The material of the guns' charge glow areas, their copper bands.")]
+        [Tooltip("The material of the guns' charge glow areas, their copper bands. Its emission is the glow at full "
+            + "charge, a placeholder color until shots have a look of their own.")]
         [SerializeField] Material chargeGlow;
-
-        [Tooltip("The color the charge glows in. A placeholder until shots have a look of their own.")]
-        [SerializeField] Color chargeColor = new Color(1f, 0.235f, 0.627f);
-
-        [Tooltip("How bright the charge glows when full.")]
-        [Min(0f)]
-        [SerializeField] float fullChargeIntensity = 6f;
 
         [Tooltip("The largest bank to either side, in degrees.")]
         [Range(0f, 90f)]
@@ -160,7 +155,7 @@ namespace Squadra
             if (renderers.Count == 0) body.GetComponentsInChildren(true, renderers);
             block ??= new MaterialPropertyBlock();
 
-            Color glow = chargeColor * (fullChargeIntensity * charge);
+            Color glow = chargeGlow != null ? chargeGlow.GetColor(EmissionColorId) * charge : Color.black;
             foreach (Renderer target in renderers)
             {
                 Material[] slots = target.sharedMaterials;

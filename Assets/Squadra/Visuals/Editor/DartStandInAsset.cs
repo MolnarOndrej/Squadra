@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using static Squadra.EditorTools.SceneWiring;
 
 namespace Squadra.EditorTools
@@ -41,7 +42,7 @@ namespace Squadra.EditorTools
             ("DartNozzleInside", 0x101114, 0.8f, 0.5f, 0, 0f),
             ("DartSensorEye", 0x7FEFFF, 0f, 0.3f, 0x5CE6FF, 2.5f),
             ("DartEngineGlow", 0xFFE2B8, 0f, 0.4f, 0xFFD7A0, 4f),
-            (ChargeGlowName, 0xB07848, 0.9f, 0.35f, 0x000000, 1f), // the glow is the charge, set at runtime
+            (ChargeGlowName, 0xB07848, 0.9f, 0.35f, 0xFF3CA0, 6f), // the glow at full charge; the stand-in sets it
             ("DartShieldNode", 0x6A7078, 0.5f, 0.4f, 0, 0f),
         };
 
@@ -82,14 +83,8 @@ namespace Squadra.EditorTools
                     material.SetColor("_BaseColor", Hex(look.color));
                     material.SetFloat("_Metallic", look.metallic);
                     material.SetFloat("_Smoothness", 1f - look.roughness);
-                    if (look.intensity > 0f)
-                    {
-                        material.EnableKeyword("_EMISSION");
-                        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-                        material.SetColor("_EmissionColor", Hex(look.glow) * look.intensity);
-                    }
-
                     AssetDatabase.CreateAsset(material, path);
+                    if (look.intensity > 0f) Glow(material, Hex(look.glow), look.intensity);
                 }
 
                 materials.Add(look.name, material);
@@ -97,6 +92,16 @@ namespace Squadra.EditorTools
 
             AssetDatabase.SaveAssets();
             return materials;
+        }
+
+        // URP's Lit keeps its emission on only while the material emits directly in real time: it sets the
+        // keyword from that flag whenever it checks the material.
+        static void Glow(Material material, Color color, float intensity)
+        {
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+            material.SetColor("_EmissionColor", new Color(color.r * intensity, color.g * intensity, color.b * intensity, 1f));
+            material.EnableKeyword(new LocalKeyword(material.shader, "_EMISSION"));
+            EditorUtility.SetDirty(material);
         }
 
         // The model brings its own materials by name; the stand-in's take their place. Nothing else of the

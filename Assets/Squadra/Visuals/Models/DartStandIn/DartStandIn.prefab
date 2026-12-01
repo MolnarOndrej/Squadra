@@ -48,8 +48,6 @@ MonoBehaviour:
   body: {fileID: 7808957273728830992}
   paint: {fileID: 2100000, guid: 858bc86ca5047f94b97a94f27b32c240, type: 2}
   chargeGlow: {fileID: 2100000, guid: 033de425ccdbd4e4b95744cd24b7f721, type: 2}
-  chargeColor: {r: 1, g: 0.235, b: 0.627, a: 1}
-  fullChargeIntensity: 6
   largestBank: 60
   bankEaseSeconds: 0.2
   mountPoints:
