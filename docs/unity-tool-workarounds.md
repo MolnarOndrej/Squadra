@@ -6,12 +6,12 @@ Seen with:
 
 | Tool | Version |
 | --- | --- |
-| Unity editor | `6000.7.0b8` |
+| Unity editor | `6000.7.0b11` |
 | `unity` CLI | `1.1.0` |
-| Pipeline package (`com.unity.pipeline`), which the CLI and unity-editor-mcp talk to | `0.10.0-exp.1` |
-| unity-mcp (the `Unity_*` tools, from `com.unity.ai.assistant`) | `2.21.0-pre.2` |
+| Pipeline package (`com.unity.pipeline`), which the CLI and unity-editor-mcp talk to | `1.0.1` |
+| unity-mcp (the `Unity_*` tools, from `com.unity.ai.assistant`) | `2.23.0-pre.1` |
 
-Last full recheck: 2026-11-30.
+Last full recheck: 2026-12-01.
 
 Every entry ends with how it is rechecked:
 
@@ -30,39 +30,37 @@ Running C# in the editor: a Roslyn script that `return`s a string, in a file of 
 unity command script eval --project-path <project root> -- --file <scratchpad>/check.cs
 ```
 
-The last line on stdout is `result: <value>`. The CLI also prints a hint line on stderr, so drop stderr (`2>/dev/null`) before `| tail -1`, or pass `--result-only` (before the command name) for the result as JSON. `unity recompile` picks up new files and lists compile errors, and `unity command script recompile_status` (or `Temp/pipeline_recompile_status.json`) gives the last result. `unity command test run -- --mode editor` prints every test result: keep the `Summary:` line. When a modal dialog is open, a command answers with the dialog's text and buttons instead of running; see [Modal dialogs](#modal-dialogs).
+Stdout is the returned value alone, with no prefix. The CLI also prints a hint line on stderr, so drop stderr (`2>/dev/null`) before `| tail -1`, or pass `--result-only` after `command` (`unity command --result-only script eval ...`) for the result as JSON. `unity recompile` picks up new files and lists compile errors, and `unity command script recompile_status` (or `Temp/pipeline_recompile_status.json`) gives the last result. `unity command test run -- --mode editor` prints a table with one line per test (name, status, duration, message) and no summary line: count the `Passed` lines and look for any other status. `capture game_view --output-path <file>` shows UI Toolkit overlays; `console status` gives the error and warning counts, and `console get` and `console clear` exist too. When a modal dialog is open, a command answers with the dialog's text and buttons instead of running; see [Modal dialogs](#modal-dialogs).
 
 - **Only a `.cs` file is accepted.**
-  Check: eval the same script saved as `.txt`; "File must have a .cs extension" = still true. Seen 2026-11-30.
+  Check: eval the same script saved as `.txt`; "File must have a .cs extension" = still true. Seen 2026-12-01.
 - **Single calls time out at about 50 s for no visible reason.** Wrap an eval or capture in `timeout 60` and run it again.
-  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **A call can hang past its own timeout** while the editor is fine. Stop it and run it again with the output redirected to a file.
-  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **After an editor restart `unity command` answers "still settling"** for a while; wait before recompiling or testing. `unity open . --until-ready` reopens the project when the editor was closed.
   Intermittent (only after a restart). Seen 2026-11.
 - **`unity command test run -- --mode editor` right after a recompile can fail once** with "Editor closed the connection" or "No Pipeline instance found". Wait about 10 s and run it again.
-  Intermittent; a run right after a recompile passed in the 2026-11-30 recheck. Seen 2026-11.
-- **`editor.playmode start` brings the editor to the front** (`Application.isFocused` turns true). To check how the game behaves in the background, bring another window to the front after starting play mode.
-  Check: an eval returning `Application.isFocused` before and after `editor.playmode start`. Seen 2026-11-30.
+  Intermittent; a run right after a recompile passed in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
+- **`editor.playmode start` brings the editor to the front** (`Application.isFocused` turns true). To check how the game behaves in the background, bring another window to the front after starting play mode. From PowerShell, pressing and releasing Alt with `keybd_event` around `SetForegroundWindow` on another process's main window worked in the 2026-12-01 recheck.
+  Check: an eval returning `Application.isFocused` before and after `editor.playmode start`. Seen 2026-12-01.
 - **`runtime simulate_key` does not reach UI Toolkit while the editor is not in front** (arrow keys and WASD included). Call the game's own methods instead.
-  Check: in MainMenu play mode with the editor in the background, `runtime simulate_key --key DownArrow`; the focused button unchanged = still true. Seen 2026-11-30.
-- **`runtime simulate_pointer` does not reach UI Toolkit while the editor is not in front.** Earlier a few clicks arrived before it stopped; in the recheck none did. The user's own mouse moves the same `Mouse` device, and `editor focus` did not help. It takes screen pixels with the origin bottom left (screen = panel coordinates × `Screen.width / panel.visualTree.worldBound.width`): `runtime simulate_pointer --x <x> --y <y> --action click --button left`.
-  Check: count `PointerDownEvent`s with a `TrickleDown` callback on the document root, send ten clicks; fewer than ten = still true. Seen 2026-11-30 (none of ten).
-- **`capture game_view` in play mode leaves an empty `Assets/Resources` folder** and its `.meta`: delete both. (It does show UI Toolkit overlays.) `console status` gives the error and warning counts; `console get` and `console clear` exist too.
-  Check: capture in play mode, then `git status`. Seen 2026-11-30.
+  Check: in MainMenu play mode with the editor in the background, `runtime simulate_key --key DownArrow`; the focused button unchanged = still true. Seen 2026-12-01.
+- **`runtime simulate_pointer` does not reach UI Toolkit while the editor is not in front.** Earlier a few clicks arrived before it stopped; in the rechecks none did. The user's own mouse moves the same `Mouse` device, and `editor focus` did not help. It takes screen pixels with the origin bottom left (screen = panel coordinates × `Screen.width / panel.visualTree.worldBound.width`): `runtime simulate_pointer --x <x> --y <y> --action click --button left`.
+  Check: count `PointerDownEvent`s with a `TrickleDown` callback on the document root, send ten clicks; fewer than ten = still true. Seen 2026-12-01 (none of ten).
 
 ## unity-mcp
 
 - **It can disconnect mid-session.** The `unity` CLI drives the same editor; switch to it.
-  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
+  Intermittent; not seen in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **During a compile and domain reload every call fails** with "Unity not detected (no fresh discovery files found)". It is not a crash: retry after a few seconds; `Logs/Editor.log` shows progress.
-  Check: change a script and call any `Unity_*` tool during the compile. Not caught in the 2026-11-30 recheck: the compile finished between calls. Seen 2026-11.
+  Check: change a script and call any `Unity_*` tool during the compile. Not caught in the 2026-11-30 and 2026-12-01 rechecks: the compile finished between calls. Seen 2026-11.
 - **`RunCommand` refuses `using System.Reflection`,** so no `BindingFlags` or non-public members; plain `Type.GetMethods()` is allowed. A CLI `script eval` allows reflection.
-  Check: a `RunCommand` with `using System.Reflection;`; "unauthorized namespaces" = still true. Seen 2026-11-30.
-- **`Unity_Camera_Capture` does not show UI Toolkit overlays,** and in play mode it fails with "Failed to render scene preview", with or without a camera id. Use the CLI's `capture game_view`, or in play mode `ScreenCapture.CaptureScreenshot`.
-  Check: capture in and out of play mode on MainMenu; an error, or a picture without the menu buttons = still true. Seen 2026-11-30.
+  Check: a `RunCommand` with `using System.Reflection;`; "unauthorized namespaces" = still true. Seen 2026-12-01.
+- **`Unity_Camera_Capture` does not show UI Toolkit overlays,** and in play mode it fails with "Failed to render scene preview", with or without a camera id (the Console names the cause: "Scene view is null"). Use the CLI's `capture game_view`, or in play mode `ScreenCapture.CaptureScreenshot`.
+  Check: capture in and out of play mode on MainMenu; an error, or a picture without the menu buttons = still true. Seen 2026-12-01.
 - **Edit Mode tests from `RunCommand`:** `UnityEditor.TestTools.TestRunner.Api.TestRunnerApi` with an `ICallbacks` class and `ExecutionSettings.runSynchronously = true`; the results are there when `Execute` returns.
-  Check: run it with a filter on one test class; results returned = still works. Seen 2026-11-30.
+  Check: run it with a filter on one test class; results returned = still works. Seen 2026-12-01.
 
 ## The editor
 
@@ -71,31 +69,27 @@ What Unity does that a driving tool could absorb but does not yet.
 - **Files that never compile.** Scripts and asmdefs written while the editor was still in a long first refresh (after starting with compile errors and leaving safe mode) got `.meta` files but never entered compilation: the `.rsp` in `Library/Bee/artifacts/*.dag/` kept the old source list, and a forced reimport did not help. What worked: move those files with their `.meta` out of `Assets`, refresh, move them back, refresh.
   Rare. Seen 2026-11.
 - **Win32 error 1224** (file mapped by the importer) when overwriting an imported asset right after a reload: run the step again.
-  Intermittent; not seen in the 2026-11-30 recheck. Seen 2026-11.
-- **Edit Mode does not tick between commands.** With the editor in the background, `[ExecuteAlways]` `Update` and `EditorApplication.delayCall` do not run between `unity command` calls, even with auto tick on; `EditorApplication.update` only ticks while a command is being answered, so an edit seems to have no effect. Flush the delay queue from a later eval with `typeof(EditorApplication).GetMethod("Internal_CallDelayFunctions", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null)`. `ObjectChangeEvents` for edits made in an eval are published only after it returns. (Play mode does keep running in the background, with or without auto tick.)
-  Check: with the editor in the background, an eval that queues a `delayCall` writing a scratch file; the file still missing at the next two evals and present after the flush = still true. Seen 2026-11-30.
+  Intermittent; not seen in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **Keys queued with `InputSystem.QueueStateEvent`** do not reach the game while the editor is not in front.
-  Check: in MainMenu play mode, open Settings, queue Escape; still on Settings = still true. Seen 2026-11-30.
+  Check: in MainMenu play mode, open Settings, queue Escape; still on Settings = still true. Seen 2026-12-01.
 - **Queued input works only while the editor is in front,** as it is right after `editor.playmode start`: keyboard and mouse states (position, buttons, scroll) then reach the game. Partway through one session queued mouse states stopped arriving, even straight after a new `editor.playmode start`, while queued keys still did. Start play mode again and queue at once; check that `Mouse.current.position` took the queued value.
   Intermittent. Seen 2026-11-30.
 - **UI Toolkit `generateVisualContent` only runs when a frame is rendered,** so a loop in one eval that changes the view many times paints only the last state. Per state: one eval, then a capture.
-  Check: in one eval, add an element whose `generateVisualContent` counts calls and `MarkDirtyRepaint` it three times; 0 calls at return and 1 by the next eval = still true. Seen 2026-11-30.
+  Check: in one eval, add an element whose `generateVisualContent` counts calls and `MarkDirtyRepaint` it three times; 0 calls at return and 1 by the next eval = still true. Seen 2026-12-01.
 - **TextMeshPro text set from code in Edit Mode** has no vertices until a render rebuilds it: call `ForceMeshUpdate(true, true)` on each label before a capture.
-  Check: in the Sandbox scene, set a label's text from an eval; its mesh's vertex count 0 before `ForceMeshUpdate` = still true. Seen 2026-11-30.
-- **Several synthetic presses in one eval** (one frame) can leave a button drawn with its pressed tint in the next capture although `resolvedStyle` is normal. One press per call avoids it.
-  Check: two presses on a menu button in one eval, then capture; use a button whose click changes nothing. The 2026-11-30 recheck used a Settings tab, whose selected look hid any tint: inconclusive. Seen 2026-11.
+  Check: in the Sandbox scene, set a label's text from an eval; its mesh's vertex count 0 before `ForceMeshUpdate` = still true. Seen 2026-12-01.
 - **An asset reference taken before `EditorSceneManager.NewScene`** goes stale in editor code (the new scene unloads unused assets), and assigning it afterwards silently stores null: load the asset again by path after the new scene. `EditorUtility.SetDirty` a ScriptableObject changed through `SerializedObject` before `AssetDatabase.SaveAssets`, or it is not written.
-  Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-11-30.
+  Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-12-01.
 
 ### Modal dialogs
 
 A modal dialog blocks the editor until it is answered. A `unity command` then answers with the dialog's text and buttons, and runs nothing.
 
 - **"Scene modified externally: Reload / Ignore"** appears when an open scene's file is replaced on disk, for example by `git checkout`. Open an empty scene first (`EditorSceneManager.NewScene`), change the file, then open the scene again. Close a scene the same way before editing its YAML on disk.
-  Check: open a scratch scene, change its file on disk, refresh; the dialog = still true (the refreshing eval itself returns first). Seen 2026-11-30.
+  Check: open a scratch scene, change its file on disk, refresh; the dialog = still true (the refreshing eval itself returns first). Seen 2026-12-01.
 - **`EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()` opens a save dialog** when the open scene is dirty, also right after an eval that edited and saved, since the undo flush marks it dirty again. Save the scene first.
   By design.
-- **Clicking a dialog away** when one is already up: a PowerShell script that `EnumWindows` for the Unity process, finds class `#32770`, then the child `Button` with the wanted text (strip `&`), and sends it `BM_CLICK` (`0x00F5`) with `SendMessage`. Worked in the 2026-11-30 recheck.
+- **Clicking a dialog away** when one is already up: a PowerShell script that `EnumWindows` for the Unity process, finds class `#32770`, then the child `Button` with the wanted text (strip `&`), and sends it `BM_CLICK` (`0x00F5`) with `SendMessage`. Worked in the 2026-11-30 and 2026-12-01 rechecks.
   By design (a technique, kept while the dialogs above exist).
 
 ## By design
