@@ -4,7 +4,7 @@ The Dart's art sources: the Blender script, the draft it builds, its renders and
 
 | Path | What it is |
 | --- | --- |
-| `build_drafts.py` | Builds the stage 1 draft of design A, interceptor, and renders it. |
+| `build_drafts.py` | Builds the stage 1 draft of design A, interceptor, and renders it, using the shared Blender code in `Art/ConceptToModel/blender_model.py`. |
 | `drafts/dart-draft-a.blend` | The draft, rebuilt from scratch on every run. |
 | `renders/a/` | The review pictures (below). |
 | `renders/sandbox-10-units-high.png` | A capture from the game, the scale the gameplay comparison uses. |

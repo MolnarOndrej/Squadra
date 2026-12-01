@@ -86,4 +86,4 @@ In `Art/ConceptToModel/`, run with plain Python (`python -m pip install pillow n
 | `silhouette.py` | Overlap and band-by-band width of the model against the concept, with an overlay picture. |
 | `solve_camera.py` | Finds the camera a concept view was drawn from, from landmarks. |
 
-The Blender side (the shape helpers, boolean cuts, joining the hull, the comparison renders) is in `Art/Darts/build_drafts.py`. The next look moves those helpers into a shared module here rather than copying them.
+The Blender side is `blender_model.py`, imported by each look's script running in Blender: colors and materials, shape building (`Part`: convex hulls, boxes, turned profiles, spheres), boolean cuts (`carve`), joining a hull's pieces, scenes, lights and cameras, rendering and saving pictures, and `compare_with_concept`. `Art/Darts/build_drafts.py` shows how a look uses it; what only one look needs stays in that look's script.
