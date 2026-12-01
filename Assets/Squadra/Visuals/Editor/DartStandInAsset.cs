@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,6 +14,8 @@ namespace Squadra.EditorTools
     /// in the draft's colors, and the prefab that offers the Dart's controls (<see cref="DartStandIn"/>).
     /// What is missing is made here; what exists is left as it is, its materials as edited in the Inspector.
     /// </summary>
+    // Its tables never change, so there is nothing to reset between play sessions.
+    [NoAutoStaticsCleanup]
     static class DartStandInAsset
     {
         internal const string Folder = ProjectFolders.Root + "/Visuals/Models/DartStandIn";
