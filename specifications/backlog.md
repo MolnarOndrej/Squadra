@@ -29,3 +29,38 @@ Make the Sandbox panel work from the keyboard as well as with the mouse:
 - Up and Down reach the Tuning section, as Tab and Shift+Tab already do.
 
 Why: found while reviewing camera zoom (pull request 57). None of it comes from that change, which only keeps the arrow keys for the camera while nothing on the panel has the keyboard. It has a low priority, since the panel is meant mostly for the mouse.
+
+## Dart progression: training, upgrades and shields
+
+Let the player make their Darts better, as one connected feature designed together:
+
+- **Training:** mini-games where the player trains and upgrades Darts, showing a Dart close up: still in the middle of the screen in some, moving around the screen in others. No mini-game shows it closer than the still view. The kind of feature Swords & Souls: Neverseen has for its hero is the inspiration, not something to copy.
+- **Upgrades:** Darts that are bigger, faster, stronger and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
+- **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
+- Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
+
+Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles).
+
+## Per-Dart battles
+
+Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later. Shooting gets effects of its own: the guns charge before firing (the Dart look's charge glow), and a muzzle flash and the shot start at the gun's muzzle point. Particles for these must stay affordable with hundreds of Darts.
+
+Why: today's battle is decided by counts (one-for-one losses over one to five seconds) and the fight on screen only shows it. The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states, the separate parts, the fixed forward guns with their muzzle points and the charge glow are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.
+
+## Factions
+
+Let factions have Darts that look different while sharing the same behavior and characteristics: each faction gets its own Dart look.
+
+Why: the author may want factions later; not planned soon. The Dart look specifications make every look a self-contained asset with the same mount points, muzzle points, engine states and charge glow, so a faction's look plugs into the same behavior. Choosing a look per player or faction is what remains.
+
+## Sound review and engine sounds
+
+Review and redo the existing sounds, and add engine sounds for Darts.
+
+Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications.
+
+## Dart Showcase
+
+An authoring scene, not in the menu, that shows the Dart's close-up model in the middle of the screen, as large as a training mini-game shows it still (the closest it is ever seen), with studio lighting over the space backdrop: a turntable, a button for each engine state, banking to either side, a slider for the guns' charge glow with the muzzle points shown, a flight mode in which the Dart flies a path across the screen with its banking and engine states following its motion, and a picker for each player color. Catalog thumbnails of the close-up model come from it.
+
+Why: [stage 2](dart-look-stage-2-close-up-model-spec.md) of the Dart look must be reviewed in Unity as it will render, before training screens exist. It needs its own specification, written and built before stage 2 starts.
