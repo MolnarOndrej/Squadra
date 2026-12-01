@@ -58,9 +58,3 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 Review and redo the existing sounds, and add engine sounds for Darts.
 
 Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications.
-
-## Dart Showcase
-
-An authoring scene, not in the menu, that shows the Dart's close-up model in the middle of the screen, as large as a training mini-game shows it still (the closest it is ever seen), with studio lighting over the space backdrop: a turntable, a button for each engine state, banking to either side, a slider for the guns' charge glow with the muzzle points shown, a flight mode in which the Dart flies a path across the screen with its banking and engine states following its motion, and a picker for each player color. Catalog thumbnails of the close-up model come from it.
-
-Why: [stage 2](dart-look-stage-2-close-up-model-spec.md) of the Dart look must be reviewed in Unity as it will render, before training screens exist. It needs its own specification, written and built before stage 2 starts.
