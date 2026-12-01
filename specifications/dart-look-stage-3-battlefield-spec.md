@@ -33,6 +33,7 @@ The Dart this stage brings to the battlefield is the one agreed in [stage 1](dar
 ### The battlefield model
 
 - Built by the same Blender script from the same design as the close-up model: the same outline, proportions, paint areas and parts, reduced to at most 256 vertices, the hull's existing limit. A mount point gets its part on the battlefield model only where the part changes the outline.
+- The battlefield model keeps the guns' charge glow area marked in its mesh and keeps the muzzle points, even though nothing on the battlefield uses them in this stage. A later charge glow across a whole fleet is then a change to the Dart shader and `DartBatch`, not a new model.
 - It fills the battlefield slot of the stage 2 Dart look. The close-up model stays for training screens and the Showcase.
 - Drawn with built-in shading: a fixed light direction in the Dart shader, the owner's color as the paint, a lighter edge on the lit side and a glowing sensor eye. It needs no scene lights and still glows under bloom like the rest of the battlefield.
 - Drawn in batches, as Darts are today, never one object per Dart. The plume and retro jets are batched alongside the hulls.
@@ -52,7 +53,7 @@ The Dart this stage brings to the battlefield is the one agreed in [stage 1](dar
 
 - The plume replaces the trail dots of travelling Darts, so the trail settings leave `FleetStyle`.
 - The round dot material and mesh (`Materials/Darts/Dart.mat`, `Meshes/Dart.asset`) are removed. **Squadra > Rebuild Mission Scene** assigns the shipped Dart look to a style that has none, as it assigns surfaces today, and never recreates a dot. A Dart look cannot be rebuilt from code, so a missing one is an error, as for a world whose surface is missing: a mission does not start, and the Sandbox draws no Darts and logs the error once, saying what is missing.
-- Shots, explosions and sparks stay round dots until per-Dart battles give shots their own look.
+- Shots, explosions and sparks stay round dots until per-Dart battles give shots their own look. Shots keep starting where they do now; starting them at the muzzle points, charging the guns and muzzle flashes come with per-Dart battles.
 - The catalog keeps the ID `dart`. Its entry, thumbnail (captured from the game's renderer) and asset links describe the new look. README's paragraph on how to change a Dart's look is rewritten for the Dart look.
 
 ### Unchanged
@@ -92,7 +93,7 @@ The Dart this stage brings to the battlefield is the one agreed in [stage 1](dar
 
 ## Out of Scope
 
-- Changes to battle rules, the choreography, shots' look or the drawn limits; per-Dart battles.
+- Changes to battle rules, the choreography, shots' look or the drawn limits; per-Dart battles, and with them the guns' charge glow, muzzle flashes and shots fired from the muzzle points on the battlefield.
 - Choosing a Dart look per player or faction; upgrades that change the look; shields; engine sounds. Each is in `backlog.md`.
 
 ## Assumptions to Validate

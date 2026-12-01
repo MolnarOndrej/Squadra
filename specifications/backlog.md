@@ -43,15 +43,15 @@ Why: the Dart is the heart of the game, and the Dart look specifications ([stage
 
 ## Per-Dart battles
 
-Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later.
+Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later. Shooting gets effects of its own: the guns charge before firing (the Dart look's charge glow), and a muzzle flash and the shot start at the gun's muzzle point. Particles for these must stay affordable with hundreds of Darts.
 
-Why: today's battle is decided by counts (one-for-one losses over one to five seconds) and the fight on screen only shows it. The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states and the separate parts are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.
+Why: today's battle is decided by counts (one-for-one losses over one to five seconds) and the fight on screen only shows it. The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states, the separate parts, the fixed forward guns with their muzzle points and the charge glow are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.
 
 ## Factions
 
 Let factions have Darts that look different while sharing the same behavior and characteristics: each faction gets its own Dart look.
 
-Why: the author may want factions later; not planned soon. The Dart look specifications make every look a self-contained asset with the same mount points and engine states, so a faction's look plugs into the same behavior. Choosing a look per player or faction is what remains.
+Why: the author may want factions later; not planned soon. The Dart look specifications make every look a self-contained asset with the same mount points, muzzle points, engine states and charge glow, so a faction's look plugs into the same behavior. Choosing a look per player or faction is what remains.
 
 ## Sound review and engine sounds
 
@@ -61,6 +61,6 @@ Why: the author plans to revisit the game's sound, and the new Dart engine state
 
 ## Dart Showcase
 
-An authoring scene, not in the menu, that shows the Dart's close-up model in the middle of the screen, as large as a training mini-game shows it still (the closest it is ever seen), with studio lighting over the space backdrop: a turntable, a button for each engine state, banking to either side, a flight mode in which the Dart flies a path across the screen with its banking and engine states following its motion, and a picker for each player color. Catalog thumbnails of the close-up model come from it.
+An authoring scene, not in the menu, that shows the Dart's close-up model in the middle of the screen, as large as a training mini-game shows it still (the closest it is ever seen), with studio lighting over the space backdrop: a turntable, a button for each engine state, banking to either side, a slider for the guns' charge glow with the muzzle points shown, a flight mode in which the Dart flies a path across the screen with its banking and engine states following its motion, and a picker for each player color. Catalog thumbnails of the close-up model come from it.
 
 Why: [stage 2](dart-look-stage-2-close-up-model-spec.md) of the Dart look must be reviewed in Unity as it will render, before training screens exist. It needs its own specification, written and built before stage 2 starts.

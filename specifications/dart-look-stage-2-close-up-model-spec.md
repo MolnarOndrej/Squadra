@@ -6,7 +6,7 @@ After [stage 1](dart-look-stage-1-concept-spec.md) the author has chosen a Dart 
 
 ## Solution
 
-Stage 2 builds the chosen design as a detailed close-up model: realistic hard-surface detail, owner-colored paint, a recessed engine nozzle with a plume in four states, retro jets, banking and named mount points. It is packaged as one self-contained **Dart look**, ready for the battlefield model of [stage 3](dart-look-stage-3-battlefield-spec.md) and for factions with looks of their own later.
+Stage 2 builds the chosen design as a detailed close-up model: realistic hard-surface detail, owner-colored paint, a recessed engine nozzle with a plume in four states, retro jets, banking, named mount points, and guns with muzzle points and a charge glow. It is packaged as one self-contained **Dart look**, ready for the battlefield model of [stage 3](dart-look-stage-3-battlefield-spec.md) and for factions with looks of their own later.
 
 The close-up model is reviewed in the **Dart Showcase**, an authoring scene with its own specification. That specification is in `backlog.md` and must be written and built before this stage starts. Missions and the Sandbox keep drawing today's dot in this stage.
 
@@ -22,9 +22,10 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 6. As the author, I want the engine to show four states, so that I can see whether the Dart is pushing, cruising, holding still or braking.
 7. As the author, I want the Dart to roll into a turn by a set amount, so that a turn reads from above.
 8. As the author, I want the hull, engine, retro jets, guns and shield emitter as separate parts on named mount points, so that upgrades and factions can later swap or add parts.
-9. As the author, I want every part of the look in one Dart look asset, so that a faction can later get a whole look of its own that behaves the same.
-10. As the author, I want the model built by a script I can rerun, so that a change to proportions or detail is repeatable.
-11. As the author, I want to judge all of this in the Dart Showcase, so that I review the Dart as it will render in the game, not in Blender.
+9. As the author, I want each gun to have a muzzle point and a charge glow I can set from none to full, so that charging, muzzle flashes and shots can later be added without touching the model.
+10. As the author, I want every part of the look in one Dart look asset, so that a faction can later get a whole look of its own that behaves the same.
+11. As the author, I want the model built by a script I can rerun, so that a change to proportions or detail is repeatable.
+12. As the author, I want to judge all of this in the Dart Showcase, so that I review the Dart as it will render in the game, not in Blender.
 
 ## Implementation Decisions
 
@@ -39,7 +40,14 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 
 - The paint is a mask on the hull: where the mask is set, the owner's color is applied at runtime from the palette, without changing the shared material. Gray is used for neutral.
 - The paint covers the main top panels, enough that the owner stays clear when the battlefield model is drawn small.
-- The remaining materials are bare gunmetal, dark graphite structure, an emissive cyan sensor eye and the engine's hot interior.
+- The remaining materials are bare gunmetal, dark graphite structure, an emissive cyan sensor eye, the engine's hot interior and the guns' charge glow.
+
+### Guns
+
+- The guns are fixed and face forward, as agreed in stage 1; the Dart turns to aim.
+- Each gun has a named muzzle point at its barrel tip, with the direction it fires. The Dart look lists the muzzle points, so an effect asks the look where a gun fires from instead of guessing an offset per look.
+- Each gun's charge glow area is marked in the model and glows by one value from none to full, set at runtime without changing the shared material, like the paint. Its color is its own, not the owner's and not the sensor eye's cyan, so it can match the one shot look that per-Dart battles will give shots. At none the guns look like bare hardware.
+- In this stage the Showcase sets the charge value. Charging timing, muzzle flashes, recoil and shots are not part of this stage; per-Dart battles and training mini-games will drive the charge value and add those effects at the muzzle points.
 
 ### Engine, retro jets and banking
 
@@ -54,9 +62,9 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 
 ### The Dart look
 
-- One self-contained Dart look asset holds the close-up model, a slot for the battlefield model (filled in stage 3), the materials, the engine and retro-jet parts, the named mount points and the engine state settings.
+- One self-contained Dart look asset holds the close-up model, a slot for the battlefield model (filled in stage 3), the materials, the engine and retro-jet parts, the named mount points, the muzzle points, the engine state settings and the charge glow settings.
 - The mount points are a fixed set of names that every Dart look provides: engine, gun or guns at the nose, shield emitter on the dorsal spine, and wings or armor. One version of each part is made.
-- A future faction look plugs into the same behavior because it must provide the same mount points and engine states. Choosing a look per player or faction is not part of this stage (see Factions in `backlog.md`).
+- A future faction look plugs into the same behavior because it must provide the same mount points, muzzle points, engine states and charge glow. Choosing a look per player or faction is not part of this stage (see Factions in `backlog.md`).
 
 ### Shared parts and their users
 
@@ -67,8 +75,8 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 ### Order of work
 
 1. Extend the stage 1 script: detailed hull, parts, UVs, baking, export.
-2. Add the Dart look asset with the close-up model, materials, parts, mount points and engine state settings.
-3. Paint mask and owner color at runtime; engine plume and its four states; retro jets; banking.
+2. Add the Dart look asset with the close-up model, materials, parts, mount points, muzzle points, engine state settings and charge glow settings.
+3. Paint mask and owner color at runtime; engine plume and its four states; retro jets; banking; the guns' charge glow.
 4. Review in the Dart Showcase with the author and adjust until accepted.
 
 ## Testing Decisions
@@ -80,17 +88,18 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
   - Each engine state is recognizable on its own from the top, side and three-quarter views, and changes between states ease.
   - Banking to either side reads, and the parts stay attached at every angle.
   - Flying a path across the screen, the Dart banks into its turns and its engine states follow its motion, reading as well as when it holds still.
-  - Every mount point sits where the design puts it.
+  - Every mount point sits where the design puts it, and every muzzle point sits at its barrel tip pointing forward, at every bank angle.
+  - The charge glow rises smoothly from none to full on both guns, reads apart from the sensor eye and the engine, and leaves the paint untouched.
 - Rerunning the Blender script reproduces the same exported models and textures.
 
 ## Out of Scope
 
 - The battlefield model, its size, and any change to missions, the Sandbox, `FleetStyle`, the catalog or README (stage 3).
 - The Dart Showcase scene itself, with its own specification.
-- Upgrade rules or parts beyond one version of each; shields; choosing a look per faction; per-Dart battles; engine sounds. Each is in `backlog.md`.
+- Upgrade rules or parts beyond one version of each; shields; choosing a look per faction; per-Dart battles with their charging timing, muzzle flashes, recoil and shots; engine sounds. Each is in `backlog.md`.
 
 ## Assumptions to Validate
 
-- That the engine states and banking can be driven by a few settings on the Dart look that stage 3, per-Dart battles and training mini-games reuse unchanged.
+- That the engine states, banking and charge glow can be driven by a few settings on the Dart look that stage 3, per-Dart battles and training mini-games reuse unchanged.
 - That one paint mask can keep all six player colors and gray readable under the Showcase's lighting and the game's bloom.
 - The close-up model's vertex and texture budget, set from the Showcase's largest view.

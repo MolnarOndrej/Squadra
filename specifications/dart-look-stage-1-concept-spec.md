@@ -30,7 +30,8 @@ This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-sp
 - **Player color:** the owner's color is the paint on the main hull panels and covers most of the top view, so the owner is clear at a glance. The rest is bare gunmetal and dark structure with panel lines and vents. Neutral guards are the same Dart with gray paint. The paint must work for all six player colors (blue, red, green, yellow, purple, orange) and gray.
 - **Separate parts:** the hull, the engine (nozzle and plume) and the retro jets are separate parts, so either can change with an upgrade without remodeling the hull. A shield will later be another separate part drawn around the hull.
 - **Mount points:** the hull has named mount points for the engine, one or two small guns at the nose, a shield emitter on the dorsal spine, and wings or armor. One version of each part is made; the mount points let upgrades or factions swap and add parts later.
-- **Two models of one design:** a detailed close-up model (stage 2) and a battlefield model of at most 256 vertices (stage 3). They share the outline, proportions, paint layout, parts and mount points.
+- **Guns:** fixed and facing forward, so the whole Dart turns to aim; there are no turrets and no pivots. Each gun has a named **muzzle point** at its barrel tip, with the direction it fires, where a shot, a muzzle flash or a charge glow starts. Each gun also has a **charge glow area** (coils or a capacitor band along the barrel), separate from the sensor eye and the engine, whose brightness the game sets while it runs, so the guns can visibly charge before firing. The guns, their muzzle points and their charge glow are made ready for shooting effects; the effects themselves come with per-Dart battles (see `backlog.md`).
+- **Two models of one design:** a detailed close-up model (stage 2) and a battlefield model of at most 256 vertices (stage 3). They share the outline, proportions, paint layout, parts, mount points and muzzle points.
 - **Banking:** the Dart rolls into turns, so a turn reads as a turn from the top-down camera. The drafts must show how each outline changes when rolled.
 
 ## User Stories
@@ -41,16 +42,17 @@ This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-sp
 4. As the author, I want the battlefield-size renders in all six player colors and gray, beside today's dot and a planet, so that I can check that the owner is clear at a glance and compare with what the game shows now.
 5. As the author, I want each draft rendered rolled into a turn, so that I can see whether banking reads from above.
 6. As the author, I want the drafts to show the sensor eye, recessed nozzle, retro jets, gun mounts and shield-emitter node in place, so that I judge the full design, not only the outline.
-7. As the author, I want to pick one draft or ask for a mix, so that stage 2 starts from a design I agreed to.
-8. As the author, I want the drafts made by a script I can rerun, so that a requested change to proportions is quick and repeatable.
-9. As a player, I want the chosen Dart to be an original design, so that it feels like Squadra's own unit.
+7. As the author, I want each draft to mark where its guns fire from and where they glow when charging, so that shooting effects added later start from the right place without a remodel.
+8. As the author, I want to pick one draft or ask for a mix, so that stage 2 starts from a design I agreed to.
+9. As the author, I want the drafts made by a script I can rerun, so that a requested change to proportions is quick and repeatable.
+10. As a player, I want the chosen Dart to be an original design, so that it feels like Squadra's own unit.
 
 ## Implementation Decisions
 
 ### Drafts
 
 - Three drafts: A (interceptor), C (frame) and the mix, following the references below and the agreed Dart above. A draft is a blockout: correct outline, proportions, part placement and paint areas, with flat paint and metal colors. No panel detail, textures or baking.
-- Each draft already separates the hull, engine and retro jets and marks the mount points, so the chosen draft carries straight into stage 2.
+- Each draft already separates the hull, engine and retro jets and marks the mount points, the muzzle points and the guns' charge glow areas, so the chosen draft carries straight into stage 2.
 - The drafts stay out of the game: no Unity asset, scene or style changes in this stage.
 
 ### How the drafts are made
@@ -87,7 +89,7 @@ None. The drafts and renders live in `Art/Darts/` and touch nothing in `Assets`.
 
 ### Order of work
 
-1. Write the Blender script with the shared Dart parts (nozzle, sensor eye, retro jets, gun mounts, shield-emitter node, mount point markers) and the three draft outlines.
+1. Write the Blender script with the shared Dart parts (nozzle, sensor eye, retro jets, guns with their muzzle points and charge glow areas, shield-emitter node, mount point markers) and the three draft outlines.
 2. Render the close-up, top, banked and color views, and make the comparison pictures with the Sandbox capture.
 3. Review with the author; adjust the script and render again until a draft, or a mix, is chosen.
 4. Record the choice and its renders in this folder's stage 2 specification before stage 2 starts.
@@ -98,6 +100,7 @@ No game behavior changes, so there are no tests. The review is visual:
 
 - At gameplay size, each draft's outline reads as pointed with a clear heading, the paint dominates, and the six player colors and gray are told apart, apart from the yellow and orange question below.
 - Close up, each draft reads as a believable unmanned drone, with the sensor eye, nozzle, retro jets, guns and shield node where the agreed Dart puts them.
+- Each gun's muzzle point sits at its barrel tip and points forward, and its charge glow area is clearly apart from the sensor eye and the engine.
 - Rolled into a turn, each outline visibly changes from above.
 - Rerunning the script reproduces the same drafts and renders.
 
@@ -106,7 +109,7 @@ No game behavior changes, so there are no tests. The review is visual:
 - Any change to the game: Unity assets, scenes, styles, the catalog, the Dart's size or its drawing.
 - The detailed close-up model, textures, baking and the engine plume and its states (stage 2).
 - The battlefield model, banking and engine states in missions and the Sandbox (stage 3).
-- The Dart Showcase scene, Dart progression (training, upgrades and shields), per-Dart battles, factions, and the sound review with engine sounds. Each is in `backlog.md`.
+- The Dart Showcase scene, Dart progression (training, upgrades and shields), per-Dart battles with their shooting effects (charging, muzzle flash, shots), factions, and the sound review with engine sounds. Each is in `backlog.md`.
 
 ## Assumptions to Validate
 
