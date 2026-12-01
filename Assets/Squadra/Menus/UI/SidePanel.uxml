@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        A side panel's frame (SidePanel): the panel, the arrow that slides it away and back, and the scroll
+        view its sections go in. A layout instances it with its sections as the instance's children, which
+        land in the scroll view, and includes SidePanel.uss for its look.
+    -->
+    <ui:VisualElement name="sidePanel" class="side-panel">
+        <ui:Button name="panelToggleButton" class="side-panel__arrow" />
+        <ui:ScrollView name="panelScroll" mode="Vertical" horizontal-scroller-visibility="Hidden" class="side-panel__scroll" content-container="sections" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -4,28 +4,28 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// A small icon on the sandbox's controls, drawn as shapes in the element's text color, so a USS class
-    /// can light it up or fade it. It is laid out on a 24 by 24 grid scaled to fit the element.
+    /// A small icon on a side panel and the controls beside it, drawn as shapes in the element's text color,
+    /// so a USS class can light it up or fade it. It is laid out on a 24 by 24 grid scaled to fit the element.
     /// </summary>
-    public sealed class SandboxIcon : VisualElement
+    public sealed class PanelIcon : VisualElement
     {
         const float Grid = 24f;
 
-        SandboxIconShape shape;
+        PanelIconShape shape;
 
         // Where the grid's origin is on the element and how large one grid unit is, for this drawing.
         Vector2 origin;
         float unit;
 
-        public SandboxIcon(SandboxIconShape shape)
+        public PanelIcon(PanelIconShape shape)
         {
             this.shape = shape;
             pickingMode = PickingMode.Ignore;
-            AddToClassList("sandbox-icon");
+            AddToClassList("panel-icon");
             generateVisualContent += Draw;
         }
 
-        public SandboxIconShape Shape
+        public PanelIconShape Shape
         {
             get => shape;
             set
@@ -53,16 +53,16 @@ namespace Squadra
 
             switch (shape)
             {
-                case SandboxIconShape.Hand: DrawHand(painter); break;
-                case SandboxIconShape.Cursor: DrawCursor(painter); break;
-                case SandboxIconShape.Pause:
+                case PanelIconShape.Hand: DrawHand(painter); break;
+                case PanelIconShape.Cursor: DrawCursor(painter); break;
+                case PanelIconShape.Pause:
                     Bar(painter, 6.5f, 5f, 4f, 14f, 1.2f);
                     Bar(painter, 13.5f, 5f, 4f, 14f, 1.2f);
                     break;
-                case SandboxIconShape.Play: Triangle(painter, P(8f, 5f), P(19.5f, 12f), P(8f, 19f)); break;
-                case SandboxIconShape.Reset: DrawReset(painter); break;
-                case SandboxIconShape.Collapse: Chevron(painter, 9.5f, 15.5f); break;
-                case SandboxIconShape.Expand: Chevron(painter, 14.5f, 8.5f); break;
+                case PanelIconShape.Play: Triangle(painter, P(8f, 5f), P(19.5f, 12f), P(8f, 19f)); break;
+                case PanelIconShape.Reset: DrawReset(painter); break;
+                case PanelIconShape.Collapse: Chevron(painter, 9.5f, 15.5f); break;
+                case PanelIconShape.Expand: Chevron(painter, 14.5f, 8.5f); break;
             }
         }
 
