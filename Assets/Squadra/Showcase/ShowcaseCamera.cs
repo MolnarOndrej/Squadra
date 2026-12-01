@@ -81,6 +81,16 @@ namespace Squadra
             Apply();
         }
 
+        /// <summary>
+        /// Frames the middle beside a side panel covering <paramref name="panelShare"/> of the screen's width
+        /// on the right, or in the middle of the screen at none, as a picture without the panel wants it.
+        /// </summary>
+        public void SetPanelShare(float panelShare)
+        {
+            frameShift = Mathf.Clamp01(panelShare);
+            Apply();
+        }
+
         /// <summary>Shows the middle from <paramref name="view"/>, with the view <paramref name="height"/> high there.</summary>
         public void Show(ShowcaseView view, float height)
         {
