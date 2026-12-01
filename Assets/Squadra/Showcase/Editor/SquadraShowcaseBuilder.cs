@@ -79,7 +79,10 @@ namespace Squadra.EditorTools
             UniversalAdditionalCameraData backdropData = rig.Camera.GetUniversalAdditionalCameraData();
             backdropData.renderType = CameraRenderType.Base;
             backdropData.SetRenderer(rendererIndex);
-            backdropData.renderPostProcessing = true;
+            // Post-processing runs on the orbit camera, the stack's last, over the backdrop and the model
+            // together. On this camera too, it would darken the backdrop a second time, which a mission never
+            // does. The stack's anti-aliasing is still this camera's (ShowcaseCamera.Antialiasing).
+            backdropData.renderPostProcessing = false;
 
             if (Object.FindAnyObjectByType<Volume>() == null) SquadraSceneBuilder.BuildVolume(profile);
             if (Object.FindAnyObjectByType<Backdrop>() == null) SquadraSceneBuilder.BuildBackdrop(materials, rig);
