@@ -93,7 +93,7 @@ Many steps change files that are not part of the work. Restore them before the h
 
 | Step | What changes | What to do |
 | --- | --- | --- |
-| Scene save, or new glyphs drawn (in play mode, or by text set from code in Edit Mode) | `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` (dynamic glyph atlas) | Restore it **once, at the very end**. Restoring it while more play runs are to come leaves glyphs missing from UI Toolkit text until the editor restarts. |
+| Scene save, or new glyphs drawn (in play mode, or by text set from code in Edit Mode) | `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` (dynamic glyph atlas) | Restore it **once, at the very end**. Restoring it while more play runs are to come leaves glyphs missing from UI Toolkit text, or drawn oversized and jumbled over one another, until the editor restarts; a forced reimport of the asset does not help. |
 | Scene save or `AssetDatabase.SaveAssets` | Unrelated TMP and layout fields, camera-dependent `m_LocalScale` values and newly serialized fields in the open scene; `ProjectSettings/ProjectSettings.asset` (`cloudServicesEnabled`) | Keep only the intended scene hunks; restore the rest. |
 | `BuildPipeline.BuildPlayer`, the Mission Editor build | `Assets/Settings/UniversalRP.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, `ProjectSettings/ProjectSettings.asset`, `GraphicsSettings.asset`, `MultiplayerManager.asset`, `UnityConnectSettings.asset` | Restore. |
 | **Squadra > Rebuild Mission Scene** | Every object ID in `Match/Scenes/Mission.unity` | Restore the scene unless the builder changed. |

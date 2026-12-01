@@ -22,6 +22,10 @@
                     <ui:Button name="rearButton" text="Rear" class="side-panel__button" />
                     <ui:Button name="threeQuarterButton" text="Three-quarter" class="side-panel__button" />
                 </ui:VisualElement>
+                <ui:VisualElement class="side-panel__row">
+                    <ui:Label text="Anti-aliasing" class="side-panel__label" />
+                    <ui:DropdownField name="antialiasingField" class="side-panel__dropdown" />
+                </ui:VisualElement>
                 <ui:Label text="Drag to orbit, scroll to zoom." class="side-panel__note" />
 
                 <ui:Label text="TURNTABLE" class="side-panel__heading" />

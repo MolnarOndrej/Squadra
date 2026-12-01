@@ -815,6 +815,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16ec41169e49b9741bbec1914012ef50, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.ShowcaseCamera
+  drawnOver: {fileID: 1054492351}
   fieldOfView: 30
   degreesPerScreenHeight: 270
   zoomStep: 1.15

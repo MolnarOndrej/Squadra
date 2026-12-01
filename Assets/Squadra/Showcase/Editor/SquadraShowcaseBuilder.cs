@@ -94,6 +94,7 @@ namespace Squadra.EditorTools
             orbitData.SetRenderer(rendererIndex);
             orbitData.renderPostProcessing = true;
             if (!backdropData.cameraStack.Contains(orbitCamera)) backdropData.cameraStack.Add(orbitCamera);
+            Wire(orbit, "drawnOver", rig.Camera);
             EditorUtility.SetDirty(backdropData);
             EditorUtility.SetDirty(orbitData);
 

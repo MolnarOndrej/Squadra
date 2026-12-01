@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace Squadra
 {
@@ -17,6 +18,9 @@ namespace Squadra
     /// <see cref="CameraRig"/>, which fits a flat map from straight above with limits and shake, this turns
     /// around a point in 3D and has neither; they only look alike, so they are kept apart.
     ///
+    /// It is drawn over the camera that draws the backdrop, and its edges are smoothed there: URP smooths a
+    /// stack's picture with the base camera's anti-aliasing, and refuses temporal anti-aliasing for a stack.
+    ///
     /// The scene runs it once a frame in Play Mode and says whether the pointer is over its UI, whose
     /// presses and wheel are the UI's. It runs on real time.
     /// </summary>
@@ -29,6 +33,9 @@ namespace Squadra
 
         // How far short of straight up and straight down a drag stops, in degrees.
         const float MostPitch = 89f;
+
+        [Tooltip("The camera that draws the backdrop, which this one is drawn over; its anti-aliasing smooths both.")]
+        [SerializeField] Camera drawnOver;
 
         [Tooltip("The vertical field of view in perspective, in degrees.")]
         [Range(10f, 90f)]
@@ -65,6 +72,19 @@ namespace Squadra
 
         /// <summary>The height of the view at the middle, in world units: the zoom.</summary>
         public float ViewHeight => viewHeight;
+
+        /// <summary>
+        /// How the view's edges are smoothed: none, FXAA or SMAA, set on the backdrop's camera for the whole
+        /// picture. Not saved: the scene's own setting comes back when Play Mode ends.
+        /// </summary>
+        public AntialiasingMode Antialiasing
+        {
+            get => drawnOver != null ? drawnOver.GetUniversalAdditionalCameraData().antialiasing : AntialiasingMode.None;
+            set
+            {
+                if (drawnOver != null) drawnOver.GetUniversalAdditionalCameraData().antialiasing = value;
+            }
+        }
 
         /// <summary>
         /// Sets what the camera frames: how far it may zoom in and out (heights of the view at the middle),

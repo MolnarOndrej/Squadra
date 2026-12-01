@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Squadra.Visuals;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 
 namespace Squadra
 {
@@ -76,6 +77,16 @@ namespace Squadra
         public IChargeControl Charge { get; private set; }
 
         public INamedPoints Points { get; private set; }
+
+        /// <summary>How the view's edges are smoothed, for this run.</summary>
+        public AntialiasingMode Antialiasing
+        {
+            get => orbit != null ? orbit.Antialiasing : AntialiasingMode.None;
+            set
+            {
+                if (orbit != null) orbit.Antialiasing = value;
+            }
+        }
 
         /// <summary>True for a model that can fly: one whose engine state and bank can follow its motion.</summary>
         public bool CanFly => Engine != null && Bank != null;

@@ -3,14 +3,15 @@ using System.Globalization;
 using Squadra.Simulation;
 using Squadra.Visuals;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
 
 namespace Squadra
 {
     /// <summary>
     /// The Showcase's controls, on a <see cref="SidePanel"/> that looks and behaves as the Sandbox's does:
-    /// from the top, the model picker once the list holds more than one model, the preset angles, the
-    /// turntable and the model's named points, then a section for each kind of control the shown model
+    /// from the top, the model picker once the list holds more than one model, the preset angles and the
+    /// anti-aliasing, the turntable and the model's named points, then a section for each kind of control the shown model
     /// offers (its owner's color, engine state, bank, charge and flight) and none for those it does not.
     /// It shows the model's state every frame and hands every edit to the <see cref="Showcase"/> or the
     /// model's controls. While the model flies, the engine buttons and the bank slider show what its motion
@@ -28,6 +29,12 @@ namespace Squadra
             { EngineState.Pushing, EngineState.Cruising, EngineState.HoldingStill, EngineState.Braking };
 
         static readonly string[] EngineNames = { "Pushing", "Cruising", "Holding still", "Braking" };
+
+        // The anti-aliasing a camera stack can have: temporal anti-aliasing is not one of them.
+        static readonly AntialiasingMode[] Smoothings =
+            { AntialiasingMode.None, AntialiasingMode.FastApproximateAntialiasing, AntialiasingMode.SubpixelMorphologicalAntiAliasing };
+
+        static readonly string[] SmoothingNames = { "Off", "FXAA", "SMAA" };
 
         // The six player colors and neutral gray, from the palette.
         static readonly Faction[] Owners =
@@ -107,6 +114,7 @@ namespace Squadra
             flightToggle.RegisterValueChangedCallback(e => showcase.SetFlying(e.newValue));
 
             BuildModels();
+            BuildAntialiasing(root.Q<DropdownField>("antialiasingField"));
             BuildSwatches(root.Q("swatches"));
             BuildEngine(root.Q("engineButtons"));
             side = new SidePanel(root);
@@ -147,6 +155,18 @@ namespace Squadra
                 if (modelField.index < 0 || modelField.index == showcase.Shown) return;
                 showcase.ShowModel(modelField.index);
                 ShowSections();
+            });
+        }
+
+        // Starts from the scene's own setting; a choice lasts for this run.
+        void BuildAntialiasing(DropdownField field)
+        {
+            field.choices = new List<string>(SmoothingNames);
+            int current = System.Array.IndexOf(Smoothings, showcase.Antialiasing);
+            field.SetValueWithoutNotify(SmoothingNames[current >= 0 ? current : 0]);
+            field.RegisterValueChangedCallback(_ =>
+            {
+                if (field.index >= 0) showcase.Antialiasing = Smoothings[field.index];
             });
         }
 
