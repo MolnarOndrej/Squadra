@@ -1,8 +1,9 @@
 // A Dart's close-up hull and parts, lit by the scene's lights: URP's Lit reading the Dart look's baked maps,
 // with the owner's paint applied where the base map's alpha marks it.
-// - _BaseMap: base color (rgb); where painted, the grime the paint is multiplied by. The paint mask (a).
+// - _BaseMap: base color (rgb), white where painted. The paint mask (a).
 // - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g) and smoothness (a).
-// - _BumpMap: tangent-space normals, baked from the high-detail model with its bevels, panel lines and fasteners.
+// No normal map: the edges are bevelled in the mesh itself, with its normals hardened beside them, so they stay
+// crisp close up, where a bevel baked into a normal map blurred.
 // _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
 // The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
 // structure can be made lighter or darker as a whole, to match a concept without baking the maps again.
@@ -13,10 +14,8 @@ Shader "Squadra/DartHull"
         [MainTexture][NoScaleOffset] _BaseMap ("Base color (rgb), paint (a)", 2D) = "white" {}
         [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
-        [NoScaleOffset][Normal] _BumpMap ("Normal map", 2D) = "bump" {}
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.247, 0.663, 1, 1)
         _Smoothness ("Smoothness scale", Range(0, 1)) = 1
-        _BumpScale ("Normal scale", Range(0, 2)) = 1
         _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
         _ClearCoatMask ("Paint clear coat", Range(0, 1)) = 1
         _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.9
@@ -25,6 +24,7 @@ Shader "Squadra/DartHull"
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
         [HideInInspector] _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
+        [HideInInspector] _BumpScale ("Normal scale", Float) = 1
         [HideInInspector] _Metallic ("Metallic", Range(0, 1)) = 0
         [HideInInspector] _SpecColor ("Specular", Color) = (0.2, 0.2, 0.2, 1)
         [HideInInspector] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
@@ -47,7 +47,6 @@ Shader "Squadra/DartHull"
 
         HLSLINCLUDE
         // Always on: every Dart look has its maps.
-        #define _NORMALMAP 1
         #define _METALLICSPECGLOSSMAP 1
         #define _OCCLUSIONMAP 1
         // The paint's clear coat; its strength is masked by the paint, so bare areas have none.
@@ -97,6 +96,23 @@ Shader "Squadra/DartHull"
             // material out of the SRP batcher.
             half _StructureBrightness;
 
+            // Specular antialiasing, as HDRP's geometric normal filtering (Kaplanyan and Hoffman 2016): where the
+            // normal turns within a pixel (a bevel narrower than a pixel, a rim seen edge on), the highlight is
+            // widened to cover the pixel. Otherwise a sharp highlight hits one pixel and misses the next, and the
+            // Dart's edges sparkle as white dots that MSAA, which shades each pixel once, cannot smooth.
+            static const float SpecularAAVariance = 0.25;
+            static const float SpecularAAThreshold = 0.18;
+
+            half SpecularAntialiased(half smoothness, float3 normalWS)
+            {
+                float3 acrossX = ddx(normalWS);
+                float3 acrossY = ddy(normalWS);
+                float variance = SpecularAAVariance * (dot(acrossX, acrossX) + dot(acrossY, acrossY));
+                float roughness = PerceptualSmoothnessToRoughness(smoothness);
+                float squared = saturate(roughness * roughness + min(2.0 * variance, SpecularAAThreshold));
+                return half(RoughnessToPerceptualSmoothness(sqrt(squared)));
+            }
+
             // URP's Lit fragment, with the paint laid on the surface before it is lit.
             void DartHullFragment(
                 Varyings input
@@ -116,6 +132,9 @@ Shader "Squadra/DartHull"
                     _PaintColor.rgb, paint);
                 surfaceData.clearCoatMask *= paint;
                 surfaceData.alpha = half(1.0);
+                float3 normalWS = normalize(input.normalWS);
+                surfaceData.smoothness = SpecularAntialiased(surfaceData.smoothness, normalWS);
+                surfaceData.clearCoatSmoothness = SpecularAntialiased(surfaceData.clearCoatSmoothness, normalWS);
 
                 InputData inputData;
                 InitializeInputData(input, surfaceData.normalTS, inputData);

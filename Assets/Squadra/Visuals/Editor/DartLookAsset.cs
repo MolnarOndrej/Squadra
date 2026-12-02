@@ -37,11 +37,12 @@ namespace Squadra.EditorTools
         const string PlumeName = "DartPlume";
 
         // The glows, lit in URP: base color, metallic, smoothness, and the glow's color and brightness. The
-        // charge glow's brightness comes from the look at runtime.
+        // charge glow's brightness comes from the look at runtime. The engine glow's base is the nozzles' dark
+        // inside, which is what shows while it is off, as in a retro jet's throat when the jet isn't firing.
         static readonly (string name, int color, float metallic, float smoothness, int glow, float intensity)[] Glows =
         {
             (SensorEyeName, 0x7FEFFF, 0f, 0.7f, 0x5CE6FF, 3f),
-            (EngineGlowName, 0xFFE2B8, 0f, 0.6f, 0xFFD7A0, 5f),
+            (EngineGlowName, 0x1C1D22, 0f, 0.6f, 0xFFD7A0, 5f),
             (ChargeGlowName, 0xB07848, 0.9f, 0.65f, 0x000000, 0f),
         };
 
@@ -79,7 +80,6 @@ namespace Squadra.EditorTools
             AssetDatabase.Refresh();
             Texture2D baseMap = EnsureTexture("DartBaseColor", TextureImporterType.Default, true);
             Texture2D mask = EnsureTexture("DartMask", TextureImporterType.Default, false);
-            Texture2D normal = EnsureTexture("DartNormal", TextureImporterType.NormalMap, false);
 
             var materials = new Dictionary<string, Material>
             {
@@ -88,7 +88,6 @@ namespace Squadra.EditorTools
                     material.SetTexture("_BaseMap", baseMap);
                     material.SetTexture("_MetallicGlossMap", mask);
                     material.SetTexture("_OcclusionMap", mask);
-                    material.SetTexture("_BumpMap", normal);
                 }),
                 [PlumeName] = EnsureMaterial(PlumeName, PlumeShader, null),
             };

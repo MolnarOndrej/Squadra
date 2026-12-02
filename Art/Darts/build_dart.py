@@ -18,7 +18,7 @@ What it writes (see Art/Darts/README.md for how to read the pictures):
     Art/Darts/renders/a/*.png             close-ups, parts, gameplay-size colors, banking, the comparison with
                                           today's Darts, and the comparisons with the concept
     Assets/Squadra/Visuals/Models/Dart/Dart.fbx
-    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask,Normal}.png
+    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask}.png
                                           the close-up model and its maps, for the Dart look
 
 The specifications are specifications/dart-look-stage-1-concept-spec.md (the design) and
@@ -35,6 +35,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.geometry import intersect_point_line
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The shared Blender code for building a model from its concept (docs/concept-to-model.md). No bytecode
@@ -88,19 +89,18 @@ PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLO
 CHARGE_COLOR = 0xFF3CA0
 
 # What each surface is made of, baked into the maps: linear base color, metallic and roughness. Painted areas
-# take the owner's color at runtime; their base color is the grime the paint is multiplied by.
+# take the owner's color at runtime; their base color is white, so the paint shows as chosen.
 SURFACES = {
-    PAINT: ((0.96, 0.96, 0.96), 0.0, 0.50),
+    PAINT: ((1.0, 1.0, 1.0), 0.0, 0.50),
     GUNMETAL: (hex_linear(0x5A6068), 0.65, 0.42),
     GRAPHITE: (hex_linear(0x2C3036), 0.35, 0.62),
     HEAT_RIM: (hex_linear(0x4A3528), 0.85, 0.38),
     NOZZLE_INSIDE: (hex_linear(0x1C1D22), 0.70, 0.50),
     SHIELD_NODE: (hex_linear(0x6E757E), 0.55, 0.30),
     EYE: (hex_linear(0x7FEFFF), 0.0, 0.3),
-    ENGINE_GLOW: (hex_linear(0xFFE2B8), 0.0, 0.4),
+    ENGINE_GLOW: (hex_linear(0x1C1D22), 0.0, 0.4),
     CHARGE_GLOW: (hex_linear(0xB07848), 0.9, 0.35),
 }
-BARE_METAL = hex_linear(0x8C9299)   # where the paint is worn through, and on worn metal edges
 
 # The materials the export carries, by name; Unity puts the Dart look's own in their place. Every surface the
 # maps describe is one hull material; the glows and the plumes have their own, since they are set at runtime.
@@ -118,7 +118,7 @@ def make_materials():
     materials[HEAT_RIM] = make_material("DartHeatRim", hex_linear(0x3A2A22), 0.9, 0.42)
     materials[NOZZLE_INSIDE] = make_material("DartNozzleInside", hex_linear(0x101114), 0.8, 0.5)
     materials[EYE] = make_material("DartSensorEye", hex_linear(0x7FEFFF), 0.0, 0.3, hex_linear(0x5CE6FF), 2.5)
-    materials[ENGINE_GLOW] = make_material("DartEngineGlow", hex_linear(0xFFE2B8), 0.0, 0.4,
+    materials[ENGINE_GLOW] = make_material("DartEngineGlow", hex_linear(0x1C1D22), 0.0, 0.4,
                                            hex_linear(0xFFD7A0), 30.0)
     materials[CHARGE_GLOW] = make_material("DartChargeGlow", hex_linear(0xB07848), 0.9, 0.35,
                                            hex_linear(CHARGE_COLOR), 0.0)
@@ -175,6 +175,9 @@ A_BODY = [(-0.3835, 0.028, 0.056, 0.050, 0.032, 0.046),
           (-0.326, 0.028, 0.078, 0.056, 0.034, 0.050),
           (-0.250, 0.028, 0.082, 0.056, 0.033, 0.048),
           (-0.185, 0.027, 0.085, 0.054, 0.032, 0.047),
+          # Where the cover first reaches the spine's crease (on the line between its neighbours): behind it a strip
+          # of the steep side shows below the cover, bare metal, so the paint starts here (A_SIDE_PAINT_FROM).
+          (-0.156, 0.0267478, 0.0855043, 0.0532435, 0.0314957, 0.0464957),
           (-0.070, 0.026, 0.087, 0.051, 0.030, 0.045),
           (0.060, 0.023, 0.086, 0.043, 0.027, 0.041),
           (0.180, 0.019, 0.078, 0.031, 0.023, 0.035),
@@ -188,7 +191,7 @@ A_BODY = [(-0.3835, 0.028, 0.056, 0.050, 0.032, 0.046),
           (0.465, 0.004, 0.012, 0.012, 0.006, 0.009),
           (0.490, 0.0015, 0.006, 0.006, 0.003, 0.004)]
 A_TOP_PAINT_FROM = -0.326    # the top of the body is painted ahead of the grey tail section
-A_SIDE_PAINT_FROM = -0.185   # its upper sides are painted ahead of the grilles
+A_SIDE_PAINT_FROM = -0.156   # its upper sides are painted ahead of the grilles, where the cover hides their edge
 
 A_WING_ROOT = 0.040          # wing thickness on the centre line
 A_WING_TAPER = 0.075         # thinner by this much per unit of span
@@ -198,7 +201,8 @@ A_NOSE_TAPER = 0.100
 A_LEDGE_FLAT_FROM = 0.260    # from here to the nose the ledges' top is a flat plate, just below the barrels
 A_LEDGE_TOP = 0.0025
 A_EDGE_BAND = 0.006          # the chamfer round the wing's thick edge
-A_PANEL_DEPTH = 0.0025       # how deep the blue panels sit in the grey frame
+A_PANEL_DEPTH = 0.0025       # how deep the blue panels' pockets go into the grey frame
+A_PANEL_RAISE = 0.055        # how far the panels stand above the frame, as a share of the wing's thickness
 
 A_GUN = (0.180, 0.047, 0.0070)       # rear of each gun, its axis below the nose ledge's top
 # The bore the feed pipe comes out of: wider than the pipe, and under the nose ledge's top, which slopes down
@@ -207,8 +211,16 @@ A_GUN_BORE = 0.0060
 A_RETRO = (0.262, 0.042, -0.0272)    # front of each retro jet's pod, hanging under the nose ledge
 A_ENGINE = (-0.377, 0.0, 0.0)        # front of the engine collar
 A_SHIELD_X = -0.064
+A_EYE = (0.489, 0.0, 0.0)            # the sensor eye's centre, on the needle's axis where the nose ends
 # The two blocks beside the spine: front and back, and how far out they reach.
 A_BLOCK = (0.016, 0.071, 0.058)
+# The plate each block stands on: how far it reaches past the block, how high it stands above the blue panel
+# and how deep it sinks into it. Short enough to stay a sharp edge (bevel_weights), with no rounded corner to glint.
+A_BLOCK_BASE = (0.003, 0.0010, 0.0006)
+# How far the blocks' hidden ends and feet reach into the spine and the base plate: more than the bevel's width
+# (EDGE_BEVEL), whose rounded edges and corners there would otherwise show a notch where the block meets the slope,
+# and a glinting corner at the block's foot.
+BLOCK_BURIED = 0.0025
 
 
 def block_top(x):
@@ -216,6 +228,17 @@ def block_top(x):
     tw, ht, sw, kw, kb = body_section(x)
     hs = shoulder_height(x, sw)
     return upper_crease(tw, ht, sw, hs)[1] - 0.002
+
+
+def slope_y(x, z):
+    """How far out from the centre line the slope beside the spine is at height z, less BLOCK_BURIED: where the
+    blocks' inner ends lie, inside the spine, so they run into the slope with no gap."""
+    tw, ht, sw, kw, kb = body_section(x)
+    hs = shoulder_height(x, sw)
+    mw, mh = upper_crease(tw, ht, sw, hs)
+    if z <= hs:
+        return sw - BLOCK_BURIED
+    return mw + (sw - mw) * (mh - z) / (mh - hs) - BLOCK_BURIED
 # The sensor vent behind the nose: (x, half width, depth) from its square back to its point.
 A_VENT = [(0.408, 0.0048, 0.0075), (0.446, 0.0048, 0.0035), (0.462, 0.0, 0.0005)]
 
@@ -236,8 +259,23 @@ def wing_top(x, y, edge=False):
     if x <= A_NOSE_TAPER_FROM:
         return rear
     flat = A_LEDGE_TOP - (0.0012 if edge else 0.0)
-    f = min(1.0, (x - A_NOSE_TAPER_FROM) / (A_LEDGE_FLAT_FROM - A_NOSE_TAPER_FROM))
-    return rear + (flat - rear) * f
+    return rear + (flat - rear) * ledge_ease(min(1.0, (x - A_NOSE_TAPER_FROM) / (A_LEDGE_FLAT_FROM - A_NOSE_TAPER_FROM)))
+
+
+# How much of the way down to the nose ledges the ease rounds at each end: a straight slope met the level top
+# behind and the flat plate ahead in two creases, which the cover on the spine showed as lines in a reflection.
+A_LEDGE_ROUNDING = 0.25
+
+
+def ledge_ease(t):
+    """How far down the ledges have eased at t, 0 where they start to 1 at the flat plate: a straight slope,
+    rounded into the level parts at both ends."""
+    r = A_LEDGE_ROUNDING
+    if t < r:
+        return t * t / (2 * r * (1 - r))
+    if t > 1 - r:
+        return 1 - (1 - t) ** 2 / (2 * r * (1 - r))
+    return (t - r / 2) / (1 - r)
 
 
 def wing_bottom(x, y, edge=False):
@@ -246,15 +284,47 @@ def wing_bottom(x, y, edge=False):
     return max((0.85 if x < -0.38 else 0.75) * half, 0.0015) if edge else half
 
 
+def smooth_through(xs, ys):
+    """A curve through the points (xs ascending) whose slope changes smoothly, and which never overshoots
+    between two of them (Fritsch and Carlson's monotone cubic). Joined by straight lines, the body's stations
+    and the cover's widths turned at each station: a line across the cover where a reflection broke."""
+    h = [b - a for a, b in zip(xs, xs[1:])]
+    d = [(q - p) / w for p, q, w in zip(ys, ys[1:], h)]
+    m = [d[0]] + [0.0 if d0 * d1 <= 0.0 else (3 * h0 + 3 * h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1)
+                  for h0, h1, d0, d1 in zip(h, h[1:], d, d[1:])] + [d[-1]]
+
+    def at(x):
+        if x <= xs[0]:
+            return ys[0]
+        for i in range(len(h)):
+            if x <= xs[i + 1]:
+                t = (x - xs[i]) / h[i]
+                return (ys[i] * (2 * t ** 3 - 3 * t ** 2 + 1) + m[i] * h[i] * (t ** 3 - 2 * t ** 2 + t)
+                        + ys[i + 1] * (3 * t ** 2 - 2 * t ** 3) + m[i + 1] * h[i] * (t ** 3 - t ** 2))
+        return ys[-1]
+    return at
+
+
+BODY_CURVES = [smooth_through([s[0] for s in A_BODY], [s[i] for s in A_BODY]) for i in range(1, 6)]
+
+
 def body_section(x):
-    """The body's cross-section at x, interpolated between the stations."""
-    if x <= A_BODY[0][0]:
-        return A_BODY[0][1:]
-    for a, b in zip(A_BODY, A_BODY[1:]):
-        if x <= b[0]:
-            f = (x - a[0]) / (b[0] - a[0])
-            return tuple(p + (q - p) * f for p, q in zip(a[1:], b[1:]))
-    return A_BODY[-1][1:]
+    """The body's cross-section at x, on smooth curves through the stations."""
+    return tuple(curve(x) for curve in BODY_CURVES)
+
+
+# The body's and the cover's rings stand at their stations and in between at most this far apart, so their
+# surfaces follow the smooth curves through the stations.
+RING_STEP = 0.006
+
+
+def ring_stations(stations):
+    """The stations, with as few in between each two as keep the rings at most RING_STEP apart."""
+    out = []
+    for a, b in zip(stations, stations[1:]):
+        n = math.ceil((b - a) / RING_STEP - 1e-9)
+        out += [a + (b - a) * i / n for i in range(n)]
+    return out + [stations[-1]]
 
 
 def shoulder_height(x, shoulder):
@@ -279,19 +349,22 @@ def upper_crease(tw, ht, sw, hs):
 def build_wing(materials):
     """The wing and nose ledges as one solid grey frame: thick at the root and still thick at the tips, with
     a chamfered edge, and the nose ledges a flat plate from the gun bays to the nose. The top is planar on each
-    side of the centre line behind the nose, so the paint panels sit flat in their pockets."""
+    side of the centre line behind the nose, so the paint panels sit flat on it."""
     bm = bmesh.new()
     outline = mirrored(A_OUTLINE)
     if signed_area(outline) < 0:
         outline = outline[::-1]
     face = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in outline])
     bm.normal_update()
-    bmesh.ops.inset_region(bm, faces=[face], thickness=A_EDGE_BAND, depth=0, use_even_offset=True)
+    # The outline is the mesh's boundary, which the inset leaves alone unless told to take it: without the band the
+    # top was a few large faces stretched between the lowered edge points, sagging and tilting under the panels.
+    bmesh.ops.inset_region(bm, faces=[face], thickness=A_EDGE_BAND, depth=0, use_even_offset=True,
+                           use_boundary=True)
     # Cut lines where the top bends, and through the stretch where it eases from the wing root down to the
     # flat nose ledges, so no large face is left to be triangulated above where the formula puts it.
-    for co, no in (((0, 0, 0), (0, 1, 0)), ((A_NOSE_TAPER_FROM, 0, 0), (1, 0, 0)),
-                   ((A_LEDGE_FLAT_FROM, 0, 0), (1, 0, 0)), ((0.21, 0, 0), (1, 0, 0)),
-                   ((0, 0.025, 0), (0, 1, 0)), ((0, -0.025, 0), (0, 1, 0))):
+    ease = ring_stations([A_NOSE_TAPER_FROM, A_LEDGE_FLAT_FROM])
+    for co, no in [((0, 0, 0), (0, 1, 0)), ((0, 0.025, 0), (0, 1, 0)), ((0, -0.025, 0), (0, 1, 0))] + [
+            ((x, 0, 0), (1, 0, 0)) for x in ease]:
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no)
     edge = {v for e in bm.edges if e.is_boundary for v in e.verts}
@@ -334,13 +407,20 @@ def build_wing(materials):
         for i in range(5):
             face = bm.faces.new((levels[a][i], levels[b][i], levels[b][i + 1], levels[a][i + 1]))
             face.material_index = GRAPHITE if i in (1, 2, 3) else GUNMETAL
+    # The top and underside are large many-sided faces, some of them not flat where the top eases down to the nose
+    # ledges. Left whole, the boolean that carves the pockets and gun bays splits each its own way and on one side
+    # mistakes what is inside: the right gun bay came out half cut and a pocket's cutter left spikes.
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.normal_update()
+    whole = [f for f in bm.faces if len(f.verts) > 4 or (len(f.verts) == 4 and max(
+        abs((v.co - f.verts[0].co).dot(f.normal)) for v in f.verts) > 1e-5)]
+    bmesh.ops.triangulate(bm, faces=whole, quad_method="BEAUTY", ngon_method="BEAUTY")
     return bmesh_object("Hull.Wing", bm, materials)
 
 
 def clean(obj):
-    """Removes what the boolean cuts leave behind: vertices on one another, faces of no area and faces made twice
-    on the same vertices (three in the cover's nose vent), which flicker in Unity."""
+    """Removes what the boolean cuts and the bevel leave behind: vertices on one another, faces of no area and faces
+    made twice on the same vertices (three in the cover's nose vent), which flicker in Unity."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
@@ -386,19 +466,25 @@ def remove_hidden_undersides(panels):
     bm.free()
 
 
+def panel_top(x, y):
+    """The height of the blue panels' top."""
+    return wing_thickness(x, y) * (0.5 + A_PANEL_RAISE)
+
+
 def build_wing_panels(materials):
-    """The blue paint panels, each sunk into a pocket in the grey frame."""
+    """The blue paint panels: plates standing on the grey frame, as in the concept, about 2 mm proud beside the
+    body and 1 mm at the tips (A_PANEL_RAISE), each seated in a pocket so no gap shows round its foot."""
     part = Part("Hull.Panels")
     for outline in (A_WING_PANEL, mirror_y(A_WING_PANEL)):
         if signed_area(outline) < 0:
             outline = outline[::-1]
         low = [part.bm.verts.new((x, y, wing_thickness(x, y) / 2 - A_PANEL_DEPTH - 0.0003)) for x, y in outline]
-        high = [part.bm.verts.new((x, y, wing_thickness(x, y) / 2 - 0.0009)) for x, y in outline]
+        high = [part.bm.verts.new((x, y, panel_top(x, y))) for x, y in outline]
         part.bm.faces.new(list(reversed(low))).material_index = GRAPHITE
         part.bm.faces.new(high).material_index = PAINT
         for i in range(len(outline)):
             j = (i + 1) % len(outline)
-            part.bm.faces.new((low[i], low[j], high[j], high[i])).material_index = GRAPHITE
+            part.bm.faces.new((low[i], low[j], high[j], high[i])).material_index = PAINT
     return part.finish(materials)
 
 
@@ -427,6 +513,24 @@ def armour_outline(outline):
 
     moved = max(offset_polyline(outer, A_ARMOUR_PROUD), offset_polyline(outer, -A_ARMOUR_PROUD), key=spread)
     return moved + list(outline[8:])
+
+
+def offset_polyline(points, distance):
+    """The polyline moved `distance` to its left (as it runs), with mitred corners."""
+    result = []
+    for i, p in enumerate(points):
+        normals = []
+        neighbours = ([(points[i - 1], p)] if i > 0 else []) + ([(p, points[i + 1])] if i < len(points) - 1 else [])
+        for a, b in neighbours:
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dx, dy)
+            normals.append((-dy / length, dx / length))
+        nx, ny = sum(n[0] for n in normals), sum(n[1] for n in normals)
+        length = math.hypot(nx, ny)
+        nx, ny = nx / length, ny / length
+        scale = distance / max(nx * normals[0][0] + ny * normals[0][1], 0.3)
+        result.append((p[0] + nx * scale, p[1] + ny * scale))
+    return result
 
 
 def armour_height(y):
@@ -500,11 +604,7 @@ A_COVER = [(-0.330, 0.025), (-0.280, 0.029), (-0.230, 0.033), (-0.180, 0.037), (
 A_COVER_THICKNESS = 0.0035
 
 
-def cover_width(x):
-    for (x0, w0), (x1, w1) in zip(A_COVER, A_COVER[1:]):
-        if x <= x1:
-            return w0 + (w1 - w0) * (x - x0) / (x1 - x0)
-    return A_COVER[-1][1]
+cover_width = smooth_through([x for x, _ in A_COVER], [w for _, w in A_COVER])
 
 
 def body_surface(x, y):
@@ -527,7 +627,7 @@ def build_cover(materials):
     bm = part.bm
     rings = []
     stations = sorted({x for x, _ in A_COVER} | {s[0] for s in A_BODY if A_COVER[0][0] < s[0] < A_COVER[-1][0]})
-    for x in stations:
+    for x in ring_stations(stations):
         cw = cover_width(x)
         tw, ht, sw, kw, kb = body_section(x)
         hs = shoulder_height(x, sw)
@@ -562,12 +662,24 @@ def vent_floor(x):
     return body_section(x)[1] - A_VENT[-1][2]
 
 
+def block_solid(part, corners, material):
+    """A six-sided solid from its eight corners, the four round one end and then the four round the other in the
+    same order. Built side by side as quads: a convex hull splits each side into triangles, one way on the left
+    block and the other way on the right, and the bevels then rounded the two blocks' corners unlike."""
+    verts = [part.bm.verts.new(c) for c in corners]
+    sides = [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, 4 + i, 4 + (i + 1) % 4, (i + 1) % 4) for i in range(4)]
+    faces = [part.bm.faces.new([verts[i] for i in side]) for side in sides]
+    bmesh.ops.recalc_face_normals(part.bm, faces=faces)
+    part._faces(faces, material)
+
+
 def build_body(materials):
     """The faceted fuselage: a blue upper body with a flat top over a grey lower body and keel, ending in
     the needle nose. The two blocks beside the spine belong to it too."""
     part = Part("Hull.Body")
     bm = part.bm
-    rings = [[bm.verts.new((s[0], y, z)) for y, z in body_profile(*s)] for s in A_BODY]
+    rings = [[bm.verts.new((x, y, z)) for y, z in body_profile(x, *body_section(x))]
+             for x in ring_stations([s[0] for s in A_BODY])]
     faces = []
     n = len(rings[0])
     for a, b in zip(rings, rings[1:]):
@@ -582,24 +694,28 @@ def build_body(materials):
     bmesh.ops.recalc_face_normals(bm, faces=faces)
     # The needle beyond the sensor eye.
     part.lathe([(0.488, 0.0), (0.488, 0.0042), (0.509, 0.0)], [GUNMETAL, GUNMETAL], segments=SMALL_ROUND)
-    # The two blocks beside the spine: each a wedge whose inner face lies on the spine's ledge, standing on
-    # a base flange on the wing root.
+    # The two blocks beside the spine, sunk into it as the concept's section through them draws: a low base
+    # plate on the wing's blue panel and the block on it, both running into the spine's slope, which rises on
+    # from the block's top. Nothing of their inner ends shows: standing clear of the slope, they left a slot
+    # beside it and a short wall at the base's end, whose corners glinted as spots.
+    reach, raise_, sunk = A_BLOCK_BASE
+    ends = (A_BLOCK[0] - reach, A_BLOCK[1] + reach)
+    # Level, a little above the panel where it is highest, beside the spine, and into it where it is lowest.
+    base_top = max(panel_top(x, body_section(x)[2]) for x in ends) + raise_
+    bottom = min(panel_top(x, A_BLOCK[2] + reach) for x in ends) - sunk
     for sign in (1, -1):
-        wedge, flange = [], []
+        wedge, base = [], []
         for x in (A_BLOCK[0], A_BLOCK[1]):
-            tw, ht, sw, kw, kb = body_section(x)
-            hs = shoulder_height(x, sw)
-            mw, mh = upper_crease(tw, ht, sw, hs)
-            top = block_top(x)
-            inner = mw + (sw - mw) * (mh - top) / (mh - hs) + 0.0008
-            wedge += [(x, sign * inner, top), (x, sign * A_BLOCK[2], top), (x, sign * A_BLOCK[2], hs - 0.003),
-                      (x, sign * (sw + 0.0008), hs - 0.003)]
-        for x in (A_BLOCK[0] - 0.004, A_BLOCK[1] + 0.004):
-            hs = shoulder_height(x, body_section(x)[2])
-            flange += [(x, sign * y, z) for y in (body_section(x)[2], A_BLOCK[2] + 0.004)
-                       for z in (hs - 0.003, hs + 0.0035)]
-        part.convex(wedge, GUNMETAL)
-        part.convex(flange, GRAPHITE)
+            low, top = base_top - BLOCK_BURIED, block_top(x)
+            wedge += [(x, sign * y, z) for y, z in ((slope_y(x, low), low), (A_BLOCK[2], low), (A_BLOCK[2], top),
+                                                    (slope_y(x, top), top))]
+        for x in ends:
+            base += [(x, sign * y, z) for y, z in ((slope_y(x, bottom), bottom), (A_BLOCK[2] + reach, bottom),
+                                                   (A_BLOCK[2] + reach, base_top), (slope_y(x, base_top), base_top))]
+        block_solid(part, wedge, GUNMETAL)
+        # The same metal as the block: the rounding where they meet takes one of the two, the block's on one
+        # side and the base's on the other when they differed.
+        block_solid(part, base, GUNMETAL)
     body = part.finish(materials)
     return body
 
@@ -812,14 +928,16 @@ def build_shield_emitter(materials, mount):
 
 
 def build_sensor_eye(materials, hull):
-    """The glowing sensor eye: a ball, turned like the other round parts so that every run builds it alike."""
+    """The glowing sensor eye: a ball at the nose's tip, the needle running out of it, as in the concept's nose detail.
+    Its back half lies inside the nose; set further back and larger, it broke out through the nose's thin sides
+    as two glowing spots. Turned like the other round parts so that every run builds it alike."""
     part = Part("SensorEye")
-    radius = 0.0056
+    radius = 0.0048
     # Exactly 0 at both ends, so each closes in one point rather than a ring of points on one another.
     profile = [(-radius * math.cos(math.pi * i / 12), radius * math.sin(math.pi * i / 12) if 0 < i < 12 else 0.0)
                for i in range(13)]
     part.lathe(profile, [EYE] * 12, segments=SMALL_ROUND)
-    eye = part.finish(materials, parent=hull, location=(0.479, 0, 0.002), smooth=True)
+    eye = part.finish(materials, parent=hull, location=A_EYE, smooth=True)
     # Turned half a facet, so that none of its facets lies in the plane of the nose's sides, where it flickered.
     eye.rotation_euler = (math.pi / SMALL_ROUND, 0, 0)
     return eye
@@ -906,10 +1024,6 @@ def build_dart():
     drop_shared(cover, body)
     remove_hidden_undersides(panels)
     tail = build_tail(materials)
-    # Which panel-line drawing each piece of the hull takes (detail_map below).
-    for obj, zone in ((wing, ZONE_WING), (panels, ZONE_WING), (body, ZONE_BODY), (cover, ZONE_COVER),
-                      (tail, ZONE_BODY)):
-        set_zone(obj, zone)
     hull = join([body, cover, wing, panels, tail], "Hull", root)
     build_sensor_eye(materials, hull)
 
@@ -922,7 +1036,7 @@ def build_dart():
     shield_mount = empty("Mount.Shield", hull, (A_SHIELD_X, 0, ht + A_COVER_THICKNESS))
     build_shield_emitter(materials, shield_mount)
     marks.append(("shield emitter", Vector(shield_mount.location), 1))
-    marks.append(("sensor eye", Vector((0.479, 0, 0.002)), 1))
+    marks.append(("sensor eye", Vector(A_EYE), 1))
 
     gx, gy, gz = A_GUN
     rx, ry, rz = A_RETRO
@@ -942,188 +1056,9 @@ def build_dart():
 
 
 # ---------------------------------------------------------------------------------------------------------
-# The close-up detail: panel lines, fasteners and the segment lines on the wing edges' sides, drawn as a height
-# map seen from above in the Dart's own units and laid on the hull by its zone; wear on the edges; and the
-# maps baked from all of it onto the model's UVs.
-
-ZONE_WING, ZONE_COVER, ZONE_BODY = 1, 2, 3
-# The height map's extent (x from, x to, y from, y to) and how many pixels it draws per unit.
-DETAIL_RANGE = (-0.53, 0.53, -0.355, 0.355)
-DETAIL_PIXELS = 3200
-# Sized to read at the Showcase's closest view, where the Dart is about 540 pixels long on a 1080p screen: a panel
-# line about a pixel and a half wide, a fastener about two pixels across.
-GROOVE = 0.0012     # a panel line's half width
-RIVET = 0.0017      # a fastener's radius
-
-
-def set_zone(obj, zone):
-    attribute = obj.data.attributes.new("zone", "INT", "FACE")
-    attribute.data.foreach_set("value", [zone] * len(obj.data.polygons))
-
-
-class DetailMap:
-    """The panel lines and fasteners, one height channel per zone: 0 is the surface, -1 the bottom of a groove
-    and up to 0.8 the top of a fastener. Rows run up the Dart's +Y, as Blender stores an image's rows."""
-
-    def __init__(self):
-        x0, x1, y0, y1 = DETAIL_RANGE
-        self.width = int(round((x1 - x0) * DETAIL_PIXELS))
-        self.height = int(round((y1 - y0) * DETAIL_PIXELS))
-        self.channels = np.zeros((3, self.height, self.width), np.float32)
-
-    def _window(self, xmin, xmax, ymin, ymax):
-        x0, _, y0, _ = DETAIL_RANGE
-        c0 = max(int((xmin - x0) * DETAIL_PIXELS) - 1, 0)
-        c1 = min(int((xmax - x0) * DETAIL_PIXELS) + 2, self.width)
-        r0 = max(int((ymin - y0) * DETAIL_PIXELS) - 1, 0)
-        r1 = min(int((ymax - y0) * DETAIL_PIXELS) + 2, self.height)
-        xs = x0 + (np.arange(c0, c1) + 0.5) / DETAIL_PIXELS
-        ys = y0 + (np.arange(r0, r1) + 0.5) / DETAIL_PIXELS
-        return (slice(r0, r1), slice(c0, c1)), np.meshgrid(xs, ys)
-
-    def groove(self, zone, a, b, mirror=True, half=GROOVE):
-        """A panel line from a to b, and its mirror image on the right side."""
-        for sign in ((1, -1) if mirror else (1,)):
-            (ax, ay), (bx, by) = (a[0], sign * a[1]), (b[0], sign * b[1])
-            window, (x, y) = self._window(min(ax, bx) - half, max(ax, bx) + half, min(ay, by) - half,
-                                          max(ay, by) + half)
-            dx, dy = bx - ax, by - ay
-            t = np.clip(((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-12), 0.0, 1.0)
-            d = np.hypot(x - (ax + t * dx), y - (ay + t * dy))
-            profile = np.clip(1.0 - (d / half) ** 2, 0.0, 1.0)
-            channel = self.channels[zone - 1][window]
-            np.minimum(channel, -profile, out=channel)
-
-    def polyline(self, zone, points, mirror=True):
-        for a, b in zip(points, points[1:]):
-            self.groove(zone, a, b, mirror)
-
-    def rivet(self, zone, p, mirror=True, radius=RIVET):
-        """A domed fastener at p, and its mirror image."""
-        for sign in ((1, -1) if mirror else (1,)):
-            px, py = p[0], sign * p[1]
-            window, (x, y) = self._window(px - radius, px + radius, py - radius, py + radius)
-            d = np.hypot(x - px, y - py)
-            dome = 0.8 * np.sqrt(np.clip(1.0 - (d / radius) ** 2, 0.0, 1.0))
-            channel = self.channels[zone - 1][window]
-            np.maximum(channel, np.where(d < radius, dome, channel), out=channel)
-
-    def rivets(self, zone, points, spacing, mirror=True, inset=0.0):
-        """Fasteners along a polyline, evenly spaced, starting and ending `inset` from its ends."""
-        for p in along(points, spacing, inset):
-            self.rivet(zone, p, mirror)
-
-    def image(self):
-        rgba = np.ones((self.height, self.width, 4), np.float32)
-        rgba[:, :, :3] = np.clip(0.5 + 0.5 * np.moveaxis(self.channels, 0, -1), 0.0, 1.0)
-        image = bpy.data.images.new("DartDetail", self.width, self.height, alpha=True, float_buffer=True)
-        image.colorspace_settings.name = "Non-Color"
-        image.pixels.foreach_set(rgba.ravel())
-        return image
-
-
-def along(points, spacing, inset=0.0):
-    """Points spaced evenly along a polyline, `inset` from its ends."""
-    total = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
-    count = max(int((total - 2 * inset) / spacing), 0)
-    step = (total - 2 * inset) / count if count else 0.0
-    return [point_along(points, (inset + i * step) / total)[0] for i in range(count + 1)]
-
-
-def offset_polyline(points, distance):
-    """The polyline moved `distance` to its left (as it runs), with mitred corners."""
-    result = []
-    for i, p in enumerate(points):
-        normals = []
-        neighbours = ([(points[i - 1], p)] if i > 0 else []) + ([(p, points[i + 1])] if i < len(points) - 1 else [])
-        for a, b in neighbours:
-            dx, dy = b[0] - a[0], b[1] - a[1]
-            length = math.hypot(dx, dy)
-            normals.append((-dy / length, dx / length))
-        nx, ny = sum(n[0] for n in normals), sum(n[1] for n in normals)
-        length = math.hypot(nx, ny)
-        nx, ny = nx / length, ny / length
-        scale = distance / max(nx * normals[0][0] + ny * normals[0][1], 0.3)
-        result.append((p[0] + nx * scale, p[1] + ny * scale))
-    return result
-
-
-def detail_map():
-    """The panel lines and fasteners of the left half, mirrored onto the right."""
-    detail = DetailMap()
-
-    # The wing: the segment lines across its thick edge, which run down its sides as well, every 0.03 round the
-    # outline from the nose ledge to the tail fin.
-    outline = A_OUTLINE[1:20]
-    for p, (tx, ty) in ticks(outline, 0.030, 0.006):
-        nx, ny = -ty, tx
-        detail.groove(ZONE_WING, (p[0] - nx * 0.0095, p[1] - ny * 0.0095), (p[0] + nx * 0.0095, p[1] + ny * 0.0095))
-    # The paint panel's leading edge, from its tip to the nose ledge, and lines inside it: one along the leading
-    # edge and two across, the panel's own seams, each with a row of fasteners.
-    leading = list(reversed(A_WING_PANEL[1:10]))
-    seam = offset_polyline(leading, -0.022)[1:-1]
-    detail.polyline(ZONE_WING, seam)
-    detail.rivets(ZONE_WING, offset_polyline(seam, -0.0048), 0.013, inset=0.006)
-    for t, length in ((0.30, 0.125), (0.62, 0.15)):
-        p, (tx, ty) = point_along(leading, t)
-        nx, ny = ty, -tx  # inward, toward the body
-        start = (p[0] + nx * 0.003, p[1] + ny * 0.003)
-        end = (p[0] + nx * length, p[1] + ny * length)
-        detail.groove(ZONE_WING, start, end)
-        detail.rivets(ZONE_WING, [(start[0] + tx * 0.0048, start[1] + ty * 0.0048),
-                                  (end[0] + tx * 0.0048, end[1] + ty * 0.0048)], 0.013, inset=0.008)
-    # Fasteners along the grey strip between the panel and the leading edge.
-    detail.rivets(ZONE_WING, offset_polyline(leading, 0.0105)[1:], 0.012, inset=0.012)
-    # The nose ledges: plates across, between the gun bays and the tip.
-    for x in (0.215, 0.300, 0.385):
-        detail.groove(ZONE_WING, (x, 0.0), (x, 0.11))
-        detail.rivets(ZONE_WING, [(x - 0.005, 0.025), (x - 0.005, 0.08)], 0.012)
-
-    # The cover on the spine: plates across it, fastened at each end, and a seam down the nose.
-    for x in (-0.250, -0.150, 0.025, 0.130, 0.240, 0.350):
-        detail.groove(ZONE_COVER, (x, -0.05), (x, 0.05), mirror=False)
-        for dx in (-0.006, 0.006):
-            detail.rivet(ZONE_COVER, (x + dx, cover_width(x) * 0.55))
-    detail.groove(ZONE_COVER, (0.240, 0.0), (0.410, 0.0), mirror=False)
-
-    # The body and the tail: plates across the body's sides, a seam round the tail housing, and fasteners along
-    # the armour over the tail fins.
-    for x in (-0.200, -0.060, 0.105, 0.265):
-        detail.groove(ZONE_BODY, (x, -0.075), (x, 0.075), mirror=False)
-    detail.groove(ZONE_BODY, (-0.355, -0.07), (-0.355, 0.07), mirror=False)
-    armour = [(-0.373, 0.062), (-0.3755, 0.087), (-0.3895, 0.1155), (-0.41, 0.1255), (-0.445, 0.1335)]
-    detail.rivets(ZONE_BODY, armour, 0.012, inset=0.005)
-    return detail
-
-
-def ticks(points, spacing, corner):
-    """Points every `spacing` along a polyline, each with its direction, keeping `corner` clear of its corners."""
-    result = []
-    s = spacing / 2
-    for a, b in zip(points, points[1:]):
-        length = math.dist(a, b)
-        tx, ty = (b[0] - a[0]) / length, (b[1] - a[1]) / length
-        while s <= length:
-            if corner <= s <= length - corner:
-                result.append(((a[0] + tx * s, a[1] + ty * s), (tx, ty)))
-            s += spacing
-        s -= length
-    return result
-
-
-def point_along(points, share):
-    """The point a share of the way along a polyline, with its direction."""
-    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
-    s = share * sum(lengths)
-    for (a, b), length in zip(zip(points, points[1:]), lengths):
-        if s <= length:
-            f = s / length
-            return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f), \
-                ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
-        s -= length
-    a, b = points[-2], points[-1]
-    return b, ((b[0] - a[0]) / lengths[-1], (b[1] - a[1]) / lengths[-1])
-
+# The maps: the surfaces' own clean colors, metallic and smoothness, the paint, and soft occlusion, baked onto the
+# model's UVs. The edges are real bevels on the mesh, not drawn into a normal map: at the Showcase's closest view
+# a bevel baked into a normal map is a pixel or two wide and blurs, while a bevel in the geometry stays crisp.
 
 class Nodes:
     """Builds a material's node graph from small expressions: each takes sockets or plain numbers."""
@@ -1205,97 +1140,21 @@ class Nodes:
         self.tree.nodes.active = node
 
 
-def detail_height(n, detail_image):
-    """The height of the panel lines and fasteners where the surface is, by its zone (0 off the hull)."""
-    x0, x1, y0, y1 = DETAIL_RANGE
-    mapping = n.node("ShaderNodeMapping", vector_type="POINT")
-    n.link(n.node("ShaderNodeTexCoord").outputs["Object"], mapping.inputs["Vector"])
-    mapping.inputs["Location"].default_value = (-x0 / (x1 - x0), -y0 / (y1 - y0), 0.0)
-    mapping.inputs["Scale"].default_value = (1.0 / (x1 - x0), 1.0 / (y1 - y0), 1.0)
-    texture = n.node("ShaderNodeTexImage", image=detail_image, interpolation="Cubic", extension="CLIP")
-    n.link(mapping.outputs["Vector"], texture.inputs["Vector"])
-    channels = n.node("ShaderNodeSeparateColor")
-    n.link(texture.outputs["Color"], channels.inputs["Color"])
-    zone = n.node("ShaderNodeAttribute", attribute_type="GEOMETRY", attribute_name="zone").outputs["Fac"]
-    height = 0.0
-    for index, name in enumerate(("Red", "Green", "Blue")):
-        value = n.math("SUBTRACT", n.math("MULTIPLY", channels.outputs[name], 2.0), 1.0)
-        height = n.math("ADD", height, n.math("MULTIPLY", value, n.math("COMPARE", zone, index + 1.0, 0.5)))
-    return height
-
-
-def edge_wear(n):
-    """How worn an edge is: none on flat surfaces, rising on sharp edges where it rubs, broken up into chips."""
-    bevel = n.node("ShaderNodeBevel", samples=16)
-    bevel.inputs["Radius"].default_value = 0.0010
-    geometry = n.node("ShaderNodeNewGeometry")
-    edge = n.math("SUBTRACT", 1.0, n.vector("DOT_PRODUCT", bevel.outputs["Normal"], geometry.outputs["True Normal"]))
-    edge = n.ramp(edge, 0.03, 0.15)
-    # Worn through along about a third of an edge's length, in chips of a few millimetres on a real drone.
-    chips = n.ramp(n.noise(120.0, 5.0), 0.54, 0.62)
-    return n.ramp(n.math("MULTIPLY", edge, chips), 0.35, 0.75)
-
-
-def bake_quantity(n, index, quantity, detail_image):
-    """What a surface bakes for one map: 'color' (linear base color; the grime the paint is multiplied by on
-    painted areas), 'metallic', 'roughness' or 'paint' (1 where the owner's paint shows)."""
+def bake_quantity(n, index, quantity):
+    """What a surface bakes for one map: 'color' (linear base color; white where painted, so the owner's paint
+    shows as chosen), 'metallic', 'roughness' or 'paint' (1 where the owner's paint shows). Each surface is one
+    clean value: no grime, streaks or wear, which at the Showcase's closest view read as grain and specks."""
     color, metallic, roughness = SURFACES.get(index, ((0, 0, 0), 0.0, 1.0))
-    detailed = index in (PAINT, GUNMETAL, GRAPHITE)
-    wear = edge_wear(n) if index in (PAINT, GUNMETAL, GRAPHITE, SHIELD_NODE) else 0.0
-    grime = n.noise(28.0, 6.0)
-    # Faint streaks along the Dart's length, as if left by its own exhaust and the wind of launches.
-    coords = n.node("ShaderNodeTexCoord").outputs["Object"]
-    streaks = n.noise(1.0, 3.0, n.vector("MULTIPLY", coords, (6.0, 90.0, 90.0)))
     if quantity == "paint":
-        return n.math("SUBTRACT", 1.0, wear) if index == PAINT else 0.0
+        return 1.0 if index == PAINT else 0.0
     if quantity == "metallic":
-        return n.math("ADD", metallic, n.math("MULTIPLY", wear, 0.75 - metallic)) if wear != 0.0 else metallic
+        return metallic
     if quantity == "roughness":
-        value = n.math("ADD", roughness, n.math("MULTIPLY", n.math("SUBTRACT", streaks, 0.5), 0.22))
-        value = n.math("ADD", value, n.math("MULTIPLY", n.math("SUBTRACT", grime, 0.5), 0.15))
-        if wear != 0.0:
-            value = n.math("ADD", value, n.math("MULTIPLY", wear, 0.32 - roughness))
-        return n.math("MAXIMUM", value, 0.12)
-    # The base color: grime and streaks, darker in the panel lines, heat-stained toward the engine, bare metal
-    # where the edges are worn.
-    shade = n.math("ADD", 0.92, n.math("MULTIPLY", grime, 0.16))
-    shade = n.math("MULTIPLY", shade, n.math("ADD", 0.94, n.math("MULTIPLY", streaks, 0.12)))
-    if detailed:
-        height = detail_height(n, detail_image)
-        shade = n.math("MULTIPLY", shade, n.math("SUBTRACT", 1.0,
-                                                 n.math("MULTIPLY", n.math("MINIMUM", height, 0.0), -0.55)))
-        heat = n.ramp(n.math("MULTIPLY", coords_x(n), -1.0), 0.30, 0.40)
-        heat = n.math("MULTIPLY", heat, 0.0 if index == PAINT else 0.55)
-        tinted = n.mix(color, hex_linear(0x2E2A2C), heat)
-    else:
-        tinted = color
+        return roughness
     if index == HEAT_RIM:
-        # Bronze to a bluish purple round the rim, as hot steel tempers.
-        tinted = n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
-    base = n.scale(tinted, shade)
-    if wear != 0.0:
-        base = n.mix(base, BARE_METAL, wear)
-    return base
-
-
-def coords_x(n):
-    separate = n.node("ShaderNodeSeparateXYZ")
-    n.link(n.node("ShaderNodeTexCoord").outputs["Object"], separate.inputs["Vector"])
-    return separate.outputs["X"]
-
-
-def detail_material(name, index, detail_image):
-    """The high-detail surface the normal map is baked from: the panel lines and fasteners as relief."""
-    material = bpy.data.materials.new(name)
-    n = Nodes(material)
-    bsdf = n.node("ShaderNodeBsdfDiffuse")
-    if index in (PAINT, GUNMETAL, GRAPHITE):
-        bump = n.node("ShaderNodeBump")
-        bump.inputs["Distance"].default_value = 0.0008
-        n.link(detail_height(n, detail_image), bump.inputs["Height"])
-        n.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    n.output(bsdf.outputs[0])
-    return material
+        # Bronze to a bluish purple round the engine's rim, as hot steel tempers.
+        return n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
+    return color
 
 
 def low_meshes(root):
@@ -1306,24 +1165,151 @@ def is_plume(obj):
     return obj.name.endswith(("Plume", "Flame")) or ".Puff" in obj.name
 
 
+# The edges' bevel, built into the exported mesh: an edge where the surface turns by more than EDGE_ANGLE becomes a
+# narrow rounded strip that catches a crisp highlight (bevel_weights says which). At the Showcase's closest view,
+# about 540 pixels for the Dart's one unit, the bevel is about two thirds of a pixel wide: a fine bright line, not a
+# band. 20 degrees takes in every facet of the spine; the round parts' facets, 15 degrees at most, stay smooth.
+EDGE_ANGLE = math.radians(20)
+EDGE_BEVEL = 0.0012
+EDGE_SEGMENTS = 2
+
+
 def finish_low(objects):
-    """Readies each mesh for its maps and for Unity: triangles (so Unity and the bake agree on them), split
-    where the surface turns sharply, smooth elsewhere. Returns, by mesh, the source of its high-detail copy for
-    the normal bake: the same triangles before the split, since a bevel only rounds an edge two faces share."""
-    sources = {}
+    """Readies each mesh for its maps and for Unity, as scenario-blender-hard-surface's game mid-poly: its sharp
+    edges bevelled where there is room and kept sharp elsewhere (bevel_weights); cleaned of what the bevel leaves
+    (faces of no area, faces made twice where the hull's pieces meet); then triangles (so Unity and the bake agree
+    on them) with normals that make faces read flat and the bevels carry the turn (set_normals). The export writes
+    the normals as built."""
     for obj in objects:
-        bm = bmesh.new()
-        bm.from_mesh(obj.data)
-        bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
-        for face in bm.faces:
-            face.smooth = True
-        source = sources[obj] = obj.data.copy()
-        bm.to_mesh(source)
-        sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(30)]
-        bmesh.ops.split_edges(bm, edges=sharp)
-        bm.to_mesh(obj.data)
-        bm.free()
-    return sources
+        bevel_weights(obj)
+        for polygon in obj.data.polygons:
+            polygon.use_smooth = True
+        bevel = obj.modifiers.new("Bevel", "BEVEL")
+        bevel.limit_method = "WEIGHT"
+        bevel.width = EDGE_BEVEL
+        bevel.segments = EDGE_SEGMENTS
+        # Clamped edge by edge by the weights instead: the modifier's own clamp holds the whole mesh's bevel to what
+        # its narrowest place allows, which on the hull is next to nothing.
+        bevel.use_clamp_overlap = False
+        bevel.miter_outer = "MITER_ARC"
+    apply_modifiers(objects)
+    for obj in objects:
+        clean(obj)
+        triangulate = obj.modifiers.new("Triangulate", "TRIANGULATE")
+        triangulate.quad_method = "BEAUTY"
+        triangulate.ngon_method = "BEAUTY"
+    apply_modifiers(objects)
+    for obj in objects:
+        set_normals(obj)
+
+
+# How far a corner's normal may lean from its face before set_normals narrows its group: past the most a narrow
+# face beside a broad one leans (a chamfer's long thin triangles), short of a cone's tip, where every face meets.
+LEAN_LIMIT = math.radians(25)
+
+
+def set_normals(obj):
+    """Gives each corner the normal of the faces round its vertex that it reaches across smooth edges, those
+    where the surface turns by EDGE_ANGLE or less, weighted by their area. A face beside a bevel then reads flat,
+    since its large area outweighs the bevel's thin segments; a bevel's segments, a curved surface's facets and the
+    gentle bends of the spine and the wings shade smoothly into one another; and the faces on both sides of a smooth
+    edge always share its normals, so a surface built of many faces reads as one piece. Choosing the neighbours
+    face by face instead (those within EDGE_ANGLE of the face itself) gave two faces of one flat stretch different
+    neighbours where a crease came near that angle: steps in the shading across the cover and the wings' edge
+    band. Where a group turns further than LEAN_LIMIT from a face (round a cone's tip), the face takes only the
+    faces of its group within EDGE_ANGLE of it. Blender's Weighted Normal modifier, weighting by face strength, bent some corners
+    across a sharp turn: a smear of light over a flat face (the blocks' ends)."""
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    normals = [None] * len(mesh.loops)
+    for vertex in bm.verts:
+        group = {face: face for face in vertex.link_faces}
+
+        def root(face):
+            while group[face] is not face:
+                face = group[face]
+            return face
+
+        for edge in vertex.link_edges:
+            if len(edge.link_faces) == 2 and edge.calc_face_angle(0.0) <= EDGE_ANGLE:
+                a, b = (root(face) for face in edge.link_faces)
+                if a is not b:
+                    group[b] = a
+        sums = {}
+        for face in vertex.link_faces:
+            key = root(face)
+            sums[key] = sums.get(key, Vector()) + face.normal * face.calc_area()
+        for loop in vertex.link_loops:
+            face = loop.face
+            normal = sums[root(face)]
+            if normal.length == 0.0 or normal.angle(face.normal, 0.0) > LEAN_LIMIT:
+                # Round the tip of a cone every face joins one group, whose normal points along the axis.
+                normal = Vector()
+                for other in vertex.link_faces:
+                    if root(other) is root(face) and other.normal.angle(face.normal, 0.0) <= EDGE_ANGLE:
+                        normal += other.normal * other.calc_area()
+            normals[mesh.polygons[face.index].loop_start + list(face.loops).index(loop)] = (
+                normal.normalized() if normal.length > 0.0 else face.normal.copy())
+    bm.free()
+    mesh.normals_split_custom_set(normals)
+
+
+def bevel_weights(obj):
+    """Which edges the bevel rounds: every edge where the surface turns by more than EDGE_ANGLE and its faces leave
+    room for the whole bevel on both sides. The rest of those edges stay sharp (marked so, which the weighted
+    normals keep): the rims of the dark cut-outs (vents, grilles, sockets, gun bays), which read crisper as hard
+    edges, and edges beside a face too narrow for the bevel anywhere along them (a groove, the nose's tip, a long
+    panel where it passes a vent's rim), where the bevel would overlap itself. An overlapping bevel folds the face
+    over, and the triangles that then face inward Unity leaves out: dark patches on the panels."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    weight = bm.edges.layers.float.get("bevel_weight_edge") or bm.edges.layers.float.new("bevel_weight_edge")
+    for edge in bm.edges:
+        edge[weight] = 0.0
+        if len(edge.link_faces) != 2 or edge.calc_face_angle(0.0) <= EDGE_ANGLE:
+            continue
+        a, b = (v.co for v in edge.verts)
+        along = (b - a).normalized()
+        room = min(max(((v.co - a) - along * (v.co - a).dot(along)).length for v in face.verts)
+                   for face in edge.link_faces)
+        for face in edge.link_faces:
+            for other in face.edges:
+                if other.verts[0] not in edge.verts and other.verts[1] not in edge.verts:
+                    room = min(room, segment_gap(a, b, other.verts[0].co, other.verts[1].co))
+        if room > 2.2 * EDGE_BEVEL and all(face.material_index != NOZZLE_INSIDE for face in edge.link_faces):
+            edge[weight] = 1.0
+        else:
+            edge.smooth = False
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def segment_gap(a, b, c, d):
+    """How close the segments a-b and c-d come, if they don't cross."""
+    return min(point_to_segment(a, c, d), point_to_segment(b, c, d), point_to_segment(c, a, b),
+               point_to_segment(d, a, b))
+
+
+def point_to_segment(p, a, b):
+    t = min(max(intersect_point_line(p, a, b)[1], 0.0), 1.0)
+    return (p - a.lerp(b, t)).length
+
+
+def apply_modifiers(objects):
+    """Replaces each mesh by its modifiers' result, under the same name: the export's IDs come from names
+    (stable_fbx_ids)."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for obj in objects:
+        built = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph), preserve_all_data_layers=True,
+                                                depsgraph=depsgraph)
+        old = obj.data
+        name = old.name
+        obj.modifiers.clear()
+        obj.data = built
+        bpy.data.meshes.remove(old)
+        built.name = name
 
 
 def select_only(objects, active):
@@ -1334,14 +1320,26 @@ def select_only(objects, active):
 
 
 def unwrap(objects):
-    """One atlas for every mesh: projected by facing, the same texel size everywhere, packed with room for the
-    bakes' margins."""
+    """One atlas for every mesh: projected by facing, one surface at a time so that every boundary between two
+    surfaces (the paint's edge above all) is an island's edge and no texel mixes them, the same texel size
+    everywhere, and packed with room for the bakes' margins."""
     select_only(objects, objects[0])
     bpy.ops.object.mode_set(mode="EDIT")
+    bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+    for index in sorted({p.material_index for o in objects for p in o.data.polygons}):
+        for obj in objects:
+            bm = bmesh.from_edit_mesh(obj.data)
+            for element in (*bm.verts, *bm.edges):
+                element.select = False
+            for face in bm.faces:
+                face.select = face.material_index == index
+            bm.select_flush_mode()
+            bmesh.update_edit_mesh(obj.data, loop_triangles=False, destructive=False)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(32), island_margin=0.0, area_weight=0.0,
+                                 correct_aspect=True, scale_to_bounds=False)
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(32), island_margin=0.0, area_weight=0.0,
-                             correct_aspect=True, scale_to_bounds=False)
     bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
     bpy.ops.uv.pack_islands(udim_source="CLOSEST_UDIM", rotate=True, margin_method="FRACTION",
                             margin=8.0 / TEXTURE_SIZE, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -1380,14 +1378,12 @@ def restore_materials(saved):
             obj.data.materials[i] = material
 
 
-def bake_maps(root, sources):
+def bake_maps(root):
     """Bakes the atlas maps onto every mesh of the Dart and returns them as linear arrays (rows from the top):
-    base color with the paint in alpha, and metallic, occlusion and smoothness. Takes the unsplit sources
-    finish_low returns for the high-detail copies, and removes them."""
+    base color with the paint in alpha, and metallic, occlusion and smoothness."""
     started = time.time()
     lows = low_meshes(root)
     setup_bake(1)
-    detail_image = detail_map().image()
     images = {}
     # The surfaces' own values, straight from their shading.
     for quantity in ("color", "metallic", "roughness", "paint"):
@@ -1396,7 +1392,7 @@ def bake_maps(root, sources):
         for index in range(12):
             material = bpy.data.materials.new("Bake.%s.%d" % (quantity, index))
             n = Nodes(material)
-            n.emit(bake_quantity(n, index, quantity, detail_image))
+            n.emit(bake_quantity(n, index, quantity))
             n.target(image)
             materials.append(material)
         saved = with_materials(lows, materials)
@@ -1407,8 +1403,9 @@ def bake_maps(root, sources):
             bpy.data.materials.remove(material)
     print("Squadra: baked the surfaces in %.0f s" % (time.time() - started))
 
-    # Ambient occlusion from the model itself: bays, the undersides of ledges, round the blocks and parts.
-    setup_bake(96)
+    # Ambient occlusion from the model itself, as soft shading: the bays, the undersides of ledges, round the blocks
+    # and parts. Enough samples that it carries no grain.
+    setup_bake(OCCLUSION_SAMPLES)
     if bpy.context.scene.world is None:
         bpy.context.scene.world = bpy.data.worlds.new("Bake")
     bpy.context.scene.world.light_settings.distance = 0.05
@@ -1424,44 +1421,9 @@ def bake_maps(root, sources):
     select_only(lows, lows[0])
     bpy.ops.object.bake(type="AO", use_clear=True, target="IMAGE_TEXTURES")
     restore_materials(saved)
-    print("Squadra: baked the occlusion in %.0f s" % (time.time() - started))
-
-    # Normals from a high-detail copy of each mesh: its edges bevelled and its panel lines and fasteners in relief.
-    setup_bake(1)
-    image = images["normal"] = bake_image("Bake.normal")
     for material in materials:
-        material.node_tree.nodes.active.image = image
-    saved = with_materials(lows, materials)
-    detail_materials = [detail_material("Detail.%d" % i, i, detail_image) for i in range(12)]
-    first = True
-    for low in lows:
-        high = low.copy()
-        high.data = sources[low]
-        bpy.context.scene.collection.objects.link(high)
-        high.matrix_world = low.matrix_world
-        for i, material in enumerate(detail_materials):
-            if i < len(high.data.materials):
-                high.data.materials[i] = material
-        bevel = high.modifiers.new("Bevel", "BEVEL")
-        bevel.limit_method = "ANGLE"
-        bevel.angle_limit = math.radians(30)
-        bevel.width = 0.0006
-        bevel.segments = 3
-        bevel.harden_normals = True
-        bevel.use_clamp_overlap = True
-        bevel.miter_outer = "MITER_ARC"
-        select_only([high, low], low)
-        bpy.ops.object.bake(type="NORMAL", use_selected_to_active=True, cage_extrusion=0.0015,
-                            max_ray_distance=0.004, normal_space="TANGENT", use_clear=first,
-                            target="IMAGE_TEXTURES")
-        first = False
-        bpy.data.objects.remove(high)
-        bpy.data.meshes.remove(sources[low])
-    restore_materials(saved)
-    for material in materials + detail_materials:
         bpy.data.materials.remove(material)
-    bpy.data.images.remove(detail_image)
-    print("Squadra: baked the normals in %.0f s" % (time.time() - started))
+    print("Squadra: baked the occlusion in %.0f s" % (time.time() - started))
 
     arrays = {}
     for quantity, image in images.items():
@@ -1472,21 +1434,23 @@ def bake_maps(root, sources):
     return arrays
 
 
-def textures(arrays):
-    """The three maps the Dart look's hull material reads, as linear arrays (rows from the top):
+OCCLUSION_SAMPLES = 512
 
-    - base color: RGB the base color (the grime the paint is multiplied by, where painted), A the paint;
-    - mask: R metallic, G ambient occlusion, B unused, A smoothness (as URP's Lit reads metallic and smoothness);
-    - normal: tangent space, +Y up as Unity reads it."""
+
+def textures(arrays):
+    """The two maps the Dart look's hull material reads, as linear arrays (rows from the top):
+
+    - base color: RGB the base color (white where painted), A the paint;
+    - mask: R metallic, G ambient occlusion, B unused, A smoothness (as URP's Lit reads metallic and smoothness).
+
+    There is no normal map: the edges are bevelled in the mesh itself."""
     base = arrays["color"].copy()
     base[:, :, 3] = arrays["paint"][:, :, 0]
     mask = np.zeros_like(base)
     mask[:, :, 0] = arrays["metallic"][:, :, 0]
     mask[:, :, 1] = arrays["occlusion"][:, :, 0]
     mask[:, :, 3] = 1.0 - arrays["roughness"][:, :, 0]
-    normal = arrays["normal"].copy()
-    normal[:, :, 3] = 1.0
-    return {"BaseColor": base, "Mask": mask, "Normal": normal}
+    return {"BaseColor": base, "Mask": mask}
 
 
 def encode_srgb(rgb):
@@ -1523,8 +1487,8 @@ def preview_images(maps, saved):
 
 def hull_material(images):
     """The hull's material in Blender, reading the maps as the Dart look's shader does: the base color
-    multiplied by the paint where the paint shows, metallic and smoothness from the mask, its occlusion
-    darkening the base color, and the normal map."""
+    multiplied by the paint where the paint shows, metallic and smoothness from the mask, and its occlusion
+    darkening the base color."""
     material = bpy.data.materials.new("DartHull")
     n = Nodes(material)
     uv = n.node("ShaderNodeUVMap", uv_map="UVMap").outputs["UV"]
@@ -1534,7 +1498,7 @@ def hull_material(images):
         n.link(uv, node.inputs["Vector"])
         return node
 
-    base, mask, normal = texture("BaseColor"), texture("Mask"), texture("Normal")
+    base, mask = texture("BaseColor"), texture("Mask")
     paint = n.node("ShaderNodeRGB", name="Paint")
     paint.outputs[0].default_value = (*hex_linear(0x3FA9FF), 1.0)
     channels = n.node("ShaderNodeSeparateColor")
@@ -1545,9 +1509,6 @@ def hull_material(images):
     n.link(albedo, bsdf.inputs["Base Color"])
     n.link(channels.outputs["Red"], bsdf.inputs["Metallic"])
     n.link(n.math("SUBTRACT", 1.0, mask.outputs["Alpha"]), bsdf.inputs["Roughness"])
-    normal_map = n.node("ShaderNodeNormalMap", uv_map="UVMap")
-    n.link(normal.outputs["Color"], normal_map.inputs["Color"])
-    n.link(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
     n.output(bsdf.outputs[0])
     return material
 
@@ -1758,8 +1719,8 @@ def stable_fbx_ids():
 
 def export_dart(root):
     """Writes the close-up model as an FBX for Unity: the hull, its parts, plumes, mount points and muzzle points
-    under the root, with their names, UVs and materials, normals as built (sharp where the surface turns
-    sharply) and no tangents: Unity computes them the way the bake did. Unity turns only the root to stand the
+    under the root, with their names, UVs and materials, normals as built (hardened beside the bevels and
+    weighted by face area, finish_low) and no tangents, which no map needs. Unity turns only the root to stand the
     model up; under it the hull comes in with its nose along +X, its left along +Y and its top along -Z, as a
     Dart lies on the battlefield seen by the game's camera, so the Dart look sets the root's rotation back to
     none. An FBX records when it was written, so a rerun changes the file even when the model is the same."""
@@ -1790,9 +1751,9 @@ def main():
         return
     plumes = [o for o in root.children_recursive if is_plume(o)]
     lows = low_meshes(root)
-    sources = finish_low(lows)
+    finish_low(lows)
     unwrap(lows)
-    maps = textures(bake_maps(root, sources))
+    maps = textures(bake_maps(root))
     saving = "--renders" not in args
     # Beside the trial renders, the trial maps, to look at; otherwise the maps for Unity.
     save_textures(maps, TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"))
