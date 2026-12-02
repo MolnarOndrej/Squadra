@@ -4,6 +4,8 @@
 // - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g) and smoothness (a).
 // - _BumpMap: tangent-space normals, baked from the high-detail model with its bevels, panel lines and fasteners.
 // _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
+// The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
+// structure can be made lighter or darker as a whole, to match a concept without baking the maps again.
 Shader "Squadra/DartHull"
 {
     Properties
@@ -16,6 +18,9 @@ Shader "Squadra/DartHull"
         _Smoothness ("Smoothness scale", Range(0, 1)) = 1
         _BumpScale ("Normal scale", Range(0, 2)) = 1
         _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
+        _ClearCoatMask ("Paint clear coat", Range(0, 1)) = 1
+        _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.9
+        _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 1.1
 
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
@@ -24,8 +29,6 @@ Shader "Squadra/DartHull"
         [HideInInspector] _SpecColor ("Specular", Color) = (0.2, 0.2, 0.2, 1)
         [HideInInspector] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
         [HideInInspector] _Parallax ("Parallax", Range(0.005, 0.08)) = 0.005
-        [HideInInspector] _ClearCoatMask ("Clear coat", Range(0, 1)) = 0
-        [HideInInspector] _ClearCoatSmoothness ("Clear coat smoothness", Range(0, 1)) = 0
         [HideInInspector] _DetailAlbedoMapScale ("Detail albedo scale", Range(0, 2)) = 1
         [HideInInspector] _DetailNormalMapScale ("Detail normal scale", Range(0, 2)) = 1
         [HideInInspector] _Blend ("Blend", Float) = 0
@@ -47,6 +50,8 @@ Shader "Squadra/DartHull"
         #define _NORMALMAP 1
         #define _METALLICSPECGLOSSMAP 1
         #define _OCCLUSIONMAP 1
+        // The paint's clear coat; its strength is masked by the paint, so bare areas have none.
+        #define _CLEARCOAT 1
         ENDHLSL
 
         Pass
@@ -88,6 +93,9 @@ Shader "Squadra/DartHull"
 
             // Per renderer, so outside the material's constant buffer.
             half4 _PaintColor;
+            // Outside it too, since URP's Lit owns that buffer; the per-renderer paint already keeps this
+            // material out of the SRP batcher.
+            half _StructureBrightness;
 
             // URP's Lit fragment, with the paint laid on the surface before it is lit.
             void DartHullFragment(
@@ -104,7 +112,9 @@ Shader "Squadra/DartHull"
                 SurfaceData surfaceData;
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
                 half paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
-                surfaceData.albedo *= lerp(half3(1.0, 1.0, 1.0), _PaintColor.rgb, paint);
+                surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
+                    _PaintColor.rgb, paint);
+                surfaceData.clearCoatMask *= paint;
                 surfaceData.alpha = half(1.0);
 
                 InputData inputData;
@@ -114,7 +124,7 @@ Shader "Squadra/DartHull"
 
                 URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(inputData, surfaceData,
                     IsSpecularSetup(), UseSpecularHighlights(), false,
-                    false, ReceiveShadows(), false, UseEnvironmentReflections());
+                    UseClearCoat(), ReceiveShadows(), false, UseEnvironmentReflections());
                 color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));
                 color.a = OutputAlpha(color.a, false);
                 outColor = color;

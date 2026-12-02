@@ -42,6 +42,8 @@ Stdout is the returned value alone, with no prefix. The CLI also prints a hint l
   Intermittent (only after a restart). Seen 2026-11.
 - **`unity command test run -- --mode editor` right after a recompile can fail once** with "Editor closed the connection" or "No Pipeline instance found". Wait about 10 s and run it again.
   Intermittent; a run right after a recompile passed in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
+- **`capture game_view` saves the Game window at its size on screen,** not at the Game view's rendering resolution: with the view set to 1920×1080 in a smaller window it wrote 1280×720. For a full-resolution picture in play mode, use `ScreenCapture.CaptureScreenshot(path)` from an eval and read the file a moment later.
+  Check: set a 1920×1080 Game view in a window smaller than that, `capture game_view --output-path <file>`; a smaller picture = still true. Seen 2026-12-02.
 - **`editor.playmode start` brings the editor to the front** (`Application.isFocused` turns true). To check how the game behaves in the background, bring another window to the front after starting play mode. From PowerShell, pressing and releasing Alt with `keybd_event` around `SetForegroundWindow` on another process's main window worked in the 2026-12-01 recheck.
   Check: an eval returning `Application.isFocused` before and after `editor.playmode start`. Seen 2026-12-01.
 - **`runtime simulate_key` does not reach UI Toolkit while the editor is not in front** (arrow keys and WASD included). Call the game's own methods instead.
