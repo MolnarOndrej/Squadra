@@ -645,22 +645,26 @@ def build_engine(materials, mount):
     """The main engine: an armoured collar with eight clamps round a heat-stained bell that stands out
     behind it, the hot glow deep inside at the throat. Its plume and its two side puffs belong to it."""
     part = Part("Engine")
-    # Collar: front lip, two segments split by a groove, rear lip.
-    part.lathe([(0.004, 0.055), (0.004, 0.067), (0.0, 0.070), (-0.022, 0.070), (-0.024, 0.0675),
-                (-0.026, 0.070), (-0.046, 0.070), (-0.049, 0.065), (-0.049, 0.056)],
-               [GUNMETAL, GUNMETAL, GUNMETAL, GRAPHITE, GRAPHITE, GUNMETAL, GUNMETAL, GRAPHITE], segments=ROUND)
+    # A turned surface faces outward when its profile runs toward +X, so the engine's profiles run from the bell's
+    # rim forward: drawn the other way they face inward, and Unity, which draws only front faces, shows through
+    # them. Collar: rear lip, two segments split by a groove, front lip.
+    part.lathe(list(reversed([(0.004, 0.055), (0.004, 0.067), (0.0, 0.070), (-0.022, 0.070), (-0.024, 0.0675),
+                              (-0.026, 0.070), (-0.046, 0.070), (-0.049, 0.065), (-0.049, 0.056)])),
+               list(reversed([GUNMETAL, GUNMETAL, GUNMETAL, GRAPHITE, GRAPHITE, GUNMETAL, GUNMETAL, GRAPHITE])),
+               segments=ROUND)
     for i in range(8):
         a = 2 * math.pi * (i + 0.5) / 8
         radial = Vector((0, math.cos(a), math.sin(a)))
         side = Vector((0, -math.sin(a), math.cos(a)))
         part.convex(oriented_box(radial * 0.0725 + Vector((-0.0245, 0, 0)), ((1, 0, 0), side, radial),
                                  (0.0255, 0.0065, 0.0045)), GRAPHITE)
-    # Bell: outside from the collar back to the heat-stained rim, then down the inside to the throat.
-    part.lathe([(-0.049, 0.056), (-0.066, 0.0595), (-0.082, 0.065), (-0.0845, 0.064), (-0.082, 0.061),
-                (-0.060, 0.051), (-0.035, 0.040), (-0.015, 0.032)],
-               [GRAPHITE, HEAT_RIM, HEAT_RIM, NOZZLE_INSIDE, NOZZLE_INSIDE, NOZZLE_INSIDE, NOZZLE_INSIDE],
-               segments=ROUND)
-    part.lathe([(-0.015, 0.032), (-0.012, 0.016), (-0.011, 0.0)], [ENGINE_GLOW, ENGINE_GLOW], segments=ROUND)
+    # Bell: from the throat out along the inside to the heat-stained rim, then forward along the outside to the
+    # collar; the glow deep inside at the throat, facing back out of the nozzle.
+    part.lathe(list(reversed([(-0.049, 0.056), (-0.066, 0.0595), (-0.082, 0.065), (-0.0845, 0.064), (-0.082, 0.061),
+                              (-0.060, 0.051), (-0.035, 0.040), (-0.015, 0.032)])),
+               list(reversed([GRAPHITE, HEAT_RIM, HEAT_RIM, NOZZLE_INSIDE, NOZZLE_INSIDE, NOZZLE_INSIDE,
+                              NOZZLE_INSIDE])), segments=ROUND)
+    part.lathe([(-0.011, 0.0), (-0.012, 0.016), (-0.015, 0.032)], [ENGINE_GLOW, ENGINE_GLOW], segments=ROUND)
     engine = part.finish(materials, parent=mount)
     # The plume starts inside the bell, so its root glows in the nozzle, and streams back along -X.
     build_plume("Engine.Plume", materials, engine, (-0.030, 0.0, 0.0), math.pi, 0.043, ENGINE_PLUME)
