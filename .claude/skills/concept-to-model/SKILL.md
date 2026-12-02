@@ -27,7 +27,7 @@ Load a skill when its phase starts and read its stance and gates before scriptin
 - **Blender 5.3:** the skills were tested on 5.2.1. Check an API against 5.3 when it fails, and note a difference in `docs/concept-to-model.md`.
 - **Units:** the skills work in metres at real size (bevel widths in millimetres). A Squadra model is built in its own units (a Dart is one unit long): convert through the look's real size in the brief, or use the skills' relative rules (a micro bevel about 0.5% of the largest dimension).
 - **Squadra's rules win:** sizes come from the concept (phase 4); a script builds the look and a rerun reproduces it (bakes on the CPU with a fixed seed); normal, height and roughness maps come from geometry, never from a generated image; the author's gates stay.
-- **Third-party:** the five `scenario-blender-*` skills are copied, unchanged, from scenario-labs/skills under the MIT license (`LICENSE.scenario-labs` beside each). Don't edit them: put what Squadra needs in `docs/concept-to-model.md`, this skill or `Art/ConceptToModel/`. How to update them is in the guide's Tools section.
+- **Third-party:** the five `scenario-blender-*` skills are copied from scenario-labs/skills under the MIT license (`LICENSE.scenario-labs` beside each). Don't edit them: put what Squadra needs in `docs/concept-to-model.md`, this skill or `Art/ConceptToModel/`. Only a bug in their scripts is fixed in the copy, reported upstream and listed in the guide's Tools section, which also says how to update them.
 
 ## Tools
 

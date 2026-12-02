@@ -148,7 +148,9 @@ def _pack_unsaved_images(objs, tmp):
             continue
         for n in _image_nodes(mat.node_tree, seen):
             img = n.image
-            if img.packed_file is not None or not (img.source == "GENERATED" or img.is_dirty):
+            # A packed image edited since packing is dirty and its packed bytes are stale, so it
+            # needs a copy too (scenario-labs/skills#473).
+            if not (img.is_dirty or (img.source == "GENERATED" and img.packed_file is None)):
                 continue
             if img not in copies:
                 w, h = img.size
@@ -157,9 +159,11 @@ def _pack_unsaved_images(objs, tmp):
                 name = img.name
                 img.name = name + ".bx_original"
                 cp = bpy.data.images.new(name, w, h, alpha=True)
-                cp.pixels.foreach_set(px)
+                # Setting the color space regenerates a GENERATED image and blanks its pixels
+                # (Blender 5.3), so it goes before the pixels.
                 cp.colorspace_settings.name = img.colorspace_settings.name
                 cp.alpha_mode = img.alpha_mode
+                cp.pixels.foreach_set(px)
                 cp.filepath_raw = os.path.join(tmp, bpy.path.clean_name(name) + ".png")
                 cp.file_format = "PNG"
                 cp.save()
