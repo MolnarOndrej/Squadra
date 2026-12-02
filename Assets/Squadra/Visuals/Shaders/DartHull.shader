@@ -124,7 +124,7 @@ Shader "Squadra/DartHull"
 
                 URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(inputData, surfaceData,
                     IsSpecularSetup(), UseSpecularHighlights(), false,
-                    false, ReceiveShadows(), false, UseEnvironmentReflections());
+                    UseClearCoat(), ReceiveShadows(), false, UseEnvironmentReflections());
                 color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));
                 color.a = OutputAlpha(color.a, false);
                 outColor = color;
