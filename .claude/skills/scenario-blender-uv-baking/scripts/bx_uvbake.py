@@ -2222,6 +2222,15 @@ def unexplode(objs):
     return {"restored": len(objs)}
 
 
+def _enabled(sockets, name):
+    """First ENABLED socket called `name`: Mix has an A, B and Result per data type, and a
+    lookup by name may return a disabled one (scenario-labs/skills#477)."""
+    for s in sockets:
+        if s.name == name and s.enabled:
+            return s
+    raise KeyError(name)
+
+
 def hookup_maps(low, normal=None, ao=None, uv_map=None, directx=False, ao_preview=False):
     """Wire baked maps into every material of the low: Image (Non-Color) -> Normal Map node
     (tangent, UV map set, OPENGL or DIRECTX convention, 5.1+) -> BSDF Normal. AO stays a
@@ -2257,14 +2266,14 @@ def hookup_maps(low, normal=None, ao=None, uv_map=None, directx=False, ao_previe
             mix = nt.nodes.new("ShaderNodeMix")
             mix.data_type = "RGBA"
             mix.blend_type = "MULTIPLY"
-            mix.inputs["Factor"].default_value = 1.0
+            _enabled(mix.inputs, "Factor").default_value = 1.0
             src = bsdf.inputs["Base Color"]
             if src.links:
-                nt.links.new(src.links[0].from_socket, mix.inputs["A"])
+                nt.links.new(src.links[0].from_socket, _enabled(mix.inputs, "A"))
             else:
-                mix.inputs["A"].default_value = src.default_value
-            nt.links.new(ta.outputs["Color"], mix.inputs["B"])
-            nt.links.new(mix.outputs["Result"], src)
+                _enabled(mix.inputs, "A").default_value = src.default_value
+            nt.links.new(ta.outputs["Color"], _enabled(mix.inputs, "B"))
+            nt.links.new(_enabled(mix.outputs, "Result"), src)
         done += 1
     return {"materials": done}
 
@@ -2306,10 +2315,10 @@ def bake_review(low, highs, maps, out_dir, views=("front", "threequarter", "righ
         ta.image = img
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
-        mix.inputs["Factor"].default_value = 1.0
-        mix.inputs["A"].default_value = (0.62, 0.6, 0.58, 1)
-        nt.links.new(ta.outputs["Color"], mix.inputs["B"])
-        nt.links.new(mix.outputs["Result"], b2.inputs["Base Color"])
+        _enabled(mix.inputs, "Factor").default_value = 1.0
+        _enabled(mix.inputs, "A").default_value = (0.62, 0.6, 0.58, 1)
+        nt.links.new(ta.outputs["Color"], _enabled(mix.inputs, "B"))
+        nt.links.new(_enabled(mix.outputs, "Result"), b2.inputs["Base Color"])
     sc, cam, world = _temp_scene("BX_BakeReview", res, engine)
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.03, 0.03, 0.035, 1)
