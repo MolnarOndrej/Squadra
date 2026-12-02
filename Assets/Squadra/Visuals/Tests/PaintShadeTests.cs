@@ -12,18 +12,13 @@ namespace Squadra.Tests
     {
         const double Tolerance = 1e-9;
 
-        // The palette's colors (Palette.cs), sRGB from 0 to 1.
-        static readonly object[] PaletteColors =
-        {
-            new object[] { 0x3FA9FF }, // blue
-            new object[] { 0xFF4D5E }, // red
-            new object[] { 0x4FD675 }, // green
-            new object[] { 0xF2E24A }, // yellow
-            new object[] { 0xB47CFF }, // purple
-            new object[] { 0xFF9340 }, // orange
-        };
-
-        [TestCaseSource(nameof(PaletteColors))]
+        // The palette's colors (Palette.cs): blue, red, green, yellow, purple and orange.
+        [TestCase(0x3FA9FF)]
+        [TestCase(0xFF4D5E)]
+        [TestCase(0x4FD675)]
+        [TestCase(0xF2E24A)]
+        [TestCase(0xB47CFF)]
+        [TestCase(0xFF9340)]
         public void A_palette_color_comes_out_more_saturated_and_darker(int rgb)
         {
             (double r, double g, double b) = Hex(rgb);
@@ -33,7 +28,13 @@ namespace Squadra.Tests
             Assert.That(Value(red, green, blue), Is.LessThan(Value(r, g, b)));
         }
 
-        [TestCaseSource(nameof(PaletteColors))]
+        // The palette's colors (Palette.cs): blue, red, green, yellow, purple and orange.
+        [TestCase(0x3FA9FF)]
+        [TestCase(0xFF4D5E)]
+        [TestCase(0x4FD675)]
+        [TestCase(0xF2E24A)]
+        [TestCase(0xB47CFF)]
+        [TestCase(0xFF9340)]
         public void A_palette_color_keeps_its_hue(int rgb)
         {
             (double r, double g, double b) = Hex(rgb);
