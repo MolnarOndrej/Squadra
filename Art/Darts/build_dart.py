@@ -1308,17 +1308,22 @@ def is_plume(obj):
 
 def finish_low(objects):
     """Readies each mesh for its maps and for Unity: triangles (so Unity and the bake agree on them), split
-    where the surface turns sharply, smooth elsewhere."""
+    where the surface turns sharply, smooth elsewhere. Returns, by mesh, the source of its high-detail copy for
+    the normal bake: the same triangles before the split, since a bevel only rounds an edge two faces share."""
+    sources = {}
     for obj in objects:
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
-        sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(30)]
-        bmesh.ops.split_edges(bm, edges=sharp)
         for face in bm.faces:
             face.smooth = True
+        source = sources[obj] = obj.data.copy()
+        bm.to_mesh(source)
+        sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(30)]
+        bmesh.ops.split_edges(bm, edges=sharp)
         bm.to_mesh(obj.data)
         bm.free()
+    return sources
 
 
 def select_only(objects, active):
@@ -1375,9 +1380,10 @@ def restore_materials(saved):
             obj.data.materials[i] = material
 
 
-def bake_maps(root):
+def bake_maps(root, sources):
     """Bakes the atlas maps onto every mesh of the Dart and returns them as linear arrays (rows from the top):
-    base color with the paint in alpha, and metallic, occlusion and smoothness."""
+    base color with the paint in alpha, and metallic, occlusion and smoothness. Takes the unsplit sources
+    finish_low returns for the high-detail copies, and removes them."""
     started = time.time()
     lows = low_meshes(root)
     setup_bake(1)
@@ -1430,7 +1436,7 @@ def bake_maps(root):
     first = True
     for low in lows:
         high = low.copy()
-        high.data = low.data.copy()
+        high.data = sources[low]
         bpy.context.scene.collection.objects.link(high)
         high.matrix_world = low.matrix_world
         for i, material in enumerate(detail_materials):
@@ -1450,6 +1456,7 @@ def bake_maps(root):
                             target="IMAGE_TEXTURES")
         first = False
         bpy.data.objects.remove(high)
+        bpy.data.meshes.remove(sources[low])
     restore_materials(saved)
     for material in materials + detail_materials:
         bpy.data.materials.remove(material)
@@ -1783,9 +1790,9 @@ def main():
         return
     plumes = [o for o in root.children_recursive if is_plume(o)]
     lows = low_meshes(root)
-    finish_low(lows)
+    sources = finish_low(lows)
     unwrap(lows)
-    maps = textures(bake_maps(root))
+    maps = textures(bake_maps(root, sources))
     saving = "--renders" not in args
     # Beside the trial renders, the trial maps, to look at; otherwise the maps for Unity.
     save_textures(maps, TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"))
