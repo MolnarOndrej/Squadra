@@ -19,6 +19,21 @@ MonoBehaviour:
   engineGlow: {fileID: 2100000, guid: 8d700084a1b995d49bf033c12f1f7044, type: 2}
   chargeGlow: {fileID: 2100000, guid: 57b0150bfc224934791204173f2b207c, type: 2}
   plume: {fileID: 2100000, guid: 9285342f200f2fd4c9b00ef6a0250cc8, type: 2}
+  paintShades:
+  - owner: 1
+    paint: {r: 0.0941176471, g: 0.368627451, b: 0.894117647, a: 1}
+  - owner: 2
+    paint: {r: 0.890196078, g: 0.121568627, b: 0.196078431, a: 1}
+  - owner: 3
+    paint: {r: 0.125490196, g: 0.745098039, b: 0.298039216, a: 1}
+  - owner: 4
+    paint: {r: 0.843137255, g: 0.776470588, b: 0.117647059, a: 1}
+  - owner: 5
+    paint: {r: 0.490196078, g: 0.196078431, b: 0.890196078, a: 1}
+  - owner: 6
+    paint: {r: 0.890196078, g: 0.443137255, b: 0.101960784, a: 1}
+  - owner: 0
+    paint: {r: 0.603921569, g: 0.639215686, b: 0.709803922, a: 1}
   pushing:
     plumeLength: 1.15
     plumeWidth: 1.05
