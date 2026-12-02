@@ -1,0 +1,13 @@
+@import url("unity-theme://default");
+
+/*
+ * The game's text is laid out by UI Toolkit's standard text generator, not the advanced one Unity's
+ * default theme picks. With Unity 6000.7.0b11 on Windows the advanced generator draws text in Arial
+ * Regular, the system font a panel without text settings falls back to, with most glyphs at the wrong
+ * size and place, in the editor and in a player alike; other fonts, and the same Arial loaded from a
+ * project font file, draw correctly. The game uses nothing only the advanced generator offers.
+ * Every theme of the game imports this one in place of Unity's default theme.
+ */
+:root {
+    -unity-text-generator: standard;
+}

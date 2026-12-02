@@ -1,4 +1,4 @@
-@import url("unity-theme://default");
+@import url("../../Menus/UI/BaseTheme.tss");
 
 /* The open list of a dropdown is attached to the panel, outside the editor's own tree, so its look is set here. */
 
