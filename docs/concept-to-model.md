@@ -2,7 +2,9 @@
 
 How an agent turns an approved concept image into a model built by a headless Blender script, with the author reviewing at a few fixed points instead of chasing details round after round. [AGENTS.md](../AGENTS.md) > Art pipeline says where a look's files live and how to call Codex; this page is the order of work, the review gates and the tools. The Dart (`Art/Darts/`, design A) was the first look built this way; its script, `build_dart.py`, is the worked example.
 
-Each phase ends with something the author reviews. Don't start the next phase before they answer.
+Each phase ends with something the author reviews. Don't start the next phase before they answer. Before each review, run the delivery gate (`gate.py`, under Tools) and look at its sheets yourself: the author should never be the one to find a hole, a smear or a part floating free.
+
+The skill `/concept-to-model` conducts this procedure, and the craft of each phase comes from the Blender skills it calls (`scenario-blender-expert`, `-hard-surface`, `-uv-baking`, `-texturing-shading`, `-export`); its table says which phase loads which. Where they and this page differ, this page wins.
 
 ## 1. The brief
 
@@ -48,25 +50,35 @@ The script builds the whole silhouette, the volumes and the paint layout, with e
 
 - `silhouette.py --stacked` on the comparison from above: aim for an overlap of about 0.90 and bands within about 10%.
 - Look at the comparisons in a scratch folder first (the look script's `--renders <dir>` or `--compare <dir>`). Replace the committed review renders, and show them to the author, only once they match.
+- Run `gate.py` on the saved `.blend` and read `review.png` (silhouette, matcap and wire from five sides): the forms read without materials, and nothing floats.
 
 ## 6. Part passes (one gate per round)
 
 Model each part against its detail sheet. Each round, send the author one `review_board.py` sheet: a row per numbered feature you changed, the concept's crop beside the model's. The author answers by number. Joints get rows of their own.
 
+- **Edges catch the light** (`scenario-blender-hard-surface`): cut first, bevel after, normals last. A small bevel at 30° with Harden Normals after every cut, so no edge is perfectly sharp; normals weighted by face area, so flat faces read flat. On a model shown large, real bevels on the exported mesh beat bevels baked into the normal map: they stay crisp and do not shimmer at a distance.
+- **Every groove, wall or step is wider than twice the bevel,** or the bevel shrinks across the whole part. Keep a cutter clearly away from an edge or exactly on it.
+- **Before each round:** `gate.py --closeups <the parts you changed>`. In the close-ups with back faces hidden, a face pointing inward shows as magenta: Blender's renders draw both sides of a face and hide it, Unity draws only the front.
+
 ## 7. Close-up detail and maps
 
-A model shown large gets its surface detail in maps baked by the same script, not in more geometry (the Dart's stage 2, `build_dart.py`, is the worked example):
+A model shown large gets its small surface detail in maps baked by the same script, and its edges and larger forms in geometry (phase 6). The Dart's stage 2, `build_dart.py`, is the worked example of the maps.
 
-- **Size the detail for the closest view the game shows,** in pixels: the Dart's panel lines are about a pixel and a half wide and its fasteners two pixels across when it is 540 pixels long. Detail drawn for Blender's close renders vanishes in the game.
+- **Design the detail from the concept, not from a rule.** Number every panel seam, fastener group, vent and hatch the concept shows, as in phase 3, and let the author correct the map before drawing any of it. A concept's detail is sparse and grouped (fasteners at panel corners, calm areas between busy ones); evenly repeated rows of fasteners read as noise. A Codex detail sheet of a surface, copied from the concept, helps where the concept is too small to read.
+- **Size the detail for the closest view the game shows,** in pixels: the Dart's panel lines are about a pixel and a half wide and its fasteners two pixels across when it is 540 pixels long. Detail drawn for Blender's close renders vanishes in the game, and detail finer than a pixel or two shimmers.
 - **Panel lines and fasteners as a height map** drawn in numpy, seen from above in the model's own units, one channel per part of the hull, chosen per face by an integer face attribute. A line drawn across a vertical wall's footprint runs down the wall, which gives the segment lines on edges' sides for free.
 - **Bake from a high-detail copy:** the same mesh with a bevel modifier (harden normals) and the height map as bump gives the normal map; the base color, metallic, roughness and paint mask are emission bakes of the surfaces' own shading (grime, streaks, edge wear from Cycles' Bevel node); occlusion is an AO bake of the model itself. One atlas for every mesh, unwrapped together.
 - **Triangulate and split the low mesh at sharp edges before unwrapping,** export normals without tangents, and let Unity compute MikkTSpace tangents: Unity and the bake then agree and the normal map fits.
 - **Faces nobody sees** (a panel's underside in its pocket) are removed after the cuts, so they take no room in the atlas.
+- **Padding and seams** (`scenario-blender-uv-baking`): islands at least res/128 apart (16 pixels at 2048), every hard edge a seam, unique UVs wherever baked lighting differs.
+- **Wear and dirt from baked maps** (`scenario-blender-texturing-shading`): drive edge wear from curvature derived from the baked normal map and dirt from the baked occlusion, through masks with contrast. Cycles' Bevel and AO nodes are noisy, and thresholding them gives specks.
 - Use the CPU and a fixed seed for the bakes, so a rerun writes the same maps.
 
 ## 8. Assembly and handover
 
-The full review set (close-ups, the labeled parts view with mount and muzzle points, gameplay sizes in every player color, the comparison with the game), the look's README, and the pull request as AGENTS.md describes.
+- **The gate passes:** `gate.py` prints `GATE PASS`, or every remaining warning is explained in the handover.
+- **The export reaches Unity as built** (`scenario-blender-export`): scale, axes, materials by name, normals kept; then the model in the Showcase, in Unity's own renderer, from every preset.
+- The full review set (close-ups, the labeled parts view with mount and muzzle points, gameplay sizes in every player color, the comparison with the game), the look's README, and the pull request as AGENTS.md describes.
 
 ## Giving feedback (for the author)
 
@@ -81,6 +93,8 @@ The full review set (close-ups, the labeled parts view with mount and muzzle poi
 - **Check heights with a raycast** when something pokes through a surface; a `bmesh` inset collapses at sharp tips, so the surface may not be where its formula says.
 - **A shell over another surface** (the Dart's raised blue cover) has to follow that surface's creases exactly, or the surface pokes through it. A body lofted through sections runs straight between them, so where it has to follow a curve (the Dart's shoulder where the nose ledges ease down), give it sections close together there; otherwise the shell, computed on the curve, and the body, straight between sections, part company.
 - **Paint by facet,** not by how steep a face is, so each level keeps its color.
+- **A turned profile faces outward only when it runs toward +X** (`Part.lathe`). The Dart's engine was turned from its front to its rim, so its collar and bell faced inward: Blender's renders showed them, and Unity, drawing only front faces, showed through them. `gate.py`'s close-ups with back faces hidden catch it.
+- **Reruns must reproduce the files:** a `bmesh` UV sphere came out slightly different on each run and reshuffled the whole UV atlas (the eye is now turned like the other round parts), and Blender's FBX exporter takes object IDs from Python's per-run string hash (`stable_fbx_ids` in `build_dart.py`). Compare two runs' maps byte for byte before trusting a bake.
 - **Windows briefly locks new PNGs** (a viewer or an indexer): write under a temporary name and move into place, retrying.
 - **Python reads Windows paths** (`C:/...`), not Git Bash's `/c/...`.
 
@@ -96,5 +110,12 @@ In `Art/ConceptToModel/`, run with plain Python (`python -m pip install pillow n
 | `review_board.py` | Lays the concept's and the model's crops side by side per numbered feature. |
 | `silhouette.py` | Overlap and band-by-band width of the model against the concept, with an overlay picture. |
 | `solve_camera.py` | Finds the camera a concept view was drawn from, from landmarks. |
+| `gate.py` | Run in Blender on a look's saved `.blend`: the delivery gate (`bx_audit.deliverable`, game profile: floating parts, parts inside out, z-fighting, duplicate faces, unapplied scale, missing UVs) and the review sheets, with back faces hidden as Unity draws them and close-ups of named parts. Its docstring gives the command. |
 
 The Blender side is `blender_model.py`, imported by each look's script running in Blender: colors and materials, shape building (`Part`: convex hulls, boxes, turned profiles, spheres), boolean cuts (`carve`), joining a hull's pieces, scenes, lights and cameras, rendering and saving pictures, and `compare_with_concept`. `Art/Darts/build_dart.py` shows how a look uses it; what only one look needs stays in that look's script.
+
+### The Blender skills
+
+`.claude/skills/scenario-blender-expert`, `-hard-surface`, `-uv-baking`, `-texturing-shading` and `-export` are copied unchanged from [scenario-labs/skills](https://github.com/scenario-labs/skills) (commit `0a105d2`, 30 November 2026) under the MIT license, kept in `LICENSE.scenario-labs` beside each. Each brings its stance and gates in `SKILL.md`, tested procedures and a critique rubric in `references/`, and a toolkit in `scripts/` that uses only Blender, bmesh and numpy (the export skill also starts Blender again to re-import what it wrote). They target Blender 5.2.1 and a metric, real-size scene; "How they fit Squadra" in `/concept-to-model` says how to use them here.
+
+To update them, read the new versions' scripts first (AGENTS.md), then copy the five folders over the old ones with the new license, change the commit here, and rerun `gate.py` on the Dart to check the toolkit still loads. Don't edit them in place: what Squadra needs goes on this page, in the skill or in `Art/ConceptToModel/`.
