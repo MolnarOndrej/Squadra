@@ -1,0 +1,718 @@
+fileFormatVersion: 2
+guid: 8f7acb86ca9e878498db38e0fd7a8003
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6545319287294899977
+    second: DartBaseColor_0
+  - first:
+      213: -1940127110012405483
+    second: DartBaseColor_1
+  - first:
+      213: 20621862493411517
+    second: DartBaseColor_2
+  - first:
+      213: -643095750085909004
+    second: DartBaseColor_3
+  - first:
+      213: -4053237434563037403
+    second: DartBaseColor_4
+  - first:
+      213: -4585948436609375285
+    second: DartBaseColor_5
+  - first:
+      213: 5906224358113570651
+    second: DartBaseColor_6
+  - first:
+      213: 8878376904424544467
+    second: DartBaseColor_7
+  - first:
+      213: -4836607596362197603
+    second: DartBaseColor_8
+  - first:
+      213: -3405024147351688047
+    second: DartBaseColor_9
+  - first:
+      213: 7400577045089045617
+    second: DartBaseColor_10
+  - first:
+      213: -5673613029036581353
+    second: DartBaseColor_11
+  - first:
+      213: 8077787826908437331
+    second: DartBaseColor_12
+  - first:
+      213: -4254728295621631956
+    second: DartBaseColor_13
+  - first:
+      213: -8287954637816219941
+    second: DartBaseColor_14
+  - first:
+      213: -6290260359162460776
+    second: DartBaseColor_15
+  - first:
+      213: 8859249422280535212
+    second: DartBaseColor_16
+  - first:
+      213: 4222936647757399465
+    second: DartBaseColor_17
+  - first:
+      213: 7483095782313688818
+    second: DartBaseColor_18
+  - first:
+      213: -8733975830370025594
+    second: DartBaseColor_19
+  - first:
+      213: 805218308892654957
+    second: DartBaseColor_20
+  - first:
+      213: -4689741349916047220
+    second: DartBaseColor_21
+  - first:
+      213: 6416139779901567190
+    second: DartBaseColor_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DartBaseColor_0
+      rect:
+        serializedVersion: 2
+        x: 1312
+        y: 1963
+        width: 21
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f8464b69ca5a25a0800000000000000
+      internalID: -6545319287294899977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_1
+      rect:
+        serializedVersion: 2
+        x: 1298
+        y: 1888
+        width: 22
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 519fa943ca84315e0800000000000000
+      internalID: -1940127110012405483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_2
+      rect:
+        serializedVersion: 2
+        x: 1358
+        y: 1888
+        width: 21
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db8d6848973494000800000000000000
+      internalID: 20621862493411517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_3
+      rect:
+        serializedVersion: 2
+        x: 1255
+        y: 1825
+        width: 20
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f5e09392d34317f0800000000000000
+      internalID: -643095750085909004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_4
+      rect:
+        serializedVersion: 2
+        x: 1315
+        y: 1825
+        width: 18
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 527fd8a370200c7c0800000000000000
+      internalID: -4053237434563037403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_5
+      rect:
+        serializedVersion: 2
+        x: 337
+        y: 1721
+        width: 23
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc3e3adb1307b50c0800000000000000
+      internalID: -4585948436609375285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_6
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 1363
+        width: 599
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5f6e1dd2cf17f150800000000000000
+      internalID: 5906224358113570651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_7
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 1425
+        width: 655
+        height: 162
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d8d14241c4563b70800000000000000
+      internalID: 8878376904424544467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_8
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 874
+        width: 75
+        height: 596
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9510ec340be0ecb0800000000000000
+      internalID: -4836607596362197603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_9
+      rect:
+        serializedVersion: 2
+        x: 563
+        y: 860
+        width: 25
+        height: 156
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19ca97d149ceeb0d0800000000000000
+      internalID: -3405024147351688047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_10
+      rect:
+        serializedVersion: 2
+        x: 590
+        y: 700
+        width: 30
+        height: 526
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17c4171dc9124b660800000000000000
+      internalID: 7400577045089045617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_11
+      rect:
+        serializedVersion: 2
+        x: 1253
+        y: 391
+        width: 99
+        height: 771
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71e1f3b92074341b0800000000000000
+      internalID: -5673613029036581353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_12
+      rect:
+        serializedVersion: 2
+        x: 1476
+        y: 438
+        width: 162
+        height: 654
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35b1ad90b311a1070800000000000000
+      internalID: 8077787826908437331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_13
+      rect:
+        serializedVersion: 2
+        x: 1721
+        y: 1009
+        width: 73
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c206bab582b24f4c0800000000000000
+      internalID: -4254728295621631956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_14
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 118
+        width: 65
+        height: 642
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd6b96a1b254bfc80800000000000000
+      internalID: -8287954637816219941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_15
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 212
+        width: 68
+        height: 772
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8958663d78184b8a0800000000000000
+      internalID: -6290260359162460776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_16
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 237
+        width: 36
+        height: 633
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cacad97496062fa70800000000000000
+      internalID: 8859249422280535212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_17
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 717
+        width: 23
+        height: 134
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a50f8ec182ea9a30800000000000000
+      internalID: 4222936647757399465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_18
+      rect:
+        serializedVersion: 2
+        x: 1130
+        y: 129
+        width: 83
+        height: 703
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fef70587fb49d760800000000000000
+      internalID: 7483095782313688818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_19
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 303
+        width: 30
+        height: 244
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68f72f1c14faac680800000000000000
+      internalID: -8733975830370025594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_20
+      rect:
+        serializedVersion: 2
+        x: 666
+        y: 3
+        width: 71
+        height: 633
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6dff2429c5bc2b00800000000000000
+      internalID: 805218308892654957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_21
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 75
+        width: 246
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c880bcde611baeeb0800000000000000
+      internalID: -4689741349916047220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartBaseColor_22
+      rect:
+        serializedVersion: 2
+        x: 137
+        y: 42
+        width: 334
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d0394ab225ba0950800000000000000
+      internalID: 6416139779901567190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DartBaseColor_0: -6545319287294899977
+      DartBaseColor_1: -1940127110012405483
+      DartBaseColor_10: 7400577045089045617
+      DartBaseColor_11: -5673613029036581353
+      DartBaseColor_12: 8077787826908437331
+      DartBaseColor_13: -4254728295621631956
+      DartBaseColor_14: -8287954637816219941
+      DartBaseColor_15: -6290260359162460776
+      DartBaseColor_16: 8859249422280535212
+      DartBaseColor_17: 4222936647757399465
+      DartBaseColor_18: 7483095782313688818
+      DartBaseColor_19: -8733975830370025594
+      DartBaseColor_2: 20621862493411517
+      DartBaseColor_20: 805218308892654957
+      DartBaseColor_21: -4689741349916047220
+      DartBaseColor_22: 6416139779901567190
+      DartBaseColor_3: -643095750085909004
+      DartBaseColor_4: -4053237434563037403
+      DartBaseColor_5: -4585948436609375285
+      DartBaseColor_6: 5906224358113570651
+      DartBaseColor_7: 8878376904424544467
+      DartBaseColor_8: -4836607596362197603
+      DartBaseColor_9: -3405024147351688047
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

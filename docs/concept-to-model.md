@@ -1,6 +1,6 @@
 # From a concept image to a Blender model
 
-How an agent turns an approved concept image into a model built by a headless Blender script, with the author reviewing at a few fixed points instead of chasing details round after round. [AGENTS.md](../AGENTS.md) > Art pipeline says where a look's files live and how to call Codex; this page is the order of work, the review gates and the tools. The Dart (`Art/Darts/`, design A) was the first look built this way; its script, `build_drafts.py`, is the worked example.
+How an agent turns an approved concept image into a model built by a headless Blender script, with the author reviewing at a few fixed points instead of chasing details round after round. [AGENTS.md](../AGENTS.md) > Art pipeline says where a look's files live and how to call Codex; this page is the order of work, the review gates and the tools. The Dart (`Art/Darts/`, design A) was the first look built this way; its script, `build_dart.py`, is the worked example.
 
 Each phase ends with something the author reviews. Don't start the next phase before they answer.
 
@@ -53,7 +53,18 @@ The script builds the whole silhouette, the volumes and the paint layout, with e
 
 Model each part against its detail sheet. Each round, send the author one `review_board.py` sheet: a row per numbered feature you changed, the concept's crop beside the model's. The author answers by number. Joints get rows of their own.
 
-## 7. Assembly and handover
+## 7. Close-up detail and maps
+
+A model shown large gets its surface detail in maps baked by the same script, not in more geometry (the Dart's stage 2, `build_dart.py`, is the worked example):
+
+- **Size the detail for the closest view the game shows,** in pixels: the Dart's panel lines are about a pixel and a half wide and its fasteners two pixels across when it is 540 pixels long. Detail drawn for Blender's close renders vanishes in the game.
+- **Panel lines and fasteners as a height map** drawn in numpy, seen from above in the model's own units, one channel per part of the hull, chosen per face by an integer face attribute. A line drawn across a vertical wall's footprint runs down the wall, which gives the segment lines on edges' sides for free.
+- **Bake from a high-detail copy:** the same mesh with a bevel modifier (harden normals) and the height map as bump gives the normal map; the base color, metallic, roughness and paint mask are emission bakes of the surfaces' own shading (grime, streaks, edge wear from Cycles' Bevel node); occlusion is an AO bake of the model itself. One atlas for every mesh, unwrapped together.
+- **Triangulate and split the low mesh at sharp edges before unwrapping,** export normals without tangents, and let Unity compute MikkTSpace tangents: Unity and the bake then agree and the normal map fits.
+- **Faces nobody sees** (a panel's underside in its pocket) are removed after the cuts, so they take no room in the atlas.
+- Use the CPU and a fixed seed for the bakes, so a rerun writes the same maps.
+
+## 8. Assembly and handover
 
 The full review set (close-ups, the labeled parts view with mount and muzzle points, gameplay sizes in every player color, the comparison with the game), the look's README, and the pull request as AGENTS.md describes.
 
@@ -86,4 +97,4 @@ In `Art/ConceptToModel/`, run with plain Python (`python -m pip install pillow n
 | `silhouette.py` | Overlap and band-by-band width of the model against the concept, with an overlay picture. |
 | `solve_camera.py` | Finds the camera a concept view was drawn from, from landmarks. |
 
-The Blender side is `blender_model.py`, imported by each look's script running in Blender: colors and materials, shape building (`Part`: convex hulls, boxes, turned profiles, spheres), boolean cuts (`carve`), joining a hull's pieces, scenes, lights and cameras, rendering and saving pictures, and `compare_with_concept`. `Art/Darts/build_drafts.py` shows how a look uses it; what only one look needs stays in that look's script.
+The Blender side is `blender_model.py`, imported by each look's script running in Blender: colors and materials, shape building (`Part`: convex hulls, boxes, turned profiles, spheres), boolean cuts (`carve`), joining a hull's pieces, scenes, lights and cameras, rendering and saving pictures, and `compare_with_concept`. `Art/Darts/build_dart.py` shows how a look uses it; what only one look needs stays in that look's script.

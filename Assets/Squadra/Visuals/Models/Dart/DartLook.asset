@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 996ef1706e4680446b2a66d3e4695cb7, type: 3}
+  m_Name: DartLook
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DartLook
+  closeUpModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
+  battlefieldModel: {fileID: 0}
+  hull: {fileID: 2100000, guid: c8c2ac4acd06d1c4a86bde4064c1e598, type: 2}
+  sensorEye: {fileID: 2100000, guid: 72964a815a42ba54181715893d798ccb, type: 2}
+  engineGlow: {fileID: 2100000, guid: 8d700084a1b995d49bf033c12f1f7044, type: 2}
+  chargeGlow: {fileID: 2100000, guid: 57b0150bfc224934791204173f2b207c, type: 2}
+  plume: {fileID: 2100000, guid: 9285342f200f2fd4c9b00ef6a0250cc8, type: 2}
+  pushing:
+    plumeLength: 1.15
+    plumeWidth: 1.05
+    plumeBrightness: 4
+    plumeFlicker: 1
+    pulse: 0
+    nozzleGlow: 1.4
+    retroLength: 0
+    retroBrightness: 0
+    puffs: 0
+  cruising:
+    plumeLength: 0.6
+    plumeWidth: 0.9
+    plumeBrightness: 2
+    plumeFlicker: 0.25
+    pulse: 0
+    nozzleGlow: 1
+    retroLength: 0
+    retroBrightness: 0
+    puffs: 0
+  holdingStill:
+    plumeLength: 0.17
+    plumeWidth: 0.8
+    plumeBrightness: 1.3
+    plumeFlicker: 0.1
+    pulse: 0.6
+    nozzleGlow: 0.35
+    retroLength: 0
+    retroBrightness: 0
+    puffs: 1
+  braking:
+    plumeLength: 0
+    plumeWidth: 0.5
+    plumeBrightness: 0
+    plumeFlicker: 0
+    pulse: 0
+    nozzleGlow: 0.12
+    retroLength: 0.16
+    retroBrightness: 3
+    puffs: 0
+  engineEaseSeconds: 0.35
+  pulseRate: 1.2
+  puffInterval: 1.7
+  puffSeconds: 0.2
+  puffLength: 0.05
+  puffBrightness: 1.6
+  largestBank: 60
+  bankEaseSeconds: 0.2
+  chargeGlowColor: {r: 1, g: 0.235, b: 0.627, a: 1}
+  chargeGlowBrightness: 6

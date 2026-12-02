@@ -1,0 +1,192 @@
+// A Dart's close-up hull and parts, lit by the scene's lights: URP's Lit reading the Dart look's baked maps,
+// with the owner's paint applied where the base map's alpha marks it.
+// - _BaseMap: base color (rgb); where painted, the grime the paint is multiplied by. The paint mask (a).
+// - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g) and smoothness (a).
+// - _BumpMap: tangent-space normals, baked from the high-detail model with its bevels, panel lines and fasteners.
+// _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
+Shader "Squadra/DartHull"
+{
+    Properties
+    {
+        [MainTexture][NoScaleOffset] _BaseMap ("Base color (rgb), paint (a)", 2D) = "white" {}
+        [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), smoothness (a)", 2D) = "white" {}
+        [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
+        [NoScaleOffset][Normal] _BumpMap ("Normal map", 2D) = "bump" {}
+        [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.247, 0.663, 1, 1)
+        _Smoothness ("Smoothness scale", Range(0, 1)) = 1
+        _BumpScale ("Normal scale", Range(0, 2)) = 1
+        _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
+
+        // The rest of what URP's Lit reads, at Lit's own defaults.
+        [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
+        [HideInInspector] _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
+        [HideInInspector] _Metallic ("Metallic", Range(0, 1)) = 0
+        [HideInInspector] _SpecColor ("Specular", Color) = (0.2, 0.2, 0.2, 1)
+        [HideInInspector] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
+        [HideInInspector] _Parallax ("Parallax", Range(0.005, 0.08)) = 0.005
+        [HideInInspector] _ClearCoatMask ("Clear coat", Range(0, 1)) = 0
+        [HideInInspector] _ClearCoatSmoothness ("Clear coat smoothness", Range(0, 1)) = 0
+        [HideInInspector] _DetailAlbedoMapScale ("Detail albedo scale", Range(0, 2)) = 1
+        [HideInInspector] _DetailNormalMapScale ("Detail normal scale", Range(0, 2)) = 1
+        [HideInInspector] _Blend ("Blend", Float) = 0
+        [HideInInspector] _Surface ("Surface", Float) = 0
+    }
+
+    SubShader
+    {
+        Tags
+        {
+            "RenderType" = "Opaque"
+            "RenderPipeline" = "UniversalPipeline"
+            "UniversalMaterialType" = "Lit"
+            "IgnoreProjector" = "True"
+        }
+
+        HLSLINCLUDE
+        // Always on: every Dart look has its maps.
+        #define _NORMALMAP 1
+        #define _METALLICSPECGLOSSMAP 1
+        #define _OCCLUSIONMAP 1
+        ENDHLSL
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+
+            Cull Back
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex LitPassVertex
+            #pragma fragment DartHullFragment
+
+            // As URP's Lit takes the pipeline's lights, shadows and fog.
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _LIGHT_FALLOFF_QUADRATIC
+            #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile_fragment _FOG_ANALYTIC _FOG_VOLUMETRIC
+            #pragma multi_compile _ _LIGHT_LAYERS
+            #pragma multi_compile_fragment _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile _ _EXPOSURE
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile_fragment _ DEBUG_DISPLAY
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+
+            // Per renderer, so outside the material's constant buffer.
+            half4 _PaintColor;
+
+            // URP's Lit fragment, with the paint laid on the surface before it is lit.
+            void DartHullFragment(
+                Varyings input
+                , out half4 outColor : SV_Target0
+            #ifdef _WRITE_RENDERING_LAYERS
+                , out uint outRenderingLayers : SV_Target1
+            #endif
+            )
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                SurfaceData surfaceData;
+                InitializeStandardLitSurfaceData(input.uv, surfaceData);
+                half paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
+                surfaceData.albedo *= lerp(half3(1.0, 1.0, 1.0), _PaintColor.rgb, paint);
+                surfaceData.alpha = half(1.0);
+
+                InputData inputData;
+                InitializeInputData(input, surfaceData.normalTS, inputData);
+                SETUP_DEBUG_TEXTURE_DATA(inputData, UNDO_TRANSFORM_TEX(input.uv, _BaseMap));
+                InitializeBakedGIData(input, inputData);
+
+                URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(inputData, surfaceData,
+                    IsSpecularSetup(), UseSpecularHighlights(), false,
+                    false, ReceiveShadows(), false, UseEnvironmentReflections());
+                color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));
+                color.a = OutputAlpha(color.a, false);
+                outColor = color;
+
+            #ifdef _WRITE_RENDERING_LAYERS
+                outRenderingLayers = EncodeMeshRenderingLayer();
+            #endif
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex ShadowPassVertex
+            #pragma fragment ShadowPassFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+
+            ZWrite On
+            ColorMask R
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex DepthOnlyVertex
+            #pragma fragment DepthOnlyFragment
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex DepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile _ _WRITE_SMOOTHNESS
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
+            ENDHLSL
+        }
+    }
+
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

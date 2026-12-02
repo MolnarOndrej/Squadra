@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.ShowcaseModels
   models:
   - name: Dart
-    model: {fileID: 8108567054310421206, guid: b1527aeb92347f841a3597be61fb32f4, type: 3}
+    model: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
     closestView: 2

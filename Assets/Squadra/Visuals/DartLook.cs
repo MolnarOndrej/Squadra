@@ -1,0 +1,172 @@
+using Squadra.Visuals;
+using UnityEngine;
+
+namespace Squadra
+{
+    /// <summary>
+    /// One whole look of a Dart, self-contained, so a faction can later get a look of its own that behaves the
+    /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
+    /// on it), a slot for the battlefield model (filled in stage 3), the materials, the engine's four states,
+    /// how far and how fast it banks, and the guns' charge glow. Every look provides the same named mount
+    /// points (<see cref="MountNames"/>) and muzzle points (<see cref="MuzzleNames"/>), so effects and upgrades
+    /// ask the look where a part sits or a gun fires from instead of guessing an offset per look.
+    ///
+    /// The shipped look is <c>Visuals/Models/Dart/DartLook.asset</c>, built from <c>Art/Darts/build_dart.py</c>'s
+    /// export; <c>Squadra &gt; Build Showcase Scene</c> makes its materials, prefab and this asset when they are
+    /// missing and otherwise leaves them as edited.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Squadra/Dart Look", fileName = "DartLook")]
+    public sealed class DartLook : ScriptableObject
+    {
+        /// <summary>
+        /// The mount points every Dart look provides, by name: the engine, the guns and the retro jets at the
+        /// nose, the shield emitter on the dorsal spine, and the wings or armor.
+        /// </summary>
+        public static readonly string[] MountNames =
+        {
+            "Mount.Engine", "Mount.Gun.L", "Mount.Gun.R", "Mount.RetroJet.L", "Mount.RetroJet.R", "Mount.Shield",
+            "Mount.Wing.L", "Mount.Wing.R",
+        };
+
+        /// <summary>The muzzle points every Dart look provides, one at each gun's barrel tip.</summary>
+        public static readonly string[] MuzzleNames = { "Muzzle.Gun.L", "Muzzle.Gun.R" };
+
+        [Header("Models")]
+        [Tooltip("The close-up model: a prefab with DartCloseUp on its root, one unit long, nose along +X and top "
+            + "toward the camera.")]
+        [SerializeField] GameObject closeUpModel;
+
+        [Tooltip("The battlefield model, at most 256 vertices, drawn in batches by the thousand. Empty until stage 3 "
+            + "of the Dart look fills it.")]
+        [SerializeField] Mesh battlefieldModel;
+
+        [Header("Materials")]
+        [Tooltip("The hull and its parts, reading the baked maps; the owner's paint is laid on where the base map's "
+            + "alpha marks it.")]
+        [SerializeField] Material hull;
+
+        [Tooltip("The sensor eye at the nose.")]
+        [SerializeField] Material sensorEye;
+
+        [Tooltip("The glow inside the engine's and the retro jets' nozzles. Its own emission is the glow at full; "
+            + "each engine state sets a share of it.")]
+        [SerializeField] Material engineGlow;
+
+        [Tooltip("The guns' charge glow areas, the copper bands at the front of their receivers.")]
+        [SerializeField] Material chargeGlow;
+
+        [Tooltip("The plumes: the main engine's, the retro jets' flames and the side thrusters' puffs.")]
+        [SerializeField] Material plume;
+
+        [Header("Engine states")]
+        [SerializeField] DartEngineLook pushing = new DartEngineLook(1.15f, 1.05f, 4f, 1f, 0f, 1.4f, 0f, 0f, 0f);
+        [SerializeField] DartEngineLook cruising = new DartEngineLook(0.6f, 0.9f, 2f, 0.25f, 0f, 1f, 0f, 0f, 0f);
+        [SerializeField] DartEngineLook holdingStill = new DartEngineLook(0.17f, 0.8f, 1.3f, 0.1f, 0.6f, 0.35f, 0f, 0f, 1f);
+        [SerializeField] DartEngineLook braking = new DartEngineLook(0f, 0.5f, 0f, 0f, 0f, 0.12f, 0.16f, 3f, 0f);
+
+        [Tooltip("About how long the engine takes to ease from one state to the next, in seconds.")]
+        [Min(0f)]
+        [SerializeField] float engineEaseSeconds = 0.35f;
+
+        [Tooltip("How many times a second a pulsing engine dims and brightens.")]
+        [Min(0f)]
+        [SerializeField] float pulseRate = 1.2f;
+
+        [Tooltip("About how often each side thruster puffs while the Dart holds still, in seconds.")]
+        [Min(0.1f)]
+        [SerializeField] float puffInterval = 1.7f;
+
+        [Tooltip("How long one puff lasts, in seconds.")]
+        [Min(0.01f)]
+        [SerializeField] float puffSeconds = 0.2f;
+
+        [Tooltip("How far a puff reaches at its fullest, in Dart lengths.")]
+        [Min(0f)]
+        [SerializeField] float puffLength = 0.05f;
+
+        [Tooltip("How bright a puff burns at its fullest.")]
+        [Min(0f)]
+        [SerializeField] float puffBrightness = 1.6f;
+
+        [Header("Banking")]
+        [Tooltip("The largest bank to either side, in degrees.")]
+        [Range(0f, 90f)]
+        [SerializeField] float largestBank = 60f;
+
+        [Tooltip("About how long the Dart takes to reach a new bank, in seconds.")]
+        [Min(0f)]
+        [SerializeField] float bankEaseSeconds = 0.2f;
+
+        [Header("Charge glow")]
+        [Tooltip("The guns' charge glow's color: one of its own, apart from the owners', the sensor eye's cyan and the "
+            + "engine's white. A placeholder until shots have a look of their own; the glow follows it.")]
+        [ColorUsage(false)]
+        [SerializeField] Color chargeGlowColor = new Color(1f, 0.235f, 0.627f, 1f);
+
+        [Tooltip("How bright the charge glow burns at full charge; above 1 the game's bloom catches it.")]
+        [Min(0f)]
+        [SerializeField] float chargeGlowBrightness = 6f;
+
+        public GameObject CloseUpModel => closeUpModel;
+
+        public Mesh BattlefieldModel => battlefieldModel;
+
+        public Material Hull => hull;
+
+        public Material SensorEye => sensorEye;
+
+        public Material EngineGlow => engineGlow;
+
+        public Material ChargeGlow => chargeGlow;
+
+        public Material Plume => plume;
+
+        public float EngineEaseSeconds => engineEaseSeconds;
+
+        public float PulseRate => pulseRate;
+
+        public float PuffInterval => puffInterval;
+
+        public float PuffSeconds => puffSeconds;
+
+        public float PuffLength => puffLength;
+
+        public float PuffBrightness => puffBrightness;
+
+        public float LargestBank => largestBank;
+
+        public float BankEaseSeconds => bankEaseSeconds;
+
+        public Color ChargeGlowColor => chargeGlowColor;
+
+        public float ChargeGlowBrightness => chargeGlowBrightness;
+
+        /// <summary>How the engine looks in <paramref name="state"/>.</summary>
+        public DartEngineLook Engine(EngineState state)
+        {
+            switch (state)
+            {
+                case EngineState.Pushing: return pushing;
+                case EngineState.HoldingStill: return holdingStill;
+                case EngineState.Braking: return braking;
+                default: return cruising;
+            }
+        }
+
+        /// <summary>How many muzzle points the look provides.</summary>
+        public int MuzzleCount => MuzzleNames.Length;
+
+        /// <summary>
+        /// Where the gun at <paramref name="index"/> fires from and which way, in the Dart's own space as the
+        /// close-up model lies level (one unit long, nose along +X, top toward the camera), or false when the
+        /// close-up model lacks that point.
+        /// </summary>
+        public bool TryGetMuzzle(int index, out Vector3 position, out Vector3 direction)
+        {
+            position = Vector3.zero;
+            direction = Vector3.right;
+            DartCloseUp model = closeUpModel != null ? closeUpModel.GetComponent<DartCloseUp>() : null;
+            return model != null && model.TryGetLevelMuzzle(index, out position, out direction);
+        }
+    }
+}
