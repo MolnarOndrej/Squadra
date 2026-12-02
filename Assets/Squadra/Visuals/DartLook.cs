@@ -66,7 +66,10 @@ namespace Squadra
         [SerializeField]
         DartPaintShade[] paintShades =
         {
-            new DartPaintShade(Faction.Blue, Hex(0x185EE4)),
+            // The concept's royal blue as the Showcase shows it: the concept's own 0x185EE4, painted as it is,
+            // came out duller (median 27,94,205 against the concept's 24,93,227) once the game's tonemapping
+            // eased its blue down. The others are PaintShade's deeper shades of the palette's colors.
+            new DartPaintShade(Faction.Blue, Hex(0x1A5CFF)),
             new DartPaintShade(Faction.Red, Hex(0xE31F32)),
             new DartPaintShade(Faction.Green, Hex(0x20BE4C)),
             new DartPaintShade(Faction.Yellow, Hex(0xD7C61E)),
