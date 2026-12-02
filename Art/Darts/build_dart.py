@@ -169,7 +169,9 @@ A_WING_PANEL = [(-0.474, 0.300), (-0.447, 0.300), (-0.327, 0.246), (-0.262, 0.20
 
 # The body's cross-sections: (x, top half width, top height, shoulder half width, keel half width, keel depth).
 # The shoulder is where the blue upper body meets the grey lower body, level with the wing root's top.
-A_BODY = [(-0.385, 0.028, 0.056, 0.050, 0.032, 0.046),
+# The first section stands just ahead of the wing's root edge (x = -0.385), inside the tail housing, so the body's
+# tail cap and the wing's root edge never lie in one plane and flicker.
+A_BODY = [(-0.3835, 0.028, 0.056, 0.050, 0.032, 0.046),
           (-0.326, 0.028, 0.078, 0.056, 0.034, 0.050),
           (-0.250, 0.028, 0.082, 0.056, 0.033, 0.048),
           (-0.185, 0.027, 0.085, 0.054, 0.032, 0.047),
@@ -336,6 +338,43 @@ def build_wing(materials):
     return bmesh_object("Hull.Wing", bm, materials)
 
 
+def clean(obj):
+    """Removes what the boolean cuts leave behind: vertices on one another, faces of no area and faces made twice
+    on the same vertices (three in the cover's nose vent), which flicker in Unity."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    seen, twice = set(), []
+    for face in bm.faces:
+        key = frozenset(v.index for v in face.verts)
+        if key in seen:
+            twice.append(face)
+        seen.add(key)
+    bmesh.ops.delete(bm, geom=twice, context="FACES_ONLY")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def drop_shared(obj, other):
+    """Removes from obj the faces the other piece also has, on the same places: the cover dips into the body so no
+    gap shows under its edge, and where the nose vent is shallower than that dip both were cut the same faces."""
+    def key(face, matrix):
+        return frozenset(tuple(round(c, 6) for c in matrix @ v.co) for v in face.verts)
+
+    theirs = bmesh.new()
+    theirs.from_mesh(other.data)
+    taken = {key(f, other.matrix_world) for f in theirs.faces}
+    theirs.free()
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    shared = [f for f in bm.faces if key(f, obj.matrix_world) in taken]
+    bmesh.ops.delete(bm, geom=shared, context="FACES_ONLY")
+    bm.to_mesh(obj.data)
+    bm.free()
+    return len(shared)
+
+
 def remove_hidden_undersides(panels):
     """The panels' undersides lie hidden in their pockets once carved, so they take no room in the maps."""
     bm = bmesh.new()
@@ -371,6 +410,25 @@ A_TAIL_ARMOUR = [(-0.448, 0.160), (-0.492, 0.137), (-0.489, 0.130), (-0.448, 0.1
                  (-0.381, 0.124), (-0.406, 0.137), (-0.4425, 0.145)]
 
 
+# The armour stands this far proud of the wing's edge, so its walls never lie in the same plane as the edge's and
+# flicker where they meet.
+A_ARMOUR_PROUD = 0.0008
+
+
+def armour_outline(outline):
+    """The armour's outline with its outer side, the first eight points, which follow the wing's edge, moved out
+    by A_ARMOUR_PROUD."""
+    outer = outline[:8]
+    cx = sum(p[0] for p in outline) / len(outline)
+    cy = sum(p[1] for p in outline) / len(outline)
+
+    def spread(points):
+        return sum(math.hypot(x - cx, y - cy) for x, y in points)
+
+    moved = max(offset_polyline(outer, A_ARMOUR_PROUD), offset_polyline(outer, -A_ARMOUR_PROUD), key=spread)
+    return moved + list(outline[8:])
+
+
 def armour_height(y):
     """How far the armour stands above the wing: highest beside the engine, low at the fin tips."""
     return 0.003 + 0.20 * max(0.0, 0.15 - abs(y))
@@ -399,7 +457,8 @@ def build_tail(materials):
             blade += [(x, y, floor - 0.002), (x, y, floor + rise)]
     part.convex(blade, GUNMETAL)
     # Armour over the tail fins.
-    for outline in (A_TAIL_ARMOUR, mirror_y(A_TAIL_ARMOUR)):
+    armour = armour_outline(A_TAIL_ARMOUR)
+    for outline in (armour, mirror_y(armour)):
         if signed_area(outline) < 0:
             outline = outline[::-1]
         low = [part.bm.verts.new((x, y, -wing_thickness(x, y) / 2 - 0.002)) for x, y in outline]
@@ -755,10 +814,15 @@ def build_shield_emitter(materials, mount):
 def build_sensor_eye(materials, hull):
     """The glowing sensor eye: a ball, turned like the other round parts so that every run builds it alike."""
     part = Part("SensorEye")
-    radius = 0.0055
-    profile = [(-radius * math.cos(math.pi * i / 12), radius * math.sin(math.pi * i / 12)) for i in range(13)]
+    radius = 0.0056
+    # Exactly 0 at both ends, so each closes in one point rather than a ring of points on one another.
+    profile = [(-radius * math.cos(math.pi * i / 12), radius * math.sin(math.pi * i / 12) if 0 < i < 12 else 0.0)
+               for i in range(13)]
     part.lathe(profile, [EYE] * 12, segments=SMALL_ROUND)
-    return part.finish(materials, parent=hull, location=(0.479, 0, 0.002), smooth=True)
+    eye = part.finish(materials, parent=hull, location=(0.479, 0, 0.002), smooth=True)
+    # Turned half a facet, so that none of its facets lies in the plane of the nose's sides, where it flickered.
+    eye.rotation_euler = (math.pi / SMALL_ROUND, 0, 0)
+    return eye
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -837,6 +901,9 @@ def build_dart():
         for obj in targets:
             carve(obj, cutter)
         bpy.data.objects.remove(cutter)
+    for obj in (wing, panels, body, cover):
+        clean(obj)
+    drop_shared(cover, body)
     remove_hidden_undersides(panels)
     tail = build_tail(materials)
     # Which panel-line drawing each piece of the hull takes (detail_map below).
