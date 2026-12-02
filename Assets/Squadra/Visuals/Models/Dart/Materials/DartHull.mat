@@ -43,8 +43,8 @@ Material:
     m_Floats:
     - _Blend: 0
     - _BumpScale: 1
-    - _ClearCoatMask: 0
-    - _ClearCoatSmoothness: 0
+    - _ClearCoatMask: 1
+    - _ClearCoatSmoothness: 0.9
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
@@ -52,6 +52,7 @@ Material:
     - _OcclusionStrength: 1
     - _Parallax: 0.005
     - _Smoothness: 1
+    - _StructureBrightness: 1.1
     - _Surface: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

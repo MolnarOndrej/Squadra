@@ -13,10 +13,10 @@ namespace Squadra.EditorTools
     /// Makes the Showcase scene and its list of models, from <c>Squadra &gt; Build Showcase Scene</c>. The
     /// first run makes the list with the Dart's close-up model as its one model, and the scene: a still camera that
     /// only draws the space backdrop, as a mission shows it at its starting view; the orbit camera that draws
-    /// the model over it; studio lights that light only the model; the game's post-processing; the panel; and
-    /// the Showcase itself. From then on both are the author's, as the Sandbox is: a later run adds only what
-    /// is missing and points it at the shared looks and the list again, and keeps the lights, the list's
-    /// entries and every value tuned in the scene. To start over, delete the scene and run it again.
+    /// the model over it; studio lights and reflections that light only the model; the game's post-processing;
+    /// the panel; and the Showcase itself. From then on both are the author's, as the Sandbox is: a later run
+    /// adds only what is missing and points it at the shared looks and the list again, and keeps the lights,
+    /// the reflections, the list's entries and every value tuned in the scene. To start over, delete the scene and run it again.
     ///
     /// The scene is an authoring scene, played in the Editor: it is not put in the game's build. The model is
     /// drawn on a layer of its own, which only the orbit camera and the lights see, and both cameras use a
@@ -28,6 +28,7 @@ namespace Squadra.EditorTools
         internal const string ModelsPath = ProjectFolders.Root + "/Showcase/Models.asset";
 
         const string PanelLayoutPath = ProjectFolders.Root + "/Showcase/UI/Showcase.uxml";
+        const string ReflectionsPath = ProjectFolders.Root + "/Showcase/Lighting/StudioReflections.hdr";
         const string PipelinePath = "Assets/Settings/UniversalRP.asset";
         const string RendererPath = "Assets/Settings/UniversalRenderer.asset";
         const string TagManagerPath = "ProjectSettings/TagManager.asset";
@@ -102,6 +103,7 @@ namespace Squadra.EditorTools
             EditorUtility.SetDirty(orbitData);
 
             if (Object.FindAnyObjectByType<Light>() == null) BuildLights(layer);
+            if (Object.FindAnyObjectByType<ReflectionProbe>() == null) BuildReflections(layer);
             if (!exists) LightScene();
 
             ShowcasePanel panel = Object.FindAnyObjectByType<ShowcasePanel>();
@@ -230,6 +232,24 @@ namespace Squadra.EditorTools
             light.intensity = intensity;
             light.shadows = shadows;
             light.cullingMask = 1 << layer;
+        }
+
+        // What glossy paint and bare metal reflect: a studio of soft lights over a dark room
+        // (Art/Showcase/build_studio_reflections.py), placed where the studio lights shine from. The scene's own
+        // reflections stay off, so the probe is the one source, and its bounds reach far past where a model is
+        // shown or flies. Only the model's lit materials read it: the backdrop is unlit.
+        static void BuildReflections(int layer)
+        {
+            var cubemap = AssetDatabase.LoadAssetAtPath<Cubemap>(ReflectionsPath);
+            if (cubemap == null) Debug.LogError("Squadra: the Showcase's studio reflections (" + ReflectionsPath + ") are missing.");
+
+            var probe = new GameObject("Studio Reflections").AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Custom;
+            probe.customBakedTexture = cubemap;
+            probe.size = new Vector3(1000f, 1000f, 1000f);
+            probe.boxProjection = false;
+            probe.intensity = 1f;
+            probe.cullingMask = 1 << layer;
         }
 
         // Only the studio lights light the model: a dim, flat ambient and no sky.
