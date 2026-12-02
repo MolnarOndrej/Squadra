@@ -84,6 +84,8 @@ What Unity does that a driving tool could absorb but does not yet.
   Check: change a shader, open a scene that uses it and capture the Game view at once; cyan in place of the material = still true. Seen 2026-12-02.
 - **An `AssetDatabase.Refresh` in Play Mode that picks up a changed script reloads the domain:** objects made at runtime and not saved are gone (the Showcase's model), and UI Toolkit text can come back with jumbled glyphs until Play Mode restarts. Change scripts only outside Play Mode; shaders, materials and other assets reimport in Play Mode without a reload.
   Check: in Showcase Play Mode, touch a script and refresh from an eval; the model gone = still true. Seen 2026-12-02.
+- **UI Toolkit's advanced text generator draws Arial Regular jumbled,** in play mode and in a Windows player alike: most glyphs too large and out of place, often all but a string's first. Unity's default theme picks that generator, and Arial Regular from the OS is the font a panel without text settings falls back to. Arial Bold and Italic, other OS fonts and the same `arial.ttf` imported as a project font draw correctly, the standard generator draws them all correctly, and neither clearing the font asset's data nor running the text jobs without worker threads changes anything. The game's themes import `Menus/UI/BaseTheme.tss`, which sets `-unity-text-generator: standard`.
+  Check: in MainMenu play mode, set the root's `style.unityTextGenerator` to `TextGeneratorType.Advanced` from an eval and capture; jumbled buttons = still true. Fixed: also remove the rule from `BaseTheme.tss` (and the file, importing `unity-theme://default` again in both themes). Seen 2026-12-02 (6000.7.0b11, Windows 11 build 26300, Arial 7.07).
 
 ### Modal dialogs
 
