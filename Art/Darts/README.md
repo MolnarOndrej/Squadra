@@ -34,10 +34,9 @@ A run takes about a minute and a half, most of it baking the maps. After `--`, `
 
 Every run that saves the `.blend` also writes, into `Assets/Squadra/Visuals/Models/Dart`:
 
-- `Dart.fbx`: the hull, the parts, their plumes, the mount points and the muzzle points under the root, with the names and materials listed below, normals as built (sharp where the surface turns by more than 30°) and no tangents: Unity computes them as the bake did, so the normal map fits. Unity turns only the root to stand the model up, so the Dart look sets the root's rotation back to none and the hull lies as a Dart lies on the battlefield: nose along +X, left along +Y and top toward the game's camera.
-- `Textures/DartBaseColor.png`: the base color in RGB (where painted, the grime the owner's paint is multiplied by) and the **paint mask** in alpha.
+- `Dart.fbx`: the hull, the parts, their plumes, the mount points and the muzzle points under the root, with the names and materials listed below, its edges bevelled in the mesh and its normals as built (each face reads flat and the bevels carry the turn), with no normal map. Unity turns only the root to stand the model up, so the Dart look sets the root's rotation back to none and the hull lies as a Dart lies on the battlefield: nose along +X, left along +Y and top toward the game's camera.
+- `Textures/DartBaseColor.png`: the base color in RGB (clean: white where painted, so the owner's paint shows as chosen) and the **paint mask** in alpha.
 - `Textures/DartMask.png`: metallic in R, ambient occlusion in G and smoothness in A, as URP's Lit reads metallic and smoothness.
-- `Textures/DartNormal.png`: the tangent-space normals, +Y up as Unity reads them.
 
 The maps are one 2048-pixel atlas shared by the hull and every part. At the Showcase's closest view, the training still size, the Dart is about 540 pixels long on a 1080p screen; the atlas gives about four texels to each of those pixels, enough to zoom in further.
 

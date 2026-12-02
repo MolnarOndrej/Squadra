@@ -27,10 +27,6 @@ Material:
         m_Texture: {fileID: 2800000, guid: 8f7acb86ca9e878498db38e0fd7a8003, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: ab639c5cbae95ad45abfc9e6ae74666e, type: 3}
-        m_Scale: {x: 1, y: 1}
-        m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
         m_Texture: {fileID: 2800000, guid: d7590d6c3ac7e254dac2b3599e14bf26, type: 3}
         m_Scale: {x: 1, y: 1}
