@@ -21,13 +21,12 @@ namespace Squadra
     /// The pointer over the menu or the panel and the keys while one of their controls has the keyboard are
     /// theirs, never the battlefield's. Keys while nothing in them has the keyboard: Space pauses or
     /// resumes and M switches Order mode on and off; Esc is the pause menu's. While the pause menu is open
-    /// the panel is dimmed with the battlefield and takes no pointer or keys at all. The Set Default
-    /// icons explain themselves beside the pointer, drawn by a <see cref="MenuTooltip"/>.
+    /// the panel is dimmed with the battlefield and takes no pointer or keys at all. The icon buttons
+    /// explain themselves beside the pointer, drawn by a <see cref="MenuTooltip"/>.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SandboxPanel : MonoBehaviour
     {
-        const string OnClass = "sandbox-menu-button--on";
         const string OpenSwatchClass = "color-picker__swatch--open";
         const string OverriddenClass = "sandbox-tuning__name--overridden";
 
@@ -68,11 +67,9 @@ namespace Squadra
         SandboxRun run;
         VisualElement sideElement;
         SidePanel side;
-        Button orderButton;
-        Button pauseButton;
+        MenuIconButton orderButton;
+        MenuIconButton pauseButton;
         Button speedButton;
-        PanelIcon orderIcon;
-        PanelIcon pauseIcon;
         Label noWorldLabel;
         VisualElement worldSection;
         Label worldNameLabel;
@@ -97,8 +94,8 @@ namespace Squadra
             VisualElement root = document.rootVisualElement;
 
             sideElement = root.Q("sandboxSide");
-            orderButton = root.Q<Button>("orderModeButton");
-            pauseButton = root.Q<Button>("pauseButton");
+            orderButton = root.Q<MenuIconButton>("orderModeButton");
+            pauseButton = root.Q<MenuIconButton>("pauseButton");
             speedButton = root.Q<Button>("speedButton");
             noWorldLabel = root.Q<Label>("noWorldLabel");
             worldSection = root.Q("worldSection");
@@ -112,14 +109,7 @@ namespace Squadra
             worldProblemLabel = root.Q<Label>("worldProblemLabel");
             setupProblemsLabel = root.Q<Label>("setupProblemsLabel");
 
-            // The icon itself says the mode: the hand in Order mode, the arrow pointer in Inspect mode.
-            orderIcon = new PanelIcon(PanelIconShape.Hand);
-            orderButton.Add(orderIcon);
-            pauseIcon = new PanelIcon(PanelIconShape.Pause);
-            pauseButton.Add(pauseIcon);
             Button resetButton = root.Q<Button>("resetButton");
-            resetButton.Add(new PanelIcon(PanelIconShape.Reset));
-
             orderButton.clicked += () => run.SetOrderMode(!run.OrderMode);
             pauseButton.clicked += () => run.SetPaused(!run.Paused);
             speedButton.clicked += NextSpeed;
@@ -131,7 +121,6 @@ namespace Squadra
             BuildKinds();
             BuildPlayers(root.Q("playerRows"));
             BuildTuning(root.Q("tuningRows"));
-            new MenuTooltip(root);
             // The menu beside the panel takes the pointer and the keyboard as the panel does.
             side = new SidePanel(root, root.Q("sandboxMenu"));
 
@@ -200,9 +189,10 @@ namespace Squadra
         {
             if (run == null) return;
 
-            orderIcon.Shape = run.OrderMode ? PanelIconShape.Hand : PanelIconShape.Cursor;
-            pauseIcon.Shape = run.Paused ? PanelIconShape.Play : PanelIconShape.Pause;
-            pauseButton.EnableInClassList(OnClass, run.Paused);
+            orderButton.Icon = run.OrderMode ? PanelIconShape.Hand : PanelIconShape.Cursor;
+            orderButton.tooltip = run.OrderMode ? "Switch to Inspect Mode (M)" : "Switch to Order Mode (M)";
+            pauseButton.Icon = run.Paused ? PanelIconShape.Play : PanelIconShape.Pause;
+            pauseButton.tooltip = run.Paused ? "Resume Simulation (Space)" : "Pause Simulation (Space)";
 
             ShowWorld();
             foreach (PlayerRow row in players)
@@ -571,9 +561,9 @@ namespace Squadra
         // The circling arrow that sets a value back to the game's, as the menu's reset icon draws it.
         static Button ResetButton(Action clicked)
         {
-            var button = new Button(clicked) { tooltip = "Set Default" };
+            var button = new MenuIconButton { Icon = PanelIconShape.Reset, tooltip = "Set Default" };
+            button.clicked += clicked;
             button.AddToClassList("sandbox-reset");
-            button.Add(new PanelIcon(PanelIconShape.Reset));
             return button;
         }
 

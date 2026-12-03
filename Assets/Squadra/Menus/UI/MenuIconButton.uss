@@ -1,0 +1,27 @@
+.menu-icon-button {
+    color: var(--text);
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+}
+
+.menu-icon-button > .panel-icon {
+    flex-grow: 1;
+}
+
+.menu-icon-button:enabled:focus {
+    color: var(--accent);
+}
+
+.menu-icon-button--pointer-focus:enabled:focus {
+    color: var(--text);
+}
+
+.menu-icon-button:enabled:hover {
+    color: var(--accent);
+}
+
+.menu-icon-button:enabled:active,
+.menu-icon-button--pressed:enabled:hover {
+    color: var(--text);
+}

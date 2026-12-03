@@ -6,7 +6,7 @@ namespace Squadra
 {
     /// <summary>
     /// The frame of a side panel on the right of the screen, as the Sandbox and the Showcase show theirs:
-    /// the panel, its arrow halfway down its left edge that slides it away to the right and back, and the
+    /// the panel, its arrow on the left edge that slides it away to the right and back, and the
     /// scroll view its sections go in, laid out by <c>Menus/UI/SidePanel.uxml</c> and styled by
     /// <c>Menus/UI/SidePanel.uss</c>. What goes in it is the scene's own.
     ///
@@ -32,7 +32,7 @@ namespace Squadra
 
         readonly VisualElement panelElement;
         readonly VisualElement alsoTheirs;
-        readonly PanelIcon toggleIcon;
+        readonly MenuIconButton toggleButton;
         VisualElement sharedTree;
         StyleSheet sharedSheet;
         VisualElement navigationTree;
@@ -48,9 +48,7 @@ namespace Squadra
         {
             this.alsoTheirs = alsoTheirs;
             panelElement = root.Q("sidePanel");
-            Button toggleButton = root.Q<Button>("panelToggleButton");
-            toggleIcon = new PanelIcon(PanelIconShape.Collapse);
-            toggleButton.Add(toggleIcon);
+            toggleButton = root.Q<MenuIconButton>("panelToggleButton");
             toggleButton.clicked += () => SetExpanded(!expanded);
 
             ShareStyleWithDropdowns(root);
@@ -146,7 +144,8 @@ namespace Squadra
             expanded = value;
             if (!value) Blur();
             panelElement.EnableInClassList(CollapsedClass, !value);
-            toggleIcon.Shape = value ? PanelIconShape.Collapse : PanelIconShape.Expand;
+            toggleButton.Icon = value ? PanelIconShape.Collapse : PanelIconShape.Expand;
+            toggleButton.tooltip = value ? "Collapse Side Panel" : "Expand Side Panel";
         }
 
         /// <summary>

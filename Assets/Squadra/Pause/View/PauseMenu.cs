@@ -42,7 +42,7 @@ namespace Squadra
         VisualElement scrim;
         VisualElement toolbar;
         Label heading;
-        MenuTooltip toolbarTooltip;
+        MenuTooltip tooltips;
         Button[] buttons;
         SettingsScreen settings;
         MenuDialog dialog;
@@ -327,7 +327,7 @@ namespace Squadra
             if (toolbar.enabledSelf == enabled) return;
 
             toolbar.SetEnabled(enabled);
-            if (!enabled) toolbarTooltip.Dismiss();
+            if (!enabled) tooltips.Dismiss();
         }
 
         void RefreshScrim()
@@ -401,8 +401,8 @@ namespace Squadra
             settingsScreen = root.Q("settingsScreen");
             fade = root.Q("pauseFade");
             heading = root.Q<Label>("pauseHeading");
-            openButton.Add(new PanelIcon(PanelIconShape.Menu));
-            toolbarTooltip = new MenuTooltip(toolbar.parent);
+            // Draw above the battlefield controls and listen across all documents on the same panel.
+            tooltips = new MenuTooltip(toolbar.parent, tree.panel?.visualTree);
             openButton.clicked += OpenFromButton;
 
             buttons = new Button[PauseFlow.Actions.Count];
@@ -425,6 +425,11 @@ namespace Squadra
             navigation.AddLine(MenuAxis.Row, true, dialog.CancelButton, dialog.ConfirmButton);
             settings = new SettingsScreen(settingsScreen, this, sounds, navigation);
             Refresh();
+        }
+
+        void OnDestroy()
+        {
+            tooltips?.Release();
         }
 
         void Update()

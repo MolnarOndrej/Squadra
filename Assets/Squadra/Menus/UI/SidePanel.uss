@@ -25,10 +25,6 @@
     --control-font-size: 17px;
 }
 
-.panel-icon {
-    flex-grow: 1;
-}
-
 /* The instance of SidePanel.uxml in a layout: no taller than the panel in it, so that the panel can scroll. */
 .side-panel-frame {
     flex-grow: 0;
@@ -74,9 +70,11 @@
     border-bottom-left-radius: 6px;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
+}
+
+.menu-icon-button.side-panel__arrow {
     border-color: var(--line-faint);
     background-color: var(--panel);
-    color: var(--text);
 }
 
 .side-panel__arrow > .panel-icon {
@@ -85,11 +83,6 @@
     top: -2px;
     width: 28px;
     height: 28px;
-}
-
-.side-panel__arrow:hover,
-.side-panel__arrow:focus {
-    color: var(--accent);
 }
 
 .side-panel__scroll {
