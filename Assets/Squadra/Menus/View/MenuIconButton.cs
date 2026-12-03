@@ -2,23 +2,28 @@ using UnityEngine.UIElements;
 
 namespace Squadra
 {
-    public static class MenuIconButton
+    /// <summary>A button whose icon or text highlights on hover or keyboard focus.</summary>
+    [UxmlElement]
+    public sealed partial class MenuIconButton : Button
     {
         const string PressedClass = "menu-icon-button--pressed";
         const string PointerFocusClass = "menu-icon-button--pointer-focus";
 
-        public static void ClearHighlightOnPress(Button button)
+        public MenuIconButton()
         {
-            button.RegisterCallback<PointerDownEvent>(e =>
-            {
-                if (e.button != 0) return;
+            AddToClassList("menu-icon-button");
+            RegisterCallback<PointerDownEvent>(OnPointerDown, TrickleDown.TrickleDown);
+            RegisterCallback<PointerLeaveEvent>(_ => RemoveFromClassList(PressedClass));
+            RegisterCallback<FocusOutEvent>(_ => RemoveFromClassList(PointerFocusClass));
+        }
 
-                // A pointer press clears the highlight until the next hover. Keyboard focus can still light it.
-                button.AddToClassList(PressedClass);
-                button.AddToClassList(PointerFocusClass);
-            }, TrickleDown.TrickleDown);
-            button.RegisterCallback<PointerLeaveEvent>(_ => button.RemoveFromClassList(PressedClass));
-            button.RegisterCallback<FocusOutEvent>(_ => button.RemoveFromClassList(PointerFocusClass));
+        void OnPointerDown(PointerDownEvent e)
+        {
+            if (e.button != 0) return;
+
+            // A pointer press clears the highlight until the next hover. Keyboard focus can still light it.
+            AddToClassList(PressedClass);
+            AddToClassList(PointerFocusClass);
         }
     }
 }

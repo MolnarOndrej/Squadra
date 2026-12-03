@@ -52,7 +52,6 @@ namespace Squadra
             toggleButton = root.Q<Button>("panelToggleButton");
             toggleIcon = new PanelIcon(PanelIconShape.Collapse);
             toggleButton.Add(toggleIcon);
-            MenuIconButton.ClearHighlightOnPress(toggleButton);
             toggleButton.clicked += () => SetExpanded(!expanded);
 
             ShareStyleWithDropdowns(root);

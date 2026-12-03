@@ -5,7 +5,7 @@
         land in the scroll view, and includes SidePanel.uss for its look.
     -->
     <ui:VisualElement name="sidePanel" class="side-panel">
-        <ui:Button name="panelToggleButton" tooltip="Collapse Side Panel" class="side-panel__arrow menu-icon-button" />
+        <Squadra.MenuIconButton name="panelToggleButton" tooltip="Collapse Side Panel" class="side-panel__arrow" />
         <ui:ScrollView name="panelScroll" mode="Vertical" horizontal-scroller-visibility="Hidden" class="side-panel__scroll" content-container="sections" />
     </ui:VisualElement>
 </ui:UXML>

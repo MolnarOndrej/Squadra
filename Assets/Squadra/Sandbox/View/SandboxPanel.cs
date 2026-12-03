@@ -119,11 +119,6 @@ namespace Squadra
             pauseButton.Add(pauseIcon);
             Button resetButton = root.Q<Button>("resetButton");
             resetButton.Add(new PanelIcon(PanelIconShape.Reset));
-            MenuIconButton.ClearHighlightOnPress(orderButton);
-            MenuIconButton.ClearHighlightOnPress(pauseButton);
-            MenuIconButton.ClearHighlightOnPress(speedButton);
-            MenuIconButton.ClearHighlightOnPress(resetButton);
-
             orderButton.clicked += () => run.SetOrderMode(!run.OrderMode);
             pauseButton.clicked += () => run.SetPaused(!run.Paused);
             speedButton.clicked += NextSpeed;
@@ -577,11 +572,10 @@ namespace Squadra
         // The circling arrow that sets a value back to the game's, as the menu's reset icon draws it.
         static Button ResetButton(Action clicked)
         {
-            var button = new Button(clicked) { tooltip = "Set Default" };
+            var button = new MenuIconButton { tooltip = "Set Default" };
+            button.clicked += clicked;
             button.AddToClassList("sandbox-reset");
-            button.AddToClassList("menu-icon-button");
             button.Add(new PanelIcon(PanelIconShape.Reset));
-            MenuIconButton.ClearHighlightOnPress(button);
             return button;
         }
 

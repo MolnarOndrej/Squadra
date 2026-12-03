@@ -7,7 +7,7 @@
     <ui:Style src="PauseMenu.uss" />
     <ui:VisualElement picking-mode="Ignore" class="pause-root">
         <ui:VisualElement name="battlefieldToolbar" picking-mode="Ignore" class="battlefield-toolbar">
-            <ui:Button name="openPauseMenuButton" tooltip="Pause Menu (Esc)" focusable="false" class="battlefield-toolbar__button menu-icon-button" />
+            <Squadra.MenuIconButton name="openPauseMenuButton" tooltip="Pause Menu (Esc)" focusable="false" class="battlefield-toolbar__button" />
         </ui:VisualElement>
         <ui:VisualElement name="pauseScrim" picking-mode="Ignore" class="pause-root pause-scrim" />
         <ui:VisualElement name="pauseRoot" class="menu-root menu-root--pointer pause-root hidden">
