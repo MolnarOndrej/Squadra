@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Squadra.Pause
@@ -9,10 +10,7 @@ namespace Squadra.Pause
     /// </summary>
     public sealed class PauseFlow
     {
-        static readonly PauseAction[] Order =
-        {
-            PauseAction.Resume, PauseAction.Settings, PauseAction.QuitToMenu, PauseAction.QuitToDesktop,
-        };
+        static readonly PauseAction[] Order = (PauseAction[])Enum.GetValues(typeof(PauseAction));
 
         /// <summary>The root menu's actions from top to bottom.</summary>
         public static IReadOnlyList<PauseAction> Actions => Order;

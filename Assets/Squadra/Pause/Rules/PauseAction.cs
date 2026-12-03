@@ -4,6 +4,7 @@ namespace Squadra.Pause
     public enum PauseAction
     {
         Resume,
+        Restart,
         Settings,
         QuitToMenu,
         QuitToDesktop,
