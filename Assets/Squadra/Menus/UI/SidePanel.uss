@@ -76,7 +76,6 @@
     border-bottom-right-radius: 0;
     border-color: var(--line-faint);
     background-color: var(--panel);
-    color: var(--text);
 }
 
 .side-panel__arrow > .panel-icon {
@@ -85,11 +84,6 @@
     top: -2px;
     width: 28px;
     height: 28px;
-}
-
-.side-panel__arrow:hover,
-.side-panel__arrow:focus {
-    color: var(--accent);
 }
 
 .side-panel__scroll {

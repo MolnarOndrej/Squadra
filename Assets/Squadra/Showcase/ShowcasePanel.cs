@@ -118,6 +118,7 @@ namespace Squadra
             BuildSwatches(root.Q("swatches"));
             BuildEngine(root.Q("engineButtons"));
             side = new SidePanel(root);
+            new MenuTooltip(root);
 
             // It starts slid away, the model in full view.
             side.SetExpanded(false);

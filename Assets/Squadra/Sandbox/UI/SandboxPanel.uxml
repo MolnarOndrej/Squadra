@@ -2,16 +2,17 @@
     <ui:Template name="SidePanel" src="../../Menus/UI/SidePanel.uxml" />
     <ui:Style src="../../Menus/UI/SidePanel.uss" />
     <ui:Style src="../../Menus/UI/ColorPicker.uss" />
+    <ui:Style src="../../Menus/UI/MenuIconButton.uss" />
     <ui:Style src="../../Menus/UI/MenuTooltip.uss" />
     <ui:Style src="../../Pause/UI/PauseMenu.uss" />
     <ui:Style src="SandboxPanel.uss" />
     <ui:VisualElement name="sandboxRoot" picking-mode="Ignore" class="sandbox-root">
         <ui:VisualElement name="sandboxSide" picking-mode="Ignore" class="sandbox-side battlefield-toolbar-clearance">
             <ui:VisualElement name="sandboxMenu" class="sandbox-menu">
-                <ui:Button name="orderModeButton" class="sandbox-menu-button" />
-                <ui:Button name="pauseButton" class="sandbox-menu-button" />
-                <ui:Button name="speedButton" class="sandbox-menu-button sandbox-menu-button--text" />
-                <ui:Button name="resetButton" class="sandbox-menu-button" />
+                <ui:Button name="orderModeButton" class="sandbox-menu-button menu-icon-button" />
+                <ui:Button name="pauseButton" class="sandbox-menu-button menu-icon-button" />
+                <ui:Button name="speedButton" tooltip="Change Game Speed" class="sandbox-menu-button sandbox-menu-button--text menu-icon-button" />
+                <ui:Button name="resetButton" tooltip="Reset Sandbox" class="sandbox-menu-button menu-icon-button" />
             </ui:VisualElement>
 
             <ui:Instance template="SidePanel" picking-mode="Ignore" class="side-panel-frame">

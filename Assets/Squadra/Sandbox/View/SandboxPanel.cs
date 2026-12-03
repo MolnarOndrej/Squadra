@@ -21,13 +21,12 @@ namespace Squadra
     /// The pointer over the menu or the panel and the keys while one of their controls has the keyboard are
     /// theirs, never the battlefield's. Keys while nothing in them has the keyboard: Space pauses or
     /// resumes and M switches Order mode on and off; Esc is the pause menu's. While the pause menu is open
-    /// the panel is dimmed with the battlefield and takes no pointer or keys at all. The Set Default
-    /// icons explain themselves beside the pointer, drawn by a <see cref="MenuTooltip"/>.
+    /// the panel is dimmed with the battlefield and takes no pointer or keys at all. The icon buttons
+    /// explain themselves beside the pointer, drawn by a <see cref="MenuTooltip"/>.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SandboxPanel : MonoBehaviour
     {
-        const string OnClass = "sandbox-menu-button--on";
         const string OpenSwatchClass = "color-picker__swatch--open";
         const string OverriddenClass = "sandbox-tuning__name--overridden";
 
@@ -68,6 +67,7 @@ namespace Squadra
         SandboxRun run;
         VisualElement sideElement;
         SidePanel side;
+        MenuTooltip tooltip;
         Button orderButton;
         Button pauseButton;
         Button speedButton;
@@ -119,6 +119,10 @@ namespace Squadra
             pauseButton.Add(pauseIcon);
             Button resetButton = root.Q<Button>("resetButton");
             resetButton.Add(new PanelIcon(PanelIconShape.Reset));
+            MenuIconButton.ClearHighlightOnPress(orderButton);
+            MenuIconButton.ClearHighlightOnPress(pauseButton);
+            MenuIconButton.ClearHighlightOnPress(speedButton);
+            MenuIconButton.ClearHighlightOnPress(resetButton);
 
             orderButton.clicked += () => run.SetOrderMode(!run.OrderMode);
             pauseButton.clicked += () => run.SetPaused(!run.Paused);
@@ -131,7 +135,7 @@ namespace Squadra
             BuildKinds();
             BuildPlayers(root.Q("playerRows"));
             BuildTuning(root.Q("tuningRows"));
-            new MenuTooltip(root);
+            tooltip = new MenuTooltip(root);
             // The menu beside the panel takes the pointer and the keyboard as the panel does.
             side = new SidePanel(root, root.Q("sandboxMenu"));
 
@@ -175,6 +179,7 @@ namespace Squadra
             // own sizes and keys while the side panel is held.
             side.SetHeld(value);
             sideElement.SetEnabled(!value);
+            if (value) tooltip.Dismiss();
         }
 
         /// <summary>Takes the keyboard away from the panel. A value being typed is applied first.</summary>
@@ -201,8 +206,9 @@ namespace Squadra
             if (run == null) return;
 
             orderIcon.Shape = run.OrderMode ? PanelIconShape.Hand : PanelIconShape.Cursor;
+            orderButton.tooltip = run.OrderMode ? "Switch to Inspect Mode (M)" : "Switch to Order Mode (M)";
             pauseIcon.Shape = run.Paused ? PanelIconShape.Play : PanelIconShape.Pause;
-            pauseButton.EnableInClassList(OnClass, run.Paused);
+            pauseButton.tooltip = run.Paused ? "Resume Simulation (Space)" : "Pause Simulation (Space)";
 
             ShowWorld();
             foreach (PlayerRow row in players)
@@ -573,7 +579,9 @@ namespace Squadra
         {
             var button = new Button(clicked) { tooltip = "Set Default" };
             button.AddToClassList("sandbox-reset");
+            button.AddToClassList("menu-icon-button");
             button.Add(new PanelIcon(PanelIconShape.Reset));
+            MenuIconButton.ClearHighlightOnPress(button);
             return button;
         }
 

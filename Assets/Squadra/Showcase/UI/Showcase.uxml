@@ -2,6 +2,8 @@
     <ui:Template name="SidePanel" src="../../Menus/UI/SidePanel.uxml" />
     <ui:Style src="../../Menus/UI/SidePanel.uss" />
     <ui:Style src="../../Menus/UI/ColorPicker.uss" />
+    <ui:Style src="../../Menus/UI/MenuIconButton.uss" />
+    <ui:Style src="../../Menus/UI/MenuTooltip.uss" />
     <ui:Style src="Showcase.uss" />
     <ui:VisualElement name="showcaseRoot" picking-mode="Ignore" class="showcase-root">
         <ui:VisualElement name="showcaseSide" picking-mode="Ignore" class="showcase-side">

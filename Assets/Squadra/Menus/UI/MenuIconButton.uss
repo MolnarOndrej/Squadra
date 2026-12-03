@@ -2,10 +2,19 @@
     color: var(--text);
 }
 
+.menu-icon-button:enabled:focus {
+    color: var(--accent);
+}
+
+.menu-icon-button--pointer-focus:enabled:focus {
+    color: var(--text);
+}
+
 .menu-icon-button:enabled:hover {
     color: var(--accent);
 }
 
-.menu-icon-button:enabled:active {
+.menu-icon-button:enabled:active,
+.menu-icon-button--pressed:enabled:hover {
     color: var(--text);
 }

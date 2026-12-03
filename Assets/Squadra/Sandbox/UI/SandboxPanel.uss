@@ -42,7 +42,6 @@
     border-radius: 6px;
     border-color: rgba(0, 0, 0, 0);
     background-color: rgba(0, 0, 0, 0);
-    color: var(--text);
 }
 
 /* The game speed, as its multiplier. */
@@ -53,17 +52,9 @@
     -unity-text-align: middle-center;
 }
 
-.sandbox-menu-button:hover,
-.sandbox-menu-button:focus {
-    border-color: var(--accent);
-}
-
-.sandbox-menu-button:active {
-    background-color: var(--accent-wash);
-}
-
-.sandbox-menu-button--on {
-    color: var(--accent);
+/* Keep the arrow beside the top of the panel as selecting a world changes its height. */
+.sandbox-side .side-panel__arrow {
+    top: 24px;
 }
 
 /* ------------------------------------------------------------------ the world */
@@ -85,17 +76,6 @@
     border-radius: 4px;
     border-color: rgba(0, 0, 0, 0);
     background-color: rgba(0, 0, 0, 0);
-    color: var(--text);
-}
-
-.sandbox-reset:hover,
-.sandbox-reset:focus {
-    border-color: var(--accent);
-    color: var(--accent);
-}
-
-.sandbox-reset:active {
-    background-color: var(--accent-wash);
 }
 
 .sandbox-reset:disabled {
