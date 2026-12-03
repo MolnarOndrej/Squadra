@@ -23,15 +23,14 @@
     margin: 0 0 0 6px;
     padding: 0;
     border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
     align-items: center;
     justify-content: center;
 }
 
-.battlefield-toolbar__button > .panel-icon {
+.menu-icon-button.battlefield-toolbar__button > .panel-icon {
     width: 32px;
     height: 32px;
+    flex-grow: 0;
 }
 
 .battlefield-toolbar-clearance {

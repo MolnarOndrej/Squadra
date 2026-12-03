@@ -32,8 +32,7 @@ namespace Squadra
 
         readonly VisualElement panelElement;
         readonly VisualElement alsoTheirs;
-        readonly Button toggleButton;
-        readonly PanelIcon toggleIcon;
+        readonly MenuIconButton toggleButton;
         VisualElement sharedTree;
         StyleSheet sharedSheet;
         VisualElement navigationTree;
@@ -49,9 +48,7 @@ namespace Squadra
         {
             this.alsoTheirs = alsoTheirs;
             panelElement = root.Q("sidePanel");
-            toggleButton = root.Q<Button>("panelToggleButton");
-            toggleIcon = new PanelIcon(PanelIconShape.Collapse);
-            toggleButton.Add(toggleIcon);
+            toggleButton = root.Q<MenuIconButton>("panelToggleButton");
             toggleButton.clicked += () => SetExpanded(!expanded);
 
             ShareStyleWithDropdowns(root);
@@ -147,7 +144,7 @@ namespace Squadra
             expanded = value;
             if (!value) Blur();
             panelElement.EnableInClassList(CollapsedClass, !value);
-            toggleIcon.Shape = value ? PanelIconShape.Collapse : PanelIconShape.Expand;
+            toggleButton.Icon = value ? PanelIconShape.Collapse : PanelIconShape.Expand;
             toggleButton.tooltip = value ? "Collapse Side Panel" : "Expand Side Panel";
         }
 

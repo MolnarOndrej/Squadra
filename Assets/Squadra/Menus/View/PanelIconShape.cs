@@ -26,5 +26,8 @@ namespace Squadra
 
         /// <summary>Three horizontal bars: open a menu.</summary>
         Menu,
+
+        /// <summary>A text-only button, such as the game speed multiplier.</summary>
+        None,
     }
 }

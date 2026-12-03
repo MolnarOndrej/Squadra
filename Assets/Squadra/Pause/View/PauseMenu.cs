@@ -401,7 +401,6 @@ namespace Squadra
             settingsScreen = root.Q("settingsScreen");
             fade = root.Q("pauseFade");
             heading = root.Q<Label>("pauseHeading");
-            openButton.Add(new PanelIcon(PanelIconShape.Menu));
             toolbarTooltip = new MenuTooltip(toolbar.parent);
             openButton.clicked += OpenFromButton;
 

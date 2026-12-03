@@ -9,6 +9,33 @@ namespace Squadra
         const string PressedClass = "menu-icon-button--pressed";
         const string PointerFocusClass = "menu-icon-button--pointer-focus";
 
+        PanelIcon icon;
+
+        [UxmlAttribute]
+        public PanelIconShape Icon
+        {
+            get => icon?.Shape ?? PanelIconShape.None;
+            set
+            {
+                if (value == Icon) return;
+
+                if (value == PanelIconShape.None)
+                {
+                    icon.RemoveFromHierarchy();
+                    icon = null;
+                }
+                else if (icon == null)
+                {
+                    icon = new PanelIcon(value);
+                    Add(icon);
+                }
+                else
+                {
+                    icon.Shape = value;
+                }
+            }
+        }
+
         public MenuIconButton()
         {
             AddToClassList("menu-icon-button");

@@ -40,8 +40,6 @@
     padding: 9px;
     border-width: 1px;
     border-radius: 6px;
-    border-color: rgba(0, 0, 0, 0);
-    background-color: rgba(0, 0, 0, 0);
 }
 
 /* The game speed, as its multiplier. */
@@ -74,8 +72,6 @@
     padding: 2px;
     border-width: 1px;
     border-radius: 4px;
-    border-color: rgba(0, 0, 0, 0);
-    background-color: rgba(0, 0, 0, 0);
 }
 
 .sandbox-reset:disabled {
