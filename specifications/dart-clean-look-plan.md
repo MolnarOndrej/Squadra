@@ -22,9 +22,9 @@ roughness maps still come from geometry, never from a generated image.
 
 - **Step 1 is done** and approved by the author ("I can still see some small issues but lets move on"), in pull
   request #67 (branch `claude/dart-clean-look`).
-- **Step 2 is done** and approved by the author, once the hull reflected less light, in its pull request (branch
+- **Step 2 is done** and approved by the author, once the hull reflected less light, in pull request #68 (branch
   `claude/dart-paint-light`).
-- **Next: step 3**, once step 2's pull request is merged, on a branch of its own from master, its own pull request.
+- **Next: step 3**, once #68 is merged, on a branch of its own from master, its own pull request.
   Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
   `docs/visual-catalog.md` once the Dart's close-up is in the catalog) and this file.
 - Work in `C:/Git/squadra` itself, not a worktree: the Unity editor has that folder open. One session at a time,
@@ -75,7 +75,7 @@ What it changed, for the later steps:
   - Specular antialiasing in `DartHull.shader`.
   - The engine glow's base colour is the nozzle's dark inside.
 
-### Step 2: paint and light like the concept: DONE
+### Step 2: paint and light like the concept: DONE (#68)
 
 What it changed, for the later steps:
 
