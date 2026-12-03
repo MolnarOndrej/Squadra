@@ -40,16 +40,16 @@ Material:
     - _Blend: 0
     - _BumpScale: 1
     - _ClearCoatMask: 1
-    - _ClearCoatSmoothness: 0.8
+    - _ClearCoatSmoothness: 0.7
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
-    - _Smoothness: 0.8
-    - _StructureBrightness: 0.62
-    - _StructureSmoothness: 1.25
+    - _Smoothness: 0.7
+    - _StructureBrightness: 0.45
+    - _StructureSmoothness: 0.7
     - _Surface: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

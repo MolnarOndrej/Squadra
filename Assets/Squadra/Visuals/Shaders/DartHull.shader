@@ -16,12 +16,12 @@ Shader "Squadra/DartHull"
         [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
-        _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.8
+        _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
         _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
         _ClearCoatMask ("Paint clear coat", Range(0, 1)) = 1
-        _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.8
-        _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 0.62
-        _StructureSmoothness ("Unpainted smoothness scale", Range(0, 2)) = 1.25
+        _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.7
+        _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 0.45
+        _StructureSmoothness ("Unpainted smoothness scale", Range(0, 2)) = 0.7
 
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
@@ -134,8 +134,8 @@ Shader "Squadra/DartHull"
                 surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
                     _PaintColor.rgb, paint);
                 // The paint's smoothness takes Lit's own scale; the bare metal and structure have a scale of their
-                // own, so the frame can be smooth enough that its flat faces mirror the dark studio while its
-                // bevels catch the lights, without making the paint glossier.
+                // own, so the frame can be made rougher or smoother without changing the paint. Too smooth, and
+                // its edges flash as mirror-white streaks as the Dart turns.
                 half bareSmoothness = saturate(SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv).a
                     * _StructureSmoothness);
                 surfaceData.smoothness = lerp(bareSmoothness, surfaceData.smoothness, paint);

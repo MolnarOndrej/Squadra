@@ -274,9 +274,9 @@ namespace Squadra.EditorTools
             probe.customBakedTexture = cubemap;
             probe.size = new Vector3(1000f, 1000f, 1000f);
             probe.boxProjection = false;
-            // At half, the studio's soft lights show on the paint's facets as a sheen, not as glare over whole
-            // panels.
-            probe.intensity = 0.5f;
+            // Well under full, the studio's soft lights show on the paint's facets as a sheen, not as glare over
+            // whole panels, and the Dart doesn't look wet as it turns.
+            probe.intensity = 0.3f;
             probe.cullingMask = 1 << layer;
         }
 
