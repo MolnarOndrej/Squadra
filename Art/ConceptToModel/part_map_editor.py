@@ -16,6 +16,7 @@ import tempfile
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Lock
 
 PAGE = Path(__file__).resolve().with_name("part_map_editor.html")
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
@@ -58,10 +59,26 @@ def main():
     args = parser.parse_args()
     map_path = Path(args.map).resolve()
     check(json.loads(map_path.read_text(encoding="utf-8")))
+    map_lock = Lock()
 
     def stamp():
         # As text: nanoseconds overflow the browser's numbers, and a rounded stamp never matches.
         return str(map_path.stat().st_mtime_ns)
+
+    def save_map(spec, expected_stamp):
+        # A second tab must check its stamp against the result of the entire save.
+        with map_lock:
+            if expected_stamp != stamp():
+                return None
+            handle, temp = tempfile.mkstemp(dir=map_path.parent, prefix=map_path.name, suffix=".tmp")
+            try:
+                with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
+                    out.write(format_map(spec))
+                os.replace(temp, map_path)
+            except OSError:
+                os.unlink(temp)
+                raise
+            return stamp()
 
     class Handler(BaseHTTPRequestHandler):
         def send(self, status, body, content_type):
@@ -79,10 +96,13 @@ def main():
             if self.path == "/":
                 self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             elif self.path == "/map":
-                spec = json.loads(map_path.read_text(encoding="utf-8"))
-                self.send_json(200, {"spec": spec, "stamp": stamp(), "file": str(map_path)})
+                with map_lock:
+                    loaded_stamp = stamp()
+                    spec = json.loads(map_path.read_text(encoding="utf-8"))
+                self.send_json(200, {"spec": spec, "stamp": loaded_stamp, "file": str(map_path)})
             elif self.path == "/image":
-                spec = json.loads(map_path.read_text(encoding="utf-8"))
+                with map_lock:
+                    spec = json.loads(map_path.read_text(encoding="utf-8"))
                 image = Path(spec["image"])
                 if not image.is_file():
                     self.send_json(404, {"error": "no image at %s (run from the repository root)" % image})
@@ -102,18 +122,11 @@ def main():
             except (ValueError, KeyError, TypeError) as error:
                 self.send_json(400, {"error": str(error)})
                 return
-            if body.get("stamp") != stamp():
+            saved_stamp = save_map(spec, body.get("stamp"))
+            if saved_stamp is None:
                 self.send_json(409, {"error": "the map file changed on disk since it was loaded; reload the page"})
                 return
-            handle, temp = tempfile.mkstemp(dir=map_path.parent, prefix=map_path.name, suffix=".tmp")
-            try:
-                with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
-                    out.write(format_map(spec))
-                os.replace(temp, map_path)
-            except OSError:
-                os.unlink(temp)
-                raise
-            self.send_json(200, {"stamp": stamp()})
+            self.send_json(200, {"stamp": saved_stamp})
 
         def log_message(self, *_):
             pass

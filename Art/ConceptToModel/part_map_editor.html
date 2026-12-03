@@ -309,8 +309,9 @@ function grab(p, index = selected) {
 }
 
 // ---- Input -------------------------------------------------------------------------------------------
+function hasDraftLine() { return draft?.length >= 2; }
 function finishLine() {
-  if (draft && draft.length >= 2) {
+  if (hasDraftLine()) {
     const line = draft, from = draftFrom, to = draftTo;
     change(() => {
       // A draft joins the lines it starts and ends on, so a line drawn in several runs stays one line:
@@ -705,7 +706,9 @@ async function save() {
   dirty = false; $("save").classList.remove("dirty");
   status("Saved " + time);
 }
-window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => {
+  if (dirty || hasDraftLine()) { e.preventDefault(); e.returnValue = ""; }
+});
 async function load() {
   const response = await fetch("/map");
   const answer = await response.json();
