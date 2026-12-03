@@ -8,6 +8,8 @@
 // The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
 // structure can be made lighter or darker and smoother or rougher as a whole, to match a concept without baking
 // the maps again.
+// _GrainMap (made by Art/Darts/make_grain.py) gives every surface a fine grain and a slight unevenness in tone and
+// gloss, projected from the model's axes; without it each surface has one even gloss and tone and reads as plastic.
 Shader "Squadra/DartHull"
 {
     Properties
@@ -22,6 +24,16 @@ Shader "Squadra/DartHull"
         _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.7
         _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 0.45
         _StructureSmoothness ("Unpainted smoothness scale", Range(0, 2)) = 0.7
+        [NoScaleOffset] _GrainMap ("Grain: normal (rg), speckle (b), mottling (a)", 2D) = "grey" {}
+        _GrainScale ("Grain tiles per model unit", Float) = 12
+        _GrainNormal ("Unpainted grain depth", Range(0, 2)) = 0.08
+        _GrainPaintNormal ("Paint grain depth", Range(0, 2)) = 0.03
+        _GrainTone ("Speckle: unpainted tone change", Range(0, 1)) = 0.15
+        _GrainSmoothness ("Speckle: smoothness change", Range(0, 1)) = 0.12
+        _MottleScale ("Mottling tiles per model unit", Float) = 1.3
+        _MottleTone ("Mottling: tone change", Range(0, 1)) = 0.06
+        _MottleSmoothness ("Mottling: smoothness change", Range(0, 1)) = 0.1
+        _PaintUnevenness ("Speckle and mottling under the paint", Range(0, 1)) = 0.35
 
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
@@ -98,6 +110,52 @@ Shader "Squadra/DartHull"
             // material out of the SRP batcher.
             half _StructureBrightness;
             half _StructureSmoothness;
+            TEXTURE2D(_GrainMap);
+            SAMPLER(sampler_GrainMap);
+            half _GrainScale;
+            half _GrainNormal;
+            half _GrainPaintNormal;
+            half _GrainTone;
+            half _GrainSmoothness;
+            half _MottleScale;
+            half _MottleTone;
+            half _MottleSmoothness;
+            half _PaintUnevenness;
+
+            // The grain map projected along the model's three axes and blended by how the surface faces them, so it
+            // needs no UVs, keeps one size over the whole hull and moves with the model.
+            struct Grain
+            {
+                float3 normalOS;    // the surface's normal with the grain on it, in object space
+                half speckle;       // -0.5..0.5
+                half mottle;        // -0.5..0.5
+            };
+
+            Grain SampleGrain(float3 positionOS, float3 normalOS, half depth)
+            {
+                float3 weights = pow(abs(normalOS), 4.0);
+                weights /= dot(weights, float3(1.0, 1.0, 1.0));
+                float2 uvX = positionOS.zy, uvY = positionOS.xz, uvZ = positionOS.xy;
+
+                half4 x = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvX * _GrainScale);
+                half4 y = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvY * _GrainScale);
+                half4 z = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvZ * _GrainScale);
+                // Whiteout blend (Golus 2017): each projection's slope added to the surface's own normal.
+                half2 slopeX = (x.rg * 2.0 - 1.0) * depth, slopeY = (y.rg * 2.0 - 1.0) * depth;
+                half2 slopeZ = (z.rg * 2.0 - 1.0) * depth;
+                float3 alongX = float3(slopeX + normalOS.zy, normalOS.x);
+                float3 alongY = float3(slopeY + normalOS.xz, normalOS.y);
+                float3 alongZ = float3(slopeZ + normalOS.xy, normalOS.z);
+
+                Grain grain;
+                grain.normalOS = normalize(alongX.zyx * weights.x + alongY.xzy * weights.y + alongZ.xyz * weights.z);
+                grain.speckle = dot(half3(x.b, y.b, z.b), half3(weights)) - 0.5;
+                half mx = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvX * _MottleScale).a;
+                half my = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvY * _MottleScale).a;
+                half mz = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvZ * _MottleScale).a;
+                grain.mottle = dot(half3(mx, my, mz), half3(weights)) - 0.5;
+                return grain;
+            }
 
             // Specular antialiasing, as HDRP's geometric normal filtering (Kaplanyan and Hoffman 2016): where the
             // normal turns within a pixel (a bevel narrower than a pixel, a rim seen edge on), the highlight is
@@ -142,11 +200,23 @@ Shader "Squadra/DartHull"
                 surfaceData.clearCoatMask *= paint;
                 surfaceData.alpha = half(1.0);
                 float3 normalWS = normalize(input.normalWS);
+
+                // The grain: a material's fine surface and its slight unevenness in tone and gloss, without which
+                // every surface reads as plastic. Deeper on the bare metal than under the paint.
+                Grain grain = SampleGrain(TransformWorldToObject(input.positionWS),
+                    normalize(TransformWorldToObjectNormal(normalWS)), lerp(_GrainNormal, _GrainPaintNormal, paint));
+                half uneven = lerp(1.0, _PaintUnevenness, paint);
+                surfaceData.albedo *= 1.0 + 2.0 * uneven * (grain.mottle * _MottleTone + grain.speckle * _GrainTone);
+                half glossShift = 2.0 * uneven * (grain.speckle * _GrainSmoothness + grain.mottle * _MottleSmoothness);
+                surfaceData.smoothness = saturate(surfaceData.smoothness + glossShift);
+                surfaceData.clearCoatSmoothness = saturate(surfaceData.clearCoatSmoothness + glossShift);
+
                 surfaceData.smoothness = SpecularAntialiased(surfaceData.smoothness, normalWS);
                 surfaceData.clearCoatSmoothness = SpecularAntialiased(surfaceData.clearCoatSmoothness, normalWS);
 
                 InputData inputData;
                 InitializeInputData(input, surfaceData.normalTS, inputData);
+                inputData.normalWS = normalize(TransformObjectToWorldNormal(grain.normalOS));
                 SETUP_DEBUG_TEXTURE_DATA(inputData, UNDO_TRANSFORM_TEX(input.uv, _BaseMap));
                 InitializeBakedGIData(input, inputData);
 

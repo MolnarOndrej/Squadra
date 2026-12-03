@@ -27,6 +27,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 8f7acb86ca9e878498db38e0fd7a8003, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: 5acc46bb19bc88e4f9973a709dfc4bf8, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
         m_Texture: {fileID: 2800000, guid: d7590d6c3ac7e254dac2b3599e14bf26, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -44,8 +48,17 @@ Material:
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
+    - _GrainNormal: 0.08
+    - _GrainPaintNormal: 0.03
+    - _GrainScale: 12
+    - _GrainSmoothness: 0.12
+    - _GrainTone: 0.15
     - _Metallic: 0
+    - _MottleScale: 1.3
+    - _MottleSmoothness: 0.1
+    - _MottleTone: 0.06
     - _OcclusionStrength: 1
+    - _PaintUnevenness: 0.35
     - _Parallax: 0.005
     - _Smoothness: 0.7
     - _StructureBrightness: 0.45
