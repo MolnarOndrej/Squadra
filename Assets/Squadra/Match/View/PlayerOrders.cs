@@ -36,10 +36,10 @@ namespace Squadra
         /// Reads the pointer for this frame: what it is over, a cancelling right-click and, when
         /// <paramref name="clicked"/>, a click. The camera's controls tell a click from a drag that pans the map.
         /// </summary>
-        public void ReadPointer(Camera cam, bool clicked)
+        public void ReadPointer(Camera cam, bool pointerOverUi, bool clicked)
         {
             Pointer pointer = Pointer.current;
-            if (pointer == null)
+            if (pointer == null || pointerOverUi)
             {
                 Hovered = -1;
                 return;

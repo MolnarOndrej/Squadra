@@ -22,8 +22,8 @@ namespace Squadra
     /// speed unless the panel picks another for this run; paused, neither the match nor anything drawn
     /// with it moves, while the camera, the panel and its edits keep working.
     ///
-    /// Escape opens the shared <see cref="PauseMenu"/> over the run. It freezes the battlefield whether or
-    /// not the run was paused already, dims it and keeps every key and click away from the battlefield and
+    /// The Pause Menu button and Escape open the shared <see cref="PauseMenu"/> over the run. It freezes and
+    /// dims the battlefield regardless of the run's pause state and keeps every key and click away from it and
     /// the panel until it closes; Resume gives back the run as it was, paused or not. Its Quit to Menu
     /// throws the run away and returns to the main menu. A run counts for no campaign mission and never
     /// ends, so nothing of it reaches the campaign.
@@ -36,6 +36,7 @@ namespace Squadra
         [SerializeField] EffectsLayer effects;
         [SerializeField] SoundLayer sounds;
         [SerializeField] SandboxPanel panel;
+        [SerializeField] PauseMenu pauseMenu;
         [Tooltip("Zooms and moves the camera, also while the run is paused; not under the pause menu.")]
         [SerializeField] CameraControls controls;
 
@@ -72,6 +73,8 @@ namespace Squadra
 
         /// <summary>False once the run is on its way out: there is nothing left to pause.</summary>
         public bool CanPause => running && !leaving;
+
+        bool IPausableRun.HasResultsBackdrop => false;
 
         /// <summary>The index of the world the panel edits, or -1.</summary>
         public int InspectedWorld => orders.Inspected;
@@ -150,9 +153,10 @@ namespace Squadra
             // the keyboard, so typing a value never gives an order and never moves the camera. The camera
             // goes first, so that everything below sees this frame's view; the run's own pause leaves it
             // working.
-            bool overPanel = panel != null && panel.IsPointerOver();
             bool takesInput = !menuOpen && Time.frameCount != inputHeldFrame;
-            if (controls != null) controls.Tick(takesInput, overPanel, panel != null && panel.HasFocus);
+            bool overUi = takesInput && ((panel != null && panel.IsPointerOver())
+                || (pauseMenu != null && pauseMenu.IsPointerOverToolbar()));
+            if (controls != null) controls.Tick(takesInput, overUi, panel != null && panel.HasFocus);
 
             if (menuOpen)
             {
@@ -160,8 +164,8 @@ namespace Squadra
             }
             else if (takesInput)
             {
-                if (panel != null && !overPanel && PointerPressed()) panel.Blur();
-                orders.ReadPointer(preview.Rig.Camera, overPanel, !paused, controls != null && controls.Clicked);
+                if (panel != null && !overUi && PointerPressed()) panel.Blur();
+                orders.ReadPointer(preview.Rig.Camera, overUi, !paused, controls != null && controls.Clicked);
                 if (panel != null && !panel.HasFocus) panel.ReadShortcuts();
             }
 

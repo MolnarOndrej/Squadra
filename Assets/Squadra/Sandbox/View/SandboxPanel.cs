@@ -22,7 +22,7 @@ namespace Squadra
     /// theirs, never the battlefield's. Keys while nothing in them has the keyboard: Space pauses or
     /// resumes and M switches Order mode on and off; Esc is the pause menu's. While the pause menu is open
     /// the panel is dimmed with the battlefield and takes no pointer or keys at all. The Set Default
-    /// icons explain themselves beside the pointer, drawn by a <see cref="SandboxTooltip"/>.
+    /// icons explain themselves beside the pointer, drawn by a <see cref="MenuTooltip"/>.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SandboxPanel : MonoBehaviour
@@ -30,7 +30,6 @@ namespace Squadra
         const string OnClass = "sandbox-menu-button--on";
         const string OpenSwatchClass = "color-picker__swatch--open";
         const string OverriddenClass = "sandbox-tuning__name--overridden";
-        const string ScrimOnClass = "sandbox-scrim--on";
 
         static readonly NodeKind[] Kinds = { NodeKind.Planet, NodeKind.Moon, NodeKind.Asteroid };
 
@@ -68,7 +67,6 @@ namespace Squadra
 
         SandboxRun run;
         VisualElement sideElement;
-        VisualElement scrimElement;
         SidePanel side;
         Button orderButton;
         Button pauseButton;
@@ -99,7 +97,6 @@ namespace Squadra
             VisualElement root = document.rootVisualElement;
 
             sideElement = root.Q("sandboxSide");
-            scrimElement = root.Q("sandboxScrim");
             orderButton = root.Q<Button>("orderModeButton");
             pauseButton = root.Q<Button>("pauseButton");
             speedButton = root.Q<Button>("speedButton");
@@ -134,7 +131,7 @@ namespace Squadra
             BuildKinds();
             BuildPlayers(root.Q("playerRows"));
             BuildTuning(root.Q("tuningRows"));
-            new SandboxTooltip(root);
+            new MenuTooltip(root);
             // The menu beside the panel takes the pointer and the keyboard as the panel does.
             side = new SidePanel(root, root.Q("sandboxMenu"));
 
@@ -167,8 +164,8 @@ namespace Squadra
         public bool HasFocus => side != null && side.HasFocus;
 
         /// <summary>
-        /// Dims the battlefield and the controls under the pause menu, or lifts the dimming. Held, the menu
-        /// and the panel take neither the pointer nor the keyboard; a value being typed is applied first.
+        /// Holds or releases the Sandbox controls under the pause menu. Held, the menu and the panel take
+        /// neither the pointer nor the keyboard. A value being typed is applied first.
         /// </summary>
         public void SetHeld(bool value)
         {
@@ -178,9 +175,6 @@ namespace Squadra
             // own sizes and keys while the side panel is held.
             side.SetHeld(value);
             sideElement.SetEnabled(!value);
-
-            scrimElement.pickingMode = value ? PickingMode.Position : PickingMode.Ignore;
-            scrimElement.EnableInClassList(ScrimOnClass, value);
         }
 
         /// <summary>Takes the keyboard away from the panel. A value being typed is applied first.</summary>

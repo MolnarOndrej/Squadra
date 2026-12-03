@@ -6,10 +6,10 @@ namespace Squadra
     /// <summary>
     /// Shows a control's tooltip beside the pointer once it has rested on the control for a moment, and
     /// hides it when the pointer leaves or presses. UI Toolkit draws tooltips only in the editor's own
-    /// windows, never on a game's panel, so the sandbox draws its own. It reads the control's tooltip when
+    /// windows, so the game draws its own. It reads the control's tooltip when
     /// it shows, so a tooltip that changes with the state is shown as it is then.
     /// </summary>
-    public sealed class SandboxTooltip
+    public sealed class MenuTooltip
     {
         const long DelayMilliseconds = 450;
         const float Gap = 18f;
@@ -20,17 +20,24 @@ namespace Squadra
         Vector2 pointer;
         IVisualElementScheduledItem pending;
 
-        public SandboxTooltip(VisualElement root)
+        public MenuTooltip(VisualElement root)
         {
             this.root = root;
             label = new Label { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("sandbox-tooltip");
+            label.AddToClassList("menu-tooltip");
             label.style.display = DisplayStyle.None;
             root.Add(label);
 
             root.RegisterCallback<PointerMoveEvent>(OnMove, TrickleDown.TrickleDown);
-            root.RegisterCallback<PointerOutEvent>(OnOut, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerLeaveEvent>(OnLeave, TrickleDown.TrickleDown);
             root.RegisterCallback<PointerDownEvent>(_ => Hide(), TrickleDown.TrickleDown);
+        }
+
+        /// <summary>Hides the tooltip and cancels any pending hover when its controls become unavailable.</summary>
+        public void Dismiss()
+        {
+            Hide();
+            owner = null;
         }
 
         void OnMove(PointerMoveEvent e)
@@ -44,15 +51,10 @@ namespace Squadra
             if (owner != null) pending = root.schedule.Execute(Show).StartingIn(DelayMilliseconds);
         }
 
-        // Leaving the control for anything outside it, or for nothing at all.
-        void OnOut(PointerOutEvent e)
+        // A leave targets the control itself only after the pointer has left its children too.
+        void OnLeave(PointerLeaveEvent e)
         {
-            if (owner == null || owner.panel == null) return;
-            VisualElement now = owner.panel.Pick(e.position);
-            if (now != null && (now == owner || owner.Contains(now))) return;
-
-            Hide();
-            owner = null;
+            if (e.target == owner) Dismiss();
         }
 
         // The control itself or the nearest one around it that has a tooltip.

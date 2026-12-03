@@ -9,18 +9,20 @@ namespace Squadra
 {
     /// <summary>
     /// The pause menu of a mission or a sandbox run: Paused above Resume, Restart, Settings, Quit to Menu
-    /// and Quit to Desktop, the shared Settings screen, and the confirmation dialog. Escape opens it at
-    /// any point of the run, a result included, and backs out of it one step at a time. It asks the run
+    /// and Quit to Desktop, the shared Settings screen, and the confirmation dialog. The Pause Menu button
+    /// and Escape open it even over a result. Escape backs out of it one step at a time. It asks the run
     /// (<see cref="IPausableRun"/>: the mission's game controller or the sandbox run) to freeze and
     /// release itself, for the text of a quit confirmation and to carry out a confirmed restart or quit;
-    /// <see cref="PauseFlow"/> decides where each press leads. Everything it shows sits above the results
-    /// panel and over the battlefield the run has dimmed, so it adds no dimming of its own.
+    /// <see cref="PauseFlow"/> decides where each press leads. The menu's scrim dims the battlefield and
+    /// its controls in all scenes that use this menu.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour, IDialogHost
     {
         const string HiddenClass = "hidden";
         const string ActiveScreenClass = "screen--active";
         const string FadeClass = "fade--on";
+        const string ScrimOnClass = "pause-scrim--on";
+        const string ScrimInstantClass = "pause-scrim--instant";
         const string PopupClass = "unity-base-dropdown";
         const long LeaveFadeMilliseconds = 350;
 
@@ -37,7 +39,10 @@ namespace Squadra
         VisualElement menuScreen;
         VisualElement settingsScreen;
         VisualElement fade;
+        VisualElement scrim;
+        VisualElement toolbar;
         Label heading;
+        MenuTooltip toolbarTooltip;
         Button[] buttons;
         SettingsScreen settings;
         MenuDialog dialog;
@@ -81,6 +86,19 @@ namespace Squadra
         /// <summary>True while the dialog's Cancel button has the keyboard focus.</summary>
         public bool CancelFocused => DialogOpen && root.focusController?.focusedElement == dialog.CancelButton;
 
+        /// <summary>True when one of the battlefield toolbar's controls takes the pointer.</summary>
+        public bool IsPointerOverToolbar()
+        {
+            IPanel panel = toolbar?.panel;
+            Pointer pointer = Pointer.current;
+            if (panel == null || pointer == null || !toolbar.enabledInHierarchy) return false;
+
+            Vector2 screen = pointer.position.ReadValue();
+            Vector2 local = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screen.x, UnityEngine.Screen.height - screen.y));
+            VisualElement picked = panel.Pick(local);
+            return picked != null && toolbar.Contains(picked);
+        }
+
         /// <summary>True when the screen can be seen right now. A screen under an open dialog cannot.</summary>
         public bool IsShowing(PauseScreen screen)
         {
@@ -106,10 +124,7 @@ namespace Squadra
             switch (step)
             {
                 case EscapeStep.Open:
-                    run.SetPaused(true);
-                    navigation.SetKeyboard(true);
-                    Refresh();
-                    MenuFocus.Soon(root, ButtonOf(PauseFlow.InitialFocus));
+                    ShowOpenMenu(true);
                     break;
                 case EscapeStep.Resume:
                     sounds.Back();
@@ -126,6 +141,22 @@ namespace Squadra
             }
 
             return step;
+        }
+
+        void OpenFromButton()
+        {
+            if (!run.CanPause || !flow.Open()) return;
+
+            sounds.Select();
+            ShowOpenMenu(false);
+        }
+
+        void ShowOpenMenu(bool keyboard)
+        {
+            run.SetPaused(true);
+            navigation.SetKeyboard(keyboard);
+            Refresh();
+            MenuFocus.Soon(root, ButtonOf(PauseFlow.InitialFocus));
         }
 
         /// <summary>
@@ -283,9 +314,27 @@ namespace Squadra
         {
             bool open = flow.IsOpen;
             bool screens = open && !flow.Leaving && !DialogOpen;
+            RefreshToolbar();
+            RefreshScrim();
             root.EnableInClassList(HiddenClass, !open);
             ShowScreen(menuScreen, screens && flow.Screen == PauseScreen.Menu);
             ShowScreen(settingsScreen, screens && flow.Screen == PauseScreen.Settings);
+        }
+
+        void RefreshToolbar()
+        {
+            bool enabled = !flow.IsOpen && run.CanPause;
+            if (toolbar.enabledSelf == enabled) return;
+
+            toolbar.SetEnabled(enabled);
+            if (!enabled) toolbarTooltip.Dismiss();
+        }
+
+        void RefreshScrim()
+        {
+            // Swap covers directly, including when a result starts during the pause fade-out.
+            scrim.EnableInClassList(ScrimInstantClass, run.HasResultsBackdrop);
+            scrim.EnableInClassList(ScrimOnClass, flow.IsOpen);
         }
 
         static void ShowScreen(VisualElement screen, bool show)
@@ -327,8 +376,11 @@ namespace Squadra
         {
             VisualElement tree = document != null ? document.rootVisualElement : null;
             VisualElement pauseRoot = tree?.Q("pauseRoot");
+            scrim = tree?.Q("pauseScrim");
+            toolbar = tree?.Q("battlefieldToolbar");
+            Button openButton = toolbar?.Q<Button>("openPauseMenuButton");
             run = game as IPausableRun;
-            if (pauseRoot == null || sounds == null || run == null)
+            if (pauseRoot == null || scrim == null || openButton == null || sounds == null || run == null)
             {
                 Debug.LogError("Squadra: the pause menu needs its document, its sounds and the run it pauses "
                     + "(the game controller or the sandbox run).", this);
@@ -349,6 +401,9 @@ namespace Squadra
             settingsScreen = root.Q("settingsScreen");
             fade = root.Q("pauseFade");
             heading = root.Q<Label>("pauseHeading");
+            openButton.Add(new PanelIcon(PanelIconShape.Menu));
+            toolbarTooltip = new MenuTooltip(toolbar.parent);
+            openButton.clicked += OpenFromButton;
 
             buttons = new Button[PauseFlow.Actions.Count];
             for (int i = 0; i < buttons.Length; i++)
@@ -375,6 +430,9 @@ namespace Squadra
         void Update()
         {
             if (root == null) return;
+
+            RefreshToolbar();
+            RefreshScrim();
 
             // Escape also closes an open dropdown list; that press must not leave the screen as well.
             bool popupOpen = root.panel != null && root.panel.visualTree.Q(className: PopupClass) != null;

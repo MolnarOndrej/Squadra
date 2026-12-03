@@ -108,8 +108,9 @@ namespace Squadra.EditorTools
             Wire(run, "controls", controls);
 
             PauseMenu pause = Object.FindAnyObjectByType<PauseMenu>();
-            if (pause == null) SquadraSceneBuilder.BuildPause(run);
+            if (pause == null) pause = SquadraSceneBuilder.BuildPause(run);
             else Wire(pause, "game", run);
+            Wire(run, "pauseMenu", pause);
 
             // A music player without a track: the sandbox is silent, so the menu music fades out on entry.
             if (Object.FindAnyObjectByType<MusicPlayer>() == null) new GameObject("Music").AddComponent<MusicPlayer>();

@@ -2,25 +2,32 @@
     <ui:Template name="Settings" src="../../Settings/UI/Settings.uxml" />
     <ui:Template name="Dialog" src="../../Menus/UI/Dialog.uxml" />
     <ui:Style src="../../Menus/UI/Menu.uss" />
+    <ui:Style src="../../Menus/UI/MenuTooltip.uss" />
     <ui:Style src="PauseMenu.uss" />
-    <ui:VisualElement name="pauseRoot" class="menu-root menu-root--pointer pause-root hidden">
-
-        <ui:VisualElement name="pauseScreen" class="screen pause-screen hidden">
-            <ui:Label name="pauseHeading" text="PAUSED" class="screen-title pause__heading" />
-            <ui:VisualElement class="title-rule pause__rule" />
-            <ui:VisualElement name="pauseButtons" class="pause__buttons">
-                <ui:Button name="resumeButton" text="RESUME" class="menu-button" />
-                <ui:Button name="restartButton" text="RESTART" class="menu-button" />
-                <ui:Button name="pauseSettingsButton" text="SETTINGS" class="menu-button" />
-                <ui:Button name="quitToMenuButton" text="QUIT TO MENU" class="menu-button" />
-                <ui:Button name="quitToDesktopButton" text="QUIT TO DESKTOP" class="menu-button" />
-            </ui:VisualElement>
+    <ui:VisualElement picking-mode="Ignore" class="pause-root">
+        <ui:VisualElement name="battlefieldToolbar" picking-mode="Ignore" class="battlefield-toolbar">
+            <ui:Button name="openPauseMenuButton" tooltip="Pause Menu (Esc)" focusable="false" class="battlefield-toolbar__button" />
         </ui:VisualElement>
+        <ui:VisualElement name="pauseScrim" picking-mode="Ignore" class="pause-root pause-scrim" />
+        <ui:VisualElement name="pauseRoot" class="menu-root menu-root--pointer pause-root hidden">
 
-        <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />
+            <ui:VisualElement name="pauseScreen" class="screen pause-screen hidden">
+                <ui:Label name="pauseHeading" text="PAUSED" class="screen-title pause__heading" />
+                <ui:VisualElement class="title-rule pause__rule" />
+                <ui:VisualElement name="pauseButtons" class="pause__buttons">
+                    <ui:Button name="resumeButton" text="RESUME" class="menu-button" />
+                    <ui:Button name="restartButton" text="RESTART" class="menu-button" />
+                    <ui:Button name="pauseSettingsButton" text="SETTINGS" class="menu-button" />
+                    <ui:Button name="quitToMenuButton" text="QUIT TO MENU" class="menu-button" />
+                    <ui:Button name="quitToDesktopButton" text="QUIT TO DESKTOP" class="menu-button" />
+                </ui:VisualElement>
+            </ui:VisualElement>
 
-        <ui:Instance template="Dialog" name="dialog" class="modal hidden" />
+            <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />
 
-        <ui:VisualElement name="pauseFade" picking-mode="Ignore" class="fade" />
+            <ui:Instance template="Dialog" name="dialog" class="modal hidden" />
+
+            <ui:VisualElement name="pauseFade" picking-mode="Ignore" class="fade" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
