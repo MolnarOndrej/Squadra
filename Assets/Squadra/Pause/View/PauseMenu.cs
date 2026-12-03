@@ -24,12 +24,6 @@ namespace Squadra
         const string PopupClass = "unity-base-dropdown";
         const long LeaveFadeMilliseconds = 350;
 
-        // Indexed by PauseAction.
-        static readonly string[] ButtonNames =
-        {
-            "resumeButton", "pauseSettingsButton", "quitToMenuButton", "quitToDesktopButton",
-        };
-
         [SerializeField] UIDocument document;
         [SerializeField] MenuAudio sounds;
         [Tooltip("The run this menu pauses: the mission's game controller or the sandbox run.")]
@@ -302,6 +296,18 @@ namespace Squadra
             return buttons[(int)action];
         }
 
+        static string ButtonName(PauseAction action)
+        {
+            return action switch
+            {
+                PauseAction.Resume => "resumeButton",
+                PauseAction.Settings => "pauseSettingsButton",
+                PauseAction.QuitToMenu => "quitToMenuButton",
+                PauseAction.QuitToDesktop => "quitToDesktopButton",
+                _ => throw new ArgumentOutOfRangeException(nameof(action)),
+            };
+        }
+
         // ------------------------------------------------------------------ lifecycle
 
         void Start()
@@ -331,11 +337,11 @@ namespace Squadra
             fade = root.Q("pauseFade");
             heading = root.Q<Label>("pauseHeading");
 
-            buttons = new Button[ButtonNames.Length];
+            buttons = new Button[PauseFlow.Actions.Count];
             for (int i = 0; i < buttons.Length; i++)
             {
-                var action = (PauseAction)i;
-                buttons[i] = root.Q<Button>(ButtonNames[i]);
+                PauseAction action = PauseFlow.Actions[i];
+                buttons[i] = root.Q<Button>(ButtonName(action));
                 buttons[i].clicked += () => Activate(action);
             }
 
