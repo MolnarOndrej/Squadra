@@ -33,7 +33,10 @@ Generated sheets disagree with each other in scale. Take **sizes** from the appr
 
 ## 3. The part map (gate)
 
-Number every feature on the concept with `part_map.py`, each with one line: what it is, what it does, how it joins its neighbors, and whether it belongs to the hull or is a separate part. Mark what you are unsure of with a question. The author corrects the map, in words by number or by drawing in `part_map_editor.py` where lines are faint or many; record the result in `Art/<topic>/README.md`.
+Number every feature on the concept, each with one line: what it is, what it does, how it joins its neighbors, and whether it belongs to the hull or is a separate part. Mark what you are unsure of with a question. Record the result in `Art/<topic>/README.md`.
+
+- **The author draws the map,** in `part_map_editor.py` over the concept: every line and point under a named number, with a note. On the Dart, an agent's traced first draft corrected in words missed many faint lines, and words can't place a line. Small features with known positions (a hatch, a block) can still be an agent's spots for the author to check.
+- `part_map.py` draws the map with its legend, for reviews and the README.
 
 Joints are features too: on the Dart, most late fixes were about how a part meets the hull (the guns' feed pipes, the blocks on the spine's ledge, the cover over the spine), not about the parts themselves.
 
@@ -56,28 +59,35 @@ The script builds the whole silhouette, the volumes and the paint layout, with e
 
 Model each part against its detail sheet. Each round, send the author one `review_board.py` sheet: a row per numbered feature you changed, the concept's crop beside the model's. The author answers by number. Joints get rows of their own.
 
-- **Edges catch the light** (`scenario-blender-hard-surface`): cut first, bevel after, normals last. A small bevel at 30° with Harden Normals after every cut, so no edge is perfectly sharp; normals weighted by face area, so flat faces read flat. On a model shown large, real bevels on the exported mesh beat bevels baked into the normal map: they stay crisp and do not shimmer at a distance.
-- **Every groove, wall or step is wider than twice the bevel,** or the bevel shrinks across the whole part. Keep a cutter clearly away from an edge or exactly on it.
+- **Edges catch the light** (`scenario-blender-hard-surface`): cut first, bevel after, normals last. On a model shown large, bevel the edges in the exported mesh itself, not in a normal map: the Dart's bevels baked into its normal map were 1 to 2 pixels wide on screen and blurred, while real bevels stay crisp. The Dart rounds every edge that turns by more than 20° into a 1.2 mm strip (`finish_low`, `bevel_weights` in `build_dart.py`).
+- **Bevels need room.** Bevel an edge only where both faces leave more than about 2.2 times the bevel's width; an overlapping bevel folds faces inward, and Unity drops them as dark patches. Every groove, wall or step is wider than twice the bevel, or the bevel shrinks across the whole part. Keep a cutter clearly away from an edge or exactly on it.
+- **Normals by smooth groups, not face by face** (`set_normals`): group a vertex's faces across edges that turn by the bevel angle or less and weight them by area, so each face reads flat and the bevel carries the turn. Choosing neighbors face by face left steps in the shading along long strips. Round a cone's tip, or limit how far a normal may lean, or the normals tip over.
+- **Curves, not stations:** a profile running straight between stations has a crease at each, and a reflection breaks on every one. Run the body's levels through smooth curves with rings close together.
+- **Symmetry:** build both sides from one mirrored definition. A convex hull splits a mirrored box's sides into triangles differently on each side, so build boxes face by face; mirroring the finished mesh put a step on the centre line.
 - **Before each round:** `gate.py --closeups <the parts you changed>`. In the close-ups with back faces hidden, a face pointing inward shows as magenta: Blender's renders draw both sides of a face and hide it, Unity draws only the front.
 
 ## 7. Close-up detail and maps
 
-A model shown large gets its small surface detail in maps baked by the same script, and its edges and larger forms in geometry (phase 6). The Dart's stage 2, `build_dart.py`, is the worked example of the maps.
+A model shown large gets its edges and larger forms in geometry (phase 6) and its small surface detail in maps baked by the same script. The Dart (`build_dart.py`) is the worked example; how it got there is in `specifications/dart-clean-look-plan.md`.
 
-- **Design the detail from the concept, not from a rule.** Number every panel seam, fastener group, vent and hatch the concept shows, as in phase 3, and let the author correct the map before drawing any of it. A concept's detail is sparse and grouped (fasteners at panel corners, calm areas between busy ones); evenly repeated rows of fasteners read as noise. A Codex detail sheet of a surface, copied from the concept, helps where the concept is too small to read.
-- **Size the detail for the closest view the game shows,** in pixels: the Dart's panel lines are about a pixel and a half wide and its fasteners two pixels across when it is 540 pixels long. Detail drawn for Blender's close renders vanishes in the game, and detail finer than a pixel or two shimmers.
-- **Panel lines and fasteners as a height map** drawn in numpy, seen from above in the model's own units, one channel per part of the hull, chosen per face by an integer face attribute. A line drawn across a vertical wall's footprint runs down the wall, which gives the segment lines on edges' sides for free.
-- **Bake from a high-detail copy:** the same mesh with a bevel modifier (harden normals) and the height map as bump gives the normal map; the base color, metallic, roughness and paint mask are emission bakes of the surfaces' own shading (grime, streaks, edge wear from Cycles' Bevel node); occlusion is an AO bake of the model itself. One atlas for every mesh, unwrapped together.
-- **Triangulate and split the low mesh at sharp edges before unwrapping,** export normals without tangents, and let Unity compute MikkTSpace tangents: Unity and the bake then agree and the normal map fits.
+- **Judge at the zoom the player has,** in the game's renderer. The Dart is about 540 pixels long at the Showcase's presets, and the camera zooms in to about 0.15 of the model's closest height. Captures closer than that show flaws the author can't see; Blender's renders are lit and painted differently from the game.
+- **Draw the concept's detail, not a rule's.** The author numbers every panel seam, fastener, vent and hatch the concept shows (phase 3) before any is drawn. A concept's detail is sparse and grouped (fasteners at panel corners, calm areas between busy ones); evenly repeated rows of fasteners and rivets read as noise.
+- **Draw the detail on the model's own map.** A concept is neither symmetric nor the model's exact shape, so lines placed on it miss the model. Render the model's top view (the Dart's `--map-picture`), seed a second map there from the concept's, and let the author correct it in `part_map_editor.py`; the script reads that map, mirrored to both sides. The concept's map stays as the reference for what to draw.
+- **Size it for the closest view,** in pixels: lines at least 1.5 to 2 pixels wide and fasteners 2 to 3 pixels across. Detail finer than that shimmers, and detail drawn for Blender's close renders vanishes.
+- **What the geometry should carry, model:** grilles, vents, hatches, raised plates. What is a line or a head on a surface, draw into the maps from above, in model units, gated to faces that look up.
+- **Keep detail off thick edges and curved armour,** where projected lines and dirt turned into white specks on the Dart.
+- **Base color, metallic, roughness and the paint mask are emission bakes** of the surfaces' own shading; occlusion is an AO bake of the model itself. One atlas for every mesh, unwrapped together. Check how many texels the closest zoom puts on a pixel: the Dart's 2048 atlas is magnified about 1.7 times there, which softens lines and screws.
+- **Triangulate and split the low mesh at sharp edges before unwrapping,** export normals without tangents, and let Unity compute MikkTSpace tangents, so a normal map baked here fits there.
 - **Faces nobody sees** (a panel's underside in its pocket) are removed after the cuts, so they take no room in the atlas.
 - **Padding and seams** (`scenario-blender-uv-baking`): islands at least res/128 apart (16 pixels at 2048), every hard edge a seam, unique UVs wherever baked lighting differs.
-- **Wear and dirt from baked maps** (`scenario-blender-texturing-shading`): drive edge wear from curvature derived from the baked normal map and dirt from the baked occlusion, through masks with contrast. Cycles' Bevel and AO nodes are noisy, and thresholding them gives specks.
+- **Material: clean is not the same as real.** The Dart's clean maps (one value per surface) read as plastic beside its concept. A concept's realism is at the scale of parts: light edges, soft darkening where parts step down, grooves with depth, gloss that varies. Hard-surface artists build it as a layered painted-metal material (`scenario-blender-texturing-shading`): occlusion and curvature baked from the mesh, masks from them for lighter edges and darker, less reflective recesses, gloss variation, panel lines as height. Fine grain at the pixel scale alone did little. Wear, scratches and grime are fine wherever they bring the model closer to its concept; what failed on the Dart was their size (grain and specks at the game's zoom), not that they were there. Cycles' Bevel and AO nodes are noisy, and thresholding them gives specks: bake first.
 - Use the CPU and a fixed seed for the bakes, so a rerun writes the same maps.
 
 ## 8. Assembly and handover
 
 - **The gate passes:** `gate.py` prints `GATE PASS`, or every remaining warning is explained in the handover.
 - **The export reaches Unity as built** (`scenario-blender-export`): scale, axes, materials by name, normals kept; then the model in the Showcase, in Unity's own renderer, from every preset.
+- **Paint and light it like the concept in the game, measured.** Compare the paint's median and spread with the concept's in the same view. The Dart's lessons: the tonemapping eases bright blue down, so pick a shade by its render, not its value; a light straight above mirrors as one white glare on flat panels in the top view; smooth bare metal flashes white along edges as the model turns, so judge reflections on a turntable sweep; lowering the paint's clear coat washes its color out, lower the coat's smoothness instead. In Unity, MSAA 8x and specular antialiasing in the shader keep thin bevels from stair-stepping and sparkling.
 - The full review set (close-ups, the labeled parts view with mount and muzzle points, gameplay sizes in every player color, the comparison with the game), the look's README, and the pull request as AGENTS.md describes.
 
 ## Giving feedback (for the author)
@@ -88,6 +98,10 @@ A model shown large gets its small surface detail in maps baked by the same scri
 
 ## Lessons from the Dart
 
+- **Parts that meet must meet inside each other.** A part standing just clear of another leaves a slot, and a wall at its end has bevelled corners that glint as spots. Bury hidden ends deeper than the bevel's width.
+- **Booleans and bent faces:** the exact solver misreads large or bent n-gons; triangulate them before cutting. `bmesh.ops.inset_region` needs `use_boundary=True` to inset a face whose edges are the mesh's boundary.
+- **Check by measuring:** seams, normals leaning far off their face, left/right asymmetry and faces whose material doesn't match their neighbors' were found with small Blender scripts over the built mesh, not by eye.
+- **A look script that runs on import** (`build_dart.py` calls `main()`) rebuilds and overwrites the committed files when a quick script imports it for one function; give it a scratch folder (`-- --renders <dir> --no-render`) or restore with `git checkout --`.
 - **Booleans:** use Blender's exact solver with `use_self` when cutters overlap one another. Carve only the piece a cut belongs to; a gun bay cut through the body ate the fuselage's side. Anything that must not be carved (a blade lying in a vent) goes in a piece added after the cuts.
 - **A part that moves with its mount must be built in that part.** The retro jets' pods were built into the hull, so moving the mount moved only the nozzle.
 - **Check heights with a raycast** when something pokes through a surface; a `bmesh` inset collapses at sharp tips, so the surface may not be where its formula says.

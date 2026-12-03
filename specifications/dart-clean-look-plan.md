@@ -56,10 +56,10 @@ roughness maps still come from geometry, never from a generated image.
 - Step 1's glare on the wing panels and along the cover's edges (the author's flaws 15 and 18) is tamed by step 2.
   The other small issues the author still saw after step 1 stay accepted: asked during step 2, they chose the glare
   only.
-- Still open with the author: lessons from the Dart for `docs/concept-to-model.md` (its bevel, bake, wear and normal
-  map rules describe the old approach; see "What step 1 learned"), and new checks for
-  `Art/ConceptToModel/gate.py` (triangles facing inward, corner normals leaning far off their face, left/right
-  asymmetry). Offered during step 1, not answered yet: ask before step 4.
+- **Step 4's lessons are written,** with the author's go-ahead, into `docs/concept-to-model.md` (phases 3, 6, 7 and 8
+  and "Lessons from the Dart"), in step 3's pull request. Step 3b adds its own when it is done.
+- Still open with the author: new checks for `Art/ConceptToModel/gate.py` (triangles facing inward, corner normals
+  leaning far off their face, left/right asymmetry). Offered during step 1, not answered yet.
 
 ## What was found before step 1 (measured in the Showcase, 1920×1080, top view)
 
@@ -193,7 +193,7 @@ grain, a speckle of tone and gloss, a broad mottling), which `DartHull.shader` p
 normal zoom (median 60,61,69 to 65,67,75; the concept's 68,74,84); the paint shows no difference. Stronger, the grey
 looked like hammered stone and the blue like orange peel; a less glossy paint turned pale.
 
-### Step 4: wrap up (end of step 3's session if context allows)
+### Step 4: wrap up: lessons DONE (in step 3's pull request), gate checks open
 
 - With the author's yes, update `docs/concept-to-model.md` with what step 1 learned, and add the gate checks.
 - Agreed by the author during step 3: next time, start the part map with the author drawing it in
