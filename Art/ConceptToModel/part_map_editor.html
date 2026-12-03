@@ -279,16 +279,19 @@ function segmentDistance(p, a, b) {
 }
 function grabAny(p) {
   // The selected number first, then any other number shown, so Move can take hold of whatever is under the cursor.
-  const own = current() && shown(current()) ? grab(p, selected) : null;
+  const own = grab(p);
   if (own) return own;
-  for (let i = 0; i < features().length; i++)
-    if (i !== selected && shown(features()[i])) { const hit = grab(p, i); if (hit) return hit; }
+  for (let i = 0; i < features().length; i++) {
+    if (i === selected) continue;
+    const hit = grab(p, i);
+    if (hit) return hit;
+  }
   return null;
 }
 function grab(p, index = selected) {
   // What of a feature lies under the cursor: a point, a corner, the ring or a whole line.
   const f = features()[index], r = 8 / view.scale;
-  if (!f) return null;
+  if (!f || !shown(f)) return null;
   const found = hit => Object.assign(hit, { index });
   const size = (f.size || DEFAULT_SIZE) / 2;
   const points = f.points || [];
