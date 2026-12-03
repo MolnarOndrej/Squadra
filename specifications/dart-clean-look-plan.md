@@ -24,18 +24,46 @@ roughness maps still come from geometry, never from a generated image.
   request #67 (branch `claude/dart-clean-look`).
 - **Step 2 is done** and approved by the author, once the hull reflected less light, in pull request #68 (branch
   `claude/dart-paint-light`).
-- **Next: step 3**, once #68 is merged, on a branch of its own from master, its own pull request.
-  Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
+- **Step 3 is done** and approved by the author (the tail grilles liked; "land step 3"), on `claude/dart-detail`.
+  - The concept's part map: the author drew it in `Art/ConceptToModel/part_map_editor.py`
+    (`Art/Darts/detail-map.json`, drawn to `Art/Darts/renders/detail/detail-map.png`). It records what the concept
+    shows.
+  - Round 1 (Blender renders) built from it: the blue wing panel redrawn to the author's outline (16), 16 tail
+    slots, lines and screws baked into the maps from above. The author's answers: the grilles should meet the blue
+    cover, not a painted stripe (12); the grille surround (1) and the fin lines (17) need redrawing; frame lines (8)
+    and seams (5) must read differently, as the concept draws them; screws much subtler; judge in Unity, not in
+    Blender's renders.
+  - Then: the cover reaches down over the grille slope at the tail, its edge slanting outward toward the front, and
+    the slots run from the grey strip to it. Lines on grey are a dark line with a light one beside it, on blue a
+    faint hairline; screws are a shade off their surface with a dark rim.
+  - The concept's shape and symmetry aren't the model's, so the detail comes from a second map drawn on the model's
+    own top view (`Art/Darts/detail-map-model.json` on `renders/detail/model-top.png`, which
+    `build_dart.py -- --map-picture` renders), started from the concept map's lines and corrected by the author in
+    the editor (the grille surround, the fin lines, the frame lines carried out to the wing's edge).
+  - Round 2 (Showcase captures at the closest zoom): the wing's top is flat out to its edge, without the chamfer
+    that read as a second layer. Lines and screws are a little blurred at the closest zoom (the 2048 atlas is
+    magnified about 1.7×), but the bigger gap is the material: the concept reads as hard metal with real grooves,
+    ours as plastic. That is step 3b.
+- **Step 3b is next**, on its own branch. A first try (a tiling grain map, `Art/Darts/make_grain.py`, projected in
+  `DartHull.shader`) helped the grey a little and the paint not at all; it is kept uncommitted for step 3b to
+  reuse or drop (see the step).
+- **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges; the front
+  blue wing panel's shape and height should change (ask how when its turn comes).
+- Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
   `docs/visual-catalog.md` once the Dart's close-up is in the catalog) and this file.
 - Work in `C:/Git/squadra` itself, not a worktree: the Unity editor has that folder open. One session at a time,
   since they share the editor and the files.
 - Step 1's glare on the wing panels and along the cover's edges (the author's flaws 15 and 18) is tamed by step 2.
   The other small issues the author still saw after step 1 stay accepted: asked during step 2, they chose the glare
   only.
-- Still open with the author: lessons from the Dart for `docs/concept-to-model.md` (its bevel, bake, wear and normal
-  map rules describe the old approach; see "What step 1 learned"), and new checks for
-  `Art/ConceptToModel/gate.py` (triangles facing inward, corner normals leaning far off their face, left/right
-  asymmetry). Offered during step 1, not answered yet: ask before step 4.
+- **Step 4's lessons are written,** with the author's go-ahead, into `docs/concept-to-model.md` (phases 3, 6, 7 and 8
+  and "Lessons from the Dart"), in step 3's pull request. Step 3b adds its own when it is done.
+- **Gate checks, decided:** of the three offered in step 1, faces pointing inward is already in the gate
+  (`bx_audit.deliverable`), so it's dropped. Kept, as small additions to `Art/ConceptToModel/gate.py` in step 3b's
+  pull request, since step 3b reruns the gate anyway: a check for normals leaning far off their face (our own
+  `set_normals` tipped them over at cone tips in step 1, which shows as smeared shading), and the toolkit's existing
+  left/right symmetry check pointed at the model's mirror axis (`bx_audit.audit(symmetry_axis=...)`: y for the Dart,
+  where the gate passes none and it checks x).
 
 ## What was found before step 1 (measured in the Showcase, 1920×1080, top view)
 
@@ -109,7 +137,7 @@ Skills: `/concept-to-model`, `unity:urp-postprocessing` if useful.
 - Measure the paint's median and p10/p90 spread against the concept's (numbers above).
 - **Gate:** concept | step 1 | step 2 sheet, top and three-quarter, and the seven-colour sheet.
 
-### Step 3: the concept's own detail (one or two sessions)
+### Step 3: the concept's own detail: DONE
 
 - Number the surface detail the concept shows with `Art/ConceptToModel/part_map.py`: a few faint wing panel seams
   (along the leading edge and one diagonal to the root), single fasteners at panel corners (about 6 per wing panel),
@@ -120,11 +148,69 @@ Skills: `/concept-to-model`, `unity:urp-postprocessing` if useful.
   the curved tail armour (that's where the white specks came from).
 - Review with `review_board.py`, one round at a time, the author answering by number.
 
-### Step 4: wrap up (end of step 3's session if context allows)
+### Step 3b: the material's feel (its own pull request)
+
+Agreed with the author after step 3's round 2. Side by side with the concept, the Dart looks like plastic. Enlarged,
+the concept's realism is at the scale of parts, not of pixels:
+
+1. A light line along every grey plate's edge and the blue plates' outer rims.
+2. Soft darkening wherever a part steps down to another: beside the frame, round the grille, under the plates.
+3. Grooves with depth: panel lines, the grille's lit lip, its slats, domed screw heads.
+4. The paint is an even satin with a soft gradient, no speckle; the grey has a faint speckle and smudges in its gloss.
+
+**How others do it** (researched with the author): painted metal for games is a layered material, as Substance
+Painter's painted-metal smart materials build it: ambient occlusion and curvature baked from the mesh, a base paint
+or metal at physically plausible values, masks from those bakes (lighter, rougher edges where the surface is convex;
+darker, less reflective recesses), gloss that varies across the surface, and panel lines drawn as height that a
+normal map carries. The project's `scenario-blender-texturing-shading` skill says the same. Sources:
+[Adobe, smart materials and masks](https://helpx.adobe.com/substance-3d-painter/features/smart-materials-and-masks.html),
+[Adobe, Metal Edge Wear](https://experienceleague.adobe.com/en/docs/substance-3d-painter/using/effects/generators/metal-edge-wear),
+[Adobe, the PBR guide](https://www.adobe.com/learn/substance-3d-designer/web/the-pbr-guide-part-2),
+[Creative Bloq, texturing hard surface models](https://www.creativebloq.com/3d/how-texture-hard-surface-models-51620495),
+[80.lv, hard surface sci-fi materials](https://80.lv/articles/using-hard-surface-sci-fi-materials-the-right-way),
+[Epic, physically based materials](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine).
+
+Step 1 removed such a bake: it came at too low a resolution and read as grain and specks. **Wear, scratches and
+grime are welcome** if they make the Dart look more like the concept and more real. The author: step 1 was rejected
+"because it just wasn't looking like the concept", not for having wear. So the test for every effect is the concept
+side by side, never a rule against a kind of effect. Build it in `build_dart.py`'s bake (Substance Painter doesn't
+fit the scripted, headless pipeline), every effect at least 2 px wide at the closest zoom, biggest effect first, each
+judged in the Showcase at the closest zoom, at a normal zoom and on a turntable:
+
+1. Soft occlusion in recesses, in the base color and as weaker reflections.
+2. Light edges from the model's convex edges (its bevel strips are those edges).
+3. Lines, screws and the grille's lip as grooves: height drawn from the model's detail map, baked into a normal map.
+4. Then the grain: keep it on the grey if it still helps, drop it from the paint.
+5. Then wear, scratches and grime, as far as they bring it closer to the concept.
+
+Also in this pull request: the two gate checks from step 4 (see "Where things stand").
+
+No new tools or downloads are needed: Blender bakes the occlusion and the normal map, the bevel strips give the
+edges, the model's detail map gives the grooves. Scanned textures were discussed and set aside: the plan's rule is
+that normal and roughness maps come from the geometry, and AGENTS.md says every visual is made with AI tools (a
+scanned texture would need a note in the visual catalog). Ask the author before using one.
+
+Probably at 4096 rather than 2048, which also sharpens the lines and screws.
+
+The first try, kept uncommitted on branch `claude/dart-material` (made from `claude/dart-detail`, step 3's
+branch) for this step: `Art/Darts/make_grain.py` makes `DartGrain.png` (a fine normal
+grain, a speckle of tone and gloss, a broad mottling), which `DartHull.shader` projects from the model's three axes
+(`_GrainMap` and its settings). Tuned to the values in the shader, the grey reads a little more like metal at a
+normal zoom (median 60,61,69 to 65,67,75; the concept's 68,74,84); the paint shows no difference. Stronger, the grey
+looked like hammered stone and the blue like orange peel; a less glossy paint turned pale.
+
+### Step 4: wrap up: lessons DONE (in step 3's pull request), two gate checks move to step 3b
 
 - With the author's yes, update `docs/concept-to-model.md` with what step 1 learned, and add the gate checks.
-- The stage 2 specification asks for wear and panel lines; don't rewrite it, just say in the handover that the author
-  chose the clean look.
+- Agreed by the author during step 3: next time, start the part map with the author drawing it in
+  `part_map_editor.py`, over Codex's concept, every line and point under a named number, instead of an agent's
+  traced first draft corrected in words. The agent's draft missed many faint lines, and words can't place them.
+- Also from step 3: surface detail is placed on a map drawn on the model's own top view, not on the concept, since a
+  concept is neither symmetric nor the model's exact shape; the concept's map is the reference for what to draw.
+  Review detail in Unity at the game's closest zoom: Blender's review renders are lit and painted differently from
+  the game, which step 2 matched to the concept.
+- The stage 2 specification asks for wear and panel lines; don't rewrite it. Step 3 drew the concept's panel lines;
+  wear is open to step 3b (the author rejected step 1's bake for not looking like the concept, not for its wear).
 
 ## What step 1 learned
 
@@ -175,6 +261,14 @@ The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mo
 - A point of the model from `build_dart.py` at (x, y, z) is at (x, y, −z) in the hull's local space in Unity.
 - The Dart is at about x 440–1030, y 355–725 in the top view at its closest zoom; crop there and scale to the
   concept's 40,180–880,700 for sheets.
+- **Close-ups at the closest zoom:** `ShowcaseCamera.Show(ShowcaseView.Top, 0.30f)`, then move the Showcase's
+  holder of the model ("Showcase Model (made on load, not saved)", the hull's ancestor under the `Showcase`) by
+  `hull.TransformPoint((px, py, 0)) - hull.TransformPoint(0)` so the point (px, py) sits where the origin was.
+  Step 3's review points: wing (−0.30, 0.17), tail (−0.25, 0.07), wingtip (−0.40, 0.25), blocks (0.05, 0.06);
+  three-quarter close-ups at height 0.40 on the wing point; the whole Dart at Top 0.78.
+- Before a capture after a shader change, call `ShaderUtil.CompilePass(material, pass, true)` for each pass of the
+  model's materials, or the capture catches the cyan placeholder.
+- Capture the "before" pictures before changing anything: the author judges before | after | concept boards.
 - Stop play mode afterwards and check `git status --short`. Restore
   `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset`, which play mode rewrites.
 
@@ -183,7 +277,13 @@ The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mo
 - A custom URP fragment must pass its feature flags itself (`DartHull` copies URP's Lit fragment; compare with
   `Library/PackageCache/com.unity.render-pipelines.universal*/Shaders/LitForwardPass.hlsl`).
 - Change scripts only outside play mode. Diff `.mat` and `.asset` files before committing: an eval that tries a
-  setting in play mode writes to them.
+  setting in play mode changes the asset, which the editor writes on its next save.
+- A material changed from an eval (`SetFloat`, `SetTexture`) is changed only in the editor's memory until
+  `AssetDatabase.SaveAssetIfDirty(material)` (or the editor's next save of the project), so `git status` doesn't
+  show it yet.
+- `build_dart.py` calls `main()` when imported, with no options, so a quick script that imports it to call one
+  function rebuilds the Dart and writes over the committed `.blend`, export, textures and renders. Restore them
+  with `git checkout --`, or call it with `-- --renders <scratch dir> --no-render`.
 - Blender: `blender --background --factory-startup --python Art/Darts/build_dart.py` takes about 1.5 minutes;
   `-- --renders <dir> --no-render` writes the maps elsewhere without replacing the committed files (the determinism
   check).
