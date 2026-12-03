@@ -70,3 +70,12 @@ Why: the game's worlds, routes and dots are drawn with soft edges and have neede
 Re-render the catalog pictures of the planets and asteroids so they match what `docs/visual-catalog/render-pictures.cs` draws today, and keep them that way.
 
 Why: running the script on the Showcase branch drew every planet and asteroid the same as the committed pictures, but with a different patch of the space backdrop behind them, up to 238 per color channel apart (the moons, the backdrop and the Dart differed by 9 or less). The script places the backdrop where the Sandbox scene frames its battlefield in Edit Mode, and that framing has changed since the pictures were committed, so any change that renders the catalog now shows the backdrop behind every body changing. To see it, run the script and compare `planet-pelagos.png` with the committed one. Open question for its change: whether the close-ups should keep the backdrop behind them at all, or show the bodies on a fixed patch of sky that no scene change moves.
+
+## Showcase screenshots and markup
+
+Let the author take screenshots in the Showcase that an agent can reproduce exactly, and draw on them to mark what they like and what they don't:
+
+- **Screenshots:** a key or a panel button saves the game view as a picture, with a small file beside it recording the view: the model, the camera's preset or pose, the zoom, the paint color, the engine state, the bank and the resolution. An agent renders the same picture from that file, at the same resolution, from the editor.
+- **Markup:** the author draws on a screenshot freehand, for example in one color for what they like and another for what they don't, maybe with numbered pins and short notes. The marked-up picture is saved beside the clean one, so an agent can read both.
+
+Why: while the Dart's paint and lighting were tuned (step 2 of the [Dart's clean look](dart-clean-look-plan.md)), the agent took its captures with scripts of its own that don't always match the author's view, so the author's feedback came as words ("reflecting way too much light") rather than marked-up pictures. Open questions for its specification: where the pictures are saved and how an agent finds the newest; a key, a button or both, and whether the side panel shows in the picture; which drawing tools (pens, colors, pins, text, undo); whether the Sandbox and the mission scene need it later; and how the comparison sheets shown at visual gates fit in.
