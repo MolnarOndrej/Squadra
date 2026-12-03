@@ -8,7 +8,11 @@ Run from the repository root with Blender 5.3, headless and without local add-on
 Options after `--`: `--no-render` only saves the .blend file, the export and the textures; `--renders <dir>`
 renders into another folder, with the maps in its `textures` folder, without saving the .blend, the export or
 the textures (for looking before replacing them); `--compare <dir>` only renders the views compared with the concept into that
-folder, from the model before its detail and bakes, which is quick.
+folder, from the model before its detail and bakes, which is quick; `--map-picture` only renders the picture the
+detail map is drawn on (renders/detail/model-top.png, or under `--renders`), also quick.
+
+The surface detail comes from detail-map-model.json, drawn on that picture with
+Art/ConceptToModel/part_map_editor.py.
 
 What it writes (see Art/Darts/README.md for how to read the pictures):
 
@@ -26,6 +30,7 @@ specifications/dart-look-stage-2-close-up-model-spec.md (the close-up model). A 
 .blend goes back into this script: the .blend file is rebuilt from scratch on every run.
 """
 
+import json
 import math
 import os
 import sys
@@ -160,12 +165,13 @@ A_OUTLINE = [(0.470, 0.0), (0.440, 0.0145), (0.400, 0.024), (0.350, 0.0345), (0.
              (-0.500, 0.313), (-0.448, 0.160), (-0.492, 0.137), (-0.489, 0.130), (-0.448, 0.122), (-0.414, 0.114),
              (-0.398, 0.107), (-0.387, 0.084), (-0.385, 0.060), (-0.385, 0.0)]
 
-# The blue wing panel (left half), traced from the concept's paint (the trailing edge's grey band by eye,
-# where shading hid the paint from the trace); its inner edge runs under the body.
-A_WING_PANEL = [(-0.474, 0.300), (-0.447, 0.300), (-0.327, 0.246), (-0.262, 0.208), (-0.257, 0.201),
-                (-0.209, 0.178), (-0.085, 0.132), (-0.026, 0.117), (0.086, 0.0895), (0.158, 0.0745), (0.158, 0.041),
-                (0.158, 0.02), (-0.13, 0.02), (-0.13, 0.073), (-0.308, 0.079), (-0.330, 0.117), (-0.351, 0.155),
-                (-0.430, 0.178)]
+# The blue wing panel (left half), as the author drew it on the concept (number 16 of detail-map.json). Where
+# it meets the body's side its inner edge runs on under the body, so no gap shows; its front stops short of the
+# gun bay and its point by the gun is kept off the wing's edge band.
+A_WING_PANEL = [(-0.4701, 0.3056), (-0.4454, 0.3050), (-0.2656, 0.2135), (-0.2592, 0.2001), (-0.2046, 0.1741),
+                (-0.1868, 0.1773), (-0.0896, 0.1309), (-0.0489, 0.1175), (-0.0121, 0.1118), (0.1576, 0.0757),
+                (0.166, 0.0610), (0.166, 0.02), (-0.1144, 0.02), (-0.1144, 0.0559), (-0.1296, 0.0686),
+                (-0.3037, 0.0699), (-0.3520, 0.1537), (-0.4091, 0.1709), (-0.4479, 0.2770), (-0.4625, 0.2872)]
 
 # The body's cross-sections: (x, top half width, top height, shoulder half width, keel half width, keel depth).
 # The shoulder is where the blue upper body meets the grey lower body, level with the wing root's top.
@@ -175,8 +181,8 @@ A_BODY = [(-0.3835, 0.028, 0.056, 0.050, 0.032, 0.046),
           (-0.326, 0.028, 0.078, 0.056, 0.034, 0.050),
           (-0.250, 0.028, 0.082, 0.056, 0.033, 0.048),
           (-0.185, 0.027, 0.085, 0.054, 0.032, 0.047),
-          # Where the cover first reaches the spine's crease (on the line between its neighbours): behind it a strip
-          # of the steep side shows below the cover, bare metal, so the paint starts here (A_SIDE_PAINT_FROM).
+          # Where the upper side's paint starts, ahead of the tail grilles (A_SIDE_PAINT_FROM), on the line between
+          # its neighbours.
           (-0.156, 0.0267478, 0.0855043, 0.0532435, 0.0314957, 0.0464957),
           (-0.070, 0.026, 0.087, 0.051, 0.030, 0.045),
           (0.060, 0.023, 0.086, 0.043, 0.027, 0.041),
@@ -200,7 +206,7 @@ A_NOSE_TAPER_FROM = 0.160    # ahead of this the nose ledges thin toward the tip
 A_NOSE_TAPER = 0.100
 A_LEDGE_FLAT_FROM = 0.260    # from here to the nose the ledges' top is a flat plate, just below the barrels
 A_LEDGE_TOP = 0.0025
-A_EDGE_BAND = 0.006          # the chamfer round the wing's thick edge
+A_EDGE_BAND = 0.006          # a band of faces round the wing's edge, the chamfer under it
 A_PANEL_DEPTH = 0.0025       # how deep the blue panels' pockets go into the grey frame
 A_PANEL_RAISE = 0.055        # how far the panels stand above the frame, as a share of the wing's thickness
 
@@ -250,16 +256,16 @@ def wing_thickness(x, y):
     return max(t, 0.003)
 
 
-def wing_top(x, y, edge=False):
+def wing_top(x, y):
     """The height of the wing's top: thick at the root and still thick at the tips, then from the gun bays
-    forward easing down to the nose ledges' flat top, which runs to the nose just below the barrels."""
+    forward easing down to the nose ledges' flat top, which runs to the nose just below the barrels. Flat out to
+    the edge, as the concept draws the frame: one piece, its frame lines running to the edge. (It was lowered round
+    the edge, a chamfer that read from above as a second strip along the leading edge.)"""
     half = wing_thickness(x, y) / 2
-    # A thick edge all round, squarer still at the trailing edges and tail fins.
-    rear = max((0.85 if x < -0.38 else 0.75) * half, 0.0015) if edge else half
     if x <= A_NOSE_TAPER_FROM:
-        return rear
-    flat = A_LEDGE_TOP - (0.0012 if edge else 0.0)
-    return rear + (flat - rear) * ledge_ease(min(1.0, (x - A_NOSE_TAPER_FROM) / (A_LEDGE_FLAT_FROM - A_NOSE_TAPER_FROM)))
+        return half
+    return half + (A_LEDGE_TOP - half) * ledge_ease(min(1.0, (x - A_NOSE_TAPER_FROM) /
+                                                         (A_LEDGE_FLAT_FROM - A_NOSE_TAPER_FROM)))
 
 
 # How much of the way down to the nose ledges the ease rounds at each end: a straight slope met the level top
@@ -357,7 +363,8 @@ def build_wing(materials):
     face = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in outline])
     bm.normal_update()
     # The outline is the mesh's boundary, which the inset leaves alone unless told to take it: without the band the
-    # top was a few large faces stretched between the lowered edge points, sagging and tilting under the panels.
+    # top was a few large faces stretched between the edge points, sagging and tilting under the panels. The
+    # underside's chamfer is lowered on the band (wing_bottom).
     bmesh.ops.inset_region(bm, faces=[face], thickness=A_EDGE_BAND, depth=0, use_even_offset=True,
                            use_boundary=True)
     # Cut lines where the top bends, and through the stretch where it eases from the wing root down to the
@@ -371,7 +378,7 @@ def build_wing(materials):
     depth = {}
     for v in bm.verts:
         depth[v] = wing_bottom(v.co.x, v.co.y, v in edge)
-        v.co.z = wing_top(v.co.x, v.co.y, v in edge)
+        v.co.z = wing_top(v.co.x, v.co.y)
     top = list(bm.faces)
     for f in top:
         f.material_index = GUNMETAL
@@ -595,10 +602,12 @@ def body_paint(x, facet):
     return GUNMETAL if facet == "upright" else GRAPHITE
 
 
-# The raised blue cover on the spine, seen from above: narrow where it starts above the grey tail, widest at
-# the hatch, then narrowing along the nose to the tip. (x, half width), measured from the concept.
-A_COVER = [(-0.330, 0.025), (-0.280, 0.029), (-0.230, 0.033), (-0.180, 0.037), (-0.130, 0.041),
-           (-0.080, 0.0455), (-0.030, 0.043), (0.020, 0.040), (0.070, 0.036), (0.120, 0.033), (0.180, 0.030),
+# The raised blue cover on the spine, seen from above. Over the tail it reaches down past the spine's crease onto
+# the grey upper side, its edge slanting outward toward the front, so the tail grilles run from the grey strip by
+# the wing up to it and shorten as it widens, as the concept draws them; ahead of them it narrows again to its
+# widest over the hatch, then along the nose to the tip. (x, half width)
+A_COVER = [(-0.330, 0.0405), (-0.280, 0.0428), (-0.230, 0.0458), (-0.186, 0.0490), (-0.160, 0.0508),
+           (-0.130, 0.0495), (-0.080, 0.0455), (-0.030, 0.043), (0.020, 0.040), (0.070, 0.036), (0.120, 0.033), (0.180, 0.030),
            (0.240, 0.027), (0.300, 0.024), (0.350, 0.020), (0.400, 0.016), (0.440, 0.012), (0.465, 0.008),
            (0.485, 0.0035)]
 A_COVER_THICKNESS = 0.0035
@@ -783,10 +792,12 @@ def body_cutters(materials):
         for y in ((-half, half) if half else (0.0,)):
             points += [(x, y, h - depth), (x, y, h + 0.03)]
     part.convex(points, NOZZLE_INSIDE)
-    # The grilles on the grey upper sides of the tail section.
+    # The grilles on the grey upper sides of the tail section (number 12 of the detail map): 16 slots, from the grey
+    # strip by the wing up to the blue cover's edge, which slants outward toward the front, so the slots shorten
+    # and the cover takes their place.
     for sign in (1, -1):
-        for i in range(13):
-            x = -0.315 + 0.0095 * i
+        for i in range(GRILLE_SLOTS):
+            x = GRILLE_FROM + (GRILLE_TO - GRILLE_FROM) * i / (GRILLE_SLOTS - 1)
             tw, ht, sw, kw, kb = body_section(x)
             hs = shoulder_height(x, sw)
             mw, mh = upper_crease(tw, ht, sw, hs)
@@ -794,10 +805,21 @@ def body_cutters(materials):
             b = Vector((x, sign * sw, hs))
             along = b - a
             normal = Vector((0, sign * (mh - hs), sw - mw)).normalized()
-            centre = (a + b) / 2
-            part.convex(oriented_box(centre, ((1, 0, 0), along, normal), (0.0024, along.length * 0.36, 0.004)),
-                        NOZZLE_INSIDE)
+            # As shares of the upper side from the crease (0) to the shoulder (1): from just clear of the cover's
+            # edge, so the cover is never cut, to near the shoulder.
+            start, end = (cover_width(x) - mw) / (sw - mw) + 0.06, 0.92
+            centre = a + along * ((start + end) / 2)
+            part.convex(oriented_box(centre, ((1, 0, 0), along, normal),
+                                     (GRILLE_HALF_WIDTH, along.length * (end - start) / 2, 0.004)), NOZZLE_INSIDE)
     return part.finish(materials)
+
+
+# The tail grilles' slots: how many a side, the first and last one's centre (the first just clear of the tail
+# housing), and half a slot's width along the body.
+GRILLE_SLOTS = 16
+GRILLE_FROM = -0.314
+GRILLE_TO = -0.186
+GRILLE_HALF_WIDTH = 0.0022
 
 
 def wing_vents(part):
@@ -1025,6 +1047,7 @@ def build_dart():
     remove_hidden_undersides(panels)
     tail = build_tail(materials)
     hull = join([body, cover, wing, panels, tail], "Hull", root)
+    hull.pass_index = HULL_INDEX
     build_sensor_eye(materials, hull)
 
     marks = []
@@ -1140,21 +1163,163 @@ class Nodes:
         self.tree.nodes.active = node
 
 
-def bake_quantity(n, index, quantity):
+def bake_quantity(n, index, quantity, detail):
     """What a surface bakes for one map: 'color' (linear base color; white where painted, so the owner's paint
     shows as chosen), 'metallic', 'roughness' or 'paint' (1 where the owner's paint shows). Each surface is one
-    clean value: no grime, streaks or wear, which at the Showcase's closest view read as grain and specks."""
+    clean value: no grime, streaks or wear, which at the Showcase's closest view read as grain and specks. On the
+    hull the model's surface detail is drawn into the color and the paint (detail_channels)."""
     color, metallic, roughness = SURFACES.get(index, ((0, 0, 0), 0.0, 1.0))
-    if quantity == "paint":
-        return 1.0 if index == PAINT else 0.0
     if quantity == "metallic":
         return metallic
     if quantity == "roughness":
         return roughness
+    line, light, head, socket = detail_channels(n, detail)
+    painted = index == PAINT
+    if quantity == "paint":
+        # A screw head on the paint keeps part of it: the concept paints it as the blue dulled toward grey.
+        return n.math("MULTIPLY_ADD", head, -(1.0 - SCREW_PAINT), 1.0) if painted else 0.0
     if index == HEAT_RIM:
         # Bronze to a bluish purple round the engine's rim, as hot steel tempers.
-        return n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
-    return color
+        color = n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
+    darken, lighten = LINE_ON_PAINT if painted else LINE_ON_METAL
+    color = n.scale(color, n.math("MULTIPLY_ADD", line, -darken, 1.0))
+    color = n.scale(color, n.math("MULTIPLY_ADD", light, lighten, 1.0))
+    if painted:
+        color = n.mix(color, SCREW_ON_PAINT, head)
+    else:
+        color = n.scale(color, n.math("MULTIPLY_ADD", head, SCREW_LIFT, 1.0))
+    return n.scale(color, n.math("MULTIPLY_ADD", socket, -SOCKET_DARKEN, 1.0))
+
+
+# ---------------------------------------------------------------------------------------------------------
+# The surface detail: seams, frame lines, plates' outlines and screw heads, as the author drew them on the model's
+# own top view (DETAIL_MAP; renders/detail/model-top.png is the picture, drawn by `--map-picture`). The concept's
+# map (detail-map.json) records what the concept shows; it was drawn on the concept, whose shape and symmetry the
+# model can't follow exactly, so the model has its own. The lines are drawn from above into a picture in the
+# model's own units, mirrored to both sides, and the bake projects it straight down onto the hull's upward faces:
+# crisp in the maps instead of cut into the mesh, since at the Showcase's closest view, about 540 pixels for the
+# Dart's one unit, a line is about a pixel wide, too narrow for a groove the bevels could keep.
+
+DETAIL_MAP = os.path.join(HERE, "detail-map-model.json")
+# Numbers of the map built as geometry, not drawn: the tail grilles, the wing grilles, the blocks, the hatch and
+# the blue wing panel's outline (A_WING_PANEL).
+DETAIL_IN_GEOMETRY = (12, 13, 14, 15, 16)
+# Lines are drawn as the concept draws them: a dark line with a lighter one beside it, like a break in the metal
+# catching the light. On the grey frame both show (how much darker, how much lighter); on the paint the dark line
+# is a faint hairline. The light line lies toward the centre line and the tail, on both sides alike.
+LINE_WIDTH = 0.0020          # about a pixel at the closest view
+LIGHT_WIDTH = 0.0016
+LIGHT_OFFSET = (-0.0008, -0.0016)   # from the dark line, on the left side (+y); mirrored on the right
+LINE_ON_METAL = (0.45, 0.35)
+LINE_ON_PAINT = (0.22, 0.08)
+# Screw heads: on the paint, the blue dulled toward grey (SCREW_ON_PAINT, keeping SCREW_PAINT of the paint); on the
+# grey, a little lighter than the frame; and a darker socket in the centre.
+SCREW_ON_PAINT = (0.30, 0.30, 0.32)
+SCREW_PAINT = 0.5
+SCREW_LIFT = 0.3
+SOCKET_SHARE = 0.4           # the socket's share of the head's diameter
+SOCKET_DARKEN = 0.5
+# The picture: the area of the model it covers (left, bottom, width, height) and its pixels per unit, several to
+# each texel of the maps.
+DETAIL_AREA = (-0.53, -0.33, 1.06, 0.66)
+DETAIL_RESOLUTION = 3072
+# The hull's faces take the detail when their normal points up at least this much (a ramp, so a line fades over a
+# rounded edge instead of stopping): the walls and the steep sides stay plain.
+DETAIL_FACING = (0.3, 0.5)
+HULL_INDEX = 1               # the hull's object pass index, which the bake reads to draw the detail on it alone
+
+
+def read_detail_map():
+    """The detail map's features, how to convert a point from the map picture's pixels to model units, and its
+    pixels per unit (a screw's "size" is a diameter in pixels)."""
+    with open(DETAIL_MAP, encoding="utf-8") as f:
+        spec = json.load(f)
+    scale, (col, row) = spec["px_per_unit"], spec["origin"]
+    return spec["features"], (lambda p: ((p[0] - col) / scale, (row - p[1]) / scale)), scale
+
+
+def detail_picture():
+    """The detail seen from above as a linear RGBA array, rows from the bottom (y = DETAIL_AREA's bottom): R the
+    dark lines, G the light lines beside them, B the screw heads, A their sockets. Antialiased by coverage."""
+    left, bottom, width, height = DETAIL_AREA
+    w, h = round(width * DETAIL_RESOLUTION), round(height * DETAIL_RESOLUTION)
+    picture = np.zeros((h, w, 4), np.float32)
+    features, model, scale = read_detail_map()
+
+    def grid(lo, hi):
+        """The pixels round the box lo-hi, as their centres' model coordinates."""
+        c0 = max(int((lo[0] - left) * DETAIL_RESOLUTION) - 2, 0)
+        c1 = min(int((hi[0] - left) * DETAIL_RESOLUTION) + 3, w)
+        r0 = max(int((lo[1] - bottom) * DETAIL_RESOLUTION) - 2, 0)
+        r1 = min(int((hi[1] - bottom) * DETAIL_RESOLUTION) + 3, h)
+        xs = left + (np.arange(c0, c1) + 0.5) / DETAIL_RESOLUTION
+        ys = bottom + (np.arange(r0, r1) + 0.5) / DETAIL_RESOLUTION
+        return (slice(r0, r1), slice(c0, c1)), np.meshgrid(xs, ys)
+
+    def cover(channel, where, distance, radius):
+        """Coverage of the pixels whose centres lie `distance` from the shape, `radius` its half width."""
+        value = np.clip((radius - distance) * DETAIL_RESOLUTION + 0.5, 0.0, 1.0)
+        picture[where + (channel,)] = np.maximum(picture[where + (channel,)], value)
+
+    def segment(channel, a, b, radius):
+        lo = (min(a[0], b[0]) - radius, min(a[1], b[1]) - radius)
+        hi = (max(a[0], b[0]) + radius, max(a[1], b[1]) + radius)
+        where, (x, y) = grid(lo, hi)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = np.clip(((x - a[0]) * dx + (y - a[1]) * dy) / max(dx * dx + dy * dy, 1e-12), 0.0, 1.0)
+        cover(channel, where, np.hypot(x - a[0] - t * dx, y - a[1] - t * dy), radius)
+
+    def disc(channel, c, radius):
+        where, (x, y) = grid((c[0] - radius, c[1] - radius), (c[0] + radius, c[1] + radius))
+        cover(channel, where, np.hypot(x - c[0], y - c[1]), radius)
+
+    for feature in features:
+        if feature["n"] in DETAIL_IN_GEOMETRY:
+            continue
+        sides = (1, -1) if feature.get("mirror", True) else (1,)
+        for sign in sides:
+            ox, oy = LIGHT_OFFSET[0], sign * LIGHT_OFFSET[1]
+            for path in feature.get("paths", []) + ([feature["path"]] if "path" in feature else []):
+                points = [model(p) for p in path]
+                for a, b in zip(points, points[1:]):
+                    a, b = (a[0], sign * a[1]), (b[0], sign * b[1])
+                    segment(0, a, b, LINE_WIDTH / 2)
+                    segment(1, (a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy), LIGHT_WIDTH / 2)
+            head = feature.get("size", 5) / scale / 2
+            for p in feature.get("points", []):
+                x, y = model(p)
+                disc(2, (x, sign * y), head)
+                disc(3, (x, sign * y), head * SOCKET_SHARE)
+    # The light line shows only beside the dark one, not over it.
+    picture[:, :, 1] = np.clip(picture[:, :, 1] - picture[:, :, 0], 0.0, 1.0)
+    return picture
+
+
+def detail_image():
+    """The detail picture as a Blender image for the bake."""
+    picture = detail_picture()
+    image = bpy.data.images.new("DartDetail", picture.shape[1], picture.shape[0], alpha=True, float_buffer=True)
+    image.colorspace_settings.name = "Non-Color"
+    image.alpha_mode = "CHANNEL_PACKED"
+    image.pixels.foreach_set(np.ascontiguousarray(picture).ravel())
+    return image
+
+
+def detail_channels(n, image):
+    """The detail picture's four channels where it falls on the hull's upward faces, zero elsewhere."""
+    left, bottom, width, height = DETAIL_AREA
+    where = n.vector("MULTIPLY", n.vector("SUBTRACT", n.node("ShaderNodeTexCoord").outputs["Object"],
+                                          (left, bottom, 0.0)), (1.0 / width, 1.0 / height, 0.0))
+    picture = n.node("ShaderNodeTexImage", image=image, interpolation="Linear", extension="CLIP")
+    n.link(where, picture.inputs["Vector"])
+    normal = n.node("ShaderNodeSeparateXYZ")
+    n.link(n.node("ShaderNodeNewGeometry").outputs["Normal"], normal.inputs["Vector"])
+    on_hull = n.math("COMPARE", n.node("ShaderNodeObjectInfo").outputs["Object Index"], float(HULL_INDEX), 0.5)
+    gate = n.math("MULTIPLY", on_hull, n.ramp(normal.outputs["Z"], *DETAIL_FACING))
+    channels = n.node("ShaderNodeSeparateColor")
+    n.link(picture.outputs["Color"], channels.inputs["Color"])
+    return [n.math("MULTIPLY", gate, out) for out in (channels.outputs["Red"], channels.outputs["Green"],
+                                                      channels.outputs["Blue"], picture.outputs["Alpha"])]
 
 
 def low_meshes(root):
@@ -1385,14 +1550,15 @@ def bake_maps(root):
     lows = low_meshes(root)
     setup_bake(1)
     images = {}
-    # The surfaces' own values, straight from their shading.
+    detail = detail_image()
+    # The surfaces' own values, straight from their shading, with the concept's detail drawn over the hull.
     for quantity in ("color", "metallic", "roughness", "paint"):
         image = images[quantity] = bake_image("Bake." + quantity)
         materials = []
         for index in range(12):
             material = bpy.data.materials.new("Bake.%s.%d" % (quantity, index))
             n = Nodes(material)
-            n.emit(bake_quantity(n, index, quantity))
+            n.emit(bake_quantity(n, index, quantity, detail))
             n.target(image)
             materials.append(material)
         saved = with_materials(lows, materials)
@@ -1401,6 +1567,7 @@ def bake_maps(root):
         restore_materials(saved)
         for material in materials:
             bpy.data.materials.remove(material)
+    bpy.data.images.remove(detail)
     print("Squadra: baked the surfaces in %.0f s" % (time.time() - started))
 
     # Ambient occlusion from the model itself, as soft shading: the bays, the undersides of ledges, round the blocks
@@ -1679,6 +1846,29 @@ CONCEPT_NOSE = (857, 444)
 CONCEPT_BLUE = 0x2F6CF0
 
 
+# The picture the detail map is drawn on (renders/detail/model-top.png): the model straight from above, before its
+# detail and maps, this many pixels per unit, covering this area (left, top, width, height in model units). The
+# map records the same scale and the pixel of the model's origin, which the build converts its points with.
+MAP_PICTURE_SCALE = 1600
+MAP_PICTURE_AREA = (-0.53, 0.34, 1.06, 0.68)
+
+
+def render_map_picture(path, materials):
+    """Renders the picture the detail map is drawn on, painted the concept's blue under the comparisons' lights."""
+    left, top, width, height = MAP_PICTURE_AREA
+    for obj in [o for o in bpy.data.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(obj)
+    setup_scene(0x141B26, 0x25303F, 0.35)
+    studio_rig()
+    set_paint(materials, CONCEPT_BLUE)
+    camera = add_camera("MapPicture", (left + width / 2, top - height / 2, 3), None, ortho_scale=width, up_y=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    render(path, camera, round(width * MAP_PICTURE_SCALE), round(height * MAP_PICTURE_SCALE))
+    set_paint(materials, 0x3FA9FF)
+    print("Squadra: the map picture, %d pixels per unit, origin at pixel (%g, %g)"
+          % (MAP_PICTURE_SCALE, -left * MAP_PICTURE_SCALE, top * MAP_PICTURE_SCALE))
+
+
 def compare_dart_with_concept(out_dir, materials):
     """Renders the comparisons with the concept, painted the concept's blue."""
     set_paint(materials, CONCEPT_BLUE)
@@ -1748,6 +1938,9 @@ def main():
     root, materials, marks = build_dart()
     if "--compare" in args:
         compare_dart_with_concept(args[args.index("--compare") + 1], materials)
+        return
+    if "--map-picture" in args:
+        render_map_picture(os.path.join(RENDERS_DIR, "detail", "model-top.png"), materials)
         return
     plumes = [o for o in root.children_recursive if is_plume(o)]
     lows = low_meshes(root)

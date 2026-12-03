@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part map editor</title>
+<style>
+  :root { --bg: #11181f; --panel: #18212c; --line: #2a3644; --text: #e6ecff; --dim: #8b97ab; --accent: #ffd166; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 360px; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { grid-column: 1 / 3; display: flex; gap: 6px; align-items: center; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+  button, select, input, textarea { font: inherit; color: var(--text); background: #0f151c; border: 1px solid var(--line); border-radius: 4px; }
+  button { padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  button.on { background: var(--accent); color: #111; border-color: var(--accent); }
+  button.save.dirty { border-color: var(--accent); color: var(--accent); }
+  kbd { font-size: 11px; color: var(--dim); margin-left: 4px; }
+  #stage { position: relative; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  #list { flex: 1; overflow: auto; min-height: 180px; }
+  .row { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:hover { background: #1e2936; }
+  .row.sel { background: #26364a; }
+  .row .eye { flex: none; width: auto; margin: 0; cursor: pointer; }
+  .row.hidden .name, .row.hidden .n { color: var(--dim); }
+  .row.picked:not(.sel) { background: #1f2d3d; }
+  .row.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; max-width: 520px; }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+  dialog ul { padding-left: 18px; margin: 8px 0; }
+  dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  .row .swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .row .n { width: 24px; font-weight: 600; flex: none; }
+  .row .name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .count { color: var(--dim); font-size: 12px; flex: none; }
+  #detail { border-top: 1px solid var(--line); padding: 10px; display: grid; gap: 6px; }
+  #detail label { color: var(--dim); font-size: 12px; }
+  #detail input, #detail textarea, #detail select { width: 100%; padding: 4px 6px; }
+  #detail textarea { height: 84px; resize: vertical; }
+  .inline { display: flex; gap: 6px; align-items: center; }
+  .inline > * { flex: 1; }
+  footer { grid-column: 1 / 3; padding: 4px 10px; background: var(--panel); border-top: 1px solid var(--line); color: var(--dim); display: flex; gap: 16px; }
+  footer #status { color: var(--text); }
+  #help { color: var(--dim); font-size: 12px; padding: 8px 10px; border-top: 1px solid var(--line); max-height: 40vh; overflow: auto; }
+  #help summary { color: var(--text); cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <button data-tool="line">Line<kbd>L</kbd></button>
+  <button data-tool="points">Points<kbd>P</kbd></button>
+  <button data-tool="at">Ring<kbd>R</kbd></button>
+  <button data-tool="move">Move<kbd>M</kbd></button>
+  <button data-tool="erase">Erase<kbd>E</kbd></button>
+  <span class="sep"></span>
+  <button id="undo">Undo<kbd>Ctrl+Z</kbd></button>
+  <button id="redo">Redo<kbd>Ctrl+Y</kbd></button>
+  <span class="sep"></span>
+  <button id="toggleMirror" class="on">Mirror<kbd>I</kbd></button>
+  <button id="toggleMarks" class="on">Marks<kbd>H</kbd></button>
+  <button id="fit">Fit<kbd>F</kbd></button>
+  <button id="onlyPicked" title="Show only the numbers picked in the list (Ctrl+click picks several)">Only picked<kbd>O</kbd></button>
+  <button id="showAll">Hide all<kbd>A</kbd></button>
+  <label style="color:var(--dim)">Centre row <input id="axis" type="number" step="0.5" style="width:80px;padding:3px 6px"></label>
+  <span class="sep"></span>
+  <button id="save" class="save">Save<kbd>Ctrl+S</kbd></button>
+</header>
+<div id="stage"><canvas id="canvas"></canvas></div>
+<aside>
+  <div id="list"></div>
+  <div class="inline" style="padding:8px 10px;border-top:1px solid var(--line)">
+    <button id="addNumber">+ New number</button>
+    <button id="removeEntry">Delete</button>
+  </div>
+  <div id="detail">
+    <div class="inline">
+      <div><label>Number</label><input id="fN" type="number" min="1" step="1"></div>
+      <div style="flex:3"><label>Name</label><input id="fName"></div>
+    </div>
+    <div><label>Note</label><textarea id="fNote"></textarea></div>
+    <div class="inline" style="align-items:end">
+      <div style="flex:2"><label>Screw size: circle diameter in concept pixels</label><input id="fSize" type="number" min="0.5" step="0.5"></div>
+      <button id="sizeDown" style="flex:none">−<kbd>[</kbd></button>
+      <button id="sizeUp" style="flex:none">+<kbd>]</kbd></button>
+      <button id="sizeClear" style="flex:none" title="Back to the default size: the number keeps no size of its own">Clear</button>
+    </div>
+    <label class="inline" style="justify-content:flex-start;gap:8px;color:var(--text);font-size:14px">
+      <input id="fMirror" type="checkbox" style="flex:none;width:auto">
+      Mirrored to the other half (untick only for a feature the model has on one side)
+    </label>
+  </div>
+  <details id="help">
+    <summary>How to draw</summary>
+    <b>Line</b>: click to add corners, double-click or Enter to finish, Backspace drops the last corner, Esc cancels.
+    Start on a corner of the selected number's line to carry that line on from there (from its end or start,
+    or a branch from a corner in between). Clicking a corner of the same number ends the line there and joins
+    it to that line, so a line drawn in several runs stays one line, even where it meets the other line in the
+    middle. Dropping a corner on another with <b>Move</b> makes the two one point. Lines of one number that share
+    a point are one line: the point moves and is erased as one.
+    <b>Points</b>: click for each screw. <b>Ring</b>: click where the number's ring should point.
+    <b>Move</b>: drag a corner, point or ring, of any number shown; drag a line between its corners to add a
+    corner there and bend it. <b>Erase</b>: click a point or corner, or a line to remove it whole.
+    The tick before each number shows or hides it; Ctrl+click numbers to pick several, then <b>Only picked</b>.
+    <b>Hide all</b> hides every number, the selected one too, and turns into <b>Show all</b>.
+    Drag a number in the list onto another to merge the two.
+    <b>[</b> and <b>]</b> shrink and grow the selected number's screw circles to fit the screws.
+    Draw on the upper half only: the lower half, dimmed, is its mirror, and a feature on the centre line is drawn
+    as its half, up to the dashed line. Scroll to zoom, drag with the middle or right button
+    (or hold Space) to pan. Lines and points always go to the number selected on the right.
+  </details>
+</aside>
+<dialog id="mergeDialog">
+  <form method="dialog">
+    <b id="mergeTitle"></b>
+    <ul id="mergeList"></ul>
+    <label id="mergeGapLabel"><input id="mergeGap" type="checkbox"> <span id="mergeGapText"></span></label>
+    <div class="buttons"><button value="cancel">Cancel</button><button value="merge" id="mergeOk">Merge</button></div>
+  </form>
+</dialog>
+<footer><span id="status">Loading…</span><span id="coords"></span><span id="file"></span></footer>
+<script>
+"use strict";
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const image = new Image();
+let spec = null, stamp = null, selected = 0, tool = "line", draft = null;
+let draftFrom = null;   // the corner of an existing line a draft carries on from: {j, k}
+let draftTo = null;     // the corner of an existing line a draft ends on
+let dragSource = null;  // the list entry being dragged onto another to merge
+let view = { scale: 1, x: 0, y: 0 }, showMirror = true, showMarks = true, dirty = false;
+let undoStack = [], redoStack = [], drag = null, spaceDown = false, mouse = null;
+let hidden = new Set(), picked = new Set();   // numbers hidden from view, numbers picked in the list
+const DEFAULT_SIZE = 5;                       // a screw's diameter in concept pixels until one is set
+const shown = f => !hidden.has(f.n);
+
+const $ = id => document.getElementById(id);
+const status = text => { $("status").textContent = text; };
+const features = () => spec.features;
+const current = () => features()[selected];
+const hue = n => (n * 137.508) % 360;
+const color = (n, alpha) => `hsla(${hue(n)}, 90%, 62%, ${alpha})`;
+
+// ---- Map data --------------------------------------------------------------------------------------
+function pathsOf(f) {
+  // Older maps hold one line as "path": keep every line in "paths" while editing.
+  if (f.path) { f.paths = (f.paths || []).concat([f.path]); delete f.path; }
+  return f.paths || [];
+}
+function mirrorRow(f) {
+  return f.mirror !== false && typeof spec.mirror_axis === "number" ? spec.mirror_axis : null;
+}
+function snapshot() { return JSON.stringify(spec); }
+function change(apply) {
+  undoStack.push(snapshot()); redoStack = [];
+  apply(); markDirty(); refresh();
+}
+function markDirty() { dirty = true; $("save").classList.add("dirty"); }
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(snapshot()); spec = JSON.parse(from.pop());
+  selected = Math.min(selected, features().length - 1); draft = null; draftFrom = null; draftTo = null; markDirty(); refresh();
+}
+function tidy(f) {
+  // Drop what a feature no longer holds, so the saved map stays as plain as the hand-written ones.
+  if (f.paths && !f.paths.length) delete f.paths;
+  if (f.points && !f.points.length) delete f.points;
+}
+function cleanSpec() {
+  const copy = JSON.parse(snapshot());
+  copy.features.forEach(tidy);
+  copy.features.sort((a, b) => a.n - b.n);   // stable: entries of one number keep their order
+  return copy;
+}
+
+// ---- View --------------------------------------------------------------------------------------------
+function resize() {
+  const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  draw();
+}
+function fit() {
+  const r = canvas.getBoundingClientRect();
+  const [l, t, w, h] = spec.crop || [0, 0, image.width, image.height];
+  view.scale = Math.min(r.width / w, r.height / h) * 0.96;
+  view.x = (r.width - w * view.scale) / 2 - l * view.scale;
+  view.y = (r.height - h * view.scale) / 2 - t * view.scale;
+  draw();
+}
+const toImage = (sx, sy) => [(sx - view.x) / view.scale, (sy - view.y) / view.scale];
+const round = v => Math.round(v * 2) / 2;   // half pixels are as fine as the concept is read
+function eventPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  return [e.clientX - r.left, e.clientY - r.top];
+}
+
+// ---- Drawing -----------------------------------------------------------------------------------------
+function draw() {
+  if (!spec || !image.complete) return;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#11181f"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.x, dpr * view.y);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0);
+  const px = 1 / view.scale;   // one screen pixel in image units
+  if (showMirror && typeof spec.mirror_axis === "number") {
+    // Dim the mirrored half: everything there comes from the half that is drawn.
+    ctx.fillStyle = "rgba(17,24,31,0.45)";
+    ctx.fillRect(0, spec.mirror_axis, image.width, image.height - spec.mirror_axis);
+    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = px; ctx.setLineDash([6 * px, 6 * px]);
+    ctx.beginPath(); ctx.moveTo(0, spec.mirror_axis); ctx.lineTo(image.width, spec.mirror_axis); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (showMarks) {
+    features().forEach((f, i) => { if (i !== selected && shown(f)) drawFeature(f, false, px); });
+    if (current() && shown(current())) drawFeature(current(), true, px);
+  }
+  if (draft && draft.length) {
+    const f = current();
+    ctx.strokeStyle = color(f.n, 1); ctx.lineWidth = 2 * px; ctx.setLineDash([4 * px, 3 * px]);
+    ctx.beginPath(); draft.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    if (mouse) ctx.lineTo(mouse[0], mouse[1]);
+    ctx.stroke(); ctx.setLineDash([]);
+    draft.forEach(p => square(p, 3 * px, color(f.n, 1)));
+  }
+}
+function square(p, r, fill) { ctx.fillStyle = fill; ctx.fillRect(p[0] - r, p[1] - r, 2 * r, 2 * r); }
+function label(text, x, y, fill, px) {
+  ctx.font = `${12 * px}px system-ui, sans-serif`;
+  ctx.lineWidth = 3 * px; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill; ctx.fillText(text, x, y);
+}
+function middle(path) {
+  const h = Math.floor(path.length / 2);
+  return path.length % 2 ? path[h] : [(path[h - 1][0] + path[h][0]) / 2, (path[h - 1][1] + path[h][1]) / 2];
+}
+function drawFeature(f, isSelected, px) {
+  const alpha = isSelected ? 1 : 0.55, row = showMirror ? mirrorRow(f) : null;
+  const sides = row === null ? [p => p] : [p => p, p => [p[0], 2 * row - p[1]]];
+  sides.forEach((flip, side) => {
+    const a = side ? alpha * 0.6 : alpha, stroke = color(f.n, a), width = (isSelected ? 2.5 : 2) * px;
+    // Labels outline their text in black, so set the pen again before every stroke.
+    const pen = () => { ctx.lineWidth = width; ctx.strokeStyle = stroke; };
+    for (const path of pathsOf(f)) {
+      pen(); ctx.setLineDash(side ? [5 * px, 3 * px] : []);
+      ctx.beginPath(); path.map(flip).forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      ctx.stroke(); ctx.setLineDash([]);
+      const m = flip(middle(path)); label(String(f.n), m[0] + 4 * px, m[1] - 4 * px, stroke, px);
+      if (isSelected && !side) path.forEach(p => square(p, 2.5 * px, stroke));
+    }
+    // A screw's circle is drawn at its size on the concept, so it can be matched to the painted screw.
+    // Only a hairline's minimum, so a change of size always shows, even zoomed out.
+    const r = Math.max((f.size || DEFAULT_SIZE) / 2, 0.75 * px);
+    for (const p of (f.points || []).map(flip)) {
+      pen(); ctx.lineWidth = Math.max(px, Math.min(width, r * 0.4)); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI); ctx.stroke();
+      label(String(f.n), p[0] + r + 2 * px, p[1] - r - 1 * px, stroke, px);
+    }
+  });
+  if (f.at) {
+    const r = 9 * px;
+    ctx.beginPath(); ctx.arc(f.at[0], f.at[1], r, 0, 2 * Math.PI);
+    ctx.fillStyle = "rgba(17,24,35,0.9)"; ctx.fill(); ctx.strokeStyle = color(f.n, alpha); ctx.lineWidth = 2 * px; ctx.stroke();
+    ctx.font = `bold ${11 * px}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff"; ctx.fillText(String(f.n), f.at[0], f.at[1]);
+    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+  }
+}
+
+// ---- Hit testing -------------------------------------------------------------------------------------
+function near(a, b, r) { return Math.hypot(a[0] - b[0], a[1] - b[1]) <= r; }
+function segmentDistance(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+  const t = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function grabAny(p) {
+  // The selected number first, then any other number shown, so Move can take hold of whatever is under the cursor.
+  const own = current() && shown(current()) ? grab(p, selected) : null;
+  if (own) return own;
+  for (let i = 0; i < features().length; i++)
+    if (i !== selected && shown(features()[i])) { const hit = grab(p, i); if (hit) return hit; }
+  return null;
+}
+function grab(p, index = selected) {
+  // What of a feature lies under the cursor: a point, a corner, the ring or a whole line.
+  const f = features()[index], r = 8 / view.scale;
+  if (!f) return null;
+  const found = hit => Object.assign(hit, { index });
+  const size = (f.size || DEFAULT_SIZE) / 2;
+  const points = f.points || [];
+  for (let k = 0; k < points.length; k++) if (near(points[k], p, Math.max(r, size))) return found({ kind: "point", k });
+  const paths = pathsOf(f);
+  let corner = null, cornerDistance = r;
+  for (let j = 0; j < paths.length; j++)
+    for (let k = 0; k < paths[j].length; k++) {
+      const d = Math.hypot(paths[j][k][0] - p[0], paths[j][k][1] - p[1]);
+      if (d <= cornerDistance) { corner = { kind: "corner", j, k }; cornerDistance = d; }
+    }
+  if (corner) return found(corner);
+  if (f.at && near(f.at, p, r * 1.4)) return found({ kind: "at" });
+  for (let j = 0; j < paths.length; j++)
+    for (let k = 1; k < paths[j].length; k++)
+      if (segmentDistance(p, paths[j][k - 1], paths[j][k]) <= r) return found({ kind: "line", j, k });
+  return null;
+}
+
+// ---- Input -------------------------------------------------------------------------------------------
+function finishLine() {
+  if (draft && draft.length >= 2) {
+    const line = draft, from = draftFrom, to = draftTo;
+    change(() => {
+      // A draft joins the lines it starts and ends on, so a line drawn in several runs stays one line:
+      // from one line's end to another's they become one, between the two ends of one line it closes it,
+      // and from or to a single end it carries that line on. Only between corners in the middle of lines,
+      // which a line can't pass through twice, does it stay a line of its own.
+      const f = current(), paths = pathsOf(f), mid = line.slice(1, -1);
+      const isEnd = c => c && (c.k === 0 || c.k === paths[c.j].length - 1);
+      const endingAt = c => c.k === 0 ? paths[c.j].slice().reverse() : paths[c.j].slice();
+      if (isEnd(from) && isEnd(to) && from.j !== to.j) {
+        const joined = endingAt(from).concat(mid, endingAt(to).reverse());
+        const rest = paths.filter((_, j) => j !== from.j && j !== to.j);
+        rest.splice(Math.min(from.j, to.j), 0, joined);
+        f.paths = rest;
+      } else if (isEnd(from) && isEnd(to) && from.k !== to.k) {
+        const around = endingAt(from);
+        paths[from.j] = around.concat(mid, [around[0].slice()]);
+      } else if (isEnd(from)) {
+        paths[from.j] = endingAt(from).concat(line.slice(1));
+      } else if (isEnd(to)) {
+        paths[to.j] = endingAt(to).concat(line.slice(0, -1).reverse());
+      } else {
+        f.paths = paths.concat([line]);
+      }
+    });
+  }
+  draft = null; draftFrom = null; draftTo = null; draw();
+}
+// Corners of one number at the same spot are one point of the drawing: lines that share it are joined there,
+// and it moves and is erased as one.
+const samePlace = (a, b) => a[0] === b[0] && a[1] === b[1];
+function cornersAt(f, point) {
+  const found = [];
+  pathsOf(f).forEach((path, j) => path.forEach((q, k) => { if (samePlace(q, point)) found.push({ j, k }); }));
+  return found;
+}
+function lineCount(f) {
+  // Lines that share a point count as one line.
+  const paths = pathsOf(f), group = paths.map((_, j) => j);
+  const root = j => group[j] === j ? j : (group[j] = root(group[j]));
+  const seen = new Map();
+  paths.forEach((path, j) => path.forEach(q => {
+    const key = q[0] + "," + q[1];
+    if (seen.has(key)) group[root(j)] = root(seen.get(key)); else seen.set(key, j);
+  }));
+  return new Set(paths.map((_, j) => root(j))).size;
+}
+function cornerAt(p, except) {
+  // A corner of the selected number's lines under the cursor, to start from or snap to; never one of `except`.
+  const f = current(), r = 8 / view.scale;
+  if (!f || !shown(f)) return null;
+  // The nearest one, since two lines' corners can lie closer together than the click radius.
+  const paths = pathsOf(f);
+  let best = null, bestDistance = r;
+  for (let j = 0; j < paths.length; j++)
+    for (let k = 0; k < paths[j].length; k++) {
+      const d = Math.hypot(paths[j][k][0] - p[0], paths[j][k][1] - p[1]);
+      const excluded = [].concat(except || []).some(c => c.j === j && c.k === k);
+      if (!excluded && d <= bestDistance) { best = { j, k, point: paths[j][k].slice() }; bestDistance = d; }
+    }
+  return best;
+}
+function weld(f, a, b) {
+  // Makes corner a and corner b one corner. An end of a line moves onto the other corner rather than a corner a
+  // line bends at; two ends of different lines make the two lines one line, and the two ends of one line close it.
+  const paths = pathsOf(f), isEnd = c => c.k === 0 || c.k === paths[c.j].length - 1;
+  const endingAt = c => c.k === 0 ? paths[c.j].slice().reverse() : paths[c.j].slice();
+  if (!isEnd(a) && isEnd(b)) [a, b] = [b, a];
+  const target = paths[b.j][b.k].slice();
+  if (isEnd(a) && isEnd(b) && a.j !== b.j) {
+    const joined = endingAt(a).slice(0, -1).concat(endingAt(b).reverse());
+    const rest = paths.filter((_, j) => j !== a.j && j !== b.j);
+    rest.splice(Math.min(a.j, b.j), 0, joined);
+    f.paths = rest;
+  } else if (a.j !== b.j || paths[a.j].length > 2) {
+    paths[a.j][a.k] = target;
+  }
+}
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("mousedown", e => {
+  const s = eventPoint(e), p = toImage(...s).map(round);
+  if (e.button === 1 || e.button === 2 || spaceDown) {
+    drag = { kind: "pan", sx: s[0], sy: s[1], vx: view.x, vy: view.y }; e.preventDefault(); return;
+  }
+  if (e.button !== 0 || !current()) return;
+  if ((tool === "line" || tool === "points" || tool === "at") && !shown(current())) {
+    hidden.delete(current().n); refresh();   // show what is being drawn
+  }
+  if (tool === "line") {
+    if (e.detail >= 2) { finishLine(); return; }   // the double-click's second press
+    const corner = cornerAt(p, draftFrom || undefined);
+    if (!draft) {
+      draftFrom = corner;
+      draft = [corner ? corner.point : p];
+    } else if (near(draft[0], p, 8 / view.scale) && !(corner && Math.hypot(corner.point[0] - p[0], corner.point[1] - p[1]) <
+                                                    Math.hypot(draft[0][0] - p[0], draft[0][1] - p[1]))) {
+      // Back on the draft's own start: close it into a loop, or ignore a second click on the corner it started on.
+      if (draft.length > 2 && !draftFrom) { draft = draft.concat([draft[0].slice()]); finishLine(); return; }
+      if (draft.length > 2 && draftFrom) { draftTo = draftFrom; draft = draft.concat([draft[0].slice()]); finishLine(); return; }
+    } else if (corner) {
+      // On a corner of the same number: the draft ends there, joined to that line.
+      draftTo = corner; draft = draft.concat([corner.point]); finishLine(); return;
+    } else {
+      draft = draft.concat([p]);
+    }
+    draw();
+  } else if (tool === "points") {
+    change(() => { const f = current(); f.points = (f.points || []).concat([p]); });
+  } else if (tool === "at") {
+    change(() => { current().at = p; });
+  } else if (tool === "move") {
+    const hit = grabAny(p);
+    if (!hit) return;
+    undoStack.push(snapshot()); redoStack = [];
+    if (hit.index !== selected) { selected = hit.index; refresh(); }
+    if (hit.kind === "line") {
+      // Dragging a line between corners puts a new corner there and bends the line at it.
+      pathsOf(current())[hit.j].splice(hit.k, 0, p);
+      drag = { kind: "move", hit: { kind: "corner", j: hit.j, k: hit.k } };
+      drag.together = [drag.hit];
+      markDirty(); draw();
+    } else {
+      drag = { kind: "move", hit };
+      if (hit.kind === "corner") drag.together = cornersAt(current(), pathsOf(current())[hit.j][hit.k]);
+    }
+  } else if (tool === "erase") {
+    const hit = grab(p);
+    if (!hit) return;
+    change(() => {
+      const f = current(), paths = pathsOf(f);
+      if (hit.kind === "point") f.points.splice(hit.k, 1);
+      else if (hit.kind === "at") delete f.at;
+      else if (hit.kind === "line") paths.splice(hit.j, 1);
+      else {
+        // The whole point goes, from every line that shares it.
+        const point = paths[hit.j][hit.k].slice();
+        f.paths = paths.map(path => path.filter(q => !samePlace(q, point))).filter(path => path.length >= 2);
+      }
+    });
+  }
+});
+window.addEventListener("mousemove", e => {
+  if (!spec) return;
+  const s = eventPoint(e), p = toImage(...s);
+  mouse = p;
+  $("coords").textContent = `x ${round(p[0])}  y ${round(p[1])}`;
+  if (drag && drag.kind === "pan") { view.x = drag.vx + s[0] - drag.sx; view.y = drag.vy + s[1] - drag.sy; }
+  else if (drag && drag.kind === "move") {
+    const f = current(), q = p.map(round), h = drag.hit;
+    if (h.kind === "point") f.points[h.k] = q;
+    else if (h.kind === "corner") {
+      // Snap onto another corner of the number; letting go there welds the two (see mouseup).
+      drag.snap = cornerAt(p, drag.together);
+      for (const c of drag.together) pathsOf(f)[c.j][c.k] = (drag.snap ? drag.snap.point : q).slice();
+    }
+    else if (h.kind === "at") f.at = q;
+    markDirty();
+  }
+  draw();
+});
+window.addEventListener("mouseup", () => {
+  if (drag && drag.kind === "move") {
+    if (drag.snap) { weld(current(), drag.hit, drag.snap); markDirty(); }
+    refresh();
+  }
+  drag = null;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const s = eventPoint(e), before = toImage(...s);
+  view.scale = Math.max(0.2, Math.min(40, view.scale * Math.pow(1.0015, -e.deltaY)));
+  view.x = s[0] - before[0] * view.scale; view.y = s[1] - before[1] * view.scale;
+  draw();
+}, { passive: false });
+
+function setTool(name) {
+  if (draft && name !== "line") finishLine();
+  tool = name;
+  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === name));
+  canvas.style.cursor = name === "move" ? "move" : "crosshair";
+}
+document.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => setTool(b.dataset.tool)));
+window.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); return; }
+  if (typing) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? restore(redoStack, undoStack) : restore(undoStack, redoStack); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); restore(redoStack, undoStack); return; }
+  if (e.key === " ") { spaceDown = true; canvas.style.cursor = "grab"; e.preventDefault(); return; }
+  if (e.key === "Enter") finishLine();
+  else if (e.key === "Escape") { draft = null; draftFrom = null; draftTo = null; draw(); }
+  else if (e.key === "Backspace" && draft) { draft.pop(); if (!draft.length) { draft = null; draftFrom = null; } draw(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); finishLine();
+    selected = Math.max(0, Math.min(features().length - 1, selected + (e.key === "ArrowDown" ? 1 : -1))); refresh();
+  } else {
+    const k = e.key.toLowerCase();
+    const tools = { l: "line", p: "points", r: "at", m: "move", e: "erase" };
+    if (tools[k]) setTool(tools[k]);
+    else if (k === "i") $("toggleMirror").click();
+    else if (k === "h") $("toggleMarks").click();
+    else if (k === "f") fit();
+    else if (k === "o") $("onlyPicked").click();
+    else if (k === "a") $("showAll").click();
+    else if (e.key === "[") $("sizeDown").click();
+    else if (e.key === "]") $("sizeUp").click();
+  }
+});
+window.addEventListener("keyup", e => { if (e.key === " ") { spaceDown = false; setTool(tool); } });
+
+// ---- Side panel --------------------------------------------------------------------------------------
+function refresh() {
+  const list = $("list");
+  list.innerHTML = "";
+  features().forEach((f, i) => {
+    const row = document.createElement("div");
+    row.className = "row" + (i === selected ? " sel" : "") + (picked.has(f.n) ? " picked" : "") + (hidden.has(f.n) ? " hidden" : "");
+    const lines = lineCount(f), points = (f.points || []).length;
+    const counts = [lines ? `${lines} line${lines > 1 ? "s" : ""}` : "", points ? `${points} pt` : ""].filter(Boolean).join(", ");
+    row.innerHTML = `<input class="eye" type="checkbox" title="Show or hide this number" ${hidden.has(f.n) ? "" : "checked"}>` +
+      `<span class="swatch" style="background:${color(f.n, 1)}"></span><span class="n">${f.n}</span>` +
+      `<span class="name"></span><span class="count">${counts}</span>`;
+    row.querySelector(".name").textContent = f.name || (i && features()[i - 1].n === f.n ? "(same number)" : "");
+    row.querySelector(".eye").addEventListener("click", e => {
+      e.stopPropagation();
+      if (e.target.checked) hidden.delete(f.n); else hidden.add(f.n);
+      refresh();
+    });
+    row.addEventListener("click", e => {
+      finishLine();
+      if (e.ctrlKey || e.metaKey) { if (picked.has(f.n)) picked.delete(f.n); else picked.add(f.n); }
+      else picked = new Set([f.n]);
+      selected = i; refresh();
+    });
+    row.draggable = true;
+    row.addEventListener("dragstart", e => { dragSource = i; e.dataTransfer.setData("text/plain", String(f.n)); });
+    row.addEventListener("dragend", () => { dragSource = null; });
+    row.addEventListener("dragover", e => {
+      if (dragSource === null || dragSource === i) return;
+      e.preventDefault(); row.classList.add("drop");
+    });
+    row.addEventListener("dragleave", () => row.classList.remove("drop"));
+    row.addEventListener("drop", e => {
+      e.preventDefault(); row.classList.remove("drop");
+      if (dragSource !== null && dragSource !== i) askMerge(dragSource, i);
+      dragSource = null;
+    });
+    list.appendChild(row);
+  });
+  const f = current();
+  $("detail").style.opacity = f ? 1 : 0.4;
+  if (f) {
+    $("fN").value = f.n; $("fName").value = f.name || ""; $("fNote").value = f.note || "";
+    $("fMirror").checked = f.mirror !== false;
+    $("fSize").value = f.size || "";
+    // A size only means something for screws: off for a number without points, so a key can't set one by accident.
+    const screws = hasScrews(f);
+    $("fSize").placeholder = screws ? DEFAULT_SIZE + " (not set)" : "no screws";
+    for (const id of ["fSize", "sizeDown", "sizeUp"]) $(id).disabled = !screws;
+    $("sizeClear").disabled = !("size" in f);
+  }
+  $("axis").value = spec.mirror_axis ?? "";
+  $("showAll").firstChild.textContent = features().some(shown) ? "Hide all" : "Show all";
+  draw();
+}
+function bindField(id, apply) {
+  $(id).addEventListener("focus", () => { $(id).dataset.before = snapshot(); });
+  $(id).addEventListener("input", () => { if (current()) { apply(current(), $(id)); markDirty(); draw(); } });
+  $(id).addEventListener("change", () => {
+    if ($(id).dataset.before && $(id).dataset.before !== snapshot()) { undoStack.push($(id).dataset.before); redoStack = []; }
+    $(id).dataset.before = snapshot(); refresh();
+  });
+}
+bindField("fN", (f, el) => { const n = parseInt(el.value, 10); if (n > 0) f.n = n; });
+bindField("fName", (f, el) => { f.name = el.value; });
+bindField("fNote", (f, el) => { f.note = el.value; });
+bindField("fMirror", (f, el) => { if (el.checked) delete f.mirror; else f.mirror = false; });
+bindField("fSize", (f, el) => { const v = parseFloat(el.value); if (v > 0) f.size = v; else delete f.size; });
+const hasScrews = f => (f.points || []).length > 0;
+function stepSize(step) {
+  const f = current();
+  if (!f || !hasScrews(f)) return;
+  change(() => { f.size = Math.max(0.5, (f.size || DEFAULT_SIZE) + step); });
+}
+$("sizeDown").addEventListener("click", () => stepSize(-0.5));
+$("sizeUp").addEventListener("click", () => stepSize(0.5));
+$("sizeClear").addEventListener("click", () => {
+  const f = current();
+  if (f && "size" in f) change(() => { delete f.size; });
+});
+$("onlyPicked").addEventListener("click", () => {
+  if (!picked.size && current()) picked = new Set([current().n]);
+  hidden = new Set(features().map(f => f.n).filter(n => !picked.has(n)));
+  refresh();
+});
+// One button for both: hide everything, the selected number too, while anything shows; else show everything.
+$("showAll").addEventListener("click", () => {
+  const anyShown = features().some(shown);
+  hidden = anyShown ? new Set(features().map(f => f.n)) : new Set();
+  refresh();
+});
+$("axis").addEventListener("change", () => change(() => {
+  const v = parseFloat($("axis").value);
+  if (isNaN(v)) delete spec.mirror_axis; else spec.mirror_axis = v;
+}));
+$("addNumber").addEventListener("click", () => change(() => {
+  const n = features().reduce((m, f) => Math.max(m, f.n), 0) + 1;
+  features().push({ n, name: "", note: "" }); selected = features().length - 1;
+}));
+$("removeEntry").addEventListener("click", () => {
+  const f = current();
+  if (!f || !confirm(`Delete number ${f.n}${f.name ? " (" + f.name + ")" : ""} and everything drawn for it?`)) return;
+  change(() => { features().splice(selected, 1); selected = Math.max(0, selected - 1); });
+});
+$("undo").addEventListener("click", () => restore(undoStack, redoStack));
+$("redo").addEventListener("click", () => restore(redoStack, undoStack));
+$("fit").addEventListener("click", fit);
+$("toggleMirror").addEventListener("click", e => { showMirror = !showMirror; e.currentTarget.classList.toggle("on", showMirror); draw(); });
+$("toggleMarks").addEventListener("click", e => { showMarks = !showMarks; e.currentTarget.classList.toggle("on", showMarks); draw(); });
+$("save").addEventListener("click", save);
+
+// ---- Merging -----------------------------------------------------------------------------------------
+function describe(f) { return `${f.n}${f.name ? " “" + f.name + "”" : ""}`; }
+function plural(count, word) { return `${count} ${word}${count === 1 ? "" : "s"}`; }
+function askMerge(from, into) {
+  finishLine();
+  const a = features()[from], b = features()[into];
+  const lonely = !features().some((f, i) => i !== from && f.n === a.n);   // the number goes with this entry
+  const later = features().filter(f => f.n > a.n).map(f => f.n);
+  const lines = pathsOf(a).length, points = (a.points || []).length;
+  const moving = [lines ? plural(lines, "line") : "", points ? plural(points, "point") : ""].filter(Boolean).join(" and ");
+  const kept = ["name", b.at ? "ring" : "", (b.points || []).length || points ? "screw size" : ""].filter(Boolean);
+  const items = [
+    moving ? `${a.n}'s ${moving} ${lines + points === 1 ? "joins" : "join"} number ${b.n}.` : `${a.n} has nothing drawn to move.`,
+    `${b.n} keeps its ${kept.length > 1 ? kept.slice(0, -1).join(", ") + " and " + kept[kept.length - 1] : kept[0]}${a.note ? `; ${a.n}'s note is added to the end of ${b.n}'s note` : ""}.`,
+  ];
+  if (a.at) items.push(`${a.n}'s ring is dropped: ${b.n} has one ring.`);
+  if ((a.mirror === false) !== (b.mirror === false))
+    items.push(b.mirror === false ? `${b.n} is not mirrored, so ${a.n}'s lines and points stop being mirrored.`
+                                  : `${a.n} was not mirrored; as part of ${b.n} its lines and points are mirrored.`);
+  if ((a.points || []).length && (a.size || DEFAULT_SIZE) !== (b.size || DEFAULT_SIZE))
+    items.push(`${a.n}'s screws take ${b.n}'s size: ${b.size || DEFAULT_SIZE} px instead of ${a.size || DEFAULT_SIZE} px.`);
+  items.push(lonely ? `Number ${a.n} leaves the list.` : `Number ${a.n} stays, for its other entries.`);
+  $("mergeTitle").textContent = `Merge ${describe(a)} into ${describe(b)}?`;
+  $("mergeList").innerHTML = "";
+  for (const text of items) { const li = document.createElement("li"); li.textContent = text; $("mergeList").appendChild(li); }
+  const gap = lonely && later.length > 0;
+  $("mergeGapLabel").style.display = gap ? "" : "none";
+  $("mergeGap").checked = false;
+  $("mergeGapText").textContent = gap ? `Close the gap: number ${Math.min(...later)} and up each move down by one` : "";
+  $("mergeDialog").onclose = () => {
+    if ($("mergeDialog").returnValue === "merge") merge(from, into, gap && $("mergeGap").checked);
+  };
+  $("mergeDialog").returnValue = "";
+  $("mergeDialog").showModal();
+}
+function merge(from, into, closeGap) {
+  change(() => {
+    const a = features()[from], b = features()[into];
+    const paths = pathsOf(a);
+    if (paths.length) b.paths = pathsOf(b).concat(paths);
+    if ((a.points || []).length) b.points = (b.points || []).concat(a.points);
+    if (a.note) b.note = [b.note, (a.name ? a.name + ": " : "") + a.note].filter(Boolean).join(" ");
+    features().splice(from, 1);
+    const renumber = n => closeGap && n > a.n ? n - 1 : n;
+    if (closeGap) features().forEach(f => { f.n = renumber(f.n); });
+    hidden = new Set([...hidden].filter(n => n !== a.n).map(renumber));
+    picked = new Set([b.n]);
+    selected = features().indexOf(b);
+  });
+  status(`Merged into ${describe(current())}.`);
+}
+
+// ---- Loading and saving ------------------------------------------------------------------------------
+async function save() {
+  finishLine();
+  status("Saving…");
+  const response = await fetch("/map", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ spec: cleanSpec(), stamp }) });
+  const answer = await response.json();
+  if (!response.ok) { status("Not saved: " + answer.error); return; }
+  stamp = answer.stamp; dirty = false; $("save").classList.remove("dirty");
+  status("Saved " + new Date().toLocaleTimeString());
+}
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+async function load() {
+  const response = await fetch("/map");
+  const answer = await response.json();
+  spec = answer.spec; stamp = answer.stamp;
+  spec.features.forEach(pathsOf);
+  if (spec.features.length) picked = new Set([spec.features[0].n]);
+  $("file").textContent = answer.file;
+  image.onload = () => { resize(); fit(); refresh(); status("Ready. Pick a number on the right, then draw."); };
+  image.onerror = () => status("The concept image did not load: run the editor from the repository root.");
+  image.src = "/image";
+}
+window.addEventListener("resize", resize);
+setTool("line");
+load();
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ Generated sheets disagree with each other in scale. Take **sizes** from the appr
 
 ## 3. The part map (gate)
 
-Number every feature on the concept with `part_map.py`, each with one line: what it is, what it does, how it joins its neighbors, and whether it belongs to the hull or is a separate part. Mark what you are unsure of with a question. The author corrects the map; record the result in `Art/<topic>/README.md`.
+Number every feature on the concept with `part_map.py`, each with one line: what it is, what it does, how it joins its neighbors, and whether it belongs to the hull or is a separate part. Mark what you are unsure of with a question. The author corrects the map, in words by number or by drawing in `part_map_editor.py` where lines are faint or many; record the result in `Art/<topic>/README.md`.
 
 Joints are features too: on the Dart, most late fixes were about how a part meets the hull (the guns' feed pipes, the blocks on the spine's ledge, the cover over the spine), not about the parts themselves.
 
@@ -107,7 +107,8 @@ In `Art/ConceptToModel/`, run with plain Python (`python -m pip install pillow n
 | --- | --- |
 | `crop.py` | Crops regions and enlarges them pixel for pixel. |
 | `measure.py` | Measures the object or one paint color row by row or column by column, in pixels and model units; can save the mask. |
-| `part_map.py` | Draws the numbered part map with its legend. |
+| `part_map.py` | Draws the numbered part map with its legend: spots, lines (seams, breaks) and sets of points (fasteners), mirrored across the centre line. |
+| `part_map_editor.py` | Opens a part map in the browser, where the author draws or corrects it number by number (lines, points, where each ring sits) over the concept and saves it back to the same file. |
 | `review_board.py` | Lays the concept's and the model's crops side by side per numbered feature. |
 | `silhouette.py` | Overlap and band-by-band width of the model against the concept, with an overlay picture. |
 | `solve_camera.py` | Finds the camera a concept view was drawn from, from landmarks. |
