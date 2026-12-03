@@ -1,0 +1,11 @@
+.menu-icon-button {
+    color: var(--text);
+}
+
+.menu-icon-button:enabled:hover {
+    color: var(--accent);
+}
+
+.menu-icon-button:enabled:active {
+    color: var(--text);
+}
