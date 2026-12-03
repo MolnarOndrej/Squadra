@@ -22,7 +22,7 @@ namespace Squadra
     /// theirs, never the battlefield's. Keys while nothing in them has the keyboard: Space pauses or
     /// resumes and M switches Order mode on and off; Esc is the pause menu's. While the pause menu is open
     /// the panel is dimmed with the battlefield and takes no pointer or keys at all. The Set Default
-    /// icons explain themselves beside the pointer, drawn by a <see cref="SandboxTooltip"/>.
+    /// icons explain themselves beside the pointer, drawn by a <see cref="MenuTooltip"/>.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SandboxPanel : MonoBehaviour
@@ -134,7 +134,7 @@ namespace Squadra
             BuildKinds();
             BuildPlayers(root.Q("playerRows"));
             BuildTuning(root.Q("tuningRows"));
-            new SandboxTooltip(root);
+            new MenuTooltip(root);
             // The menu beside the panel takes the pointer and the keyboard as the panel does.
             side = new SidePanel(root, root.Q("sandboxMenu"));
 
