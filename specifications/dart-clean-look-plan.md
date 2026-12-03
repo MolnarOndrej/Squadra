@@ -58,8 +58,12 @@ roughness maps still come from geometry, never from a generated image.
   only.
 - **Step 4's lessons are written,** with the author's go-ahead, into `docs/concept-to-model.md` (phases 3, 6, 7 and 8
   and "Lessons from the Dart"), in step 3's pull request. Step 3b adds its own when it is done.
-- Still open with the author: new checks for `Art/ConceptToModel/gate.py` (triangles facing inward, corner normals
-  leaning far off their face, left/right asymmetry). Offered during step 1, not answered yet.
+- **Gate checks, decided:** of the three offered in step 1, faces pointing inward is already in the gate
+  (`bx_audit.deliverable`), so it's dropped. Kept, as small additions to `Art/ConceptToModel/gate.py` in step 3b's
+  pull request, since step 3b reruns the gate anyway: a check for normals leaning far off their face (our own
+  `set_normals` tipped them over at cone tips in step 1, which shows as smeared shading), and the toolkit's existing
+  left/right symmetry check pointed at the model's mirror axis (`bx_audit.audit(symmetry_axis=...)`: y for the Dart,
+  where the gate passes none and it checks x).
 
 ## What was found before step 1 (measured in the Showcase, 1920×1080, top view)
 
@@ -179,6 +183,8 @@ judged in the Showcase at the closest zoom, at a normal zoom and on a turntable:
 4. Then the grain: keep it on the grey if it still helps, drop it from the paint.
 5. Then wear, scratches and grime, as far as they bring it closer to the concept.
 
+Also in this pull request: the two gate checks from step 4 (see "Where things stand").
+
 No new tools or downloads are needed: Blender bakes the occlusion and the normal map, the bevel strips give the
 edges, the model's detail map gives the grooves. Scanned textures were discussed and set aside: the plan's rule is
 that normal and roughness maps come from the geometry, and AGENTS.md says every visual is made with AI tools (a
@@ -193,7 +199,7 @@ grain, a speckle of tone and gloss, a broad mottling), which `DartHull.shader` p
 normal zoom (median 60,61,69 to 65,67,75; the concept's 68,74,84); the paint shows no difference. Stronger, the grey
 looked like hammered stone and the blue like orange peel; a less glossy paint turned pale.
 
-### Step 4: wrap up: lessons DONE (in step 3's pull request), gate checks open
+### Step 4: wrap up: lessons DONE (in step 3's pull request), two gate checks move to step 3b
 
 - With the author's yes, update `docs/concept-to-model.md` with what step 1 learned, and add the gate checks.
 - Agreed by the author during step 3: next time, start the part map with the author drawing it in
