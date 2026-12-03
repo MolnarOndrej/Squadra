@@ -157,7 +157,8 @@ function change(apply) {
   undoStack.push(snapshot()); redoStack = [];
   apply(); markDirty(); refresh();
 }
-function markDirty() { dirty = true; $("save").classList.add("dirty"); }
+let edits = 0;   // counts every edit, so a save only clears `dirty` if nothing changed while it was on its way
+function markDirty() { dirty = true; edits++; $("save").classList.add("dirty"); }
 function restore(from, to) {
   if (!from.length) return;
   to.push(snapshot()); spec = JSON.parse(from.pop());
@@ -615,11 +616,16 @@ $("axis").addEventListener("change", () => change(() => {
   const v = parseFloat($("axis").value);
   if (isNaN(v)) delete spec.mirror_axis; else spec.mirror_axis = v;
 }));
-$("addNumber").addEventListener("click", () => change(() => {
-  const n = features().reduce((m, f) => Math.max(m, f.n), 0) + 1;
-  features().push({ n, name: "", note: "" }); selected = features().length - 1;
-}));
+// A line in progress belongs to the number it was started on: finish it before the selection changes.
+$("addNumber").addEventListener("click", () => {
+  finishLine();
+  change(() => {
+    const n = features().reduce((m, f) => Math.max(m, f.n), 0) + 1;
+    features().push({ n, name: "", note: "" }); selected = features().length - 1;
+  });
+});
 $("removeEntry").addEventListener("click", () => {
+  finishLine();
   const f = current();
   if (!f || !confirm(`Delete number ${f.n}${f.name ? " (" + f.name + ")" : ""} and everything drawn for it?`)) return;
   change(() => { features().splice(selected, 1); selected = Math.max(0, selected - 1); });
@@ -687,12 +693,17 @@ function merge(from, into, closeGap) {
 async function save() {
   finishLine();
   status("Saving…");
+  const sent = edits;
   const response = await fetch("/map", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ spec: cleanSpec(), stamp }) });
   const answer = await response.json();
   if (!response.ok) { status("Not saved: " + answer.error); return; }
-  stamp = answer.stamp; dirty = false; $("save").classList.remove("dirty");
-  status("Saved " + new Date().toLocaleTimeString());
+  stamp = answer.stamp;
+  const time = new Date().toLocaleTimeString();
+  // Edits made while saving aren't in the saved file: they keep the map unsaved.
+  if (edits !== sent) { status("Saved " + time + ", with changes since"); return; }
+  dirty = false; $("save").classList.remove("dirty");
+  status("Saved " + time);
 }
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 async function load() {
