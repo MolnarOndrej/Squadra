@@ -166,19 +166,28 @@ normal map carries. The project's `scenario-blender-texturing-shading` skill say
 [80.lv, hard surface sci-fi materials](https://80.lv/articles/using-hard-surface-sci-fi-materials-the-right-way),
 [Epic, physically based materials](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine).
 
-Step 1 removed such a bake because it came with grime, streaks and scratches at too low a resolution and read as
-grain and specks. Redo it clean, as the concept is, with every effect at least 2 px wide at the closest zoom, in
-`build_dart.py`'s bake (Substance Painter doesn't fit the scripted, headless pipeline), biggest effect first, each
+Step 1 removed such a bake: it came at too low a resolution and read as grain and specks. **Wear, scratches and
+grime are welcome** if they make the Dart look more like the concept and more real. The author: step 1 was rejected
+"because it just wasn't looking like the concept", not for having wear. So the test for every effect is the concept
+side by side, never a rule against a kind of effect. Build it in `build_dart.py`'s bake (Substance Painter doesn't
+fit the scripted, headless pipeline), every effect at least 2 px wide at the closest zoom, biggest effect first, each
 judged in the Showcase at the closest zoom, at a normal zoom and on a turntable:
 
 1. Soft occlusion in recesses, in the base color and as weaker reflections.
 2. Light edges from the model's convex edges (its bevel strips are those edges).
 3. Lines, screws and the grille's lip as grooves: height drawn from the model's detail map, baked into a normal map.
 4. Then the grain: keep it on the grey if it still helps, drop it from the paint.
+5. Then wear, scratches and grime, as far as they bring it closer to the concept.
+
+No new tools or downloads are needed: Blender bakes the occlusion and the normal map, the bevel strips give the
+edges, the model's detail map gives the grooves. Scanned textures were discussed and set aside: the plan's rule is
+that normal and roughness maps come from the geometry, and AGENTS.md says every visual is made with AI tools (a
+scanned texture would need a note in the visual catalog). Ask the author before using one.
 
 Probably at 4096 rather than 2048, which also sharpens the lines and screws.
 
-The first try, kept uncommitted for this step: `Art/Darts/make_grain.py` makes `DartGrain.png` (a fine normal
+The first try, kept uncommitted on branch `claude/dart-material` (made from `claude/dart-detail`, step 3's
+branch) for this step: `Art/Darts/make_grain.py` makes `DartGrain.png` (a fine normal
 grain, a speckle of tone and gloss, a broad mottling), which `DartHull.shader` projects from the model's three axes
 (`_GrainMap` and its settings). Tuned to the values in the shader, the grey reads a little more like metal at a
 normal zoom (median 60,61,69 to 65,67,75; the concept's 68,74,84); the paint shows no difference. Stronger, the grey
@@ -194,8 +203,8 @@ looked like hammered stone and the blue like orange peel; a less glossy paint tu
   concept is neither symmetric nor the model's exact shape; the concept's map is the reference for what to draw.
   Review detail in Unity at the game's closest zoom: Blender's review renders are lit and painted differently from
   the game, which step 2 matched to the concept.
-- The stage 2 specification asks for wear and panel lines; don't rewrite it, just say in the handover that the author
-  chose the clean look.
+- The stage 2 specification asks for wear and panel lines; don't rewrite it. Step 3 drew the concept's panel lines;
+  wear is open to step 3b (the author rejected step 1's bake for not looking like the concept, not for its wear).
 
 ## What step 1 learned
 
@@ -246,6 +255,14 @@ The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mo
 - A point of the model from `build_dart.py` at (x, y, z) is at (x, y, −z) in the hull's local space in Unity.
 - The Dart is at about x 440–1030, y 355–725 in the top view at its closest zoom; crop there and scale to the
   concept's 40,180–880,700 for sheets.
+- **Close-ups at the closest zoom:** `ShowcaseCamera.Show(ShowcaseView.Top, 0.30f)`, then move the Showcase's
+  holder of the model ("Showcase Model (made on load, not saved)", the hull's ancestor under the `Showcase`) by
+  `hull.TransformPoint((px, py, 0)) - hull.TransformPoint(0)` so the point (px, py) sits where the origin was.
+  Step 3's review points: wing (−0.30, 0.17), tail (−0.25, 0.07), wingtip (−0.40, 0.25), blocks (0.05, 0.06);
+  three-quarter close-ups at height 0.40 on the wing point; the whole Dart at Top 0.78.
+- Before a capture after a shader change, call `ShaderUtil.CompilePass(material, pass, true)` for each pass of the
+  model's materials, or the capture catches the cyan placeholder.
+- Capture the "before" pictures before changing anything: the author judges before | after | concept boards.
 - Stop play mode afterwards and check `git status --short`. Restore
   `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset`, which play mode rewrites.
 
@@ -254,7 +271,10 @@ The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mo
 - A custom URP fragment must pass its feature flags itself (`DartHull` copies URP's Lit fragment; compare with
   `Library/PackageCache/com.unity.render-pipelines.universal*/Shaders/LitForwardPass.hlsl`).
 - Change scripts only outside play mode. Diff `.mat` and `.asset` files before committing: an eval that tries a
-  setting in play mode writes to them.
+  setting in play mode changes the asset, which the editor writes on its next save.
+- A material changed from an eval (`SetFloat`, `SetTexture`) is changed only in the editor's memory until
+  `AssetDatabase.SaveAssetIfDirty(material)` (or the editor's next save of the project), so `git status` doesn't
+  show it yet.
 - `build_dart.py` calls `main()` when imported, with no options, so a quick script that imports it to call one
   function rebuilds the Dart and writes over the committed `.blend`, export, textures and renders. Restore them
   with `git checkout --`, or call it with `-- --renders <scratch dir> --no-render`.
