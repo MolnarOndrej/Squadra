@@ -15,22 +15,38 @@ namespace Squadra
         const float Gap = 18f;
 
         readonly VisualElement root;
+        readonly VisualElement inputRoot;
         readonly Label label;
         VisualElement owner;
         Vector2 pointer;
         IVisualElementScheduledItem pending;
 
-        public MenuTooltip(VisualElement root)
+        /// <summary>
+        /// Draws the popup in <paramref name="root"/> and listens on <paramref name="inputRoot"/>,
+        /// which can be a shared ancestor when several documents use one runtime panel.
+        /// </summary>
+        public MenuTooltip(VisualElement root, VisualElement inputRoot = null)
         {
             this.root = root;
+            this.inputRoot = inputRoot ?? root;
             label = new Label { pickingMode = PickingMode.Ignore };
             label.AddToClassList("menu-tooltip");
             label.style.display = DisplayStyle.None;
             root.Add(label);
 
-            root.RegisterCallback<PointerMoveEvent>(OnMove, TrickleDown.TrickleDown);
-            root.RegisterCallback<PointerLeaveEvent>(OnLeave, TrickleDown.TrickleDown);
-            root.RegisterCallback<PointerDownEvent>(_ => Hide(), TrickleDown.TrickleDown);
+            this.inputRoot.RegisterCallback<PointerMoveEvent>(OnMove, TrickleDown.TrickleDown);
+            this.inputRoot.RegisterCallback<PointerLeaveEvent>(OnLeave, TrickleDown.TrickleDown);
+            this.inputRoot.RegisterCallback<PointerDownEvent>(OnPress, TrickleDown.TrickleDown);
+        }
+
+        /// <summary>Removes the popup and stops listening on the panel.</summary>
+        public void Release()
+        {
+            Dismiss();
+            inputRoot.UnregisterCallback<PointerMoveEvent>(OnMove, TrickleDown.TrickleDown);
+            inputRoot.UnregisterCallback<PointerLeaveEvent>(OnLeave, TrickleDown.TrickleDown);
+            inputRoot.UnregisterCallback<PointerDownEvent>(OnPress, TrickleDown.TrickleDown);
+            label.RemoveFromHierarchy();
         }
 
         /// <summary>Hides the tooltip and cancels any pending hover when its controls become unavailable.</summary>
@@ -55,6 +71,11 @@ namespace Squadra
         void OnLeave(PointerLeaveEvent e)
         {
             if (e.target == owner) Dismiss();
+        }
+
+        void OnPress(PointerDownEvent e)
+        {
+            Hide();
         }
 
         // The control itself or the nearest one around it that has a tooltip.

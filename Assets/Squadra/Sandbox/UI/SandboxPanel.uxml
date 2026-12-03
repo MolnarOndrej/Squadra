@@ -3,7 +3,6 @@
     <ui:Style src="../../Menus/UI/SidePanel.uss" />
     <ui:Style src="../../Menus/UI/ColorPicker.uss" />
     <ui:Style src="../../Menus/UI/MenuIconButton.uss" />
-    <ui:Style src="../../Menus/UI/MenuTooltip.uss" />
     <ui:Style src="../../Pause/UI/PauseMenu.uss" />
     <ui:Style src="SandboxPanel.uss" />
     <ui:VisualElement name="sandboxRoot" picking-mode="Ignore" class="sandbox-root">

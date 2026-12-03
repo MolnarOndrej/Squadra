@@ -67,7 +67,6 @@ namespace Squadra
         SandboxRun run;
         VisualElement sideElement;
         SidePanel side;
-        MenuTooltip controlTooltips;
         MenuIconButton orderButton;
         MenuIconButton pauseButton;
         Button speedButton;
@@ -122,7 +121,6 @@ namespace Squadra
             BuildKinds();
             BuildPlayers(root.Q("playerRows"));
             BuildTuning(root.Q("tuningRows"));
-            controlTooltips = new MenuTooltip(root);
             // The menu beside the panel takes the pointer and the keyboard as the panel does.
             side = new SidePanel(root, root.Q("sandboxMenu"));
 
@@ -166,7 +164,6 @@ namespace Squadra
             // own sizes and keys while the side panel is held.
             side.SetHeld(value);
             sideElement.SetEnabled(!value);
-            if (value) controlTooltips.Dismiss();
         }
 
         /// <summary>Takes the keyboard away from the panel. A value being typed is applied first.</summary>
