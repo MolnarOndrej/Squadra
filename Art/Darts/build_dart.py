@@ -1201,9 +1201,9 @@ def bake_quantity(n, index, quantity, detail):
 # Dart's one unit, a line is about a pixel wide, too narrow for a groove the bevels could keep.
 
 DETAIL_MAP = os.path.join(HERE, "detail-map-model.json")
-# Numbers of the map built as geometry, not drawn: the tail grilles, the wing grilles, the blocks, the hatch and
-# the blue wing panel's outline (A_WING_PANEL).
-DETAIL_IN_GEOMETRY = (12, 13, 14, 15, 16)
+# Every line and point of the model's map is drawn. What the model builds as geometry instead (the tail grilles,
+# the wing grilles, the blocks, the hatch, the blue wing panel's outline, A_WING_PANEL) is only marked there with a
+# ring and a note, so no list of numbers is kept here: the editor renumbers the map when it closes a gap.
 # Lines are drawn as the concept draws them: a dark line with a lighter one beside it, like a break in the metal
 # catching the light. On the grey frame both show (how much darker, how much lighter); on the paint the dark line
 # is a faint hairline. The light line lies toward the centre line and the tail, on both sides alike.
@@ -1274,8 +1274,6 @@ def detail_picture():
         cover(channel, where, np.hypot(x - c[0], y - c[1]), radius)
 
     for feature in features:
-        if feature["n"] in DETAIL_IN_GEOMETRY:
-            continue
         sides = (1, -1) if feature.get("mirror", True) else (1,)
         for sign in sides:
             ox, oy = LIGHT_OFFSET[0], sign * LIGHT_OFFSET[1]
