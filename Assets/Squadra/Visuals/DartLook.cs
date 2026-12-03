@@ -1,3 +1,4 @@
+using Squadra.Simulation;
 using Squadra.Visuals;
 using UnityEngine;
 
@@ -6,7 +7,8 @@ namespace Squadra
     /// <summary>
     /// One whole look of a Dart, self-contained, so a faction can later get a look of its own that behaves the
     /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
-    /// on it), a slot for the battlefield model (filled in stage 3), the materials, the engine's four states,
+    /// on it), a slot for the battlefield model (filled in stage 3), the materials, the hull's paint for each
+    /// owner's color, the engine's four states,
     /// how far and how fast it banks, and the guns' charge glow. Every look provides the same named mount
     /// points (<see cref="MountNames"/>) and muzzle points (<see cref="MuzzleNames"/>), so effects and upgrades
     /// ask the look where a part sits or a gun fires from instead of guessing an offset per look.
@@ -57,6 +59,24 @@ namespace Squadra
 
         [Tooltip("The plumes: the main engine's, the retro jets' flames and the side thrusters' puffs.")]
         [SerializeField] Material plume;
+
+        [Header("Paint")]
+        [Tooltip("The hull's paint for each player's palette color. Any other color is deepened by PaintShade, "
+            + "which leaves grays as they are.")]
+        [SerializeField]
+        DartPaintShade[] paintShades =
+        {
+            // The concept's royal blue as the Showcase shows it: the concept's own 0x185EE4, painted as it is,
+            // came out duller (median 27,94,205 against the concept's 24,93,227) once the game's tonemapping
+            // eased its blue down. The others are PaintShade's deeper shades of the palette's colors.
+            new DartPaintShade(Faction.Blue, Hex(0x1A5CFF)),
+            new DartPaintShade(Faction.Red, Hex(0xE31F32)),
+            new DartPaintShade(Faction.Green, Hex(0x20BE4C)),
+            new DartPaintShade(Faction.Yellow, Hex(0xD7C61E)),
+            new DartPaintShade(Faction.Purple, Hex(0x7D32E3)),
+            new DartPaintShade(Faction.Orange, Hex(0xE3711A)),
+            new DartPaintShade(Faction.Neutral, Hex(0x9AA3B5)),
+        };
 
         [Header("Engine states")]
         [SerializeField] DartEngineLook pushing = new DartEngineLook(1.15f, 1.05f, 4f, 1f, 0f, 1.4f, 0f, 0f, 0f);
@@ -140,6 +160,32 @@ namespace Squadra
         public Color ChargeGlowColor => chargeGlowColor;
 
         public float ChargeGlowBrightness => chargeGlowBrightness;
+
+        /// <summary>
+        /// The hull's paint for an owner shown in <paramref name="color"/>: the shade chosen for a player's
+        /// palette color, or for any other color a deeper shade of it (<see cref="PaintShade"/>).
+        /// </summary>
+        public Color PaintFor(Color color)
+        {
+            foreach (DartPaintShade shade in paintShades)
+            {
+                if (shade != null && Same(Palette.OwnColor(shade.Owner), color)) return shade.Paint;
+            }
+
+            (double red, double green, double blue) = PaintShade.Deepen(color.r, color.g, color.b);
+            return new Color((float)red, (float)green, (float)blue, 1f);
+        }
+
+        // As the Showcase's swatches match a color to the palette's: within what an 8-bit color can show.
+        static bool Same(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) < 0.002f && Mathf.Abs(a.g - b.g) < 0.002f && Mathf.Abs(a.b - b.b) < 0.002f;
+        }
+
+        static Color Hex(int rgb)
+        {
+            return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
+        }
 
         /// <summary>How the engine looks in <paramref name="state"/>.</summary>
         public DartEngineLook Engine(EngineState state)

@@ -361,6 +361,8 @@ namespace Squadra
         // The paint and the charge glow: set when they change, never per frame.
         void ApplySlots()
         {
+            // The hull takes the look's deeper shade of the owner's color; the plumes' edges keep the color itself.
+            Color hullPaint = look.PaintFor(paintColor);
             Vector4 glow = (Vector4)(look.ChargeGlowColor.linear * (look.ChargeGlowBrightness * charge));
             for (int i = 0; i < slotRenderers.Count; i++)
             {
@@ -369,7 +371,7 @@ namespace Squadra
 
                 Renderer target = slotRenderers[i];
                 target.GetPropertyBlock(block, slotIndices[i]);
-                if (kind == SlotKind.Paint) block.SetColor(PaintColorId, paintColor);
+                if (kind == SlotKind.Paint) block.SetColor(PaintColorId, hullPaint);
                 else block.SetVector(EmissionColorId, glow);
                 target.SetPropertyBlock(block, slotIndices[i]);
             }

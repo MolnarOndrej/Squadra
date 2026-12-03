@@ -210,28 +210,54 @@ namespace Squadra.EditorTools
             return go.AddComponent<ShowcaseCamera>();
         }
 
-        // Key, fill and rim, the same for every model. The key comes from the upper left as seen from the top
-        // preset, the side the backdrop's sun and the battlefield's light come from.
+        // The same for every model, tuned against the Dart's concept: a key from the upper left as seen from the
+        // top preset (the side the backdrop's sun and the battlefield's light come from) and high, so the faces
+        // that look up read brightest; a low kicker from the same side that lights only the faces turned toward
+        // it, so each facet of a body reads at its own brightness; a weak cool fill from the other side, so the
+        // faces turned away stay dark but not black; a rim from behind and below for the silhouette in the
+        // angled views; and a wing light, a point light off to the upper left, so broad flat faces shade from
+        // light to dark across their width as no directional light can. It stands well off to the side: above
+        // the model it would mirror into the top preset's camera as a white glare.
         static void BuildLights(int layer)
         {
             var root = new GameObject("Studio Lights").transform;
-            BuildLight(root, "Key Light", new Vector3(0.55f, -0.45f, 0.70f), new Color(1f, 0.93f, 0.84f), 1.6f, LightShadows.Soft, layer);
-            BuildLight(root, "Fill Light", new Vector3(-0.60f, 0.55f, 0.45f), new Color(0.62f, 0.70f, 1f), 0.5f, LightShadows.None, layer);
+            Color white = new Color(1f, 0.98f, 0.95f);
+            BuildLight(root, "Key Light", new Vector3(0.35f, -0.40f, 0.85f), white, 1f, LightShadows.Soft, layer);
+            BuildLight(root, "Kicker Light", new Vector3(0.10f, -0.97f, 0.22f), white, 0.5f, LightShadows.None, layer);
+            BuildLight(root, "Fill Light", new Vector3(-0.30f, 0.75f, 0.60f), new Color(0.75f, 0.82f, 1f), 0.25f, LightShadows.None, layer);
             BuildLight(root, "Rim Light", new Vector3(-0.35f, -0.55f, -0.75f), new Color(0.70f, 0.85f, 1f), 0.9f, LightShadows.None, layer);
+            BuildPointLight(root, "Wing Light", new Vector3(-0.9f, 1f, -0.9f), white, 1f, 8f, layer);
         }
 
         static void BuildLight(Transform parent, string name, Vector3 direction, Color color, float intensity,
             LightShadows shadows, int layer)
         {
+            Light light = NewLight(parent, name, LightType.Directional, color, intensity, layer);
+            light.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.back);
+            light.shadows = shadows;
+        }
+
+        // A light at a point of the scene (the Dart is one unit long, its middle at the origin), turned toward the
+        // middle.
+        static void BuildPointLight(Transform parent, string name, Vector3 position, Color color, float intensity,
+            float range, int layer)
+        {
+            Light light = NewLight(parent, name, LightType.Point, color, intensity, layer);
+            light.transform.SetPositionAndRotation(position, Quaternion.LookRotation(-position.normalized, Vector3.back));
+            light.range = range;
+            light.shadows = LightShadows.None;
+        }
+
+        static Light NewLight(Transform parent, string name, LightType type, Color color, float intensity, int layer)
+        {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.back);
             var light = go.AddComponent<Light>();
-            light.type = LightType.Directional;
+            light.type = type;
             light.color = color;
             light.intensity = intensity;
-            light.shadows = shadows;
             light.cullingMask = 1 << layer;
+            return light;
         }
 
         // What glossy paint and bare metal reflect: a studio of soft lights over a dark room
@@ -248,7 +274,9 @@ namespace Squadra.EditorTools
             probe.customBakedTexture = cubemap;
             probe.size = new Vector3(1000f, 1000f, 1000f);
             probe.boxProjection = false;
-            probe.intensity = 1f;
+            // Well under full, the studio's soft lights show on the paint's facets as a sheen, not as glare over
+            // whole panels, and the Dart doesn't look wet as it turns.
+            probe.intensity = 0.3f;
             probe.cullingMask = 1 << layer;
         }
 
@@ -257,7 +285,7 @@ namespace Squadra.EditorTools
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.09f, 0.10f, 0.15f);
+            RenderSettings.ambientLight = new Color(0.04f, 0.045f, 0.065f);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;
             RenderSettings.reflectionIntensity = 0f;

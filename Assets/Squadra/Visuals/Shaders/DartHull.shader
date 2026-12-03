@@ -6,7 +6,8 @@
 // crisp close up, where a bevel baked into a normal map blurred.
 // _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
 // The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
-// structure can be made lighter or darker as a whole, to match a concept without baking the maps again.
+// structure can be made lighter or darker and smoother or rougher as a whole, to match a concept without baking
+// the maps again.
 Shader "Squadra/DartHull"
 {
     Properties
@@ -14,12 +15,13 @@ Shader "Squadra/DartHull"
         [MainTexture][NoScaleOffset] _BaseMap ("Base color (rgb), paint (a)", 2D) = "white" {}
         [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
-        [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.247, 0.663, 1, 1)
-        _Smoothness ("Smoothness scale", Range(0, 1)) = 1
+        [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
+        _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
         _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
         _ClearCoatMask ("Paint clear coat", Range(0, 1)) = 1
-        _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.9
-        _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 1.1
+        _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.7
+        _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 0.45
+        _StructureSmoothness ("Unpainted smoothness scale", Range(0, 2)) = 0.7
 
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
@@ -95,6 +97,7 @@ Shader "Squadra/DartHull"
             // Outside it too, since URP's Lit owns that buffer; the per-renderer paint already keeps this
             // material out of the SRP batcher.
             half _StructureBrightness;
+            half _StructureSmoothness;
 
             // Specular antialiasing, as HDRP's geometric normal filtering (Kaplanyan and Hoffman 2016): where the
             // normal turns within a pixel (a bevel narrower than a pixel, a rim seen edge on), the highlight is
@@ -130,6 +133,12 @@ Shader "Squadra/DartHull"
                 half paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
                 surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
                     _PaintColor.rgb, paint);
+                // The paint's smoothness takes Lit's own scale; the bare metal and structure have a scale of their
+                // own, so the frame can be made rougher or smoother without changing the paint. Too smooth, and
+                // its edges flash as mirror-white streaks as the Dart turns.
+                half bareSmoothness = saturate(SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv).a
+                    * _StructureSmoothness);
+                surfaceData.smoothness = lerp(bareSmoothness, surfaceData.smoothness, paint);
                 surfaceData.clearCoatMask *= paint;
                 surfaceData.alpha = half(1.0);
                 float3 normalWS = normalize(input.normalWS);
