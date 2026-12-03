@@ -22,14 +22,16 @@ roughness maps still come from geometry, never from a generated image.
 
 - **Step 1 is done** and approved by the author ("I can still see some small issues but lets move on"), in pull
   request #67 (branch `claude/dart-clean-look`).
-- **Next: step 2**, once #67 is merged. Branch `claude/dart-paint-light` from master, its own pull request. Step 3
-  follows the same way, on a branch of its own from master after step 2 is merged. Each pull request updates the
-  docs its own change touches (`README.md`, `Art/Darts/README.md`, `docs/visual-catalog.md` once the Dart's close-up
-  is in the catalog) and this file.
+- **Step 2 is done** and approved by the author, once the hull reflected less light, in its pull request (branch
+  `claude/dart-paint-light`).
+- **Next: step 3**, once step 2's pull request is merged, on a branch of its own from master, its own pull request.
+  Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
+  `docs/visual-catalog.md` once the Dart's close-up is in the catalog) and this file.
 - Work in `C:/Git/squadra` itself, not a worktree: the Unity editor has that folder open. One session at a time,
   since they share the editor and the files.
-- Carried over from step 1's reviews to step 2: glare on the wing panels and along the cover's edges (the author's
-  flaws 15 and 18), and a few small issues the author still sees and accepted for now. Ask them which.
+- Step 1's glare on the wing panels and along the cover's edges (the author's flaws 15 and 18) is tamed by step 2.
+  The other small issues the author still saw after step 1 stay accepted: asked during step 2, they chose the glare
+  only.
 - Still open with the author: lessons from the Dart for `docs/concept-to-model.md` (its bevel, bake, wear and normal
   map rules describe the old approach; see "What step 1 learned"), and new checks for
   `Art/ConceptToModel/gate.py` (triangles facing inward, corner normals leaning far off their face, left/right
@@ -37,7 +39,7 @@ roughness maps still come from geometry, never from a generated image.
 
 ## What was found before step 1 (measured in the Showcase, 1920×1080, top view)
 
-Items 1 to 4 are fixed by step 1; 5 and 6 are step 2's.
+Items 1 to 4 are fixed by step 1; 5 and 6 by step 2.
 
 1. The bake put dirt into the textures: grime, streaks, darkened panel lines, edge wear, rivet rows and procedural
    seams. At about 540 px they read as grain, smudged lines and white specks.
@@ -73,7 +75,24 @@ What it changed, for the later steps:
   - Specular antialiasing in `DartHull.shader`.
   - The engine glow's base colour is the nozzle's dark inside.
 
-### Step 2: paint and light like the concept (one session)
+### Step 2: paint and light like the concept: DONE
+
+What it changed, for the later steps:
+
+- **Paint:** `DartLook` holds a hull shade per palette colour (`paintShades`): Blue 0x1A5CFF, Red 0xE31F32, Green
+  0x20BE4C, Yellow 0xD7C61E, Purple 0x7D32E3, Orange 0xE3711A, Neutral 0x9AA3B5. `DartLook.PaintFor` picks it, and
+  any other colour goes through `PaintShade.Deepen` (`Visuals/Rules`, tested in `PaintShadeTests`): more saturated
+  and a little darker by how saturated it is, greys left alone. `DartCloseUp` paints the hull with it; the plume's
+  edge keeps the owner's colour itself.
+- **Material:** `DartHull` has a smoothness scale of its own for the unpainted metal (`_StructureSmoothness`). Paint
+  smoothness 0.7 under a full clear coat of smoothness 0.7; metal brightness 0.45 and smoothness 0.7.
+- **Lights** (scene and `BuildLights`): a key high from the upper left, a low kicker from the same side, a weak cool
+  fill, a rim from behind and a point light off to the upper left that shades the wings across their width; ambient
+  (0.04, 0.045, 0.065); the studio reflections at 0.3.
+- **Measured** in the top view: paint median 36,103,227, p10 17,39,123, p90 54,116,236 (concept 24,93,227,
+  12,56,131, 43,121,248; step 1 about 60,163,215); frame grey 72,76,87 (concept 68,74,84).
+
+Its brief:
 
 Skills: `/concept-to-model`, `unity:urp-postprocessing` if useful.
 
@@ -130,14 +149,27 @@ Skills: `/concept-to-model`, `unity:urp-postprocessing` if useful.
   mismatches with small Blender scripts over the built mesh. Those measurements are what the proposed gate checks
   would automate.
 
+## What step 2 learned
+
+- **The tonemapping eases bright blue down.** The concept's own 0x185EE4 painted as it is came out duller (median
+  27,94,205); 0x1A5CFF lands on the concept. Pick a shade by its render, not by its value.
+- **No light straight above the model.** In the orthographic top view a light above mirrors on the flat panels as
+  one white glare. Local lights stand off to the side.
+- **Smooth metal flashes as the model turns.** Bare metal smoother than the paint, with the reflection probe at half,
+  looked right from above but drew mirror-white streaks along the frame's edges and the nose's facets on the
+  turntable, and the author found the Dart too shiny. Judge reflections on a turntable sweep, not only in the
+  presets.
+- **Less clear coat washes the paint out.** Lowering `_ClearCoatMask` paled the blue (red channel 42–46); keep the
+  coat and lower its smoothness instead.
+
 ## Capturing the Showcase
 
 The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mode, from `unity command script eval`
 (see `docs/agent-unity-automation.md`):
 
 - `Showcase.ShowView(view)` for a preset, or `ShowcaseCamera.Show(view, height)` for a preset at another zoom.
-  `ShowView` keeps the paint; `ShowModel` resets it to the palette's blue. Set `Showcase.Paint.Paint` to the
-  concept's blue for comparison sheets only (it is not saved).
+  `ShowView` keeps the paint; `ShowModel` resets it to the palette's blue, which the Dart paints in its shade of
+  the concept's royal blue (step 2).
 - Set the engine (`Showcase.Engine.Engine = EngineState.Cruising`) and the anti-aliasing (`Showcase.Antialiasing`)
   the same for every capture, wait about 2 s, then `ScreenCapture.CaptureScreenshot`.
 - A point of the model from `build_dart.py` at (x, y, z) is at (x, y, −z) in the hull's local space in Unity.
