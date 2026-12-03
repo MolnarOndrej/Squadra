@@ -10,6 +10,7 @@
             <ui:VisualElement class="title-rule pause__rule" />
             <ui:VisualElement name="pauseButtons" class="pause__buttons">
                 <ui:Button name="resumeButton" text="RESUME" class="menu-button" />
+                <ui:Button name="restartButton" text="RESTART" class="menu-button" />
                 <ui:Button name="pauseSettingsButton" text="SETTINGS" class="menu-button" />
                 <ui:Button name="quitToMenuButton" text="QUIT TO MENU" class="menu-button" />
                 <ui:Button name="quitToDesktopButton" text="QUIT TO DESKTOP" class="menu-button" />

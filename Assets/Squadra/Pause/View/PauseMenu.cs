@@ -8,11 +8,11 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// The pause menu of a mission or a sandbox run: Paused above Resume, Settings, Quit to Menu and Quit
-    /// to Desktop, the shared Settings screen, and the confirmation dialog over them. Escape opens it at
+    /// The pause menu of a mission or a sandbox run: Paused above Resume, Restart, Settings, Quit to Menu
+    /// and Quit to Desktop, the shared Settings screen, and the confirmation dialog. Escape opens it at
     /// any point of the run, a result included, and backs out of it one step at a time. It asks the run
     /// (<see cref="IPausableRun"/>: the mission's game controller or the sandbox run) to freeze and
-    /// release itself, for the text of a quit confirmation and to carry out a confirmed quit;
+    /// release itself, for the text of a quit confirmation and to carry out a confirmed restart or quit;
     /// <see cref="PauseFlow"/> decides where each press leads. Everything it shows sits above the results
     /// panel and over the battlefield the run has dimmed, so it adds no dimming of its own.
     /// </summary>
@@ -143,6 +143,10 @@ namespace Squadra
                     sounds.Select();
                     Close();
                     return true;
+                case PauseAction.Restart:
+                    sounds.Select();
+                    ShowDialog("RESTART?", _ => "The current run will start over.", Restart, null);
+                    return true;
                 case PauseAction.Settings:
                     if (!flow.OpenSettings()) return false;
                     sounds.Select();
@@ -200,7 +204,7 @@ namespace Squadra
             if (flow.Screen == PauseScreen.Settings && !DialogOpen && !flow.Leaving) settings.ShowTab(index);
         }
 
-        // ------------------------------------------------------------------ dialog and quitting
+        // ------------------------------------------------------------------ confirmation
 
         /// <summary>
         /// Opens the confirmation dialog in place of the current pause screen: the screen is put away
@@ -213,6 +217,14 @@ namespace Squadra
             if (root == null || !flow.IsOpen || flow.Leaving) return;
 
             dialog.Show(title, message, onConfirm, onCancel, timeout);
+        }
+
+        void Restart()
+        {
+            if (!flow.Resume()) return;
+
+            run.Restart();
+            Close();
         }
 
         void AskToQuit(QuitDestination destination)
@@ -301,6 +313,7 @@ namespace Squadra
             return action switch
             {
                 PauseAction.Resume => "resumeButton",
+                PauseAction.Restart => "restartButton",
                 PauseAction.Settings => "pauseSettingsButton",
                 PauseAction.QuitToMenu => "quitToMenuButton",
                 PauseAction.QuitToDesktop => "quitToDesktopButton",

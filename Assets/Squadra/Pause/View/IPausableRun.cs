@@ -3,9 +3,9 @@ using Squadra.Pause;
 namespace Squadra
 {
     /// <summary>
-    /// What the <see cref="PauseMenu"/> pauses and leaves: a mission's <see cref="GameController"/> or a
-    /// <see cref="SandboxRun"/>. The menu decides where each press leads; the run freezes, says what
-    /// leaving it costs and carries out a confirmed quit.
+    /// What the <see cref="PauseMenu"/> controls: a mission's <see cref="GameController"/> or a
+    /// <see cref="SandboxRun"/>. The menu handles navigation and confirmation; the run handles
+    /// freezing, restarting and leaving.
     /// </summary>
     public interface IPausableRun
     {
@@ -17,6 +17,9 @@ namespace Squadra
         /// already in that state, or the run is on its way out.
         /// </summary>
         bool SetPaused(bool value);
+
+        /// <summary>Starts the current run again from its starting setup.</summary>
+        void Restart();
 
         /// <summary>The text of the confirmation for a quit to <paramref name="destination"/>.</summary>
         QuitPrompt QuitPromptFor(QuitDestination destination);

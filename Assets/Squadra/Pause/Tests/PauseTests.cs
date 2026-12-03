@@ -28,12 +28,13 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void The_root_menu_lists_Resume_Settings_Quit_to_Menu_and_Quit_to_Desktop_in_that_order()
+        public void The_root_menu_lists_Resume_Restart_Settings_and_the_quit_actions_in_that_order()
         {
             CollectionAssert.AreEqual(
                 new[]
                 {
-                    PauseAction.Resume, PauseAction.Settings, PauseAction.QuitToMenu, PauseAction.QuitToDesktop,
+                    PauseAction.Resume, PauseAction.Restart, PauseAction.Settings,
+                    PauseAction.QuitToMenu, PauseAction.QuitToDesktop,
                 },
                 PauseFlow.Actions);
             Assert.AreEqual(PauseAction.Resume, PauseFlow.InitialFocus);

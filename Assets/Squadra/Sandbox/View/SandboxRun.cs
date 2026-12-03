@@ -286,6 +286,11 @@ namespace Squadra
             session.Reset();
         }
 
+        void IPausableRun.Restart()
+        {
+            ResetSetup();
+        }
+
         // ------------------------------------------------------------------ leaving
 
         /// <summary>The pause menu's quit confirmation: a sandbox run is thrown away, wherever the player goes.</summary>
