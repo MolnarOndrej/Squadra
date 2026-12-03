@@ -3,9 +3,49 @@
  * is used together with Menu.uss in Menus/UI, which supplies the colors, the buttons, Settings, the
  * dialog and their pointer and keyboard highlighting.
  *
- * The battlefield behind is dimmed by the mission's own scrim, the one the results use. Nothing here
- * adds a second dark layer: the pause root is transparent and so is the layer behind a dialog.
+ * One scrim covers the battlefield and toolbar in every scene, behind the pause screens and dialogs.
  */
+
+:root {
+    --battlefield-toolbar-button-size: 60px;
+}
+
+.battlefield-toolbar {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    flex-direction: row;
+}
+
+.battlefield-toolbar__button {
+    width: var(--battlefield-toolbar-button-size);
+    height: var(--battlefield-toolbar-button-size);
+    margin: 0 0 0 6px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    color: var(--text);
+    align-items: center;
+    justify-content: center;
+}
+
+.battlefield-toolbar__button > .panel-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.battlefield-toolbar__button:enabled:hover {
+    color: var(--accent);
+}
+
+.battlefield-toolbar__button:enabled:active {
+    color: var(--text);
+}
+
+.battlefield-toolbar-clearance {
+    padding-top: var(--battlefield-toolbar-button-size);
+}
 
 .pause-root {
     position: absolute;
@@ -13,6 +53,21 @@
     top: 0;
     right: 0;
     bottom: 0;
+}
+
+.pause-scrim {
+    background-color: rgba(5, 6, 15, 0.72);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.pause-scrim--on {
+    opacity: 1;
+}
+
+.pause-scrim--instant {
+    transition-property: none;
 }
 
 .pause-screen {

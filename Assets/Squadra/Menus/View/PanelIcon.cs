@@ -63,6 +63,11 @@ namespace Squadra
                 case PanelIconShape.Reset: DrawReset(painter); break;
                 case PanelIconShape.Collapse: Chevron(painter, 9.5f, 15.5f); break;
                 case PanelIconShape.Expand: Chevron(painter, 14.5f, 8.5f); break;
+                case PanelIconShape.Menu:
+                    Line(painter, 2.4f, 4f, 6f, 20f, 6f);
+                    Line(painter, 2.4f, 4f, 12f, 20f, 12f);
+                    Line(painter, 2.4f, 4f, 18f, 20f, 18f);
+                    break;
             }
         }
 

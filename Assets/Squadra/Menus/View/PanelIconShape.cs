@@ -23,5 +23,8 @@ namespace Squadra
 
         /// <summary>An arrow to the left: slide the panel back in.</summary>
         Expand,
+
+        /// <summary>Three horizontal bars: open a menu.</summary>
+        Menu,
     }
 }

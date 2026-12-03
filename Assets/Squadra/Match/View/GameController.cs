@@ -65,6 +65,7 @@ namespace Squadra
         [SerializeField] SoundLayer sounds;
         [SerializeField] HudView hud;
         [SerializeField] ResultsScreen results;
+        [SerializeField] PauseMenu pauseMenu;
         [SerializeField] CameraRig rig;
         [Tooltip("Zooms and moves the camera. The mission takes it no input under the pause menu or once it has ended.")]
         [SerializeField] CameraControls controls;
@@ -102,6 +103,8 @@ namespace Squadra
         /// there is nothing left to pause.
         /// </summary>
         public bool CanPause => !leaving && (results == null || !results.Leaving);
+
+        bool IPausableRun.HasResultsBackdrop => hud != null && hud.ResultVisible;
 
         /// <summary>How the mission stands, for a quit confirmation: still being played, won or lost.</summary>
         public MissionStanding Standing
@@ -208,7 +211,8 @@ namespace Squadra
             // The camera first, so that everything below sees this frame's view. Its input is held like
             // orders: under the pause menu, on the frame the menu closes and once the match has ended.
             bool takesInput = !paused && match.Status == MatchStatus.InProgress && Time.frameCount != inputHeldFrame;
-            if (controls != null) controls.Tick(takesInput, false, false);
+            bool overToolbar = takesInput && pauseMenu != null && pauseMenu.IsPointerOverToolbar();
+            if (controls != null) controls.Tick(takesInput, overToolbar, false);
 
             if (paused)
             {
@@ -217,7 +221,7 @@ namespace Squadra
             else if (match.Status == MatchStatus.InProgress)
             {
                 // The frame the pause menu closes still belongs to the menu: its input is not an order.
-                if (Time.frameCount != inputHeldFrame) orders.ReadPointer(rig.Camera, controls != null && controls.Clicked);
+                if (takesInput) orders.ReadPointer(rig.Camera, overToolbar, controls != null && controls.Clicked);
                 orders.CountDownNotice(Time.unscaledDeltaTime);
                 match.Advance(deltaTime);
                 orders.DropUnusableSelection();
@@ -254,9 +258,9 @@ namespace Squadra
 
         /// <summary>
         /// Freezes the mission for the pause menu, or lets it carry on. Paused, the match is not
-        /// advanced and takes no orders, the scene's animation and gameplay effects stand still, the
-        /// battlefield is dimmed and the mission music drops to its paused level; a results panel is put
-        /// away until the pause ends. The time spent paused is never made up afterwards, and the mission
+        /// advanced and takes no orders, the scene's animation and gameplay effects stand still, and the
+        /// mission music drops to its paused level. The results panel and its backdrop are put away until
+        /// the pause ends. The time spent paused is never made up afterwards, and the mission
         /// carries on at the game speed selected by then. Returns false when nothing changed: already in
         /// that state, or the mission is on its way out.
         /// </summary>
@@ -269,7 +273,7 @@ namespace Squadra
             GameSettings.Clock.SetPaused(value);
             MusicPlayer.SetPaused(value);
             sounds.SetPaused(value);
-            hud.SetDimmed(value);
+            hud.SetResultBackdropSuspended(value);
             if (results != null) results.SetSuspended(value);
             if (!value) inputHeldFrame = Time.frameCount;
             return true;

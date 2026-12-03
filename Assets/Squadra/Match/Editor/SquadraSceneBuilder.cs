@@ -105,7 +105,7 @@ namespace Squadra.EditorTools
             Wire(game, "controls", controls);
             Wire(game, "lineMaterial", materials.Line);
             Wire(game, "routeStyle", styles.Routes);
-            BuildPause(game);
+            Wire(game, "pauseMenu", BuildPause(game));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -169,8 +169,9 @@ namespace Squadra.EditorTools
             }
 
             PauseMenu pause = Object.FindAnyObjectByType<PauseMenu>();
-            if (pause == null) BuildPause(game);
+            if (pause == null) pause = BuildPause(game);
             else Wire(pause, "game", game);
+            Wire(game, "pauseMenu", pause);
 
             EditorSceneManager.MarkSceneDirty(game.gameObject.scene);
             Debug.Log("Squadra: rewired the pause menu in " + game.gameObject.scene.name

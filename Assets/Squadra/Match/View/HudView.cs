@@ -8,19 +8,15 @@ namespace Squadra
     /// The heads-up display, drawn as world-space text pinned to the edges of the camera view:
     /// title, fleet totals, match clock and a contextual hint. When the match ends it fades the
     /// battlefield behind a scrim; the results panel is drawn over that by <see cref="ResultsScreen"/>.
-    /// The pause menu dims the mission with the same scrim, so a pause over a result never darkens the
-    /// view a second time.
+    /// The results scrim is suspended while the shared pause menu covers the battlefield.
     /// </summary>
     [ExecuteAlways]
     public sealed class HudView : MonoBehaviour
     {
         static readonly int TintId = Shader.PropertyToID("_Tint");
 
-        /// <summary>How much of the battlefield the scrim covers at its darkest, for a result and for a pause alike.</summary>
-        public const float DimOpacity = 0.72f;
-
+        const float ResultDimOpacity = 0.72f;
         const float ResultFadeSeconds = 0.6f;
-        const float PauseFadeSeconds = 0.2f;
 
         // The view height the HUD's sizes are given for. A larger map shows more of the world, and the
         // HUD grows with the view so that it keeps its size on screen.
@@ -51,17 +47,13 @@ namespace Squadra
         int shownRed = -1;
         int shownSeconds = -1;
         float resultAge = -1f;
-        float pauseDim;
-        bool dimmed;
+        bool resultBackdropSuspended;
 
         /// <summary>True once the battlefield has started to fade behind the results.</summary>
         public bool ResultVisible => resultAge >= 0f;
 
-        /// <summary>True while the battlefield is dimmed for the pause menu.</summary>
-        public bool Dimmed => dimmed;
-
-        /// <summary>How dark the scrim over the battlefield is right now, from 0 to <see cref="DimOpacity"/>.</summary>
-        public float ScrimOpacity => DimOpacity * Mathf.Max(ResultCover(), PauseCover());
+        /// <summary>The current opacity at the centre of the results scrim.</summary>
+        public float ScrimOpacity => resultBackdropSuspended ? 0f : ResultDimOpacity * ResultCover();
 
         /// <summary>The line under the title: which mission this is.</summary>
         public void SetSubtitle(string text)
@@ -106,22 +98,18 @@ namespace Squadra
             if (resultRoot == null || ResultVisible) return;
 
             resultAge = 0f;
-            resultRoot.SetActive(true);
+            resultRoot.SetActive(!resultBackdropSuspended);
             SetHint(string.Empty);
             ApplyScrim();
         }
 
-        /// <summary>
-        /// Dims the battlefield for the pause menu, or lifts the dimming again. It is the same scrim the
-        /// results use and the darker of the two wins, so a result's dimming looks the same before,
-        /// during and after a pause.
-        /// </summary>
-        public void SetDimmed(bool value)
+        /// <summary>Hides the results backdrop while the pause menu supplies its own cover.</summary>
+        public void SetResultBackdropSuspended(bool suspended)
         {
-            if (resultRoot == null || value == dimmed) return;
+            resultBackdropSuspended = suspended;
+            if (resultRoot == null || !ResultVisible) return;
 
-            dimmed = value;
-            if (value) resultRoot.SetActive(true);
+            resultRoot.SetActive(!suspended);
             ApplyScrim();
         }
 
@@ -147,9 +135,13 @@ namespace Squadra
             Place(blueTally, centerX - 0.55f * scale, top + 0.05f * scale, scale);
             Place(redTally, centerX + 0.55f * scale, top + 0.05f * scale, scale);
             Place(versus, centerX, top - 0.3f * scale, scale);
-            Place(clock, right, top, scale);
-            Place(clockCaption, right, top - 0.62f * scale, scale);
+            // Keep the clock below the Pause Menu button in the top-right corner.
+            float clockTop = top - 0.3f * scale;
+            Place(clock, right, clockTop, scale);
+            Place(clockCaption, right, clockTop - 0.62f * scale, scale);
             Place(hint, centerX, bottom, scale);
+
+            if (Application.isPlaying && ResultVisible) resultAge += Time.unscaledDeltaTime;
 
             if (resultRoot != null && resultRoot.activeSelf)
             {
@@ -157,15 +149,7 @@ namespace Squadra
                 scrim.transform.position = new Vector3(center.x, center.y, 0f);
                 scrim.transform.localScale = new Vector3(view.width + 3f, view.height + 3f, 1f);
 
-                if (Application.isPlaying && (ResultVisible || dimmed || pauseDim > 0f))
-                {
-                    // Real time: the scrim keeps fading while the mission itself is paused.
-                    if (ResultVisible) resultAge += Time.unscaledDeltaTime;
-                    pauseDim = Mathf.MoveTowards(pauseDim, dimmed ? 1f : 0f,
-                        Time.unscaledDeltaTime / PauseFadeSeconds);
-                    ApplyScrim();
-                    if (!ResultVisible && !dimmed && pauseDim <= 0f) resultRoot.SetActive(false);
-                }
+                if (Application.isPlaying && ResultVisible) ApplyScrim();
             }
         }
 
@@ -175,11 +159,6 @@ namespace Squadra
 
             float t = Mathf.Clamp01(resultAge / ResultFadeSeconds);
             return 1f - (1f - t) * (1f - t) * (1f - t);
-        }
-
-        float PauseCover()
-        {
-            return Mathf.SmoothStep(0f, 1f, pauseDim);
         }
 
         void ApplyScrim()

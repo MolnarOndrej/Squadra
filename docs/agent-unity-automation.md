@@ -107,3 +107,5 @@ Many steps change files that are not part of the work. Restore them before the h
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
 
 **Never restore with a blanket `git checkout`** while the user may have uncommitted changes of their own. Stage your own work, save `git status --porcelain` before the run, and afterwards restore only the lines that are new.
+
+On Windows, keep a disk backup of an already-modified TMP font atlas before running a builder or Play Mode check. `File.WriteAllBytes` can fail with Win32 error 1224 while the Editor has the asset mapped. At the end of testing, a copy of the backup on the project drive can restore the atlas with `File.Replace`. Check the restored file's hash against the backup.

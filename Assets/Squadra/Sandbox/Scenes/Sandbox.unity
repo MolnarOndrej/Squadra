@@ -1250,6 +1250,7 @@ MonoBehaviour:
   effects: {fileID: 1623217917}
   sounds: {fileID: 781266728}
   panel: {fileID: 3427806}
+  pauseMenu: {fileID: 482273744}
   controls: {fileID: 1465770655}
 --- !u!1 &460701226
 GameObject:

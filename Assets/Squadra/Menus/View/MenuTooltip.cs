@@ -29,8 +29,15 @@ namespace Squadra
             root.Add(label);
 
             root.RegisterCallback<PointerMoveEvent>(OnMove, TrickleDown.TrickleDown);
-            root.RegisterCallback<PointerOutEvent>(OnOut, TrickleDown.TrickleDown);
+            root.RegisterCallback<PointerLeaveEvent>(OnLeave, TrickleDown.TrickleDown);
             root.RegisterCallback<PointerDownEvent>(_ => Hide(), TrickleDown.TrickleDown);
+        }
+
+        /// <summary>Hides the tooltip and cancels any pending hover when its controls become unavailable.</summary>
+        public void Dismiss()
+        {
+            Hide();
+            owner = null;
         }
 
         void OnMove(PointerMoveEvent e)
@@ -44,15 +51,10 @@ namespace Squadra
             if (owner != null) pending = root.schedule.Execute(Show).StartingIn(DelayMilliseconds);
         }
 
-        // Leaving the control for anything outside it, or for nothing at all.
-        void OnOut(PointerOutEvent e)
+        // A leave targets the control itself only after the pointer has left its children too.
+        void OnLeave(PointerLeaveEvent e)
         {
-            if (owner == null || owner.panel == null) return;
-            VisualElement now = owner.panel.Pick(e.position);
-            if (now != null && (now == owner || owner.Contains(now))) return;
-
-            Hide();
-            owner = null;
+            if (e.target == owner) Dismiss();
         }
 
         // The control itself or the nearest one around it that has a tooltip.
