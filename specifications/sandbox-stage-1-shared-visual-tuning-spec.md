@@ -1,5 +1,7 @@
 # Stage 1 of 6: Shared visual tuning and source-defined behavior defaults
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) removes the idle lane, course and wake styles. The order preview keeps its shared style.
+
 ## Problem Statement
 
 Generated missions no longer provide an authored battlefield to inspect in Edit Mode. Their appearance also depends on hard-coded renderer values and assets whose properties are overwritten by scene builders. Inspector changes are therefore incomplete or lost on rebuild.

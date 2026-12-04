@@ -1,5 +1,7 @@
 # Stage 2 of 6: Edit Mode visual sandbox
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) removes authored links and idle and transit lines from the Sandbox. The frozen order-preview and fleet samples still use the mission's presentation.
+
 ## Problem Statement
 
 The reusable mission scene has an inactive world template and creates its battlefield at runtime. The author cannot inspect a representative scene while editing rings, worlds, fleets, routes and the backdrop.

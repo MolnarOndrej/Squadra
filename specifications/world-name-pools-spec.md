@@ -1,5 +1,7 @@
 # Expanded world name pools
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) supersedes this specification's world name pools and name assignment.
+
 ## Problem Statement
 
 Campaign missions draw from eight planet names, five asteroid names, and five moon names. Players can quickly recognize the same small set across missions and game launches. A mission with more worlds of one type than its dictionary contains has to reuse names. The current dictionaries contain only conventional names, so every world label has a similar style.

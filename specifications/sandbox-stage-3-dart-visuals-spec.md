@@ -1,5 +1,7 @@
 # Stage 3 of 6: Replaceable shared Dart visuals
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) removes authored links from Sandbox setup and removes fleet course and wake lines from the battlefield.
+
 ## Problem Statement
 
 Fleets currently use shader-drawn batched quads. Stages 1 and 2 provide a shared FleetStyle for dot size, brightness, transit spread/trails and battle-front appearance, plus static sandbox samples, but no replaceable Dart mesh. The author needs to change the individual fighter appearance while seeing stationed, travelling and fighting fleets.

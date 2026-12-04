@@ -1,5 +1,7 @@
 # Mission Editor: Escape and Right-click Cancellation
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) removes Add Connection and its cancellation states. The Add Node and selection cancellation rules still apply.
+
 ## Problem Statement
 
 Mission authors need a mouse gesture to cancel Add Node or Add Connection and clear the current selection without reaching for the keyboard. Escape currently cancels a tool but does not clear selection, while right-click currently starts panning. Authors need consistent cancellation from the keyboard and mouse without losing right-drag panning.
