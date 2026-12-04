@@ -174,7 +174,7 @@ A mission is one UTF-8 JSON file. Version 3 requires every listed field and trea
 - `size` is the body's radius in game world units, a number from 0.1 to 5. Every node states it, one at its type's default too; a file is never given a default for a size it leaves out. There is no field for what a node produces.
 - `owner` is a player's ID, or `null` for a neutral node. `darts` is a whole number from 0 to 2147483647.
 - Positions are in map units, X to the right and Y up; negative and fractional values are fine. Coordinates and the distance scale may be at most 1000000000 in size, and the distance scale must be greater than 0.
-- An edge names the two nodes it joins, in either order. Distances are calculated, never stored. Numbers are written in full, so saving a file again does not move anything.
+- Travel distances are calculated from node coordinates and the distance scale. Numbers are written with enough precision to preserve their values when the file is saved and reopened.
 
 ## Project layout
 
