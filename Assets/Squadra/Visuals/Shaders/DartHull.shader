@@ -1,9 +1,10 @@
 // A Dart's close-up hull and parts, lit by the scene's lights: URP's Lit reading the Dart look's baked maps,
 // with the owner's paint applied where the base map's alpha marks it.
 // - _BaseMap: base color (rgb), white where painted. The paint mask (a).
-// - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g) and smoothness (a).
-// No normal map: the edges are bevelled in the mesh itself, with its normals hardened beside them, so they stay
-// crisp close up, where a bevel baked into a normal map blurred.
+// - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g), light edges (b) and smoothness (a).
+// - _BumpMap: the detail map's grooves and screw heads, in tangent space. The edges are not in it: they are
+//   bevelled in the mesh itself, with its normals hardened beside them, so they stay crisp close up, where a bevel
+//   baked into a normal map blurred.
 // _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
 // The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
 // structure can be made lighter or darker and smoother or rougher as a whole, to match a concept without baking
@@ -15,8 +16,10 @@ Shader "Squadra/DartHull"
     Properties
     {
         [MainTexture][NoScaleOffset] _BaseMap ("Base color (rgb), paint (a)", 2D) = "white" {}
-        [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), smoothness (a)", 2D) = "white" {}
+        [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), light edges (b), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
+        [NoScaleOffset][Normal] _BumpMap ("Normal map: grooves and screw heads", 2D) = "bump" {}
+        _BumpScale ("Groove depth scale", Range(0, 2)) = 1
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
         _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
         _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
@@ -24,6 +27,10 @@ Shader "Squadra/DartHull"
         _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.7
         _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 0.45
         _StructureSmoothness ("Unpainted smoothness scale", Range(0, 2)) = 0.7
+        _OcclusionColor ("Occlusion in the color", Range(0, 1)) = 1
+        _OcclusionGloss ("Occlusion in the gloss", Range(0, 1)) = 0.5
+        _EdgeLight ("Light edges: unpainted", Range(0, 3)) = 0.8
+        _EdgePaintLight ("Light edges: paint", Range(0, 3)) = 0.4
         [NoScaleOffset] _GrainMap ("Grain: normal (rg), speckle (b), mottling (a)", 2D) = "grey" {}
         _GrainScale ("Grain tiles per model unit", Float) = 12
         _GrainNormal ("Unpainted grain depth", Range(0, 2)) = 0.08
@@ -38,7 +45,6 @@ Shader "Squadra/DartHull"
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
         [HideInInspector] _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
-        [HideInInspector] _BumpScale ("Normal scale", Float) = 1
         [HideInInspector] _Metallic ("Metallic", Range(0, 1)) = 0
         [HideInInspector] _SpecColor ("Specular", Color) = (0.2, 0.2, 0.2, 1)
         [HideInInspector] _EmissionColor ("Emission", Color) = (0, 0, 0, 1)
@@ -63,6 +69,7 @@ Shader "Squadra/DartHull"
         // Always on: every Dart look has its maps.
         #define _METALLICSPECGLOSSMAP 1
         #define _OCCLUSIONMAP 1
+        #define _NORMALMAP 1
         // The paint's clear coat; its strength is masked by the paint, so bare areas have none.
         #define _CLEARCOAT 1
         ENDHLSL
@@ -110,6 +117,10 @@ Shader "Squadra/DartHull"
             // material out of the SRP batcher.
             half _StructureBrightness;
             half _StructureSmoothness;
+            half _OcclusionColor;
+            half _OcclusionGloss;
+            half _EdgeLight;
+            half _EdgePaintLight;
             TEXTURE2D(_GrainMap);
             SAMPLER(sampler_GrainMap);
             half _GrainScale;
@@ -189,34 +200,49 @@ Shader "Squadra/DartHull"
                 SurfaceData surfaceData;
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
                 half paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
+                half4 mask = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv);
                 surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
                     _PaintColor.rgb, paint);
                 // The paint's smoothness takes Lit's own scale; the bare metal and structure have a scale of their
                 // own, so the frame can be made rougher or smoother without changing the paint. Too smooth, and
                 // its edges flash as mirror-white streaks as the Dart turns.
-                half bareSmoothness = saturate(SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv).a
-                    * _StructureSmoothness);
+                half bareSmoothness = saturate(mask.a * _StructureSmoothness);
                 surfaceData.smoothness = lerp(bareSmoothness, surfaceData.smoothness, paint);
+
+                // Lit darkens only the ambient light and the reflections by the occlusion, and the Showcase's light
+                // is nearly all direct: the recesses and the foot of every step get it in their color and gloss too,
+                // as a painter shades them. Then the light edges, lighter on the bare metal than on the paint.
+                surfaceData.albedo *= lerp(half(1.0), surfaceData.occlusion, _OcclusionColor);
+                half dull = lerp(half(1.0), surfaceData.occlusion, _OcclusionGloss);
+                surfaceData.smoothness *= dull;
+                surfaceData.clearCoatSmoothness *= dull;
+                surfaceData.albedo = min(surfaceData.albedo * (1.0 + mask.b * lerp(_EdgeLight, _EdgePaintLight, paint)),
+                    half(1.0));
                 surfaceData.clearCoatMask *= paint;
                 surfaceData.alpha = half(1.0);
-                float3 normalWS = normalize(input.normalWS);
+
+                // The normal with the normal map's grooves and screw heads on it.
+                InputData inputData;
+                InitializeInputData(input, surfaceData.normalTS, inputData);
 
                 // The grain: a material's fine surface and its slight unevenness in tone and gloss, without which
-                // every surface reads as plastic. Deeper on the bare metal than under the paint.
+                // every surface reads as plastic. Deeper on the bare metal than under the paint; laid over the
+                // grooves, not in their place.
                 Grain grain = SampleGrain(TransformWorldToObject(input.positionWS),
-                    normalize(TransformWorldToObjectNormal(normalWS)), lerp(_GrainNormal, _GrainPaintNormal, paint));
+                    normalize(TransformWorldToObjectNormal(inputData.normalWS)),
+                    lerp(_GrainNormal, _GrainPaintNormal, paint));
                 half uneven = lerp(1.0, _PaintUnevenness, paint);
                 surfaceData.albedo *= 1.0 + 2.0 * uneven * (grain.mottle * _MottleTone + grain.speckle * _GrainTone);
                 half glossShift = 2.0 * uneven * (grain.speckle * _GrainSmoothness + grain.mottle * _MottleSmoothness);
                 surfaceData.smoothness = saturate(surfaceData.smoothness + glossShift);
                 surfaceData.clearCoatSmoothness = saturate(surfaceData.clearCoatSmoothness + glossShift);
-
-                surfaceData.smoothness = SpecularAntialiased(surfaceData.smoothness, normalWS);
-                surfaceData.clearCoatSmoothness = SpecularAntialiased(surfaceData.clearCoatSmoothness, normalWS);
-
-                InputData inputData;
-                InitializeInputData(input, surfaceData.normalTS, inputData);
                 inputData.normalWS = normalize(TransformObjectToWorldNormal(grain.normalOS));
+
+                // Widened where the normal turns within a pixel: at the bevels, and at the grooves' walls.
+                surfaceData.smoothness = SpecularAntialiased(surfaceData.smoothness, inputData.normalWS);
+                surfaceData.clearCoatSmoothness = SpecularAntialiased(surfaceData.clearCoatSmoothness,
+                    inputData.normalWS);
+
                 SETUP_DEBUG_TEXTURE_DATA(inputData, UNDO_TRANSFORM_TEX(input.uv, _BaseMap));
                 InitializeBakedGIData(input, inputData);
 

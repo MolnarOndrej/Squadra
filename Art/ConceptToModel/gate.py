@@ -6,13 +6,15 @@ Run from the repository root with Blender 5.3:
 
     blender -b Art/Darts/model/dart-a.blend --factory-startup --python-exit-code 1 \
         -P Art/ConceptToModel/gate.py -- --root Dart --out <dir> [--exclude Plume,Flame,Puff] [--res 400] \
-        [--closeups Engine,Gun.L]
+        [--closeups Engine,Gun.L] [--mirror y]
 
 `--root` is the empty the look's parts hang under; every mesh under it is a part, except those whose names hold
-one of `--exclude` (effects such as plumes, which are not surfaces). It writes into `--out`:
+one of `--exclude` (effects such as plumes, which are not surfaces). `--mirror` is the axis the look is mirrored
+across (x, y or z; the Dart's is y, its left along +Y); without it no symmetry is checked. It writes into `--out`:
 
 - `gate.json`: `bx_audit.deliverable` with the game profile (floating parts, parts inside out, faces pointing
-  inward, z-fighting, unapplied scale, missing UVs) and `bx_audit.audit` per part;
+  inward, z-fighting, unapplied scale, missing UVs), `bx_audit.audit` per part, the normals leaning far off their
+  faces and, with `--mirror`, each part's share of vertices with a mirror partner;
 - `review.png`: silhouette, matcap and wire from the front, right, three-quarter, back and top;
 - `culled.png`: the matcap again with back faces hidden, as Unity draws them, on magenta: a face pointing inward
   shows as a hole;
@@ -28,6 +30,7 @@ showing the author anything (docs/concept-to-model.md).
 """
 
 import json
+import math
 import os
 import sys
 
@@ -49,7 +52,8 @@ def arguments():
         raise SystemExit("Squadra: gate.py needs --root <empty> and --out <dir>")
     excluded = [e for e in args.get("--exclude", "").split(",") if e]
     closeups = [c for c in args.get("--closeups", "").split(",") if c]
-    return args["--root"], args["--out"], excluded, int(args.get("--res", "400")), closeups
+    mirror = "xyz".index(args["--mirror"]) if "--mirror" in args else None
+    return args["--root"], args["--out"], excluded, int(args.get("--res", "400")), closeups, mirror
 
 
 def parts(root_name, excluded):
@@ -73,7 +77,7 @@ def focus(obj):
 
 
 def main():
-    root, out, excluded, res, closeups = arguments()
+    root, out, excluded, res, closeups, mirror = arguments()
     os.makedirs(out, exist_ok=True)
     meshes = parts(root, excluded)
     gate = bx_audit.deliverable(meshes, profile="game")
@@ -83,8 +87,24 @@ def main():
         report = bx_audit.audit(obj)
         audits[obj.name] = {"verdict": bx_audit.verdict(report, deforming=False),
                             "triangles": report.get("tris"), "faces": report.get("faces")}
+    leaning = leaning_normals(meshes)
+    for name, found in leaning.items():
+        if found["tipped"]:
+            gate["errors"].append("%s: %d corner normals point away from their face (first at %s): the face shades "
+                                  "as if lit from behind" % (name, found["tipped"], found["tipped_at"]))
+        if found["leaning"]:
+            gate["warnings"].append("%s: %d corner normals lean more than %d degrees off their face (first at %s): "
+                                    "smeared shading" % (name, found["leaning"], LEAN_WARNING, found["leaning_at"]))
+    gate["pass"] = not gate["errors"]
+    symmetry = mirror_partners(meshes, mirror) if mirror is not None else {}
+    for name, share in symmetry.items():
+        print("SYMMETRY", name, "%.1f%%" % share)
+        if share < SYMMETRY_WARNING:
+            gate["warnings"].append("%s: only %.1f%% of its vertices have a partner across %s = 0"
+                                    % (name, share, "xyz"[mirror]))
     with open(os.path.join(out, "gate.json"), "w", encoding="utf-8") as f:
-        json.dump({"deliverable": gate, "parts": audits}, f, indent=1, default=str)
+        json.dump({"deliverable": gate, "parts": audits, "leaning normals": leaning, "symmetry %": symmetry}, f,
+                  indent=1, default=str)
 
     sheet = bx_review.review(meshes, out, views=VIEWS, modes=("silhouette", "matcap", "wire"), res=res)
     os.replace(sheet, os.path.join(out, "review.png"))
@@ -113,6 +133,73 @@ def main():
           len(gate["warnings"]), "warnings")
     if not gate["pass"]:
         sys.exit(2)
+
+
+# A corner normal tipped past a right angle from its face shades that face as if lit from behind; one leaning past
+# LEAN_WARNING smears the light across it. Both came from a look's own normals: the Dart's set_normals tipped them
+# over round its cones' tips before it limited how far a normal may lean.
+LEAN_WARNING = 60
+
+
+def leaning_normals(meshes):
+    """Per part, how many corner normals lean past LEAN_WARNING degrees and past 90 off their face, and where the
+    first of each is (world space)."""
+    found = {}
+    for obj in meshes:
+        mesh = obj.data
+        normals = mesh.corner_normals
+        counts = {"leaning": 0, "tipped": 0, "leaning_at": None, "tipped_at": None}
+        for polygon in mesh.polygons:
+            if polygon.area <= 1e-12:
+                continue
+            for index in polygon.loop_indices:
+                lean = math.degrees(normals[index].vector.angle(polygon.normal, 0.0))
+                for kind, limit in (("tipped", 90), ("leaning", LEAN_WARNING)):
+                    if lean > limit:
+                        counts[kind] += 1
+                        if counts[kind + "_at"] is None:
+                            counts[kind + "_at"] = tuple(round(c, 4) for c in obj.matrix_world @ polygon.center)
+                        break
+        if counts["leaning"] or counts["tipped"]:
+            found[obj.name] = counts
+    return found
+
+
+# A part built from one mirrored definition matches across the mirror almost vertex for vertex; well below that,
+# one side was built differently. The Dart's hull matches 98.9%: the exact boolean cuts each side's wing grille a
+# little differently.
+SYMMETRY_WARNING = 98.0
+
+
+def mirror_partners(meshes, axis):
+    """Per part, the share of its vertices with a partner mirrored across `axis` = 0 (world space), within the
+    toolkit's tolerance. A part named .L or .R is matched against its partner on the other side; any other part
+    against itself."""
+    from mathutils.kdtree import KDTree
+    by_name = {obj.name: obj for obj in meshes}
+    shares = {}
+    for obj in meshes:
+        partner = obj
+        for side, other in ((".L", ".R"), (".R", ".L")):
+            if side in obj.name and obj.name.replace(side, other) in by_name:
+                partner = by_name[obj.name.replace(side, other)]
+        points = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        targets = [partner.matrix_world @ v.co for v in partner.data.vertices]
+        if not points:
+            continue
+        size = max(max(p[i] for p in points) - min(p[i] for p in points) for i in range(3)) or 1.0
+        tree = KDTree(len(targets))
+        for i, p in enumerate(targets):
+            tree.insert(p, i)
+        tree.balance()
+        hits = 0
+        for p in points:
+            mirrored = p.copy()
+            mirrored[axis] = -mirrored[axis]
+            if tree.find(mirrored)[2] <= size * 1e-3:
+                hits += 1
+        shares[obj.name] = round(100.0 * hits / len(points), 2)
+    return shares
 
 
 def stack(paths, out_path):
