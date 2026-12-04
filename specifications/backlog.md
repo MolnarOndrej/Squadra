@@ -38,8 +38,9 @@ Let the player make their Darts better, as one connected feature designed togeth
 - **Upgrades:** Darts that are bigger, faster, stronger and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
 - **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
 - Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
+- **Dodging:** Darts dodge by sidestepping on their RCS thrusters ([Dart flight](dart-flight-spec.md)). The player trains dodging in close-up mini-games, and getting better at it raises the Darts' dodge chance on the battlefield; stronger RCS clusters, an upgrade on their mount points, make sidesteps quicker and longer.
 
-Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles).
+Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles). A dodge chance changes who wins, so it needs battles that are no longer decided one for one; Dart flight only shows sidesteps, with no effect on a battle.
 
 ## Per-Dart battles
 

@@ -61,14 +61,23 @@ roughness maps still come from geometry, never from a generated image.
     off: every grain strength in `DartHull.mat` is 0. Effect 4 decides on the new shape whether it stays.
   - Both gate checks are in `gate.py`: corner normals leaning far off their face, and left/right symmetry
     (`--mirror y`).
-- **Next: the shape is rebuilt** (decided by the author on 2026-12-04, "I am not happy with the shape"), on a new
-  branch, by `docs/concept-to-model.md` from phase 3: an agent's draft of the shape's part map on the concept (the
-  outline, the parts and their joints) for the author to correct and complete in `part_map_editor.py`, then
-  measuring, a blockout gate and part passes. What bothers the author most is the outline from above. The bake,
-  the shader and the Unity side carry over. Once the shape is approved, the detail map is drawn anew on its top
-  view (fewer lines, screws clear of them), then step 3b's effects 4 and 5.
-- **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges; the front
-  blue wing panel's shape and height should change (ask how when its turn comes).
+- **Next: a fresh design, after Dart flight** (decided by the author on 2026-12-04, "I am not happy with the
+  shape"). Asked about the shape, the author wanted the Dart to move by physics principles: RCS thrusters for
+  turning, flips and sidesteps, and a flip and burn on the main engine in place of the retro jets. That is
+  [Dart flight](dart-flight-spec.md), specified first. The shape then starts over from `docs/concept-to-model.md`
+  phase 1, not phase 3:
+  1. A new concept with Codex, a fresh design (the author's choice) around the RCS clusters at the nose and the tail
+     and without retro jets.
+  2. The shape's brief as a specification of its own. Agreed so far: the outline from above (what bothers the author
+     most today), the paint layout from above, the spine's facets in the three-quarter view and the heights from the
+     side must follow the approved concept.
+  3. The reference pack, then the shape's part map on the new concept, drawn by the author in `part_map_editor.py`
+     from an agent's draft, then measuring, a blockout gate and part passes.
+
+  The bake, the shader and the Unity side carry over. Once the shape is approved, the detail map is drawn anew on
+  its top view (fewer lines, screws clear of them), then step 3b's effects 4 and 5.
+- **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges. (The front
+  blue wing panel noted here before goes with the old design.)
 - Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
   `docs/visual-catalog.md` once the Dart's close-up is in the catalog) and this file.
 - Work in `C:/Git/squadra` itself, not a worktree: the Unity editor has that folder open. One session at a time,

@@ -55,6 +55,8 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 
 ### Engine, retro jets and banking
 
+> **Note:** [Dart flight](dart-flight-spec.md) replaces this section's retro jets, four engine states and banking: the main engine is burning or off, with a heat glow fading after a burn; RCS clusters at the nose and the tail turn, flip, sidestep and settle the Dart; it turns flat; and a trip is planned so the Dart arrives nose-first. Their mount points change with it.
+
 - The engine is a separate part: the nozzle on the hull, and a plume drawn behind it with its own material. The plume is nearly white, with a hint of the owner's color at its edge.
 - Four engine states:
   - **Pushing:** a long, bright, flickering plume.
