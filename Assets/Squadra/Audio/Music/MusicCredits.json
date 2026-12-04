@@ -80,5 +80,42 @@
       "artistPage": "https://pixabay.com/users/yevhenastafiev-52618283/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=639260"
     }
   ],
-  "epic": []
+  "epic": [
+    {
+      "artist": "Chipsik",
+      "asset": "chipsik-dramatic-trailer-368288.mp3",
+      "source": "https://pixabay.com/music/main-title-dramatic-trailer-368288/",
+      "artistPage": "https://pixabay.com/users/chipsik-51112059/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=368288"
+    },
+    {
+      "artist": "Emmraan",
+      "asset": "emmraan-doomed-warrior-257960.mp3",
+      "source": "https://pixabay.com/music/main-title-doomed-warrior-257960/",
+      "artistPage": "https://pixabay.com/users/emmraan-24732583/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=257960"
+    },
+    {
+      "artist": "Tunetank",
+      "asset": "tunetank-cinematic-sci-fi-trailer-music-414667.mp3",
+      "source": "https://pixabay.com/music/main-title-cinematic-sci-fi-trailer-music-414667/",
+      "artistPage": "https://pixabay.com/users/tunetank-50201703/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=414667"
+    },
+    {
+      "artist": "Vasil Yatsevich",
+      "asset": "vasilyatsevich-evolution-cinematic-sci-fi-trailer-330423.mp3",
+      "source": "https://pixabay.com/music/main-title-evolution-cinematic-sci-fi-trailer-330423/",
+      "artistPage": "https://pixabay.com/users/vasilyatsevich-601514/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=330423"
+    },
+    {
+      "artist": "Vasil Yatsevich",
+      "asset": "vasilyatsevich-final-horizon-cinematic-epic-sci-fi-557469.mp3",
+      "source": "https://pixabay.com/music/orchestral-final-horizon-cinematic-epic-sci-fi-557469/",
+      "artistPage": "https://pixabay.com/users/vasilyatsevich-601514/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=557469"
+    },
+    {
+      "artist": "Vasil Yatsevich",
+      "asset": "vasilyatsevich-solar-eclipse-epic-cinematic-sci-fi-intro-titles-219593.mp3",
+      "source": "https://pixabay.com/music/main-title-solar-eclipse-epic-cinematic-sci-fi-intro-titles-219593/",
+      "artistPage": "https://pixabay.com/users/vasilyatsevich-601514/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=219593"
+    }
+  ]
 }

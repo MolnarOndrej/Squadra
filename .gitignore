@@ -95,6 +95,10 @@ InitTestScene*.unity*
 /Assets/Resources/GDKEditionAutoGen/
 /Assets/Resources/GDKEditionAutoGen.meta
 
+# Epic soundtrack downloads used in local game builds
+/Assets/Squadra/Audio/Music/Resources/Soundtracks/Epic/
+/Assets/Squadra/Audio/Music/Resources/Soundtracks/Epic.meta
+
 # Addressables default ignores, before user customizations
 /ServerData
 /[Aa]ssets/StreamingAssets/aa*
