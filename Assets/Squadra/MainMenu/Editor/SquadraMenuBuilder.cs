@@ -62,7 +62,7 @@ namespace Squadra.EditorTools
                 return;
             }
 
-            if (!SquadraSoundBuilder.HasMenuSounds) SquadraSoundBuilder.Build();
+            if (!SquadraSoundBuilder.HasMenuTheme) SquadraSoundBuilder.Build();
             EnsurePanel();
             EnsureCatalog();
 

@@ -396,8 +396,6 @@ namespace Squadra.EditorTools
             PanelSettings panel = SquadraMenuBuilder.EnsurePanel();
             if (layout == null || panel == null)
                 Debug.LogError("Squadra: the results layout (" + ResultsLayoutPath + ") or the menu panel is missing.");
-            if (!SquadraSoundBuilder.HasMenuSounds) SquadraSoundBuilder.Build();
-
             var go = new GameObject("Results");
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = panel;
@@ -419,8 +417,6 @@ namespace Squadra.EditorTools
             PanelSettings panel = SquadraMenuBuilder.EnsurePanel();
             if (layout == null || panel == null)
                 Debug.LogError("Squadra: the pause menu layout (" + PauseLayoutPath + ") or the menu panel is missing.");
-            if (!SquadraSoundBuilder.HasMenuSounds) SquadraSoundBuilder.Build();
-
             var go = new GameObject("Pause");
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = panel;

@@ -10,12 +10,13 @@ namespace Squadra.EditorTools
     /// settings for them and for the music. Run it from <c>Squadra &gt; Rebuild Sound Effects</c>.
     /// It overwrites the WAV files it generates and nothing else: the Dart explosions are recordings kept
     /// in the same folder as <c>DartDestroyed_N.ogg</c>, and any take you add yourself is left alone.
-    /// The menu's cues land in the same folder; its music is rendered into <see cref="MenuMusicFolder"/>.
+    /// The menu's fallback music is rendered into <see cref="MenuMusicFolder"/>.
     /// </summary>
     public static class SquadraSoundBuilder
     {
         public const string SfxFolder = "Assets/Squadra/Audio/Sfx";
         public const string MusicFolder = "Assets/Squadra/Audio/Music";
+        const string UiFolder = "Assets/Squadra/Audio/UI";
 
         /// <summary>The menu's own music. Kept apart from <see cref="MusicFolder"/>, which holds mission music.</summary>
         public const string MenuMusicFolder = "Assets/Squadra/Audio/MenuMusic";
@@ -31,16 +32,13 @@ namespace Squadra.EditorTools
         public const string Capture = "Capture";
         public const string Victory = "Victory";
         public const string Defeat = "Defeat";
-        public const string MenuHover = "MenuHover";
-        public const string MenuSelect = "MenuSelect";
-        public const string MenuBack = "MenuBack";
 
         /// <summary>The generated menu track. A different track dropped into the folder is used instead.</summary>
         public const string MenuTheme = "MenuTheme";
 
         public static bool HasSounds => File.Exists(ClipPath(Victory));
 
-        public static bool HasMenuSounds => File.Exists(ClipPath(MenuBack)) && File.Exists(MenuThemePath);
+        public static bool HasMenuTheme => File.Exists(MenuThemePath);
 
         static string MenuThemePath => MenuMusicFolder + "/" + MenuTheme + ".wav";
 
@@ -71,9 +69,6 @@ namespace Squadra.EditorTools
             written += Write(TakeName(Capture, 0), SoundRecipes.Capture()); // a single take by design
             written += Write(Victory, SoundRecipes.Victory());
             written += Write(Defeat, SoundRecipes.Defeat());
-            written += Write(MenuHover, SoundRecipes.MenuHover());
-            written += Write(MenuSelect, SoundRecipes.MenuSelect());
-            written += Write(MenuBack, SoundRecipes.MenuBack());
 
             Directory.CreateDirectory(MenuMusicFolder);
             written += Write(MenuThemePath, SoundSynth.EncodeWav(SoundRecipes.MenuTheme(), SoundRecipes.MenuThemeRate));
@@ -117,9 +112,9 @@ namespace Squadra.EditorTools
         internal static MenuAudio AddMenuAudio(GameObject gameObject)
         {
             var cues = gameObject.AddComponent<MenuAudio>();
-            SceneWiring.Wire(cues, "hover", LoadClip(MenuHover));
-            SceneWiring.Wire(cues, "select", LoadClip(MenuSelect));
-            SceneWiring.Wire(cues, "back", LoadClip(MenuBack));
+            SceneWiring.Wire(cues, "hover", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_hover.wav"));
+            SceneWiring.Wire(cues, "select", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_click.wav"));
+            SceneWiring.Wire(cues, "back", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_back.wav"));
             return cues;
         }
 
