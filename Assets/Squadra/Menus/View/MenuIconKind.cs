@@ -8,9 +8,6 @@ namespace Squadra
         Previous,
         Next,
 
-        /// <summary>A Dart seen from above, pointing up. No menu button uses it now.</summary>
-        Dart,
-
         /// <summary>A cube: the Sandbox.</summary>
         Sandbox,
 

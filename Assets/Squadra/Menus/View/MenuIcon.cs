@@ -88,12 +88,6 @@ namespace Squadra
                     painter.Stroke();
                     break;
 
-                case MenuIconKind.Dart:
-                    painter.BeginPath();
-                    TraceDart(painter, At(0.5f, 0.5f), size * 0.84f);
-                    painter.Fill();
-                    break;
-
                 case MenuIconKind.Sandbox:
                     painter.lineWidth = size * 0.085f;
                     painter.BeginPath();
