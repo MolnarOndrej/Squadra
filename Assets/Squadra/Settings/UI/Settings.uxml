@@ -1,11 +1,16 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <!--
         The contents of the Settings screen, shared by the main menu and the pause menu. Each places it
-        with <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />, so the
-        instance itself is the screen. The look comes from Menu.uss in Menus/UI, which the document that
-        uses it loads.
+        as an instance named settingsScreen with the classes of a screen reached from a menu (screen,
+        its page modifier and hidden), so the instance itself is the screen. The look comes from Menu.uss
+        in Menus/UI, which the document that uses it loads.
     -->
-    <ui:Label text="Settings" class="screen-title" />
+    <ui:VisualElement class="screen-head">
+        <Squadra.BackButton name="settingsBackButton" />
+        <ui:VisualElement class="screen-head__titles">
+            <ui:Label text="Settings" class="screen-title" />
+        </ui:VisualElement>
+    </ui:VisualElement>
     <ui:VisualElement class="settings-panel">
         <ui:VisualElement class="tabs">
             <ui:Button name="generalTab" text="General" class="tab" />
@@ -61,5 +66,4 @@
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:Button name="settingsBackButton" text="Back" class="pill-button back-button" />
 </ui:UXML>

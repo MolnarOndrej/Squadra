@@ -41,6 +41,7 @@
     --accent-tint: rgba(51, 84, 135, 0.16);       /* rgba(90, 169, 255, 0.16) */
     --accent-halo: rgba(48, 75, 123, 0.09);       /* rgba(90, 169, 255, 0.09) */
     --accent-press: #192B4B;                      /* the accent at 18 % over the ink */
+    --accent-ring: #2B4A7A;                       /* the accent at 35 % over the panel: a focus ring, the next mission's step */
     /* The Darts flying along the planet edge, a lighter accent. */
     --accent-light: #8CC8FF;
     --scrim: rgba(7, 9, 24, 0.72);

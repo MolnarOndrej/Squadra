@@ -44,12 +44,80 @@
     opacity: 1;
 }
 
+/*
+ * A screen reached from a menu, such as the mission map or Settings: everything to the left, under a head
+ * of the back button and the screen's title, with a caption below it when it has one. The left edge is the
+ * main menu's.
+ */
+.screen--page {
+    align-items: flex-start;
+    padding: 64px 150px 64px 150px;
+}
+
+.screen-head {
+    flex-direction: row;
+    align-items: center;
+}
+
 .screen-title {
-    margin-top: 20px;
+    margin: 0;
+    padding: 0;
     font-size: 56px;
     -unity-font-definition: var(--font-bold);
-    -unity-text-align: middle-center;
     color: var(--text);
+}
+
+.screen-subtitle {
+    margin: 4px 0 0 0;
+    padding: 0;
+    font-size: 24px;
+    color: var(--text-dim);
+}
+
+/* The way back: a round outlined button with a chevron, highlighted like a pill. */
+.back-button {
+    flex-shrink: 0;
+    width: 69px;
+    height: 69px;
+    margin: 0 28px 0 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: var(--outline);
+    border-radius: 35px;
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: 0.14s;
+}
+
+.menu-root .back-button:hover,
+.menu-root .back-button:focus {
+    border-color: var(--outline);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.menu-root .back-button:focus {
+    border-color: var(--accent-line);
+    background-color: var(--focus);
+    box-shadow: 0 0 0 5px var(--accent-halo);
+}
+
+.menu-root--pointer .back-button:active,
+.menu-root--keys .back-button:active {
+    border-color: var(--accent);
+    background-color: var(--accent-press);
+}
+
+/* An icon reads its color from --icon-color, which has to be set by a rule that matches the icon itself. */
+.back-button__icon {
+    width: 30px;
+    height: 30px;
+    --icon-color: var(--text);
+}
+
+.menu-root .back-button:focus > .back-button__icon {
+    --icon-color: var(--accent);
 }
 
 /* ------------------------------------------------------------------ menu buttons */
@@ -239,16 +307,12 @@
     border-color: rgba(0, 0, 0, 0);
 }
 
-.back-button {
-    width: 260px;
-}
-
 /* ------------------------------------------------------------------ settings */
 
 .settings-panel {
     flex-grow: 1;
     width: 1040px;
-    margin: 32px 0 36px 0;
+    margin: 40px 0 0 0;
     padding: 24px 40px 24px 40px;
     background-color: var(--panel-solid);
     border-radius: var(--radius-panel);
@@ -299,6 +363,12 @@
 .menu-root .tab--selected:focus {
     color: var(--ink);
     background-color: var(--text);
+}
+
+/* The selected tab is already filled, so its focus is a ring in the accent a little apart from it, as on a filled pill. */
+.menu-root .tab--selected:focus {
+    border-color: var(--track);
+    box-shadow: 0 0 0 3px var(--accent);
 }
 
 .setting-row {
@@ -412,8 +482,9 @@
     background-color: var(--white);
 }
 
+/* A focused handle wears a wide ring of the accent, which reads against both the fill and the track. */
 .menu-root .setting-row__control:focus .unity-base-slider__dragger {
-    box-shadow: 0 0 0 6px var(--accent-tint);
+    box-shadow: 0 0 0 8px var(--accent-ring);
 }
 
 /* Toggles are switches (Switch.uss, loaded by the menu theme). */
@@ -432,8 +503,8 @@
 }
 
 /*
- * A card with an icon tile on top in the dialog's action color, the title, the message and two pills of
- * the same width, all to the left, lifted off what is behind it by a soft shadow.
+ * A card with an icon tile in the dialog's action color and the title beside it, then the message and two
+ * pills of the same width, all to the left, lifted off what is behind it by a soft shadow.
  */
 .dialog {
     width: 560px;
@@ -443,10 +514,16 @@
     box-shadow: 0 40px 107px var(--shadow);
 }
 
+.dialog__head {
+    flex-direction: row;
+    align-items: center;
+}
+
 .dialog__tile {
     width: 69px;
     height: 69px;
-    margin-bottom: 24px;
+    flex-shrink: 0;
+    margin-right: 24px;
     align-items: center;
     justify-content: center;
     background-color: var(--action-tint);
@@ -460,6 +537,7 @@
 }
 
 .dialog__title {
+    flex-shrink: 1;
     margin: 0;
     padding: 0;
     font-size: 35px;
@@ -468,7 +546,7 @@
 }
 
 .dialog__message {
-    margin: 13px 0 35px 0;
+    margin: 24px 0 35px 0;
     padding: 0;
     font-size: 20px;
     white-space: normal;

@@ -70,7 +70,7 @@
 .logo {
     flex-direction: row;
     align-items: flex-end;
-    margin-bottom: 64px;
+    margin-bottom: 14px;
 }
 
 .logo__letters {
@@ -112,14 +112,16 @@
     --icon-color: var(--accent);
 }
 
-.main-buttons {
-    width: 560px;
+/* The game's version, small under the logo (MainMenu fills it in from the Player settings). */
+.version {
+    margin: 0 0 46px 6px;
+    padding: 0;
+    font-size: 18px;
+    color: var(--text-faint);
 }
 
-.screen-subtitle {
-    margin-top: 4px;
-    font-size: 24px;
-    color: var(--text-dim);
+.main-buttons {
+    width: 560px;
 }
 
 /* ------------------------------------------------------------------ quick-play card */
@@ -187,17 +189,28 @@
 
 /* ------------------------------------------------------------------ mission map */
 
+/*
+ * The cards and the progress bar under them, with the page arrows at either side centered on the cards: an
+ * arrow's bottom margin is the progress bar's height, and the body's bottom padding lifts the cards a little
+ * above the middle.
+ */
 .map-body {
     flex-grow: 1;
     flex-direction: row;
     align-items: center;
     align-self: stretch;
+    padding-bottom: 90px;
+}
+
+.map-missions {
+    flex-grow: 1;
 }
 
 .page-arrow {
+    flex-shrink: 0;
     width: 92px;
     height: 92px;
-    margin: 0 0 148px 0;
+    margin: 0 0 78px 0;
     padding: 0;
     align-items: center;
     justify-content: center;
@@ -235,11 +248,21 @@
     --icon-color: var(--accent);
 }
 
-/* The cards in a row, in the order they are played; the arrows turn the pages at either side. */
+/*
+ * The cards in a row, in the order they are played; the arrows turn the pages at either side. The negative
+ * margins take back the cards' outer margins, so the first and last cards' edges are the row's.
+ */
 .mission-slots {
-    flex-grow: 1;
     flex-direction: row;
-    margin: 0 20px;
+    margin: 0 -12px;
+}
+
+.page-arrow--previous {
+    margin-right: 32px;
+}
+
+.page-arrow--next {
+    margin-left: 32px;
 }
 
 /*
@@ -252,7 +275,7 @@
     flex-basis: 0;
     justify-content: space-between;
     height: 400px;
-    margin: 0 12px 148px 12px;
+    margin: 0 12px;
     padding: 30px;
     background-color: var(--panel);
     border-width: 2px;
@@ -302,7 +325,7 @@
     color: var(--accent);
 }
 
-/* The state's tile: a tick when completed, a Dart when available, a lock otherwise. */
+/* The state's tile: a tick when completed, a play icon when available, a lock otherwise. */
 .mission__tile {
     width: 54px;
     height: 54px;
@@ -380,15 +403,19 @@
     color: var(--coral);
 }
 
-/* The unlock: the tile pulses as the lock gives way to the Dart. */
+/* The unlock: the tile pulses as the lock gives way to the play icon. */
 .mission--unlocking .mission__tile {
     scale: 1.3;
     background-color: var(--white);
 }
 
 /* Seven or more cards on a page: smaller numbers, tiles and labels so the narrow cards stay readable. */
+.mission-slots--dense {
+    margin: 0 -6px;
+}
+
 .mission-slots--dense .mission {
-    margin: 0 6px 148px 6px;
+    margin: 0 6px;
     padding: 20px 16px;
     border-radius: var(--radius-tile);
 }
@@ -414,4 +441,44 @@
 
 .mission-slots--dense .mission__status {
     font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ campaign progress */
+
+/*
+ * Under the cards, as wide as their row: a step for every mission of the campaign (MissionMap), filled in
+ * the accent when completed and half lit for the mission to play, then how many are completed.
+ */
+.campaign-progress {
+    margin-top: 40px;
+}
+
+.campaign-progress__bar {
+    flex-direction: row;
+    height: 8px;
+    margin: 0 -2px;
+}
+
+.campaign-progress__step {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 2px;
+    background-color: var(--slider-rest);
+    border-radius: 4px;
+}
+
+.campaign-progress__step--completed {
+    background-color: var(--accent);
+}
+
+.campaign-progress__step--available {
+    background-color: var(--accent-ring);
+}
+
+.campaign-progress__label {
+    margin: 14px 0 0 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-font-definition: var(--font-semibold);
+    color: var(--text-dim);
 }

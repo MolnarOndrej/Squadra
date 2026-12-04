@@ -23,7 +23,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />
+            <ui:Instance template="Settings" name="settingsScreen" class="screen screen--page hidden" />
 
             <ui:Instance template="Dialog" name="dialog" class="modal hidden" />
 

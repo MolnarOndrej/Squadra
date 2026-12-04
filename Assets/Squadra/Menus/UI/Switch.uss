@@ -5,10 +5,14 @@
  * an outline and a faint halo, and does not move or grow.
  */
 
-/* The switch keeps its size in a crowded row: neither it nor its track shrinks. */
+/*
+ * The switch keeps its size in a crowded row: neither it nor its track shrinks. It is exactly as large as its
+ * track, so it lets the track's focus ring show past its edges.
+ */
 .switch {
     flex-shrink: 0;
     margin: 0;
+    overflow: visible;
 }
 
 /* A field's input has no basis of its own, so the track's width counts only with an automatic basis. */
@@ -55,9 +59,22 @@
     background-color: var(--white);
 }
 
+/* A focused switch wears a ring of the accent like a focused slider handle, and an off switch's knob lights up. */
 .switch:focus .unity-toggle__input {
-    border-color: var(--text);
-    box-shadow: 0 0 0 4px var(--accent-halo);
+    border-color: var(--accent-line);
+    box-shadow: 0 0 0 6px var(--accent-ring);
+}
+
+.switch:checked:focus .unity-toggle__input {
+    border-color: var(--accent);
+}
+
+.switch:focus .unity-toggle__checkmark {
+    background-color: var(--text);
+}
+
+.switch:checked:focus .unity-toggle__checkmark {
+    background-color: var(--white);
 }
 
 .switch:disabled {

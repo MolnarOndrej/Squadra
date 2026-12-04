@@ -258,6 +258,9 @@ namespace Squadra
             fade = root.Q("fade");
             screens = new[] { root.Q("mainScreen"), root.Q("mapScreen"), root.Q("settingsScreen") };
 
+            // The version set in the Player settings (Project Settings > Player > Version).
+            root.Q<Label>("versionLabel").text = "Version: " + Application.version;
+
             singlePlayerButton = root.Q<Button>("singlePlayerButton");
             sandboxButton = root.Q<Button>("sandboxButton");
             settingsButton = root.Q<Button>("settingsButton");

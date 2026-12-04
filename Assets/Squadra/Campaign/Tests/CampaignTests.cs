@@ -593,6 +593,47 @@ namespace Squadra.Tests
             Assert.AreEqual(2, CampaignRules.QuickPlayMission(missions, progress));
         }
 
+        // ------------------------------------------------------------ campaign progress
+
+        [Test]
+        public void A_new_campaign_has_no_missions_completed()
+        {
+            Assert.AreEqual(0, CampaignRules.CompletedMissions(SevenReady(), new CampaignProgress()));
+        }
+
+        [Test]
+        public void Every_won_mission_counts_toward_the_progress_in_any_order()
+        {
+            var progress = new CampaignProgress();
+            progress.Complete("mission-1");
+            progress.Complete("mission-2");
+            progress.Complete("mission-5");
+
+            Assert.AreEqual(3, CampaignRules.CompletedMissions(SevenReady(), progress));
+        }
+
+        [Test]
+        public void Missions_the_catalog_does_not_have_are_left_out_of_the_progress()
+        {
+            var progress = new CampaignProgress();
+            progress.Complete("mission-1");
+            progress.Complete("mission-99");
+
+            Assert.AreEqual(1, CampaignRules.CompletedMissions(SevenReady(), progress));
+        }
+
+        [Test]
+        public void A_won_mission_whose_file_no_longer_loads_is_left_out_of_the_progress()
+        {
+            MissionSlot[] missions = SevenReady();
+            missions[1] = MissionSlot.Failed("mission-2", "The file could not be read.");
+            var progress = new CampaignProgress();
+            progress.Complete("mission-1");
+            progress.Complete("mission-2");
+
+            Assert.AreEqual(1, CampaignRules.CompletedMissions(missions, progress));
+        }
+
         // ------------------------------------------------------------ missions that failed to load
 
         static MissionSlot[] WithBrokenSecond() => new[]

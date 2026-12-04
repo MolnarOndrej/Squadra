@@ -196,6 +196,30 @@ namespace Squadra
                     painter.Stroke();
                     break;
 
+                case MenuIconKind.Launch:
+                    // The plane's nose at the right, its folded tail notched in at the left.
+                    painter.lineWidth = size * 0.085f;
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.21f, 0.17f));
+                    painter.LineTo(At(0.83f, 0.5f));
+                    painter.LineTo(At(0.21f, 0.83f));
+                    painter.LineTo(At(0.37f, 0.5f));
+                    painter.ClosePath();
+                    painter.Stroke();
+                    break;
+
+                case MenuIconKind.Play:
+                    // Filled, and stroked thinly as well to round its corners.
+                    painter.lineWidth = size * 0.06f;
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.29f, 0.19f));
+                    painter.LineTo(At(0.79f, 0.5f));
+                    painter.LineTo(At(0.29f, 0.81f));
+                    painter.ClosePath();
+                    painter.Fill();
+                    painter.Stroke();
+                    break;
+
                 default:
                     float tip = kind == MenuIconKind.Previous ? 0.36f : 0.64f;
                     float tail = kind == MenuIconKind.Previous ? 0.6f : 0.4f;
