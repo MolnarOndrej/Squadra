@@ -1,5 +1,7 @@
 # Squadra main menu and mission map
 
+> **Superseded in part.** The [menu look](menu-look-spec.md) replaces the visual direction, puts the Squadra logo at the left above the buttons instead of centered at the top, and shows the mission map as cards without connectors. Pages, unlocks, progress and Settings stay as specified here.
+
 ## Problem Statement
 
 I can play Squadra's first scenario by opening it directly in Unity. I want the game to start at a polished main menu where I can choose a mission, adjust settings, or quit. The mission map should show where I am in the campaign and what comes next, even while later scenarios are still being built.

@@ -45,6 +45,8 @@ The rules PR #24 settled with the user, unchanged:
 | Confirmation dialog | Row Cancel, Confirm; wraps. Up/Down stay put. |
 | Results screen | Row Next Mission, Restart, Back to Menu; wraps; disabled or hidden Next Mission skipped. Up/Down stay put. |
 
+> **Note:** with the [menu look](menu-look-spec.md)'s quick-play card shown, Right from the main menu column goes to the card's Play mission, and Left from it returns to the column; without the card, Left/Right stay put as above. The mission map's dots are cards there, with the same row.
+
 The pause menu, dialog and results rows are what UI Toolkit does today, recorded in play mode on `47f6365`:
 
 - Pause menu: Up from Resume → Quit to Desktop, Down from Quit to Desktop → Resume; Left/Right stay put.

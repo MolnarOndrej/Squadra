@@ -8,6 +8,8 @@ Squadra's screens share one deep-navy style with gold highlights, all-capital la
 
 Give every screen one new look, called Lumen in the design work: dark navy panels with soft rounded corners, the Sora font everywhere, and controls that show the focus through color, an outline and a tinted background, never by moving. Menu buttons carry a colored icon for their action. The title becomes a logo, SQUADRA with both A's drawn as Darts; the last one flies off and comes back while the main menu is open. After the first win, the main menu offers the next mission on a quick-play card with a small map of it. The mission map shows each mission as a card. The colors live in one place, so a later change can recolor every screen at once.
 
+It replaces the visual direction, the centered title and the connected dots of the [main menu and mission map](main-menu-spec.md), and adds the quick-play card to the main menu's keyboard layout in [menu navigation](menu-navigation-spec.md); both carry a note pointing here.
+
 The look was designed on a canvas of mockups: "C5 · Lumen Dock, standard menu", "Mood 1 · Frontier", "Mission map" and "Logo 4 · Dart letters" are the boards this specification follows. The canvas is at <https://claude.ai/artifact/SSXk7XMz5tHc6gopwcPx6G>; the values the look depends on are written out here, so the specification does not need it.
 
 ## User Stories
