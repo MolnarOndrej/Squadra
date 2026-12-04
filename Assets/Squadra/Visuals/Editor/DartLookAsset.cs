@@ -25,6 +25,7 @@ namespace Squadra.EditorTools
         internal const string LookPath = Folder + "/DartLook.asset";
         const string TextureFolder = Folder + "/Textures";
         const string MaterialFolder = Folder + "/Materials";
+        const int TextureSize = 4096;   // as build_dart.py bakes the maps
         const string HullShader = "Squadra/DartHull";
         const string PlumeShader = "Squadra/DartPlume";
         const string LitShader = "Universal Render Pipeline/Lit";
@@ -80,6 +81,7 @@ namespace Squadra.EditorTools
             AssetDatabase.Refresh();
             Texture2D baseMap = EnsureTexture("DartBaseColor", TextureImporterType.Default, true);
             Texture2D mask = EnsureTexture("DartMask", TextureImporterType.Default, false);
+            Texture2D normal = EnsureTexture("DartNormal", TextureImporterType.NormalMap, false);
 
             var materials = new Dictionary<string, Material>
             {
@@ -88,6 +90,7 @@ namespace Squadra.EditorTools
                     material.SetTexture("_BaseMap", baseMap);
                     material.SetTexture("_MetallicGlossMap", mask);
                     material.SetTexture("_OcclusionMap", mask);
+                    material.SetTexture("_BumpMap", normal);
                 }),
                 [PlumeName] = EnsureMaterial(PlumeName, PlumeShader, null),
             };
@@ -119,7 +122,7 @@ namespace Squadra.EditorTools
             return material;
         }
 
-        // The base color is sRGB; the mask and the normals are data. The maps are 2048 square, as baked.
+        // The base color is sRGB; the mask and the normals are data. The maps are TextureSize square, as baked.
         static Texture2D EnsureTexture(string name, TextureImporterType type, bool srgb)
         {
             string path = TextureFolder + "/" + name + ".png";
@@ -131,13 +134,13 @@ namespace Squadra.EditorTools
             }
 
             if (importer.textureType != type || importer.sRGBTexture != srgb || importer.alphaIsTransparency
-                || importer.maxTextureSize != 2048)
+                || importer.maxTextureSize != TextureSize)
             {
                 importer.textureType = type;
                 importer.sRGBTexture = srgb;
                 importer.alphaIsTransparency = false;
                 importer.alphaSource = TextureImporterAlphaSource.FromInput;
-                importer.maxTextureSize = 2048;
+                importer.maxTextureSize = TextureSize;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }

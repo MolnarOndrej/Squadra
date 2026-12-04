@@ -8,7 +8,9 @@ stand" and your step's status here in your step's pull request.
 ## The goal
 
 Make the Dart's close-up model in Unity look like its concept, `Art/Darts/reference/dart-concept-a2-interceptor.png`.
-**Shape, proportions and mounts are approved: don't rebuild the geometry.** The author's words: "Where I can see the
+**Shape, proportions and mounts are approved: don't rebuild the geometry.** (Superseded on 2026-12-04: after step 3b
+the author decided to rebuild the shape from a new part map of the concept, above all its outline from above. See
+"Where things stand".) The author's words: "Where I can see the
 biggest difference is the clean look. In the concept there are no jagged or blurred lines, it just feels smooth and
 clean." The author allows any graphics technique that gets closer to the concept. They are not a graphics expert, but
 they judge side-by-side comparisons well: show pictures, not settings. They check in the Showcase only.
@@ -18,13 +20,14 @@ would help you"): clean close-up reference sheets of the concept's surfaces, mat
 second opinion on shader and lighting choices. Call it as AGENTS.md > Calling Codex says. Normal, height and
 roughness maps still come from geometry, never from a generated image.
 
-## Where things stand (2026-12-03)
+## Where things stand (2026-12-04)
 
 - **Step 1 is done** and approved by the author ("I can still see some small issues but lets move on"), in pull
   request #67 (branch `claude/dart-clean-look`).
 - **Step 2 is done** and approved by the author, once the hull reflected less light, in pull request #68 (branch
   `claude/dart-paint-light`).
-- **Step 3 is done** and approved by the author (the tail grilles liked; "land step 3"), on `claude/dart-detail`.
+- **Step 3 is done** and approved by the author (the tail grilles liked; "land step 3"), in pull request #69
+  (branch `claude/dart-detail`).
   - The concept's part map: the author drew it in `Art/ConceptToModel/part_map_editor.py`
     (`Art/Darts/detail-map.json`, drawn to `Art/Darts/renders/detail/detail-map.png`). It records what the concept
     shows.
@@ -44,9 +47,26 @@ roughness maps still come from geometry, never from a generated image.
     that read as a second layer. Lines and screws are a little blurred at the closest zoom (the 2048 atlas is
     magnified about 1.7×), but the bigger gap is the material: the concept reads as hard metal with real grooves,
     ours as plastic. That is step 3b.
-- **Step 3b is next**, on its own branch. A first try (a tiling grain map, `Art/Darts/make_grain.py`, projected in
-  `DartHull.shader`) helped the grey a little and the paint not at all; it is kept uncommitted for step 3b to
-  reuse or drop (see the step).
+- **Step 3b's effects 1 to 3 are done,** on `claude/dart-material`; effects 4 and 5 wait for the rebuilt shape.
+  - Effects 1 and 2, soft occlusion and light edges: approved ("I cant see such a big difference between stronger
+    edges and occlusion + light edges but it definitely looks better"), at the built strengths.
+  - Effect 3, the detail's lines and screws as grooves in a normal map, with the maps at 4096: built and shown. The
+    author's answer was about the map, not the grooves: screws placed on lines don't work, the screws on the grey
+    plate look odd (drawn half again as large as the blue ones, with a big dark socket, they read as craters), and
+    there are too many lines. Not fixed here, since the detail map is redrawn on the rebuilt shape.
+  - On the way, the unwrap was found to have left about 2,000 faces of the round parts (the caps and rings of the
+    engine, guns, retro jets and hatch) with their UVs at one point; with a normal map, the hatch turned into a dark
+    dome. Fixed in `unwrap`, which rewrote the export's UVs.
+  - The grain from the first try (`Art/Darts/make_grain.py`, projected in `DartHull.shader`) is in the branch but
+    off: every grain strength in `DartHull.mat` is 0. Effect 4 decides on the new shape whether it stays.
+  - Both gate checks are in `gate.py`: corner normals leaning far off their face, and left/right symmetry
+    (`--mirror y`).
+- **Next: the shape is rebuilt** (decided by the author on 2026-12-04, "I am not happy with the shape"), on a new
+  branch, by `docs/concept-to-model.md` from phase 3: an agent's draft of the shape's part map on the concept (the
+  outline, the parts and their joints) for the author to correct and complete in `part_map_editor.py`, then
+  measuring, a blockout gate and part passes. What bothers the author most is the outline from above. The bake,
+  the shader and the Unity side carry over. Once the shape is approved, the detail map is drawn anew on its top
+  view (fewer lines, screws clear of them), then step 3b's effects 4 and 5.
 - **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges; the front
   blue wing panel's shape and height should change (ask how when its turn comes).
 - Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
@@ -60,7 +80,7 @@ roughness maps still come from geometry, never from a generated image.
   and "Lessons from the Dart"), in step 3's pull request. Step 3b adds its own when it is done.
 - **Gate checks, decided:** of the three offered in step 1, faces pointing inward is already in the gate
   (`bx_audit.deliverable`), so it's dropped. Kept, as small additions to `Art/ConceptToModel/gate.py` in step 3b's
-  pull request, since step 3b reruns the gate anyway: a check for normals leaning far off their face (our own
+  pull request, since step 3b reruns the gate anyway (done): a check for normals leaning far off their face (our own
   `set_normals` tipped them over at cone tips in step 1, which shows as smeared shading), and the toolkit's existing
   left/right symmetry check pointed at the model's mirror axis (`bx_audit.audit(symmetry_axis=...)`: y for the Dart,
   where the gate passes none and it checks x).
@@ -148,7 +168,7 @@ Skills: `/concept-to-model`, `unity:urp-postprocessing` if useful.
   the curved tail armour (that's where the white specks came from).
 - Review with `review_board.py`, one round at a time, the author answering by number.
 
-### Step 3b: the material's feel (its own pull request)
+### Step 3b: the material's feel (its own pull request): effects 1 to 3 DONE, 4 and 5 after the new shape
 
 Agreed with the author after step 3's round 2. Side by side with the concept, the Dart looks like plastic. Enlarged,
 the concept's realism is at the scale of parts, not of pixels:
@@ -192,10 +212,9 @@ scanned texture would need a note in the visual catalog). Ask the author before 
 
 Probably at 4096 rather than 2048, which also sharpens the lines and screws.
 
-The first try, kept uncommitted on branch `claude/dart-material` (made from `claude/dart-detail`, step 3's
-branch) for this step: `Art/Darts/make_grain.py` makes `DartGrain.png` (a fine normal
-grain, a speckle of tone and gloss, a broad mottling), which `DartHull.shader` projects from the model's three axes
-(`_GrainMap` and its settings). Tuned to the values in the shader, the grey reads a little more like metal at a
+The first try, committed on `claude/dart-material` and switched off (every strength 0) until effect 4:
+`Art/Darts/make_grain.py` makes `DartGrain.png` (a fine normal grain, a speckle of tone and gloss, a broad
+mottling), which `DartHull.shader` projects from the model's three axes (`_GrainMap` and its settings). Tuned to the values in the shader, the grey reads a little more like metal at a
 normal zoom (median 60,61,69 to 65,67,75; the concept's 68,74,84); the paint shows no difference. Stronger, the grey
 looked like hammered stone and the blue like orange peel; a less glossy paint turned pale.
 
@@ -266,6 +285,8 @@ The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mo
   `hull.TransformPoint((px, py, 0)) - hull.TransformPoint(0)` so the point (px, py) sits where the origin was.
   Step 3's review points: wing (−0.30, 0.17), tail (−0.25, 0.07), wingtip (−0.40, 0.25), blocks (0.05, 0.06);
   three-quarter close-ups at height 0.40 on the wing point; the whole Dart at Top 0.78.
+- At Top 0.78 the Showcase frames the model's origin at about x 738, not 747 as at the closest zoom: fit a map
+  drawn over a whole-Dart capture to its lines (step 3b's numbered map first came out 6 mm off).
 - Before a capture after a shader change, call `ShaderUtil.CompilePass(material, pass, true)` for each pass of the
   model's materials, or the capture catches the cyan placeholder.
 - Capture the "before" pictures before changing anything: the author judges before | after | concept boards.
@@ -284,6 +305,8 @@ The Showcase scene has the Game view at 1920×1080 ("Squadra 1080p"). In play mo
 - `build_dart.py` calls `main()` when imported, with no options, so a quick script that imports it to call one
   function rebuilds the Dart and writes over the committed `.blend`, export, textures and renders. Restore them
   with `git checkout --`, or call it with `-- --renders <scratch dir> --no-render`.
-- Blender: `blender --background --factory-startup --python Art/Darts/build_dart.py` takes about 1.5 minutes;
+- Blender: `blender --background --factory-startup --python Art/Darts/build_dart.py` takes about 10 minutes since
+  the maps are 4096 (it took 1.5 at 2048); it ignores `PYTHONUNBUFFERED`, so to follow its progress run it through a
+  script that calls `sys.stdout.reconfigure(line_buffering=True)` and then `runpy.run_path` on it;
   `-- --renders <dir> --no-render` writes the maps elsewhere without replacing the committed files (the determinism
   check).
