@@ -73,7 +73,17 @@ Backdrops use the [`Squadra/Space`](../Assets/Squadra/Visuals/Shaders/Space.shad
 
 | Picture | Look | Description | Assets |
 | --- | --- | --- | --- |
-| <img src="visual-catalog/backdrop-space.png" width="360" alt="Space"> | **Space** `space`<br>The main menu always shows it | Near-black blue starfield with a violet and magenta nebula across the upper left, deep blue haze and a teal cloud low on the right, and scattered cool and warm stars; the nebula drifts slowly. The sun that lights the worlds sits just outside the upper-left corner. | [`Space.mat`](../Assets/Squadra/Visuals/Materials/Backdrops/Space.mat), [`NebulaDust.png`](../Assets/Squadra/Visuals/Textures/NebulaDust.png) |
+| <img src="visual-catalog/backdrop-space.png" width="360" alt="Space"> | **Space** `space` | Near-black blue starfield with a violet and magenta nebula across the upper left, deep blue haze and a teal cloud low on the right, and scattered cool and warm stars; the nebula drifts slowly. The sun that lights the worlds sits just outside the upper-left corner. | [`Space.mat`](../Assets/Squadra/Visuals/Materials/Backdrops/Space.mat), [`NebulaDust.png`](../Assets/Squadra/Visuals/Textures/NebulaDust.png) |
+
+## Main menu
+
+The main menu's own looks, behind and around its screens. Their pictures are captures of the main menu in Play Mode in a 1280 × 720 Game view, not renders by `render-pictures.cs`, since the planet edge and the logo are interface, drawn by the menu's panel: the menu space with the panel hidden, the other two cropped.
+
+| Picture | Look | Description | Assets |
+| --- | --- | --- | --- |
+| <img src="visual-catalog/menu-space.png" width="360" alt="Menu space"> | **Menu space** | The Space backdrop's shader made quiet: the menus' background color, a faint indigo haze, sparse cool and warm stars, no nebula colors and no sun, so the logo, the buttons and the quick-play card carry the screen. | [`MenuSpace.mat`](../Assets/Squadra/Visuals/Materials/MenuSpace.mat) (created by **Squadra > Rebuild Main Menu Scene** when missing), [`Space.shader`](../Assets/Squadra/Visuals/Shaders/Space.shader) |
+| <img src="visual-catalog/menu-planet-edge.png" width="360" alt="Planet edge"> | **Planet edge** | The dark night side of a huge planet low in the bottom-right corner, its horizon a thin lit rim in the accent color under a soft glow. A formation of three small Darts in a lighter accent rises from below the screen, flies along the rim and leaves past the right edge, then comes round again after 12 to 25 seconds. The planet is one grey image tinted with the accent, so the menus' colors set its color. | [`MenuPlanetEdge.png`](../Assets/Squadra/Visuals/Textures/MenuPlanetEdge.png), [`PlanetEdge.cs`](../Assets/Squadra/MainMenu/PlanetEdge.cs), [`MainMenu.uss`](../Assets/Squadra/MainMenu/UI/MainMenu.uss); made from a Codex reference by [`planet_edge.py`](../Art/MenuBackdrop/planet_edge.py) |
+| <img src="visual-catalog/menu-logo.png" width="360" alt="Logo"> | **Logo** | SQUADRA in Sora Bold with both A's drawn as Darts: the first in the text color, the last in the accent with an engine glow and a dotted trail. Every 15 to 30 seconds the last Dart lifts off and flies away into the distance, and a few seconds later flies back in from below the screen. | [`MenuLogo.cs`](../Assets/Squadra/MainMenu/MenuLogo.cs), [`LogoDart.cs`](../Assets/Squadra/MainMenu/LogoDart.cs), [`MainMenu.uss`](../Assets/Squadra/MainMenu/UI/MainMenu.uss), [`Sora-Bold.ttf`](../Assets/Squadra/Visuals/Fonts/Sora-Bold.ttf) |
 
 ## Darts
 

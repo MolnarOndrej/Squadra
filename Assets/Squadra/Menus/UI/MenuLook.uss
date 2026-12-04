@@ -35,6 +35,8 @@
     --accent-tint: rgba(90, 169, 255, 0.16);
     --accent-halo: rgba(90, 169, 255, 0.09);
     --accent-press: rgba(90, 169, 255, 0.24);
+    /* The Darts flying along the planet edge, a lighter accent. */
+    --accent-light: #8CC8FF;
     --scrim: rgba(7, 9, 24, 0.72);
     --white: #FFFFFF;
 

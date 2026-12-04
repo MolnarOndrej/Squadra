@@ -9,13 +9,14 @@ using UnityEngine.UIElements;
 namespace Squadra.EditorTools
 {
     /// <summary>
-    /// Assembles the main menu scene from code: camera, space backdrop and scenery, the menu's UI
-    /// document, the mission map and the interface cues. Run it again from
-    /// <c>Squadra &gt; Rebuild Main Menu Scene</c>; it overwrites the scene and puts it first in the build,
-    /// followed by the mission scene and the Sandbox scene.
-    /// The layout and look live in <c>Assets/Squadra/MainMenu/UI</c> and the mission list in the catalog asset;
-    /// those are created when missing and otherwise left alone. Materials and the post-processing
-    /// profile are shared with the mission scene, so build that one first. The panel settings and the
+    /// Assembles the main menu scene from code: camera, the menu's quiet space backdrop, the menu's UI document
+    /// (which also draws the planet edge in front of the backdrop), the mission map and the interface cues. Run
+    /// it again from <c>Squadra &gt; Rebuild Main Menu Scene</c>; it overwrites the scene and puts it first in
+    /// the build, followed by the mission scene and the Sandbox scene.
+    /// The layout and look live in <c>Assets/Squadra/MainMenu/UI</c>, the mission list in the catalog asset and
+    /// the backdrop's material in <c>Visuals/Materials/MenuSpace.mat</c>; those are created when missing and
+    /// otherwise left alone. The post-processing profile is shared with the mission scene, so build that one
+    /// first. The panel settings and the
     /// catalog are shared the other way: the mission scene's results screen uses both.
     /// </summary>
     public static class SquadraMenuBuilder
@@ -28,25 +29,19 @@ namespace Squadra.EditorTools
         const string CampaignFolder = ProjectFolders.Root + "/Campaign";
         const string CatalogPath = CampaignFolder + "/Missions.asset";
 
-        // Sorting orders, back to front. The interface itself is drawn over everything by its panel.
+        // The interface itself is drawn over the backdrop by its panel.
         const int OrderBackdrop = -100;
-        const int OrderOrbits = -60;
-        const int OrderPlanet = -40;
-        const int OrderMoon = -39;
 
         [MenuItem("Squadra/Rebuild Main Menu Scene")]
         public static void Build()
         {
-            var space = Load<Material>(SquadraAssetBuilder.BackdropFolder + "/Space.mat");
-            var planet = Load<Material>(SquadraAssetBuilder.PlanetFolder + "/Thalassa.mat");
-            var moon = Load<Material>(SquadraAssetBuilder.MoonFolder + "/Lune.mat");
-            var ring = Load<Material>(SquadraAssetBuilder.MaterialFolder + "/Ring.mat");
+            Material space = SquadraAssetBuilder.EnsureMenuSpace();
             var profile = Load<VolumeProfile>(SquadraAssetBuilder.SettingsFolder + "/SpaceVolume.asset");
             var layout = Load<VisualTreeAsset>(LayoutPath);
             var theme = Load<ThemeStyleSheet>(ThemePath);
-            if (space == null || planet == null || moon == null || ring == null || profile == null)
+            if (profile == null)
             {
-                Debug.LogError("Squadra: run Squadra > Rebuild Mission Scene first; the menu shares its materials.");
+                Debug.LogError("Squadra: run Squadra > Rebuild Mission Scene first; the menu shares its post-processing profile.");
                 return;
             }
 
@@ -78,15 +73,6 @@ namespace Squadra.EditorTools
             var backdrop = backdropQuad.gameObject.AddComponent<Backdrop>();
             SceneWiring.Wire(backdrop, "rig", rig);
             SceneWiring.Relayout(backdrop);
-
-            var scenery = new GameObject("Scenery").AddComponent<MenuScenery>();
-            Transform sceneryRoot = scenery.transform;
-            SceneWiring.Wire(scenery, "rig", rig);
-            SceneWiring.Wire(scenery, "innerOrbit", Shapes.CreateQuad("Inner Orbit", sceneryRoot, ring, OrderOrbits));
-            SceneWiring.Wire(scenery, "outerOrbit", Shapes.CreateQuad("Outer Orbit", sceneryRoot, ring, OrderOrbits));
-            SceneWiring.Wire(scenery, "planet", Shapes.CreateQuad("Planet", sceneryRoot, planet, OrderPlanet));
-            SceneWiring.Wire(scenery, "moon", Shapes.CreateQuad("Moon", sceneryRoot, moon, OrderMoon));
-            SceneWiring.Relayout(scenery);
 
             MenuAudio sounds = SquadraSoundBuilder.AddMenuAudio(new GameObject("Menu Sounds"));
 

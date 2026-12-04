@@ -4,7 +4,8 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// One of the logo's two Darts, standing in for an A: a Dart pointing up, drawn like the menu's Dart icon.
+    /// A Dart of the main menu, pointing up and drawn like the menu's Dart icon: the logo's two A's, and the
+    /// formation flying along the planet edge.
     /// The Dart fills the top half of the element, its foot on the line where the letters stand; with an engine,
     /// a soft glow sits at its tail and a dotted trail hangs in the bottom half. Its color comes from the
     /// <c>--icon-color</c> style variable, as a menu icon's does.
