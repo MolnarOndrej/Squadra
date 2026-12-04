@@ -89,7 +89,6 @@ namespace Squadra.EditorTools
             HudView hud = BuildHud(materials, rig);
             ResultsScreen results = BuildResults();
             SoundLayer sounds = BuildSounds(rig);
-            BuildMusic();
 
             var game = new GameObject("Game").AddComponent<GameController>();
             Wire(game, "worldTemplate", template);
@@ -178,9 +177,8 @@ namespace Squadra.EditorTools
         }
 
         /// <summary>
-        /// Re-reads the sound takes and the music track from the audio folders into the open scene, adding
-        /// the Sounds and Music objects if they are missing. Use it after adding or removing takes; unlike a
-        /// full rebuild it leaves the rest of the scene, and the volumes set in the Inspector, alone.
+        /// Re-reads the sound takes into the open scene and adds the Sounds object if it is missing.
+        /// Use it after adding or removing takes; it preserves the volumes set in the Inspector.
         /// </summary>
         [MenuItem("Squadra/Rewire Sounds In Open Scene")]
         public static void RewireSounds()
@@ -196,10 +194,6 @@ namespace Squadra.EditorTools
             SoundLayer sounds = Object.FindAnyObjectByType<SoundLayer>();
             if (sounds == null) sounds = BuildSounds(rig);
             else WireSounds(sounds, rig);
-
-            MusicPlayer music = Object.FindAnyObjectByType<MusicPlayer>();
-            if (music == null) BuildMusic();
-            else WireMusic(music);
 
             Wire(game, "sounds", sounds);
             EditorSceneManager.MarkSceneDirty(game.gameObject.scene);
@@ -453,20 +447,6 @@ namespace Squadra.EditorTools
             WireTakes(sounds, "capture", SquadraSoundBuilder.Capture);
             Wire(sounds, "victory", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.Victory));
             Wire(sounds, "defeat", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.Defeat));
-        }
-
-        static MusicPlayer BuildMusic()
-        {
-            var music = new GameObject("Music").AddComponent<MusicPlayer>();
-            WireMusic(music);
-            return music;
-        }
-
-        static void WireMusic(MusicPlayer music)
-        {
-            AudioClip track = SquadraSoundBuilder.LoadMusic();
-            if (track == null) Debug.LogWarning("Squadra: no music track in " + SquadraSoundBuilder.MusicFolder);
-            Wire(music, "track", track);
         }
 
         static void WireTakes(Object target, string field, string sound)

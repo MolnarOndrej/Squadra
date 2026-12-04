@@ -2,7 +2,7 @@ namespace Squadra.Missions
 {
     public enum IssueCode
     {
-        // The file is not a version 2 mission document at all.
+        // The file is not a supported mission document at all.
         MalformedJson,
         DuplicateProperty,
         UnknownField,

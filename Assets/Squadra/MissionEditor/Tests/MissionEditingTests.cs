@@ -1045,6 +1045,7 @@ namespace Squadra.Tests
             Assert.AreEqual(EditOutcome.Unchanged, document.SetMissionId(editor.Mission.Id).Outcome);
             Assert.AreEqual(EditOutcome.Unchanged, document.SetName("Untitled Mission").Outcome);
             Assert.AreEqual(EditOutcome.Unchanged, document.SetDistanceScale(1).Outcome);
+            document.SetEpicMusic(false);
             Assert.AreEqual(EditOutcome.Unchanged, document.MoveNode("N2", 3, 4).Outcome);
             Assert.AreEqual(EditOutcome.Unchanged, document.SetNodeType("N2", MissionNodeType.Planet).Outcome);
             Assert.AreEqual(EditOutcome.Unchanged, document.SetNodeSize("N2", 1).Outcome);
@@ -1057,6 +1058,7 @@ namespace Squadra.Tests
             {
                 () => document.SetName("Renamed"),
                 () => document.SetDistanceScale(3),
+                () => document.SetEpicMusic(true),
                 () => document.MoveNode("N2", 3, 4.5),
                 () => document.SetNodeType("N2", MissionNodeType.Moon),
                 () => document.SetNodeSize("N2", 0.6),
@@ -1076,6 +1078,17 @@ namespace Squadra.Tests
                 editor.Session.Save();
                 Assert.IsFalse(editor.Session.HasUnsavedChanges);
             }
+        }
+
+        [Test]
+        public void Epic_music_survives_saving_and_opening()
+        {
+            Editor editor = Editor.WithSavedWorlds();
+            editor.Document.SetEpicMusic(true);
+            editor.Session.Save();
+            editor.Open("chain.json");
+
+            Assert.IsTrue(editor.Mission.EpicMusic);
         }
 
         [Test]
@@ -1325,7 +1338,7 @@ namespace Squadra.Tests
             {
                 ["broken.json"] = "{ \"schemaVersion\": 1, ",
                 ["twice.json"] = good.Replace("\"name\":", "\"id\": \"again\", \"name\":"),
-                ["legacy.json"] = good.Replace("\"schemaVersion\": 2", "\"schemaVersion\": 1"),
+                ["legacy.json"] = good.Replace("\"schemaVersion\": 3", "\"schemaVersion\": 1"),
                 ["edges.json"] = good.Replace("\"nodes\":", "\"edges\": [], \"nodes\":"),
                 ["extra.json"] = good.Replace("\"darts\": 0 }", "\"darts\": 0, \"production\": 2 }"),
                 ["nosize.json"] = good.Replace("\"type\": \"planet\", \"size\": 1, ", "\"type\": \"planet\", "),

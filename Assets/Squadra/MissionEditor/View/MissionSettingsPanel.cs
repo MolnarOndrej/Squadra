@@ -4,12 +4,13 @@ using UnityEngine.UIElements;
 
 namespace Squadra
 {
-    /// <summary>The Mission section of the property panel: the mission's ID, name and distance scale.</summary>
+    /// <summary>The Mission section of the property panel.</summary>
     sealed class MissionSettingsPanel
     {
         readonly MissionEditorSession session;
         readonly VisualElement body;
         readonly List<MissionTextEntry> entries = new List<MissionTextEntry>();
+        Toggle epicMusic;
 
         public MissionSettingsPanel(MissionEditorSession session, VisualElement body)
         {
@@ -42,11 +43,18 @@ namespace Squadra
                     : error,
                 text => MissionFields.TryParseDistanceScale(text, out double scale, out _)
                     && scale == session.Document.Mission.DistanceScale));
+
+            epicMusic = new Toggle { name = "epicMusic" };
+            epicMusic.AddToClassList("row__control");
+            epicMusic.SetValueWithoutNotify(session.Document.Mission.EpicMusic);
+            epicMusic.RegisterValueChangedCallback(changed => session.Document.SetEpicMusic(changed.newValue));
+            MissionEditorRows.Row(body, "Epic Music").Add(epicMusic);
         }
 
         public void Refresh()
         {
             foreach (MissionTextEntry entry in entries) entry.Refresh();
+            epicMusic.SetValueWithoutNotify(session.Document.Mission.EpicMusic);
         }
     }
 }

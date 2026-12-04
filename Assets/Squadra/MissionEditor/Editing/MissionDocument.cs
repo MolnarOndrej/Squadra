@@ -99,6 +99,14 @@ namespace Squadra.MissionEditing
             return EditResult.Done();
         }
 
+        public void SetEpicMusic(bool epicMusic)
+        {
+            if (mission.EpicMusic == epicMusic) return;
+
+            mission.EpicMusic = epicMusic;
+            Touch();
+        }
+
         // ------------------------------------------------------------------ players
 
         public bool CanAddPlayer => mission.Players.Count < MissionRules.MaxPlayers;

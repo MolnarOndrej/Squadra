@@ -1,7 +1,8 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "mission-01",
   "name": "First Contact",
+  "epicMusic": false,
   "map": { "distanceScale": 1 },
   "players": [
     { "id": "player1", "color": "blue" },

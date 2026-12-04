@@ -5,7 +5,7 @@ using System.Text;
 namespace Squadra.Missions
 {
     /// <summary>
-    /// Writes a mission as version 2 file text: indented by two spaces, one player or node to
+    /// Writes a mission in the current format: indented by two spaces, one player or node to
     /// a line, numbers in the shortest form that reads back exactly.
     /// </summary>
     static class MissionJsonWriter
@@ -19,6 +19,7 @@ namespace Squadra.Missions
             text.Append("  \"schemaVersion\": ").Append(MissionDefinition.SchemaVersion).Append(",\n");
             text.Append("  \"id\": ").Append(Quoted(mission.Id)).Append(",\n");
             text.Append("  \"name\": ").Append(Quoted(mission.Name)).Append(",\n");
+            text.Append("  \"epicMusic\": ").Append(mission.EpicMusic ? "true" : "false").Append(",\n");
             text.Append("  \"map\": { \"distanceScale\": ").Append(Number(mission.DistanceScale, "the distance scale"))
                 .Append(" },\n");
 

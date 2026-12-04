@@ -14,9 +14,10 @@ namespace Squadra.Tests
     {
         // A small complete mission: two players and three nodes.
         const string Sample = @"{
-  ""schemaVersion"": 2,
+  ""schemaVersion"": 3,
   ""id"": ""sample-mission"",
   ""name"": ""Sample"",
+  ""epicMusic"": false,
   ""map"": { ""distanceScale"": 2.5 },
   ""players"": [
     { ""id"": ""player1"", ""color"": ""blue"" },
@@ -219,7 +220,7 @@ namespace Squadra.Tests
                     Assert.AreEqual(text, MissionJson.Write(copy), "saving the reopened file changes nothing");
                 }
 
-                StringAssert.Contains("\"schemaVersion\": 2", first);
+                StringAssert.Contains("\"schemaVersion\": 3", first);
                 StringAssert.Contains("\"type\": \"asteroid\", \"size\": 0.3,", first, "the default is written as typed, not as 0.30000001");
                 StringAssert.Contains("\"type\": \"moon\", \"size\": 0.5,", first);
                 StringAssert.Contains("\"type\": \"planet\", \"size\": 1,", first);
@@ -271,7 +272,7 @@ namespace Squadra.Tests
         {
             string text = MissionJson.Write(Read(Sample));
 
-            StringAssert.Contains("\"schemaVersion\": 2", text);
+            StringAssert.Contains("\"schemaVersion\": 3", text);
             StringAssert.Contains("\"owner\": null", text);
             StringAssert.DoesNotContain("\"edges\"", text);
             StringAssert.DoesNotContain("production", text, "what a node produces follows from its type");
@@ -327,12 +328,12 @@ namespace Squadra.Tests
         [TestCase("")]
         [TestCase("   ")]
         [TestCase("{")]
-        [TestCase("{ \"schemaVersion\": 2, }")]
+        [TestCase("{ \"schemaVersion\": 3, }")]
         [TestCase("{ 'schemaVersion': 1 }")]
-        [TestCase("{ \"schemaVersion\": 2 } trailing")]
+        [TestCase("{ \"schemaVersion\": 3 } trailing")]
         [TestCase("{ \"schemaVersion\": 01 }")]
         [TestCase("{ \"schemaVersion\": NaN }")]
-        [TestCase("{ \"schemaVersion\": 2 // comment\n}")]
+        [TestCase("{ \"schemaVersion\": 3 // comment\n}")]
         [TestCase("{ \"name\": \"unterminated }")]
         [TestCase("{ \"name\": \"bad \\q escape\" }")]
         [TestCase("{ \"schemaVersion\" 1 }")]
@@ -369,9 +370,10 @@ namespace Squadra.Tests
             Rejected("null", IssueCode.WrongType);
         }
 
-        [TestCase("\"schemaVersion\": 2,", "", "schemaVersion")]
+        [TestCase("\"schemaVersion\": 3,", "", "schemaVersion")]
         [TestCase("\"id\": \"sample-mission\",", "", "id")]
         [TestCase("\"name\": \"Sample\",", "", "name")]
+        [TestCase("\"epicMusic\": false,", "", "epicMusic")]
         [TestCase("\"map\": { \"distanceScale\": 2.5 },", "", "map")]
         [TestCase("{ \"distanceScale\": 2.5 }", "{ }", "map.distanceScale")]
         [TestCase("{ \"id\": \"player2\", \"color\": \"red\" }", "{ \"id\": \"player2\" }", "players[1].color")]
@@ -393,7 +395,7 @@ namespace Squadra.Tests
         [Test]
         public void The_three_lists_are_required_too()
         {
-            string json = "{ \"schemaVersion\": 2, \"id\": \"a\", \"name\": \"A\", \"map\": { \"distanceScale\": 1 } }";
+            string json = "{ \"schemaVersion\": 3, \"id\": \"a\", \"name\": \"A\", \"epicMusic\": false, \"map\": { \"distanceScale\": 1 } }";
             MissionReadResult result = MissionJson.Read(json);
 
             Assert.IsFalse(result.Ok);
@@ -412,7 +414,7 @@ namespace Squadra.Tests
         [TestCase("\"size\": 0.5, ", "\"size\": 0.5, \"Size\": 0.5, ", "nodes[1].Size")]
         [TestCase("\"size\": 0.5, ", "\"size\": 0.5, \"radius\": 0.5, ", "nodes[1].radius")]
         [TestCase("{ \"x\": 3, \"y\": 4 }", "{ \"x\": 3, \"y\": 4, \"z\": 0 }", "nodes[1].position.z")]
-        [TestCase("\"schemaVersion\": 2,", "\"schemaVersion\": 2, \"SchemaVersion\": 1,", "SchemaVersion")]
+        [TestCase("\"schemaVersion\": 3,", "\"schemaVersion\": 3, \"SchemaVersion\": 1,", "SchemaVersion")]
         public void An_unknown_field_is_refused_at_every_level(string find, string replacement, string unknown)
         {
             MissionIssue issue = Rejected(With(find, replacement), IssueCode.UnknownField);
@@ -421,6 +423,7 @@ namespace Squadra.Tests
 
         [TestCase("\"id\": \"sample-mission\"", "\"id\": 7", "id")]
         [TestCase("\"name\": \"Sample\"", "\"name\": null", "name")]
+        [TestCase("\"epicMusic\": false", "\"epicMusic\": \"true\"", "epicMusic")]
         [TestCase("\"map\": { \"distanceScale\": 2.5 }", "\"map\": 2.5", "map")]
         [TestCase("\"distanceScale\": 2.5", "\"distanceScale\": \"2.5\"", "map.distanceScale")]
         [TestCase("\"type\": \"moon\"", "\"type\": 1", "nodes[1].type")]
@@ -435,7 +438,7 @@ namespace Squadra.Tests
         [TestCase("\"darts\": 0", "\"darts\": \"0\"", "nodes[1].darts")]
         [TestCase("\"darts\": 0", "\"darts\": null", "nodes[1].darts")]
         [TestCase("{ \"id\": \"player2\", \"color\": \"red\" }", "[\"player2\", \"red\"]", "players[1]")]
-        [TestCase("\"schemaVersion\": 2", "\"schemaVersion\": \"2\"", "schemaVersion")]
+        [TestCase("\"schemaVersion\": 3", "\"schemaVersion\": \"3\"", "schemaVersion")]
         public void A_value_of_the_wrong_type_is_refused(string find, string replacement, string where)
         {
             MissionIssue issue = Rejected(With(find, replacement), IssueCode.WrongType);
@@ -443,31 +446,53 @@ namespace Squadra.Tests
         }
 
         [TestCase("1")]
-        [TestCase("3")]
+        [TestCase("4")]
         [TestCase("0")]
         [TestCase("-1")]
         [TestCase("1.5")]
         [TestCase("10000000000000000000000")]
         public void Another_format_version_is_refused(string version)
         {
-            MissionIssue issue = Rejected(With("\"schemaVersion\": 2", "\"schemaVersion\": " + version),
+            MissionIssue issue = Rejected(With("\"schemaVersion\": 3", "\"schemaVersion\": " + version),
                 IssueCode.UnsupportedSchemaVersion);
             StringAssert.Contains(version, issue.Message);
             StringAssert.Contains("version 2", issue.Message);
         }
 
         [Test]
-        public void Version_two_rejects_edges_as_an_unknown_field()
+        public void The_current_version_rejects_edges_as_an_unknown_field()
         {
             MissionIssue issue = Rejected(With("\"nodes\":", "\"edges\": [], \"nodes\":"), IssueCode.UnknownField);
             Assert.AreEqual("edges", issue.Location);
         }
 
         [Test]
+        public void Version_two_opens_with_regular_music_and_saves_as_version_three()
+        {
+            string legacy = With("\"schemaVersion\": 3", "\"schemaVersion\": 2");
+            Assert.AreEqual("epicMusic", Rejected(legacy, IssueCode.UnknownField).Location);
+
+            MissionDefinition mission = Read(legacy.Replace("\"epicMusic\": false,", ""));
+            Assert.IsFalse(mission.EpicMusic);
+            string saved = MissionJson.Write(mission);
+            StringAssert.Contains("\"schemaVersion\": 3", saved);
+            StringAssert.Contains("\"epicMusic\": false", saved);
+        }
+
+        [Test]
+        public void Epic_music_round_trips_as_a_boolean()
+        {
+            MissionDefinition mission = Read(With("\"epicMusic\": false", "\"epicMusic\": true"));
+            string saved = MissionJson.Write(mission);
+            StringAssert.Contains("\"epicMusic\": true", saved);
+            Assert.IsTrue(Read(saved).EpicMusic);
+        }
+
+        [Test]
         public void A_future_version_is_refused_on_its_version_alone()
         {
             // A later format may have fields this one does not know; only the version is reported.
-            string json = "{ \"schemaVersion\": 3, \"id\": \"a\", \"campaign\": { \"chapter\": 3 } }";
+            string json = "{ \"schemaVersion\": 4, \"id\": \"a\", \"campaign\": { \"chapter\": 3 } }";
             MissionReadResult result = MissionJson.Read(json);
 
             Assert.IsFalse(result.Ok);
