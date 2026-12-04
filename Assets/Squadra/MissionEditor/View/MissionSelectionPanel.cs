@@ -8,7 +8,7 @@ namespace Squadra
 {
     /// <summary>
     /// The Selection section of the property panel: the selected node's type, size, owner, Darts and
-    /// position, or the selected route's ends and distances. Its controls are made anew when the
+    /// position. Its controls are made anew when the
     /// selection changes and only brought up to date while it stays the same.
     /// </summary>
     sealed class MissionSelectionPanel
@@ -26,8 +26,6 @@ namespace Squadra
         bool built;
         DropdownField typeField;
         DropdownField ownerField;
-        Label mapDistanceValue;
-        Label gameDistanceValue;
 
         public MissionSelectionPanel(MissionEditorSession session, VisualElement body)
         {
@@ -57,14 +55,6 @@ namespace Squadra
                 ownerField.SetValueWithoutNotify(node.Owner ?? NeutralChoice);
                 foreach (MissionTextEntry entry in entries) entry.Refresh();
             }
-            else if (shown.Kind == SelectionKind.Edge)
-            {
-                MissionEdge edge = mission.FindEdge(shown.NodeId, shown.OtherNodeId);
-                if (edge == null) return;
-
-                mapDistanceValue.text = MissionFields.FormatDistance(mission.MapDistance(edge));
-                gameDistanceValue.text = MissionFields.FormatDistance(mission.GameDistance(edge));
-            }
         }
 
         void Build()
@@ -78,20 +68,9 @@ namespace Squadra
             built = true;
 
             if (shown.Kind == SelectionKind.None)
-                body.Add(MissionEditorRows.Note("Nothing is selected. Click a node or a route on the canvas."));
-            else if (shown.Kind == SelectionKind.Edge)
-                BuildRoute();
+                body.Add(MissionEditorRows.Note("Nothing is selected. Click a node on the canvas."));
             else
                 BuildNode(shown.NodeId);
-        }
-
-        void BuildRoute()
-        {
-            MissionEdge edge = session.Document.Mission.FindEdge(shown.NodeId, shown.OtherNodeId);
-            MissionEditorRows.ReadOnlyRow(body, "Route from", edge != null ? edge.Source : shown.NodeId);
-            MissionEditorRows.ReadOnlyRow(body, "To", edge != null ? edge.Target : shown.OtherNodeId);
-            mapDistanceValue = MissionEditorRows.ReadOnlyRow(body, "Map distance", "");
-            gameDistanceValue = MissionEditorRows.ReadOnlyRow(body, "Distance", "");
         }
 
         void BuildNode(string id)

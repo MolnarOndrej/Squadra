@@ -33,9 +33,7 @@ namespace Squadra
         MissionEditorDialog dialog;
 
         Button addNodeButton;
-        Button addConnectionButton;
         Button deleteButton;
-        Button distancesButton;
         Label zoomLabel;
         Label fileLabel;
         Label statusLabel;
@@ -94,9 +92,7 @@ namespace Squadra
             content = root.Q("editorContent");
             canvas = root.Q<MissionCanvas>("canvas");
             addNodeButton = root.Q<Button>("addNodeButton");
-            addConnectionButton = root.Q<Button>("addConnectionButton");
             deleteButton = root.Q<Button>("deleteButton");
-            distancesButton = root.Q<Button>("distancesButton");
             zoomLabel = root.Q<Label>("zoomLabel");
             fileLabel = root.Q<Label>("fileLabel");
             statusLabel = root.Q<Label>("statusLabel");
@@ -129,12 +125,10 @@ namespace Squadra
             root.Q<Button>("saveButton").clicked += session.Save;
             root.Q<Button>("saveAsButton").clicked += session.SaveAs;
             addNodeButton.clicked += session.ArmAddNode;
-            addConnectionButton.clicked += session.ArmAddConnection;
             deleteButton.clicked += () => session.DeleteSelected();
             root.Q<Button>("zoomOutButton").clicked += canvas.ZoomOut;
             root.Q<Button>("zoomInButton").clicked += canvas.ZoomIn;
             root.Q<Button>("fitButton").clicked += canvas.FitToMap;
-            distancesButton.clicked += () => session.ShowDistances = !session.ShowDistances;
         }
 
         void Update()
@@ -253,8 +247,6 @@ namespace Squadra
         void RefreshToolbar()
         {
             addNodeButton.EnableInClassList(OnClass, session.Tool == EditorTool.AddNode);
-            addConnectionButton.EnableInClassList(OnClass, session.Tool == EditorTool.AddConnection);
-            distancesButton.EnableInClassList(OnClass, session.ShowDistances);
             deleteButton.SetEnabled(session.Selection.Kind != SelectionKind.None);
             zoomLabel.text = canvas.ZoomText;
 
@@ -266,22 +258,8 @@ namespace Squadra
             hintLabel.text = Hint;
         }
 
-        string Hint
-        {
-            get
-            {
-                switch (session.Tool)
-                {
-                    case EditorTool.AddNode:
-                        return "Click the canvas to place a node.  Esc or right-click cancels.";
-                    case EditorTool.AddConnection:
-                        return session.ConnectionSource == null
-                            ? "Click the first node of the route.  Esc or right-click cancels."
-                            : "Click the node to connect to " + session.ConnectionSource + ".  Esc or right-click cancels.";
-                    default:
-                        return "Drag a node to move it.  Drag the background to pan.  Scroll to zoom.";
-                }
-            }
-        }
+        string Hint => session.Tool == EditorTool.AddNode
+            ? "Click the canvas to place a node.  Esc or right-click cancels."
+            : "Drag a node to move it.  Drag the background to pan.  Scroll to zoom.";
     }
 }

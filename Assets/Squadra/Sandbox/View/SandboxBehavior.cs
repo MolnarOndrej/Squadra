@@ -33,13 +33,13 @@ namespace Squadra
         SandboxOverride mostTravellingDots = new SandboxOverride(DartDisplay.DefaultMostTravellingDots);
 
         [Header("Rules")]
-        [Tooltip("Fleet speed in map units per second. The preview shows it only in how far a fleet near "
+        [Tooltip("Fleet speed in game units per second. The preview shows it only in how far a fleet near "
             + "either end of its course has fanned out.")]
         [SerializeField] SandboxOverride fleetSpeed = new SandboxOverride((float)new MatchConfig().FleetSpeed);
-        [Tooltip("Seconds per Dart built on a planet, as its caption shows.")]
+        [Tooltip("Seconds per Dart built on a planet.")]
         [SerializeField]
         SandboxOverride planetProductionInterval = new SandboxOverride((float)NodeConfig.PlanetProductionInterval);
-        [Tooltip("Seconds per Dart built on a moon, as its caption shows.")]
+        [Tooltip("Seconds per Dart built on a moon.")]
         [SerializeField]
         SandboxOverride moonProductionInterval = new SandboxOverride((float)NodeConfig.MoonProductionInterval);
 

@@ -8,16 +8,15 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// Draws the mission canvas: the grid, routes as straight lines, a disc for each planet, a
-    /// crescent for each moon and a rock for each asteroid in its owner's color, the selection and
-    /// the connection being made. A node's symbol is as large as its body is on the map, the
-    /// <see cref="NodeFootprint"/>; the dark edge, a planet's rim, the marker of a body too small to
-    /// see and the selection ring are drawn around that in fixed pixels and are no part of its size.
+    /// Draws the mission canvas: the grid, the selection, and a disc for each planet, a crescent for
+    /// each moon and a rock for each asteroid in its owner's color. A node's symbol follows its
+    /// <see cref="NodeFootprint"/>. The dark edge, a planet's rim, the marker of a body too small to
+    /// see and the selection ring are drawn around it at fixed pixel sizes.
     /// It reads the session and the viewport and keeps nothing between frames.
     /// </summary>
     static class MissionCanvasPainter
     {
-        // The dark edge that sets a symbol off from the grid and the routes: this far outside the body.
+        // The dark edge that sets a symbol off from the grid: this far outside the body.
         const float EdgeWidth = 2f;
 
         // A planet shows its rim once there is room for one inside it.
@@ -37,7 +36,6 @@ namespace Squadra
         static readonly Color GridColor = new Color(0.53f, 0.57f, 0.69f, 0.07f);
         static readonly Color GridMajorColor = new Color(0.53f, 0.57f, 0.69f, 0.14f);
         static readonly Color AxisColor = new Color(0.53f, 0.57f, 0.69f, 0.32f);
-        static readonly Color RouteColor = new Color(0.62f, 0.67f, 0.8f, 0.75f);
         static readonly Color OutlineColor = new Color(0.02f, 0.024f, 0.06f, 1f);
 
         /// <summary>
@@ -50,12 +48,7 @@ namespace Squadra
             return body.Radius < SmallestPlainRadius ? MarkerRadius : body.Radius;
         }
 
-        /// <param name="pointer">
-        /// Where the pointer is on the canvas, or null while it is outside: the line of a connection
-        /// being made ends there.
-        /// </param>
-        public static void Draw(Painter2D painter, Rect box, MapViewport viewport, MissionEditorSession session,
-            Vector2? pointer)
+        public static void Draw(Painter2D painter, Rect box, MapViewport viewport, MissionEditorSession session)
         {
             painter.lineCap = LineCap.Round;
             painter.lineJoin = LineJoin.Round;
@@ -63,25 +56,6 @@ namespace Squadra
 
             MissionDefinition mission = session.Document.Mission;
             Selection selection = session.Selection;
-            foreach (MissionEdge edge in mission.Edges)
-            {
-                MissionNode source = mission.FindNode(edge.Source);
-                MissionNode target = mission.FindNode(edge.Target);
-                if (source == null || target == null) continue;
-
-                bool selected = selection.IsEdge(edge);
-                Line(painter, viewport.MapToCanvas(source.X, source.Y), viewport.MapToCanvas(target.X, target.Y),
-                    selected ? Palette.Accent : RouteColor, selected ? 4f : 2f);
-            }
-
-            // The connection being made, from its first node to the pointer.
-            MissionNode from = session.ConnectionSource != null ? mission.FindNode(session.ConnectionSource) : null;
-            if (from != null && pointer.HasValue)
-            {
-                Color pending = Palette.Accent;
-                pending.a = 0.7f;
-                Line(painter, viewport.MapToCanvas(from.X, from.Y), pointer.Value, pending, 2f);
-            }
 
             // In mission order, so that of two overlapping bodies the later one is on top: the one a
             // click picks.
@@ -92,7 +66,7 @@ namespace Squadra
                 if (!body.Touches(box, DrawMargin)) continue;
 
                 DrawNode(painter, outline, body, node.Type, PlayerColors.Of(mission, node));
-                if (selection.IsNode(node.Id) || MissionRules.SameId(session.ConnectionSource, node.Id))
+                if (selection.IsNode(node.Id))
                 {
                     double ring = ReachOf(body) + SelectionGap;
                     Stroke(painter, outline.Circle(body.X, body.Y, ring), Palette.Accent, SelectionWidth);

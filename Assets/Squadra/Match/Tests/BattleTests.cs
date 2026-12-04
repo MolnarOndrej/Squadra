@@ -19,15 +19,14 @@ namespace Squadra.Tests
         {
             var config = new MatchConfig { FleetSpeed = 2 };
             config.Nodes.AddRange(nodes);
-            config.ConnectAll();
             return new Match(config);
         }
 
         static NodeConfig Planet(float x, Faction owner, int darts) =>
-            NodeConfig.Planet("Planet", new MapPoint(x, 0), owner, darts);
+            NodeConfig.Planet(new MapPoint(x, 0), owner, darts);
 
         static NodeConfig MoonAt(float x, Faction owner = Faction.Neutral, int darts = 0) =>
-            NodeConfig.Moon("Moon", new MapPoint(x, 0), owner, darts);
+            NodeConfig.Moon(new MapPoint(x, 0), owner, darts);
 
         /// <summary>A planet that never produces, so battles can be set up with exact counts.</summary>
         static NodeConfig Idle(float x, Faction owner, int darts)
@@ -136,7 +135,6 @@ namespace Squadra.Tests
             config.Nodes.Add(Idle(0, Faction.Blue, 40));
             config.Nodes.Add(Idle(2, Faction.Red, 2));
             config.Nodes.Add(Idle(500, Faction.Red, 1));
-            config.ConnectAll();
             var match = new Match(config);
 
             match.TryLaunch(Faction.Blue, Source, Target);
@@ -855,7 +853,6 @@ namespace Squadra.Tests
             config.Nodes.Add(Idle(0, Faction.Blue, 10));
             config.Nodes.Add(Idle(2, Faction.Red, 10));
 
-            config.ConnectAll();
             var first = new Match(config);
             first.TryLaunch(Faction.Blue, 0, 1);
             first.Advance(3);

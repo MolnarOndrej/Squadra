@@ -14,9 +14,8 @@ namespace Squadra.Preparation
     ///
     /// Map positions become game positions by the distance scale, X to the right and Y up; body sizes are
     /// radii in game units already and are kept as they are. Nodes and players keep their file IDs; the
-    /// match gets node indices in file order, and routes are resolved by node ID. Every world is given a
-    /// surface variant and a name from its own type's pool, dealt so that a mission repeats neither before
-    /// its pool runs out, and the mission is given one space backdrop.
+    /// match gets node indices in file order. Every world is dealt a surface variant from its type's
+    /// pool, and the mission is given one space backdrop.
     /// </summary>
     public static class MissionPreparation
     {
@@ -172,12 +171,6 @@ namespace Squadra.Preparation
                     problems.Add(at + ".type: No " + type + " surface materials come with the game, so node " + node.Id
                         + " cannot be shown. Add a material to the " + type + " pool.");
                 }
-
-                if (pool.Names.Count == 0)
-                {
-                    problems.Add(at + ".type: The " + type + " name dictionary has no names, so node " + node.Id
-                        + " cannot be named. Add names to it.");
-                }
             }
 
             if (darts > MaxStartingDarts)
@@ -226,8 +219,6 @@ namespace Squadra.Preparation
                     problems.Add(at + " is assigned the " + MissionRules.NameOf(node.Type) + " surface \""
                         + look.VariantId + "\", which this game does not have.");
                 }
-
-                if (look.Name.Trim().Length == 0) problems.Add(at + " has no name in the world assignment.");
             }
 
             foreach (string nodeId in assignment.NodeIds)
@@ -239,9 +230,8 @@ namespace Squadra.Preparation
 
         // ------------------------------------------------------------------ results
 
-        // Each type is dealt on its own, surfaces and names separately, so one pool running out never makes
-        // the other repeat early. Types and nodes go in a fixed order, and the backdrop comes last, so one
-        // random sequence gives one deal.
+        // Types and nodes go in a fixed order, and the backdrop comes last, so one random sequence
+        // gives one deal. Each type uses all its surfaces before repeating.
         static WorldAssignment Deal(MissionDefinition mission, WorldPools pools, Random random)
         {
             var looks = new Dictionary<string, WorldLook>(StringComparer.Ordinal);
@@ -252,9 +242,8 @@ namespace Squadra.Preparation
 
                 WorldPool pool = pools.For(type);
                 List<string> variants = AppearanceDealer.Deal(pool.VariantIds, nodes.Count, random);
-                List<string> names = AppearanceDealer.Deal(pool.Names, nodes.Count, random);
                 for (int i = 0; i < nodes.Count; i++)
-                    looks.Add(nodes[i].Id, new WorldLook(variants[i], names[i]));
+                    looks.Add(nodes[i].Id, new WorldLook(variants[i]));
             }
 
             var ordered = new List<KeyValuePair<string, WorldLook>>();
@@ -276,15 +265,7 @@ namespace Squadra.Preparation
                     (float)node.Size, looks.For(node.Id)));
             }
 
-            var routes = new List<Route>();
-            foreach (MissionEdge edge in mission.Edges)
-            {
-                int source = mission.Nodes.FindIndex(node => MissionRules.SameId(node.Id, edge.Source));
-                int target = mission.Nodes.FindIndex(node => MissionRules.SameId(node.Id, edge.Target));
-                routes.Add(new Route(source, target));
-            }
-
-            return new PreparedMission(mission.Id, mission.Name, worlds, routes, looks);
+            return new PreparedMission(mission.Id, mission.Name, worlds, looks);
         }
 
         static NodeKind KindOf(MissionNodeType type)

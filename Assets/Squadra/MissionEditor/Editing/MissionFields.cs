@@ -26,13 +26,6 @@ namespace Squadra.MissionEditing
             return value.ToString(CultureInfo.InvariantCulture);
         }
 
-        /// <summary>A distance as labels show it, rounded to three decimals. For reading only.</summary>
-        public static string FormatDistance(double distance)
-        {
-            if (!MissionRules.IsFinite(distance)) return "?";
-            return distance.ToString("0.###", CultureInfo.InvariantCulture);
-        }
-
         public static bool TryParseCoordinate(string text, out double value, out string error)
         {
             error = null;

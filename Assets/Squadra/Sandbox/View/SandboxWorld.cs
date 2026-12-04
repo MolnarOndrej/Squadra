@@ -17,7 +17,6 @@ namespace Squadra
     public sealed class SandboxWorld : MonoBehaviour
     {
         [Header("World")]
-        [SerializeField] string worldName = "World";
         [SerializeField] NodeKind kind = NodeKind.Planet;
         [Tooltip("ID of the surface in the world looks, such as thalassa or lune. Empty, or not a surface of "
             + "this type, for the type's first one.")]
@@ -73,9 +72,9 @@ namespace Squadra
             var position = new MapPoint(transform.position.x, transform.position.y);
             switch (kind)
             {
-                case NodeKind.Moon: return NodeConfig.Moon(worldName, position, owner, darts);
-                case NodeKind.Asteroid: return NodeConfig.Asteroid(worldName, position, owner, darts);
-                default: return NodeConfig.Planet(worldName, position, owner, darts);
+                case NodeKind.Moon: return NodeConfig.Moon(position, owner, darts);
+                case NodeKind.Asteroid: return NodeConfig.Asteroid(position, owner, darts);
+                default: return NodeConfig.Planet(position, owner, darts);
             }
         }
 
@@ -102,7 +101,7 @@ namespace Squadra
         public void Dress(WorldLooks looks, NodeKind shownKind)
         {
             if (looks != null && looks.TryGetSurfaceOrFirst(shownKind, surface, out Material material))
-                View.Setup(worldName, transform.position, size, material);
+                View.Setup(transform.position, size, material);
             dressedKind = shownKind;
             dressedLooks = looks;
             dressed = true;

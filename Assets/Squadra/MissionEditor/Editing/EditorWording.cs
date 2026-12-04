@@ -7,7 +7,7 @@ namespace Squadra.MissionEditing
     /// <summary>Small pieces of wording the editor's status lines and dialogs share.</summary>
     public static class EditorWording
     {
-        /// <summary>A count with its noun, in the plural unless there is exactly one: "1 route", "3 routes".</summary>
+        /// <summary>A count with its noun, in the plural unless there is exactly one: "1 warning", "3 warnings".</summary>
         public static string Count(int count, string noun)
         {
             return count + " " + noun + (count == 1 ? "" : "s");

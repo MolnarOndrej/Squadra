@@ -22,8 +22,6 @@ namespace Squadra.Simulation
         readonly List<Fleet> fleets = new List<Fleet>();
         readonly List<Fleet> arrivals = new List<Fleet>();
         readonly List<Battle> battles = new List<Battle>();
-        readonly List<Route> routes = new List<Route>();
-        readonly HashSet<Route> routeSet = new HashSet<Route>();
         readonly MatchRoster roster;
         readonly bool endsOnElimination;
         readonly bool thirdSideWaits;
@@ -40,13 +38,6 @@ namespace Squadra.Simulation
             for (int i = 0; i < config.Nodes.Count; i++)
                 nodes.Add(new Node(i, config.Nodes[i], CaptureDuration));
 
-            foreach (Route route in config.Routes)
-            {
-                if (!IsNode(route.A) || !IsNode(route.B) || route.A == route.B)
-                    throw new ArgumentException("The route " + route + " does not join two objects of this map.", nameof(config));
-                if (routeSet.Add(route)) routes.Add(route);
-            }
-
             Human = config.Human;
             roster = new MatchRoster(config, nodes);
             endsOnElimination = config.EndsOnElimination;
@@ -55,9 +46,6 @@ namespace Squadra.Simulation
 
         public IReadOnlyList<Node> Nodes => nodes;
         public IReadOnlyList<Fleet> Fleets => fleets;
-
-        /// <summary>The routes fleets may travel, each once, in the order the configuration listed them.</summary>
-        public IReadOnlyList<Route> Routes => routes;
 
         /// <summary>The battles being fought right now, at most one per map object.</summary>
         public IReadOnlyList<Battle> Battles => battles;
@@ -138,20 +126,16 @@ namespace Squadra.Simulation
             return MapPoint.Distance(nodes[sourceId].Position, nodes[targetId].Position) / FleetSpeed;
         }
 
-        /// <summary>True when a route joins the two objects directly, in either direction.</summary>
-        public bool AreConnected(int a, int b) => routeSet.Contains(new Route(a, b));
-
         /// <summary>
         /// True when <paramref name="issuer"/> may send the fleet stationed at the source to the target:
         /// the issuer owns the source, the source holds Darts that are neither mid-capture nor committed
-        /// to a battle, and a route joins the source directly to a different target.
+        /// to a battle. The target can be any other world.
         /// </summary>
         public bool CanLaunch(Faction issuer, int sourceId, int targetId)
         {
             if (Status != MatchStatus.InProgress) return false;
             if (issuer == Faction.Neutral) return false;
             if (!IsNode(sourceId) || !IsNode(targetId) || sourceId == targetId) return false;
-            if (!AreConnected(sourceId, targetId)) return false;
 
             Node source = nodes[sourceId];
             return source.Owner == issuer && !source.IsBeingCaptured && !source.IsContested && source.Darts > 0;
@@ -315,7 +299,7 @@ namespace Squadra.Simulation
             if (battle == null || battle.Involves(fleet.Faction)) return;
 
             throw new NotSupportedException(
-                "A " + fleet.Faction + " fleet reached " + nodes[fleet.TargetId].Name + " during a battle between "
+                "A " + fleet.Faction + " fleet reached world " + fleet.TargetId + " during a battle between "
                 + battle.Stationed + " and " + battle.Arriving + ". Battles with a third side are not supported.");
         }
 
@@ -455,9 +439,7 @@ namespace Squadra.Simulation
             problem = null;
             if (!IsPlayer(faction)) problem = faction + " is not a player of this match.";
             else if (!IsNode(sourceId) || !IsNode(targetId)) problem = "It needs a world to set out from and one to fly to.";
-            else if (sourceId == targetId) problem = "It sets out from and flies to " + nodes[sourceId].Name + ".";
-            else if (!AreConnected(sourceId, targetId))
-                problem = "No route from " + nodes[sourceId].Name + " to " + nodes[targetId].Name + ".";
+            else if (sourceId == targetId) problem = "It needs two different worlds.";
             else if (darts < 1) problem = "A fleet needs at least one Dart.";
             else if (!(progress >= 0 && progress <= 1)) problem = "How far along it is must be from 0 to 1.";
             if (problem != null) return false;
@@ -479,8 +461,8 @@ namespace Squadra.Simulation
             problem = null;
             if (!IsNode(nodeId)) problem = "There is no such world.";
             else if (!IsPlayer(captor)) problem = captor + " is not a player of this match.";
-            else if (nodes[nodeId].Owner == captor) problem = captor + " already owns " + nodes[nodeId].Name + ".";
-            else if (nodes[nodeId].IsContested) problem = "A battle is being fought at " + nodes[nodeId].Name + ".";
+            else if (nodes[nodeId].Owner == captor) problem = captor + " already owns this world.";
+            else if (nodes[nodeId].IsContested) problem = "A battle is being fought at this world.";
             else if (!(progress >= 0 && progress <= 1)) problem = "Capture progress must be from 0 to 1.";
             if (problem != null) return false;
 
@@ -501,10 +483,10 @@ namespace Squadra.Simulation
             problem = null;
             if (!IsNode(nodeId)) problem = "There is no such world.";
             else if (!IsPlayer(attacker)) problem = attacker + " is not a player of this match.";
-            else if (nodes[nodeId].IsContested) problem = "A battle is already being fought at " + nodes[nodeId].Name + ".";
+            else if (nodes[nodeId].IsContested) problem = "A battle is already being fought at this world.";
             else if (darts < 0) problem = "The attackers cannot be fewer than none.";
             else if (darts > 0 && nodes[nodeId].Darts > 0 && nodes[nodeId].Occupant == attacker)
-                problem = "The Darts stationed at " + nodes[nodeId].Name + " are " + attacker + "'s own.";
+                problem = "The Darts stationed here are " + attacker + "'s own.";
             if (problem != null) return false;
 
             Node node = nodes[nodeId];
@@ -585,7 +567,7 @@ namespace Squadra.Simulation
         /// <summary>
         /// Makes an object another kind, producing a Dart every <paramref name="productionInterval"/>
         /// seconds unless it is an asteroid, and with its production switched on, as for a new object of that
-        /// kind. Owner, Darts, a capture and a battle there stay as they are, and so do routes and fleets.
+        /// kind. Owner, Darts, a capture and a battle there stay as they are, and so do the fleets in transit.
         /// </summary>
         public bool TrySetKind(int nodeId, NodeKind kind, double productionInterval, out string problem)
         {

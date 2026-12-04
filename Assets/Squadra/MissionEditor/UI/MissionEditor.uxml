@@ -15,7 +15,6 @@
                 <ui:Button name="saveAsButton" text="Save As" class="tool-button" />
                 <ui:VisualElement class="toolbar__gap" />
                 <ui:Button name="addNodeButton" text="Add Node" class="tool-button" />
-                <ui:Button name="addConnectionButton" text="Add Connection" class="tool-button" />
                 <ui:Button name="deleteButton" text="Delete Selected" class="tool-button" />
                 <ui:VisualElement class="toolbar__gap" />
                 <ui:Button name="zoomOutButton" text="-" class="tool-button tool-button--square" />
@@ -23,7 +22,6 @@
                 <ui:Button name="zoomInButton" text="+" class="tool-button tool-button--square" />
                 <ui:Button name="fitButton" text="Fit to Map" class="tool-button" />
                 <ui:VisualElement class="toolbar__gap" />
-                <ui:Button name="distancesButton" text="Distances" class="tool-button" />
                 <ui:VisualElement class="toolbar__spring" />
                 <ui:Label name="fileLabel" class="toolbar__file" />
             </ui:VisualElement>

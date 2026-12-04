@@ -9,7 +9,7 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// Makes sure the assets the scenes are built from exist: the materials of the backdrop, the world
-    /// surfaces, the Darts and the effects, the Dart mesh, the styles of the worlds, routes and fleets,
+    /// surfaces, the Darts and the effects, the Dart mesh, the styles of the worlds, order previews and fleets,
     /// the post-processing profile, and the world looks that list which surfaces each type of world can
     /// be given and which space backdrops a mission can be shown against.
     ///
@@ -34,11 +34,10 @@ namespace Squadra.EditorTools
         public const string MeshFolder = ProjectFolders.Root + "/Visuals/Meshes";
         public const string DartMeshPath = MeshFolder + "/Dart.asset";
         public const string SettingsFolder = ProjectFolders.Root + "/Visuals/PostProcessing";
-        public const string NamesFolder = ProjectFolders.Root + "/Visuals/WorldNames";
         public const string WorldLooksPath = ProjectFolders.Root + "/Visuals/WorldLooks.asset";
         public const string StylesFolder = ProjectFolders.Root + "/Visuals/Styles";
         public const string WorldStylePath = StylesFolder + "/WorldStyle.asset";
-        public const string RouteStylePath = StylesFolder + "/RouteStyle.asset";
+        public const string OrderPreviewStylePath = StylesFolder + "/OrderPreviewStyle.asset";
         public const string FleetStylePath = StylesFolder + "/FleetStyle.asset";
 
         // The sun sits just outside the top-left of the frame; planets are lit from there.
@@ -287,7 +286,7 @@ namespace Squadra.EditorTools
         // ------------------------------------------------------------------ styles
 
         /// <summary>
-        /// Creates the world, route and fleet styles that are missing, with the defaults their types give
+        /// Creates the world, order preview and fleet styles that are missing, with the defaults their types give
         /// them. Load them with <see cref="LoadStyles"/>, after any new scene has been opened.
         /// </summary>
         public static void EnsureStyles()
@@ -295,7 +294,7 @@ namespace Squadra.EditorTools
             Directory.CreateDirectory(StylesFolder);
             AssetDatabase.Refresh();
             EnsureAsset<WorldStyle>(WorldStylePath);
-            EnsureAsset<RouteStyle>(RouteStylePath);
+            EnsureAsset<OrderPreviewStyle>(OrderPreviewStylePath);
             EnsureAsset<FleetStyle>(FleetStylePath);
             KeepOrAssignDartLook(AssetDatabase.LoadAssetAtPath<FleetStyle>(FleetStylePath));
         }
@@ -322,7 +321,7 @@ namespace Squadra.EditorTools
             return new SceneStyles
             {
                 World = AssetDatabase.LoadAssetAtPath<WorldStyle>(WorldStylePath),
-                Routes = AssetDatabase.LoadAssetAtPath<RouteStyle>(RouteStylePath),
+                OrderPreview = AssetDatabase.LoadAssetAtPath<OrderPreviewStyle>(OrderPreviewStylePath),
                 Fleets = AssetDatabase.LoadAssetAtPath<FleetStyle>(FleetStylePath),
             };
         }
@@ -338,8 +337,7 @@ namespace Squadra.EditorTools
         /// <summary>
         /// Loads or creates the world looks and adds to their surface lists the materials of the three
         /// surface folders, and to the backdrop list those of the backdrop folder, that are not listed yet.
-        /// What is listed stays as it is. The name dictionaries are the text files in the names folder,
-        /// which are edited by hand; a dictionary already chosen is kept.
+        /// What is listed stays as it is.
         /// </summary>
         public static WorldLooks BuildWorldLooks()
         {
@@ -355,9 +353,6 @@ namespace Squadra.EditorTools
             FillSurfaces(SceneWiring.Property(serialized, "moons"), MoonFolder);
             FillSurfaces(SceneWiring.Property(serialized, "asteroids"), AsteroidFolder);
             FillSurfaces(SceneWiring.Property(serialized, "backdrops"), BackdropFolder);
-            KeepOrLoadNames(SceneWiring.Property(serialized, "planetNames"), "Planets");
-            KeepOrLoadNames(SceneWiring.Property(serialized, "moonNames"), "Moons");
-            KeepOrLoadNames(SceneWiring.Property(serialized, "asteroidNames"), "Asteroids");
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(looks);
             return looks;
@@ -402,16 +397,6 @@ namespace Squadra.EditorTools
                 entry.FindPropertyRelative("id").stringValue = material.name.ToLowerInvariant();
                 entry.FindPropertyRelative("material").objectReferenceValue = material;
             }
-        }
-
-        static void KeepOrLoadNames(SerializedProperty names, string type)
-        {
-            if (names.objectReferenceValue != null) return;
-
-            string path = NamesFolder + "/" + type + ".txt";
-            var dictionary = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
-            if (dictionary == null) Debug.LogWarning("Squadra: the name dictionary " + path + " is missing.");
-            names.objectReferenceValue = dictionary;
         }
 
         // ------------------------------------------------------------------ post-processing

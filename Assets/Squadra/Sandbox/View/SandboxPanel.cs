@@ -72,7 +72,6 @@ namespace Squadra
         Button speedButton;
         Label noWorldLabel;
         VisualElement worldSection;
-        Label worldNameLabel;
         Label worldStateLabel;
         TextField dartsField;
         DropdownField ownerField;
@@ -99,7 +98,6 @@ namespace Squadra
             speedButton = root.Q<Button>("speedButton");
             noWorldLabel = root.Q<Label>("noWorldLabel");
             worldSection = root.Q("worldSection");
-            worldNameLabel = root.Q<Label>("worldNameLabel");
             worldStateLabel = root.Q<Label>("worldStateLabel");
             dartsField = root.Q<TextField>("dartsField");
             ownerField = root.Q<DropdownField>("ownerField");
@@ -218,8 +216,6 @@ namespace Squadra
             if (!any) return;
 
             Node node = Session.Match.Nodes[selected];
-            worldNameLabel.text = node.Name;
-            worldNameLabel.style.color = Palette.Bright(Palette.Of(node.Owner), 0.3f);
             worldStateLabel.text = Describe(node);
             if (!IsFocused(dartsField)) dartsField.SetValueWithoutNotify(node.Darts.ToString(CultureInfo.InvariantCulture));
 

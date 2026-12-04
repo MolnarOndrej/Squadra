@@ -4,6 +4,7 @@ using Squadra.Pause;
 using Squadra.Preparation;
 using Squadra.Simulation;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.SceneManagement;
 
 namespace Squadra
@@ -24,7 +25,7 @@ namespace Squadra
     /// The controller sets the match up, runs the frame, owns the pause and leaves the scene. It tells the
     /// camera's <see cref="CameraControls"/> when they may take input and locks the camera when the match
     /// ends; the camera decides the view. The worlds are built by <see cref="Battlefield"/>, the player's selection and clicks are
-    /// <see cref="PlayerOrders"/>, the lines between worlds are <see cref="RouteLanes"/>, and what each
+    /// <see cref="PlayerOrders"/>, the pending order is drawn by <see cref="OrderPreview"/>, and what each
     /// match event looks and sounds like is <see cref="MatchFeedback"/>.
     /// </summary>
     public sealed class GameController : MonoBehaviour, IPausableRun
@@ -70,14 +71,14 @@ namespace Squadra
         [Tooltip("Zooms and moves the camera. The mission takes it no input under the pause menu or once it has ended.")]
         [SerializeField] CameraControls controls;
         [SerializeField] Material lineMaterial;
-        [Tooltip("How the lines between worlds look. Shared with every mission.")]
-        [SerializeField] RouteStyle routeStyle;
+        [Tooltip("How the order preview looks. Shared with the Sandbox.")]
+        [SerializeField, FormerlySerializedAs("routeStyle")] OrderPreviewStyle orderPreviewStyle;
 
         PreparedMission mission;
         WorldView[] worlds;
         Match match;
         PlayerOrders orders;
-        RouteLanes lanes;
+        OrderPreview orderPreview;
         bool paused;
         bool running;
         bool leaving;
@@ -155,9 +156,9 @@ namespace Squadra
             new MatchFeedback(worlds, fleets, effects, sounds, rig).Attach(match);
             match.StatusChanged += OnStatusChanged;
 
-            fleets.Bind(match, worlds, lineMaterial, routeStyle, sounds);
+            fleets.Bind(match, worlds, sounds);
             orders = new PlayerOrders(match, worlds, Player);
-            lanes = new RouteLanes(match.Routes, worlds, transform, lineMaterial, routeStyle);
+            orderPreview = new OrderPreview(worlds, transform, lineMaterial, orderPreviewStyle);
 
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();
@@ -189,7 +190,7 @@ namespace Squadra
             return index < 0 ? name : "SECTOR " + (index + 1).ToString("00") + "  -  " + name;
         }
 
-        // The mission's players, worlds and routes, with the capture and battle rules as set in the Inspector.
+        // The mission's players and worlds, with the capture and battle rules as set in the Inspector.
         MatchConfig BuildConfig()
         {
             MatchConfig config = mission.CreateConfig();
@@ -210,38 +211,37 @@ namespace Squadra
 
             // The camera first, so that everything below sees this frame's view. Its input is held like
             // orders: under the pause menu, on the frame the menu closes and once the match has ended.
-            bool takesInput = !paused && match.Status == MatchStatus.InProgress && Time.frameCount != inputHeldFrame;
-            bool overToolbar = takesInput && pauseMenu != null && pauseMenu.IsPointerOverToolbar();
+            bool canHover = !paused && match.Status == MatchStatus.InProgress;
+            bool takesInput = canHover && Time.frameCount != inputHeldFrame;
+            bool overToolbar = canHover && pauseMenu != null && pauseMenu.IsPointerOverToolbar();
             if (controls != null) controls.Tick(takesInput, overToolbar, false);
 
-            if (paused)
+            if (canHover)
             {
-                // No orders and no time. The selection and the hovered world stay as they were.
-            }
-            else if (match.Status == MatchStatus.InProgress)
-            {
-                // The frame the pause menu closes still belongs to the menu: its input is not an order.
-                if (takesInput) orders.ReadPointer(rig.Camera, overToolbar, controls != null && controls.Clicked);
+                // Refresh hover immediately when the menu closes. Its clicks still belong to the menu.
+                orders.ReadPointer(rig.Camera, overToolbar, takesInput, controls != null && controls.Clicked);
                 orders.CountDownNotice(Time.unscaledDeltaTime);
                 match.Advance(deltaTime);
                 orders.DropUnusableSelection();
             }
-            else
+            else if (!paused)
             {
                 // The match no longer advances; the views below keep their idle animation running.
                 orders.Clear();
             }
 
             int selected = orders.Selected;
-            int hovered = orders.Hovered;
+            int hovered = !paused && match.Status == MatchStatus.InProgress ? orders.Hovered : -1;
+            // Hover changes immediately with the menu even when game time is frozen for this frame.
+            bool snapHover = paused || Time.frameCount == inputHeldFrame;
             for (int i = 0; i < worlds.Length; i++)
             {
                 bool highlight = i == hovered && (selected >= 0 ? i != selected : orders.IsSelectable(i));
-                worlds[i].Refresh(match.Nodes[i], deltaTime, i == selected, highlight);
+                worlds[i].Refresh(match.Nodes[i], deltaTime, i == selected, highlight, snapHover);
             }
 
             fleets.Tick(deltaTime);
-            lanes.Refresh(match, Player, selected, hovered);
+            orderPreview.Refresh(match, Player, selected, hovered);
             hud.SetStatus(match);
             if (match.Status == MatchStatus.InProgress) hud.SetHint(orders.Hint);
         }

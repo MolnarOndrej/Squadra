@@ -379,10 +379,9 @@ namespace Squadra.Tests
         static Match NewMatch()
         {
             var config = new MatchConfig { FleetSpeed = 2 };
-            config.Nodes.Add(NodeConfig.Planet("Blue", new MapPoint(0, 0), Faction.Blue, 30));
-            config.Nodes.Add(NodeConfig.Planet("Red", new MapPoint(9, 0), Faction.Red, 30));
-            config.Nodes.Add(NodeConfig.Moon("Moon", new MapPoint(3, 0)));
-            config.ConnectAll();
+            config.Nodes.Add(NodeConfig.Planet(new MapPoint(0, 0), Faction.Blue, 30));
+            config.Nodes.Add(NodeConfig.Planet(new MapPoint(9, 0), Faction.Red, 30));
+            config.Nodes.Add(NodeConfig.Moon(new MapPoint(3, 0)));
             var match = new Match(config);
             Assert.IsTrue(match.TryLaunch(Faction.Blue, 0, 2));
             Assert.IsTrue(match.TryLaunch(Faction.Red, 1, 0));
@@ -409,7 +408,7 @@ namespace Squadra.Tests
             outcome.Status = match.Status;
             outcome.FleetsInTransit = match.Fleets.Count;
             foreach (Node node in match.Nodes)
-                outcome.Worlds.Add(node.Name + " " + node.Owner + " " + node.Darts + " " + node.Captor);
+                outcome.Worlds.Add(node.Id + " " + node.Owner + " " + node.Darts + " " + node.Captor);
             return outcome;
         }
 

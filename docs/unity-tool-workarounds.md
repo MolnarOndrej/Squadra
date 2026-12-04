@@ -42,7 +42,7 @@ Stdout is the returned value alone, with no prefix. The CLI also prints a hint l
   Intermittent (only after a restart). Seen 2026-11.
 - **The editor can clear the project's `Temp/` directory on restart.** Keep eval scripts and result files that must survive a restart in a scratch directory such as the gitignored `Logs/`.
   Seen 2026-12-03: an eval could no longer find its script in `Temp/` after the editor restarted. The same check ran from `Logs/`.
-- **`unity command test run -- --mode editor` right after a recompile can fail once** with "Editor closed the connection" or "No Pipeline instance found". Wait about 10 s and run it again.
+- **`unity command test run -- --mode editor` right after a recompile can fail once** with "Editor closed the connection" or "No Pipeline instance found". Wait for the recompile status to report completion. If a reload interrupts the synchronous test result, use `unity command test run -- --mode editor --async-tests true` and poll `unity command test status`.
   Intermittent; a run right after a recompile passed in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **`capture game_view` saves the Game window at its size on screen,** not at the Game view's rendering resolution: with the view set to 1920×1080 in a smaller window it wrote 1280×720. For a full-resolution picture in play mode, use `ScreenCapture.CaptureScreenshot(path)` from an eval and read the file a moment later.
   Check: set a 1920×1080 Game view in a window smaller than that, `capture game_view --output-path <file>`; a smaller picture = still true. Seen 2026-12-02.

@@ -6,7 +6,7 @@ namespace Squadra.Preparation
     /// <summary>
     /// The resolved look of one mission: its space backdrop and the look of every world, keyed by the
     /// mission's ID and each node's ID. It is decided once, when the mission is prepared, and then only
-    /// read: a restart, a return to the menu and a capture all show the same backdrop, names and surfaces.
+    /// read: a restart, a return to the menu and a capture all show the same backdrop and surfaces.
     /// Participants of a future multiplayer match must be handed the same assignment; rolling one of their
     /// own would not give the same worlds.
     /// </summary>

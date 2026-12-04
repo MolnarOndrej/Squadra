@@ -15,14 +15,13 @@ namespace Squadra.Tests
         {
             var config = new MatchConfig { FleetSpeed = 2 };
             config.Nodes.AddRange(nodes);
-            config.ConnectAll();
             return new Match(config);
         }
 
         /// <summary>A planet that never produces, so battles can be set up with exact counts.</summary>
         static NodeConfig Idle(float x, Faction owner, int darts)
         {
-            NodeConfig node = NodeConfig.Planet("Planet", new MapPoint(x, 0), owner, darts);
+            NodeConfig node = NodeConfig.Planet(new MapPoint(x, 0), owner, darts);
             node.ProductionInterval = 0;
             return node;
         }
@@ -30,7 +29,7 @@ namespace Squadra.Tests
         /// <summary>A moon that never produces.</summary>
         static NodeConfig IdleMoon(float x, Faction owner = Faction.Neutral, int darts = 0)
         {
-            NodeConfig node = NodeConfig.Moon("Moon", new MapPoint(x, 0), owner, darts);
+            NodeConfig node = NodeConfig.Moon(new MapPoint(x, 0), owner, darts);
             node.ProductionInterval = 0;
             return node;
         }
@@ -355,7 +354,6 @@ namespace Squadra.Tests
             config.Players.Add(new MatchPlayer(Faction.Blue, "Commander"));
             config.Nodes.Add(Idle(0, Faction.Blue, 9));
             config.Nodes.Add(Idle(4, Faction.Red, 2));
-            config.ConnectAll();
             var match = new Match(config);
 
             match.TryLaunch(Faction.Blue, 0, 1);
@@ -372,13 +370,11 @@ namespace Squadra.Tests
         {
             var neutral = new MatchConfig();
             neutral.Players.Add(new MatchPlayer(Faction.Neutral));
-            neutral.ConnectAll();
             Assert.Throws<ArgumentException>(() => new Match(neutral));
 
             var twice = new MatchConfig();
             twice.Players.Add(new MatchPlayer(Faction.Blue));
             twice.Players.Add(new MatchPlayer(Faction.Blue));
-            twice.ConnectAll();
             Assert.Throws<ArgumentException>(() => new Match(twice));
         }
 
@@ -418,7 +414,6 @@ namespace Squadra.Tests
             config.Nodes.Add(IdleMoon(24, Faction.Yellow, 6)); // 3
             config.Nodes.Add(IdleMoon(40, Faction.Purple, 9)); // 4
             config.Nodes.Add(IdleMoon(50, Faction.Orange, 0)); // 5
-            config.ConnectAll();
             var match = new Match(config);
 
             match.TryLaunch(Faction.Yellow, 3, 2); // t=2: 6 against Green's 2, captured five seconds after the battle
@@ -515,7 +510,7 @@ namespace Squadra.Tests
         [Test]
         public void Results_stay_the_same_however_long_they_are_looked_at()
         {
-            Match match = Custom(NodeConfig.Planet("Planet", new MapPoint(0, 0), Faction.Blue, 50),
+            Match match = Custom(NodeConfig.Planet(new MapPoint(0, 0), Faction.Blue, 50),
                 Idle(10, Faction.Red, 20));
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(15);

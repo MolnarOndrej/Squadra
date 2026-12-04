@@ -62,9 +62,7 @@ namespace Squadra
                 return;
             }
 
-            Vector2 screen = pointer.position.ReadValue();
-            Vector3 point = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
-            Hovered = PlayerOrders.WorldAt(worlds, point);
+            Hovered = PlayerOrders.WorldAt(worlds, cam, pointer.position.ReadValue());
 
             Mouse mouse = Mouse.current;
             if (mouse != null && mouse.rightButton.wasPressedThisFrame) Selected = -1;

@@ -7,9 +7,7 @@ namespace Squadra.Missions
     /// <summary>
     /// The one judge of a mission definition, used for a file being opened, for the mission being
     /// edited and before every save. Errors are things the format forbids. Warnings describe a layout
-    /// that is allowed and probably unfinished: separate groups of nodes, nodes on the same spot and
-    /// routes of no length. It looks at the definition only; whether the game could play the mission
-    /// is not its business.
+    /// with multiple nodes at the same position. Playability is checked during mission preparation.
     /// </summary>
     public static class MissionValidator
     {
@@ -21,10 +19,9 @@ namespace Squadra.Missions
             CheckMission(mission, issues);
             CheckPlayers(mission, issues);
             CheckNodes(mission, issues);
-            CheckEdges(mission, issues);
 
             // A layout is only worth describing once the mission itself is sound.
-            if (issues.Count == 0) AddWarnings(mission, issues);
+            if (issues.Count == 0) AddCoincidentNodes(mission, issues);
             return new MissionValidation(issues);
         }
 
@@ -166,59 +163,7 @@ namespace Squadra.Missions
                 node.Id));
         }
 
-        static void CheckEdges(MissionDefinition mission, List<MissionIssue> issues)
-        {
-            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (int i = 0; i < mission.Edges.Count; i++)
-            {
-                MissionEdge edge = mission.Edges[i];
-                string at = "edges[" + i + "]";
-                if (edge == null)
-                {
-                    issues.Add(Error(IssueCode.WrongType, at, "This route entry is empty."));
-                    continue;
-                }
-
-                bool sourceKnown = mission.FindNode(edge.Source) != null;
-                bool targetKnown = mission.FindNode(edge.Target) != null;
-                if (!sourceKnown)
-                    issues.Add(Error(IssueCode.DanglingEdge, at + ".source",
-                        "This route starts at " + Quote(edge.Source) + ", which is not a node of this mission. "
-                        + "Remove the route or add the node."));
-                if (!targetKnown)
-                    issues.Add(Error(IssueCode.DanglingEdge, at + ".target",
-                        "This route ends at " + Quote(edge.Target) + ", which is not a node of this mission. "
-                        + "Remove the route or add the node."));
-                if (!sourceKnown || !targetKnown) continue;
-
-                if (MissionRules.SameId(edge.Source, edge.Target))
-                {
-                    issues.Add(Error(IssueCode.SelfConnection, at,
-                        "This route connects node " + Quote(edge.Source) + " to itself. A route needs two different nodes.",
-                        edge.Source));
-                    continue;
-                }
-
-                string key = PairKey(edge.Source, edge.Target);
-                if (seen.TryGetValue(key, out int first))
-                    issues.Add(Error(IssueCode.DuplicateEdge, at,
-                        "Nodes " + Quote(edge.Source) + " and " + Quote(edge.Target)
-                        + " are already connected by edges[" + first
-                        + "]. Routes run both ways, so one entry per pair is enough.",
-                        edge.Source, edge.Target));
-                else
-                    seen.Add(key, i);
-            }
-        }
-
         // ------------------------------------------------------------------ warnings
-
-        static void AddWarnings(MissionDefinition mission, List<MissionIssue> issues)
-        {
-            AddCoincidentNodes(mission, issues);
-            AddZeroLengthRoutes(mission, issues);
-            AddDisconnectedGroups(mission, issues);
-        }
 
         static void AddCoincidentNodes(MissionDefinition mission, List<MissionIssue> issues)
         {
@@ -250,114 +195,11 @@ namespace Squadra.Missions
             }
         }
 
-        static void AddZeroLengthRoutes(MissionDefinition mission, List<MissionIssue> issues)
-        {
-            for (int i = 0; i < mission.Edges.Count; i++)
-            {
-                MissionEdge edge = mission.Edges[i];
-                if (mission.MapDistance(edge) != 0d) continue;
-
-                issues.Add(new MissionIssue(IssueSeverity.Warning, IssueCode.ZeroLengthRoute, "edges[" + i + "]",
-                    "The route between " + Quote(edge.Source) + " and " + Quote(edge.Target)
-                    + " has no length because both nodes are at the same position.",
-                    edge.Source, edge.Target));
-            }
-        }
-
-        static void AddDisconnectedGroups(MissionDefinition mission, List<MissionIssue> issues)
-        {
-            List<List<MissionNode>> groups = ConnectedGroups(mission);
-            if (groups.Count < 2) return;
-
-            var text = new StringBuilder();
-            text.Append("The map is in ").Append(groups.Count)
-                .Append(" separate groups that no route joins: ");
-            const int shown = 4;
-            for (int i = 0; i < groups.Count && i < shown; i++)
-            {
-                if (i > 0) text.Append("; ");
-                text.Append(IdList(groups[i]));
-            }
-
-            if (groups.Count > shown) text.Append("; and ").Append(groups.Count - shown).Append(" more");
-            text.Append(". Fleets could not travel between them.");
-
-            // Points at the smallest group, the one most likely to have been forgotten.
-            List<MissionNode> smallest = groups[0];
-            foreach (List<MissionNode> group in groups)
-                if (group.Count < smallest.Count) smallest = group;
-            issues.Add(new MissionIssue(IssueSeverity.Warning, IssueCode.DisconnectedGraph, "edges",
-                text.ToString(), smallest[0].Id));
-        }
-
-        /// <summary>
-        /// The groups of nodes that routes join together, in node order. A node with no route is a
-        /// group of its own. Only meaningful for a mission without errors.
-        /// </summary>
-        public static List<List<MissionNode>> ConnectedGroups(MissionDefinition mission)
-        {
-            if (mission == null) throw new ArgumentNullException(nameof(mission));
-
-            int count = mission.Nodes.Count;
-            var index = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (int i = 0; i < count; i++)
-                if (mission.Nodes[i]?.Id != null && !index.ContainsKey(mission.Nodes[i].Id)) index.Add(mission.Nodes[i].Id, i);
-
-            var parent = new int[count];
-            for (int i = 0; i < count; i++) parent[i] = i;
-
-            int Find(int i)
-            {
-                while (parent[i] != i)
-                {
-                    parent[i] = parent[parent[i]];
-                    i = parent[i];
-                }
-
-                return i;
-            }
-
-            foreach (MissionEdge edge in mission.Edges)
-            {
-                if (edge?.Source == null || edge.Target == null) continue;
-                if (!index.TryGetValue(edge.Source, out int a) || !index.TryGetValue(edge.Target, out int b)) continue;
-
-                int rootA = Find(a);
-                int rootB = Find(b);
-                if (rootA != rootB) parent[Math.Max(rootA, rootB)] = Math.Min(rootA, rootB);
-            }
-
-            var byRoot = new Dictionary<int, List<MissionNode>>();
-            var groups = new List<List<MissionNode>>();
-            for (int i = 0; i < count; i++)
-            {
-                int root = Find(i);
-                if (!byRoot.TryGetValue(root, out List<MissionNode> group))
-                {
-                    group = new List<MissionNode>();
-                    byRoot.Add(root, group);
-                    groups.Add(group);
-                }
-
-                group.Add(mission.Nodes[i]);
-            }
-
-            return groups;
-        }
-
         // ------------------------------------------------------------------ wording
 
-        static MissionIssue Error(IssueCode code, string location, string message, string nodeId = null,
-            string otherNodeId = null)
+        static MissionIssue Error(IssueCode code, string location, string message, string nodeId = null)
         {
-            return new MissionIssue(IssueSeverity.Error, code, location, message, nodeId, otherNodeId);
-        }
-
-        // A length prefix keeps the key of one pair from ever reading as another's.
-        static string PairKey(string a, string b)
-        {
-            if (string.CompareOrdinal(a, b) > 0) (a, b) = (b, a);
-            return a.Length + ":" + a + "|" + b;
+            return new MissionIssue(IssueSeverity.Error, code, location, message, nodeId);
         }
 
         static string Quote(string text)

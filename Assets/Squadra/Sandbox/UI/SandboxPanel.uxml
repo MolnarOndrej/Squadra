@@ -18,7 +18,6 @@
                 <ui:Label text="WORLD" class="side-panel__heading side-panel__heading--first" />
                 <ui:Label name="noWorldLabel" text="Click a world to edit it." class="side-panel__note" />
                 <ui:VisualElement name="worldSection">
-                    <ui:Label name="worldNameLabel" class="sandbox-world-name" />
                     <ui:Label name="worldStateLabel" class="side-panel__note" />
                     <ui:VisualElement class="side-panel__row">
                         <ui:Label text="Stationed Darts" class="side-panel__label" />

@@ -2,7 +2,7 @@ namespace Squadra.Missions
 {
     public enum IssueCode
     {
-        // The file is not a version 1 mission document at all.
+        // The file is not a version 2 mission document at all.
         MalformedJson,
         DuplicateProperty,
         UnknownField,
@@ -24,13 +24,8 @@ namespace Squadra.Missions
         InvalidCoordinate,
         InvalidDarts,
         UnknownOwner,
-        DanglingEdge,
-        SelfConnection,
-        DuplicateEdge,
 
         // Warnings.
-        DisconnectedGraph,
         CoincidentNodes,
-        ZeroLengthRoute,
     }
 }

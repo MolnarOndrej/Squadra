@@ -12,7 +12,7 @@ namespace Squadra.Missions
         public const int MaxDarts = int.MaxValue;
 
         /// <summary>
-        /// The largest coordinate, either sign. Within it every distance can be calculated without
+        /// The largest coordinate, either sign. Within it distances can be calculated without
         /// overflow and a position keeps better than a millionth of a unit.
         /// </summary>
         public const double MaxCoordinate = 1e9;
@@ -130,14 +130,6 @@ namespace Squadra.Missions
         public static bool IsValidNodeSize(double value)
         {
             return IsFinite(value) && value >= MinNodeSize && value <= MaxNodeSize;
-        }
-
-        /// <summary>The straight-line distance between two map positions.</summary>
-        public static double Distance(double x1, double y1, double x2, double y2)
-        {
-            double dx = x2 - x1;
-            double dy = y2 - y1;
-            return Math.Sqrt(dx * dx + dy * dy);
         }
     }
 }

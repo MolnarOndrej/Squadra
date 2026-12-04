@@ -4,7 +4,7 @@ namespace Squadra.EditorTools
     sealed class SceneStyles
     {
         public WorldStyle World;
-        public RouteStyle Routes;
+        public OrderPreviewStyle OrderPreview;
         public FleetStyle Fleets;
     }
 }

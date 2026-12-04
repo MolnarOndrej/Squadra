@@ -79,22 +79,15 @@ namespace Squadra.Tests
         [Test]
         public void A_pool_does_not_depend_on_the_order_its_content_was_found_in()
         {
-            var found = new WorldPool(new[] { "ember", "thalassa", "ember", " " }, new[] { "Vesta", "Ares" });
-            var foundOtherwise = new WorldPool(new[] { "thalassa", "ember" }, new[] { "Ares", "Vesta", "" });
+            var found = new WorldPool(new[] { "ember", "thalassa", "ember", " " });
+            var foundOtherwise = new WorldPool(new[] { "thalassa", "ember" });
 
             CollectionAssert.AreEqual(new[] { "ember", "thalassa" }, found.VariantIds);
             CollectionAssert.AreEqual(found.VariantIds, foundOtherwise.VariantIds);
-            CollectionAssert.AreEqual(found.Names, foundOtherwise.Names);
             CollectionAssert.AreEqual(AppearanceDealer.Deal(found.VariantIds, 7, new Random(3)),
                 AppearanceDealer.Deal(foundOtherwise.VariantIds, 7, new Random(3)));
         }
 
-        [Test]
-        public void A_name_dictionary_has_one_name_per_line()
-        {
-            CollectionAssert.AreEqual(new[] { "Thalassa", "New Ember", "Lune" },
-                WorldPool.ReadNames("Thalassa\r\n  New Ember \n\n\r\nLune"));
-            CollectionAssert.IsEmpty(WorldPool.ReadNames(""));
-        }
+
     }
 }
