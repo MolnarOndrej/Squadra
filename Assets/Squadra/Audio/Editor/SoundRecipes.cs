@@ -321,46 +321,6 @@ namespace Squadra.EditorTools
 
         // ------------------------------------------------------------------ menu
 
-        /// <summary>The pointer enters a menu button: a tiny bright tick, quiet enough to hear often.</summary>
-        public static float[][] MenuHover()
-        {
-            float[] mix = Buffer(0.2);
-            Osc(mix, SynthWave.Sine, 0, 0.09, t => Sweep(1650, 2100, t / 0.05), t => 0.5 * Pluck(t, 0.002, 0.016));
-            Osc(mix, SynthWave.Sine, 0, 0.06, t => 3300, t => 0.12 * Pluck(t, 0.001, 0.009));
-
-            return Finish(0.5, Reverb(mix, 0.2, 0.5, 0.5, 0.08));
-        }
-
-        /// <summary>A menu button, tab or page arrow is activated: two chimes stepping up a fifth.</summary>
-        public static float[][] MenuSelect()
-        {
-            const double G5 = 783.99, D6 = 1174.66;
-
-            float[] mix = Buffer(0.7);
-            Bell(mix, 0, G5, 0.5, 0.13);
-            Bell(mix, 0.065, D6, 0.55, 0.2);
-            Osc(mix, SynthWave.Sine, 0, 0.2, t => G5 / 2, t => 0.25 * Pluck(t, 0.004, 0.07));
-
-            return Finish(OutputPeak, Reverb(mix, 0.5, 0.7, 0.4, 0.2), Reverb(mix, 0.5, 0.7, 0.4, 0.2, 23));
-        }
-
-        /// <summary>
-        /// Back, Cancel or Escape: two softer chimes stepping down a fifth over a falling thump, so
-        /// leaving sounds different from selecting.
-        /// </summary>
-        public static float[][] MenuBack()
-        {
-            const double D5 = 587.33, G4 = 392.00;
-
-            float[] mix = Buffer(0.7);
-            Bell(mix, 0, D5, 0.45, 0.11);
-            Bell(mix, 0.065, G4, 0.5, 0.18);
-            Osc(mix, SynthWave.Sine, 0, 0.3, t => Sweep(260, 130, t / 0.16), t => 0.4 * Pluck(t, 0.004, 0.08));
-            Svf(mix, SynthFilter.Low, t => 3200, 0.8);
-
-            return Finish(OutputPeak, Reverb(mix, 0.5, 0.7, 0.5, 0.2), Reverb(mix, 0.5, 0.7, 0.5, 0.2, 23));
-        }
-
         /// <summary>Sample rate of the menu theme. It is a soft bed, so half the usual rate loses nothing.</summary>
         public const int MenuThemeRate = Rate / 2;
 

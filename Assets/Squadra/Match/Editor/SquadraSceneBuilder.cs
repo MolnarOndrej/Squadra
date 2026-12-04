@@ -396,17 +396,12 @@ namespace Squadra.EditorTools
             PanelSettings panel = SquadraMenuBuilder.EnsurePanel();
             if (layout == null || panel == null)
                 Debug.LogError("Squadra: the results layout (" + ResultsLayoutPath + ") or the menu panel is missing.");
-            if (!SquadraSoundBuilder.HasMenuSounds) SquadraSoundBuilder.Build();
-
             var go = new GameObject("Results");
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = panel;
             document.visualTreeAsset = layout;
 
-            var cues = go.AddComponent<MenuAudio>();
-            Wire(cues, "hover", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuHover));
-            Wire(cues, "select", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuSelect));
-            Wire(cues, "back", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuBack));
+            MenuAudio cues = SquadraSoundBuilder.AddMenuAudio(go);
 
             var results = go.AddComponent<ResultsScreen>();
             Wire(results, "document", document);
@@ -422,18 +417,13 @@ namespace Squadra.EditorTools
             PanelSettings panel = SquadraMenuBuilder.EnsurePanel();
             if (layout == null || panel == null)
                 Debug.LogError("Squadra: the pause menu layout (" + PauseLayoutPath + ") or the menu panel is missing.");
-            if (!SquadraSoundBuilder.HasMenuSounds) SquadraSoundBuilder.Build();
-
             var go = new GameObject("Pause");
             var document = go.AddComponent<UIDocument>();
             document.panelSettings = panel;
             document.visualTreeAsset = layout;
             document.sortingOrder = PauseDocumentOrder;
 
-            var cues = go.AddComponent<MenuAudio>();
-            Wire(cues, "hover", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuHover));
-            Wire(cues, "select", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuSelect));
-            Wire(cues, "back", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuBack));
+            MenuAudio cues = SquadraSoundBuilder.AddMenuAudio(go);
 
             var pause = go.AddComponent<PauseMenu>();
             Wire(pause, "document", document);

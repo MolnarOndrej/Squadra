@@ -62,7 +62,7 @@ namespace Squadra.EditorTools
                 return;
             }
 
-            if (!SquadraSoundBuilder.HasMenuSounds) SquadraSoundBuilder.Build();
+            if (!SquadraSoundBuilder.HasMenuTheme) SquadraSoundBuilder.Build();
             EnsurePanel();
             EnsureCatalog();
 
@@ -100,10 +100,7 @@ namespace Squadra.EditorTools
             SceneWiring.Wire(music, "track", track);
             SceneWiring.WireFloat(music, "gapSeconds", MusicGapSeconds);
 
-            var sounds = new GameObject("Menu Sounds").AddComponent<MenuAudio>();
-            SceneWiring.Wire(sounds, "hover", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuHover));
-            SceneWiring.Wire(sounds, "select", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuSelect));
-            SceneWiring.Wire(sounds, "back", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuBack));
+            MenuAudio sounds = SquadraSoundBuilder.AddMenuAudio(new GameObject("Menu Sounds"));
 
             // Missions per Page is set on this object in the Inspector.
             var map = new GameObject("Mission Map").AddComponent<MissionMap>();

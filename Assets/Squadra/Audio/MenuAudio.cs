@@ -13,9 +13,7 @@ namespace Squadra
         [SerializeField] AudioClip hover;
         [SerializeField] AudioClip select;
         [SerializeField] AudioClip back;
-        [SerializeField, Range(0f, 1f)] float volume = 0.6f;
-        [Tooltip("Hover level as a fraction of the other cues, so sweeping across buttons stays quiet.")]
-        [SerializeField, Range(0f, 1f)] float hoverLevel = 0.5f;
+        [SerializeField] MenuAudioStyle style;
 
         AudioSource source;
 
@@ -27,32 +25,36 @@ namespace Squadra
         public void Hover()
         {
             HoverCount++;
-            Play(hover, hoverLevel);
+            Play(hover, isHover: true);
         }
 
         public void Select()
         {
             SelectCount++;
-            Play(select, 1f);
+            Play(select);
         }
 
         public void Back()
         {
             BackCount++;
-            Play(back, 1f);
+            Play(back);
         }
 
         void Awake()
         {
+            if (style == null)
+                Debug.LogError("Squadra: Menu Audio needs a style.", this);
+
             source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;
         }
 
-        void Play(AudioClip clip, float level)
+        void Play(AudioClip clip, bool isHover = false)
         {
-            if (clip == null || source == null) return;
-            source.PlayOneShot(clip, volume * level * GameSettings.SfxVolume);
+            if (clip == null || source == null || style == null) return;
+            float level = isHover ? style.HoverLevel : 1f;
+            source.PlayOneShot(clip, style.Volume * level * GameSettings.SfxVolume);
         }
     }
 }
