@@ -11,7 +11,7 @@
     padding-left: 44px;
     font-size: 148px;
     letter-spacing: 44px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     -unity-text-align: middle-center;
     text-shadow: 0 0 28px var(--logo-glow);
 }
@@ -172,7 +172,7 @@
     margin-top: 22px;
     font-size: 26px;
     letter-spacing: 4px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     -unity-text-align: upper-center;
     color: var(--text);
 }

@@ -1,5 +1,5 @@
 @import url("BaseTheme.tss");
-@import url("MenuColors.uss");
+@import url("MenuLook.uss");
 
 /*
  * How large a menu's controls are. A dropdown's field and the list it opens read the same values, so the

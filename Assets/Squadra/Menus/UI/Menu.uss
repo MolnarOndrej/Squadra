@@ -2,7 +2,7 @@
  * Squadra menus. Laid out for a 1920 x 1080 panel; the panel settings scale it to the window. The main
  * menu, the pause menu and the results panel share it for the colors, the screens, the buttons, Settings,
  * the dialog, the fade and their pointer and keyboard highlighting. Each loads it before its own
- * stylesheet, which sets its own look on top. Its colors are the named colors of MenuColors.uss.
+ * stylesheet, which sets its own look on top. Its colors are the named colors of MenuLook.uss.
  */
 
 .menu-root {
@@ -54,7 +54,7 @@
     padding-left: 18px;
     font-size: 60px;
     letter-spacing: 18px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     -unity-text-align: middle-center;
     text-shadow: 0 0 18px var(--title-glow);
 }
@@ -321,7 +321,7 @@
 .dialog__title {
     font-size: 40px;
     letter-spacing: 6px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     -unity-text-align: middle-center;
 }
 

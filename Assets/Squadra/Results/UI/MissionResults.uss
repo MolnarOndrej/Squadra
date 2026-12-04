@@ -41,7 +41,7 @@
     padding: 0 0 0 30px;
     font-size: 104px;
     letter-spacing: 30px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     -unity-text-align: middle-center;
     color: var(--accent);
     text-shadow: 0 0 26px var(--victory-glow);
@@ -116,7 +116,7 @@
 .results__time-value {
     margin: 0;
     font-size: 40px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     color: var(--text);
 }
 
@@ -177,7 +177,7 @@
     padding: 0;
     font-size: 30px;
     letter-spacing: 1px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
 }
 
 .results__you {
@@ -194,7 +194,7 @@
 .results__value {
     font-size: 32px;
     letter-spacing: 1px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     color: var(--text);
 }
 

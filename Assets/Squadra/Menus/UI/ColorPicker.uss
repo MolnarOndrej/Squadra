@@ -1,6 +1,6 @@
 /*
  * The color picker (ColorPicker) and the swatch that opens it, laid out for a 1920 x 1080 panel. Its colors
- * are the named colors of MenuColors.uss.
+ * are the named colors of MenuLook.uss.
  */
 
 /* A press opens or closes the picker under it, or picks its color; lit while the picker is open, or while

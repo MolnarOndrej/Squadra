@@ -46,7 +46,7 @@
 .sandbox-menu-button--text {
     padding: 0;
     font-size: 16px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     -unity-text-align: middle-center;
 }
 
@@ -81,7 +81,7 @@
 
 .sandbox-player__name {
     font-size: 17px;
-    -unity-font-style: bold;
+    -unity-font-definition: var(--font-bold);
     min-width: 72px;
 }
 

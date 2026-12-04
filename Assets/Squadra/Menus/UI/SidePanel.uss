@@ -6,7 +6,7 @@
  * layout that instances SidePanel.uxml includes this sheet, and SidePanel hangs it on the panel's root as
  * well, for the list a dropdown opens, which is laid over the whole panel outside the layout. Only these
  * classes, the dropdown list's and the control sizes below are named here, so nothing else on the panel
- * changes. Its colors are the named colors of MenuColors.uss.
+ * changes. Its colors are the named colors of MenuLook.uss.
  */
 
 :root {
