@@ -88,6 +88,7 @@ namespace Squadra
             title.text = heading;
             message.text = body(secondsShown);
             element.RemoveFromClassList(HiddenClass);
+            sounds.DialogOpen();
             Opened?.Invoke();
         }
 

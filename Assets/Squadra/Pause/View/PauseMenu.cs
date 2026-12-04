@@ -175,7 +175,6 @@ namespace Squadra
                     Close();
                     return true;
                 case PauseAction.Restart:
-                    sounds.Select();
                     ShowDialog("Restart?", _ => "The current run will start over.", Restart, null,
                         MenuIconKind.Restart, ActionColor.Teal);
                     return true;
@@ -187,11 +186,9 @@ namespace Squadra
                     MenuFocus.Soon(root, settings.DefaultFocus);
                     return true;
                 case PauseAction.QuitToMenu:
-                    sounds.Select();
                     AskToQuit(QuitDestination.Menu);
                     return true;
                 default:
-                    sounds.Select();
                     AskToQuit(QuitDestination.Desktop);
                     return true;
             }

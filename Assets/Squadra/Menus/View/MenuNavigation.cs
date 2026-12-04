@@ -59,7 +59,7 @@ namespace Squadra
         /// Where a move takes the focus when no control of a declared line has it, so the first arrow
         /// press brings it back. Unset, such a move is left to UI Toolkit.
         /// </summary>
-        public Func<Focusable> WhenLost { get; set; }
+        public Func<VisualElement> WhenLost { get; set; }
 
         /// <summary>
         /// Whether a press on an element may move the focus. Any other press leaves the focus where it
@@ -152,14 +152,14 @@ namespace Squadra
             if (!Keyboard) return;
 
             SetKeyboard(false);
-            Point(ControlAt(moved.target as VisualElement));
+            FocusFromInput(ControlAt(moved.target as VisualElement));
         }
 
         // Enter events trickle down from the root, so one listener here sees the pointer reach every
         // control.
         void OnPointerEntered(PointerEnterEvent entered)
         {
-            if (!Keyboard) Point(ControlAt(entered.target as VisualElement));
+            if (!Keyboard) FocusFromInput(ControlAt(entered.target as VisualElement));
         }
 
         /// <summary>
@@ -174,16 +174,15 @@ namespace Squadra
             if (!movesFocus) root.focusController?.IgnoreEvent(pressed);
         }
 
-        // Gives the control the focus. The cue marks the highlight moving, so a control that already
-        // has it stays silent. Only buttons sound when pointed at; fields take the focus silently.
-        void Point(VisualElement control)
+        void FocusFromInput(VisualElement control)
         {
-            if (control == null || !control.enabledInHierarchy || !TakesInput) return;
-            if (Holds(control, root.focusController?.focusedElement as VisualElement)) return;
-
-            if (control is Button && sounds != null) sounds.Hover();
+            VisualElement before = FocusedControl;
+            if (!TakesInput || !MovesHighlight(before, control)) return;
             control.Focus();
+            sounds?.Hover();
         }
+
+        VisualElement FocusedControl => root.focusController?.focusedElement as VisualElement;
 
         // The control an element belongs to: the nearest one that can be focused, itself included.
         static VisualElement ControlAt(VisualElement element)
@@ -193,10 +192,11 @@ namespace Squadra
             return null;
         }
 
-        // A field passes the focus on to its input, so the focus may sit inside the control.
-        static bool Holds(VisualElement control, VisualElement focused)
+        // A field can pass focus on to its input. Moving between the two leaves the same highlight.
+        static bool MovesHighlight(VisualElement before, VisualElement after)
         {
-            return focused != null && (focused == control || control.Contains(focused));
+            return after?.canGrabFocus == true && after != before &&
+                (before == null || (!after.Contains(before) && !before.Contains(after)));
         }
 
         static bool PressesControl(VisualElement target)
@@ -249,7 +249,7 @@ namespace Squadra
             if (WhenLost == null || !TakesInput) return;
 
             Claim(move);
-            WhenLost()?.Focus();
+            FocusFromInput(WhenLost());
         }
 
         void Step(IReadOnlyList<VisualElement> stops, int place, int step, bool wraps)
@@ -260,8 +260,7 @@ namespace Squadra
             int next = MenuStep.Next(open, place, step, wraps);
             if (next < 0) return;
 
-            Target(stops[next]).Focus();
-            if (sounds != null) sounds.Hover();
+            FocusFromInput(Target(stops[next]));
         }
 
         // The control a stop gives the focus to: a group's entry, or the stop itself.
@@ -293,11 +292,10 @@ namespace Squadra
         /// </summary>
         void OnNavigated(NavigationMoveEvent move)
         {
-            Focusable before = root.focusController?.focusedElement;
+            VisualElement before = FocusedControl;
             root.schedule.Execute(() =>
             {
-                Focusable after = root.focusController?.focusedElement;
-                if (after != null && after != before && sounds != null) sounds.Hover();
+                if (TakesInput && MovesHighlight(before, FocusedControl)) sounds?.Hover();
             });
         }
 
