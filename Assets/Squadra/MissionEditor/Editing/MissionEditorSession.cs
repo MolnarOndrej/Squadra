@@ -31,7 +31,6 @@ namespace Squadra.MissionEditing
         bool discardAuthorized;
         MissionValidation validation;
         int validatedRevision = -1;
-        bool showDistances;
 
         /// <param name="newMissionId">Makes the ID of a new mission. Defaults to a generated one.</param>
         /// <param name="serialize">Turns a mission into file text. Defaults to the mission format.</param>
@@ -79,21 +78,6 @@ namespace Squadra.MissionEditing
         public Selection Selection { get; private set; }
         public EditorTool Tool { get; private set; }
 
-        /// <summary>The first node of the connection being made; null until one is picked.</summary>
-        public string ConnectionSource { get; private set; }
-
-        /// <summary>Whether route distances are written on the canvas. A view setting, not part of the mission.</summary>
-        public bool ShowDistances
-        {
-            get => showDistances;
-            set
-            {
-                if (showDistances == value) return;
-                showDistances = value;
-                RaiseChanged();
-            }
-        }
-
         /// <summary>The latest thing worth telling the author: what just happened, or why something did not.</summary>
         public string Status { get; private set; } = "";
 
@@ -128,7 +112,6 @@ namespace Squadra.MissionEditing
             validation = null;
             Selection = Selection.None;
             Tool = EditorTool.Select;
-            ConnectionSource = null;
             invalidInputs.ClearAll();
         }
 
@@ -136,12 +119,8 @@ namespace Squadra.MissionEditing
         {
             edited = true;
 
-            // A deleted node takes the selection and a half-made connection with it.
-            MissionDefinition mission = Document.Mission;
-            bool gone = (Selection.Kind == SelectionKind.Node && mission.FindNode(Selection.NodeId) == null)
-                || (Selection.Kind == SelectionKind.Edge && mission.FindEdge(Selection.NodeId, Selection.OtherNodeId) == null);
-            if (gone) Selection = Selection.None;
-            if (ConnectionSource != null && mission.FindNode(ConnectionSource) == null) ConnectionSource = null;
+            if (Selection.Kind == SelectionKind.Node && Document.Mission.FindNode(Selection.NodeId) == null)
+                Selection = Selection.None;
 
             RaiseChanged();
         }
@@ -470,31 +449,18 @@ namespace Squadra.MissionEditing
             Arm(EditorTool.AddNode);
         }
 
-        /// <summary>
-        /// Arms Add Connection. With a node selected the connection starts from that node, and the next
-        /// node clicked is connected to it; with none, the next two nodes clicked are connected. Asking
-        /// again disarms it.
-        /// </summary>
-        public void ArmAddConnection()
-        {
-            Arm(EditorTool.AddConnection);
-        }
-
         void Arm(EditorTool tool)
         {
             if (Busy) return;
 
             Tool = Tool == tool ? EditorTool.Select : tool;
-            ConnectionSource = Tool == EditorTool.AddConnection && Selection.Kind == SelectionKind.Node
-                ? Selection.NodeId
-                : null;
             Status = "";
             RaiseChanged();
         }
 
         /// <summary>
         /// What Escape and a right-click on the canvas do, one step at a time: an armed tool is put
-        /// away first, with its half-made connection, and the selection stays; only with no tool armed
+        /// away first and the selection stays; only with no tool armed
         /// is the selection cleared, asking first when its fields hold invalid text. Changes nothing in
         /// the mission. False when there was nothing to cancel.
         /// </summary>
@@ -505,7 +471,6 @@ namespace Squadra.MissionEditing
             if (Tool != EditorTool.Select)
             {
                 Tool = EditorTool.Select;
-                ConnectionSource = null;
                 Status = "";
                 RaiseChanged();
                 return true;
@@ -550,64 +515,10 @@ namespace Squadra.MissionEditing
             }
         }
 
-        /// <summary>A click on a node: selects it, or takes it as an end of the connection being made.</summary>
+        /// <summary>Selects the clicked node while the selection tool is active.</summary>
         public void ClickNode(string nodeId)
         {
-            if (Busy || Document.Mission.FindNode(nodeId) == null) return;
-
-            if (Tool == EditorTool.Select)
-            {
-                Select(Selection.Node(nodeId));
-                return;
-            }
-
-            if (Tool != EditorTool.AddConnection) return;
-
-            if (ConnectionSource == null)
-            {
-                LeaveSelection(() =>
-                {
-                    ConnectionSource = nodeId;
-                    Selection = Selection.Node(nodeId);
-                    Status = "";
-                    RaiseChanged();
-                });
-                return;
-            }
-
-            // A refused connection stays pending, so another second node can be picked.
-            string source = ConnectionSource;
-            if (MissionRules.SameId(source, nodeId) || Document.Mission.FindEdge(source, nodeId) != null)
-            {
-                Status = Document.Connect(source, nodeId).Message;
-                RaiseChanged();
-                return;
-            }
-
-            LeaveSelection(() =>
-            {
-                EditResult result = Document.Connect(source, nodeId);
-                if (result.Applied)
-                {
-                    Selection = Selection.Edge(source, nodeId);
-                    Tool = EditorTool.Select;
-                    ConnectionSource = null;
-                    Status = "Connected " + source + " and " + nodeId + ".";
-                }
-                else
-                {
-                    Status = result.Message;
-                }
-
-                RaiseChanged();
-            });
-        }
-
-        /// <summary>A click on a route: selects it. Ignored while a tool is armed.</summary>
-        public void ClickEdge(string a, string b)
-        {
-            if (Busy || Tool != EditorTool.Select) return;
-            Select(Selection.Edge(a, b));
+            if (Tool == EditorTool.Select) Select(Selection.Node(nodeId));
         }
 
         /// <summary>Selects one object, or nothing. An object that does not exist selects nothing.</summary>
@@ -617,8 +528,6 @@ namespace Squadra.MissionEditing
 
             MissionDefinition mission = Document.Mission;
             if (selection.Kind == SelectionKind.Node && mission.FindNode(selection.NodeId) == null) selection = Selection.None;
-            if (selection.Kind == SelectionKind.Edge && mission.FindEdge(selection.NodeId, selection.OtherNodeId) == null)
-                selection = Selection.None;
             if (selection.Equals(Selection)) return;
 
             LeaveSelection(() =>
@@ -629,8 +538,7 @@ namespace Squadra.MissionEditing
         }
 
         /// <summary>
-        /// Deletes the selected object: a route alone, or a node together with the routes that end at
-        /// it. Returns false when nothing was selected.
+        /// Deletes the selected node. Returns false when nothing was selected.
         /// </summary>
         public bool DeleteSelected()
         {
@@ -646,20 +554,8 @@ namespace Squadra.MissionEditing
 
             // Text typed into the fields of an object that is being deleted goes with it.
             DiscardInvalidInput(true);
-            if (selected.Kind == SelectionKind.Node)
-            {
-                int routes = 0;
-                foreach (MissionEdge edge in Document.Mission.Edges)
-                    if (MissionRules.SameId(edge.Source, selected.NodeId) || MissionRules.SameId(edge.Target, selected.NodeId)) routes++;
-                Document.RemoveNode(selected.NodeId);
-                Status = "Deleted node " + selected.NodeId
-                    + (routes == 0 ? "." : " and " + EditorWording.Count(routes, "route") + ".");
-            }
-            else
-            {
-                Document.Disconnect(selected.NodeId, selected.OtherNodeId);
-                Status = "Deleted the route between " + selected.NodeId + " and " + selected.OtherNodeId + ".";
-            }
+            Document.RemoveNode(selected.NodeId);
+            Status = "Deleted node " + selected.NodeId + ".";
 
             RaiseChanged();
             return true;

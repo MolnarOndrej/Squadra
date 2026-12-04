@@ -5,7 +5,7 @@ using System.Text;
 namespace Squadra.Missions
 {
     /// <summary>
-    /// Writes a mission as version 1 file text: indented by two spaces, one player, node or route to
+    /// Writes a mission as version 2 file text: indented by two spaces, one player or node to
     /// a line, numbers in the shortest form that reads back exactly.
     /// </summary>
     static class MissionJsonWriter
@@ -51,18 +51,7 @@ namespace Squadra.Missions
                 text.Append(", \"darts\": ").Append(node.Darts.ToString(CultureInfo.InvariantCulture)).Append(" }");
             }
 
-            text.Append(mission.Nodes.Count > 0 ? "\n  ],\n" : "],\n");
-
-            text.Append("  \"edges\": [");
-            for (int i = 0; i < mission.Edges.Count; i++)
-            {
-                MissionEdge edge = mission.Edges[i];
-                text.Append(i == 0 ? "\n" : ",\n");
-                text.Append("    { \"source\": ").Append(Quoted(edge.Source)).Append(", \"target\": ")
-                    .Append(Quoted(edge.Target)).Append(" }");
-            }
-
-            text.Append(mission.Edges.Count > 0 ? "\n  ]\n" : "]\n");
+            text.Append(mission.Nodes.Count > 0 ? "\n  ]\n" : "]\n");
             text.Append("}\n");
             return text.ToString();
         }

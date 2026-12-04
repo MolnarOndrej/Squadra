@@ -8,7 +8,7 @@ namespace Squadra.MissionEditing
     /// <summary>
     /// A mission while it is being edited. Every change to the mission goes through one of its
     /// operations, and each operation either leaves the mission valid or refuses and changes nothing,
-    /// so the graph can never hold a route to nowhere, a second route between the same two nodes, two
+    /// so the map can never hold two
     /// players of one color or an owner that is not a player. It needs no window, scene or file.
     /// </summary>
     public sealed class MissionDocument
@@ -27,7 +27,7 @@ namespace Squadra.MissionEditing
         }
 
         /// <summary>
-        /// A new mission: no nodes or routes, the name Untitled Mission, distance scale 1 and two
+        /// A new mission: no nodes, the name Untitled Mission, distance scale 1 and two
         /// players, <c>player1</c> in blue and <c>player2</c> in red.
         /// </summary>
         public static MissionDocument CreateNew(string missionId)
@@ -181,7 +181,7 @@ namespace Squadra.MissionEditing
 
         /// <summary>
         /// Removes a player. Its nodes become neutral and keep everything else: position, type, size,
-        /// Darts and routes. Its color is free again.
+        /// Darts. Its color is free again.
         /// </summary>
         public EditResult RemovePlayer(string playerId)
         {
@@ -337,13 +337,12 @@ namespace Squadra.MissionEditing
             return EditResult.Done();
         }
 
-        /// <summary>Removes a node together with every route that ends at it, as one edit.</summary>
+        /// <summary>Removes a node.</summary>
         public EditResult RemoveNode(string nodeId)
         {
             MissionNode node = mission.FindNode(nodeId);
             if (node == null) return NoSuchNode(nodeId);
 
-            mission.Edges.RemoveAll(edge => MissionRules.SameId(edge.Source, nodeId) || MissionRules.SameId(edge.Target, nodeId));
             mission.Nodes.Remove(node);
             Touch();
             return EditResult.Done();
@@ -354,35 +353,7 @@ namespace Squadra.MissionEditing
             return EditResult.Refused("There is no node \"" + nodeId + "\".");
         }
 
-        // ------------------------------------------------------------------ routes
 
-        /// <summary>
-        /// Adds the route between two nodes. Refused for a node and itself, for a missing node and for
-        /// two nodes that are already connected, whichever way round they are named.
-        /// </summary>
-        public EditResult Connect(string sourceId, string targetId)
-        {
-            if (mission.FindNode(sourceId) == null) return NoSuchNode(sourceId);
-            if (mission.FindNode(targetId) == null) return NoSuchNode(targetId);
-            if (MissionRules.SameId(sourceId, targetId))
-                return EditResult.Refused("A node cannot be connected to itself. Pick a different second node.");
-            if (mission.FindEdge(sourceId, targetId) != null)
-                return EditResult.Refused(sourceId + " and " + targetId + " are already connected.");
 
-            mission.Edges.Add(new MissionEdge(sourceId, targetId));
-            Touch();
-            return EditResult.Done();
-        }
-
-        /// <summary>Removes the route between two nodes and nothing else.</summary>
-        public EditResult Disconnect(string a, string b)
-        {
-            MissionEdge edge = mission.FindEdge(a, b);
-            if (edge == null) return EditResult.Refused("There is no route between " + a + " and " + b + ".");
-
-            mission.Edges.Remove(edge);
-            Touch();
-            return EditResult.Done();
-        }
     }
 }

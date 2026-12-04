@@ -382,7 +382,6 @@ namespace Squadra.Tests
             config.Nodes.Add(NodeConfig.Planet("Blue", new MapPoint(0, 0), Faction.Blue, 30));
             config.Nodes.Add(NodeConfig.Planet("Red", new MapPoint(9, 0), Faction.Red, 30));
             config.Nodes.Add(NodeConfig.Moon("Moon", new MapPoint(3, 0)));
-            config.ConnectAll();
             var match = new Match(config);
             Assert.IsTrue(match.TryLaunch(Faction.Blue, 0, 2));
             Assert.IsTrue(match.TryLaunch(Faction.Red, 1, 0));

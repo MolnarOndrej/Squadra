@@ -29,7 +29,6 @@ namespace Squadra.Tests
             config.Players.Add(new MatchPlayer(Faction.Blue));
             config.Players.Add(new MatchPlayer(Faction.Red));
             config.Nodes.AddRange(nodes);
-            config.ConnectAll();
             return new Match(config);
         }
 

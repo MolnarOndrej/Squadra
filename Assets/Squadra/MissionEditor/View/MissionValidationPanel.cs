@@ -86,17 +86,8 @@ namespace Squadra
             MissionNode node = issue.NodeId != null ? mission.FindNode(issue.NodeId) : null;
             if (node == null) return;
 
-            MissionNode other = issue.OtherNodeId != null ? mission.FindNode(issue.OtherNodeId) : null;
-            if (other != null && mission.FindEdge(node.Id, other.Id) != null)
-            {
-                session.Select(Selection.Edge(node.Id, other.Id));
-                canvas.CenterOn((node.X + other.X) * 0.5, (node.Y + other.Y) * 0.5);
-            }
-            else
-            {
-                session.Select(Selection.Node(node.Id));
-                canvas.CenterOn(node.X, node.Y);
-            }
+            session.Select(Selection.Node(node.Id));
+            canvas.CenterOn(node.X, node.Y);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace Squadra.EditorTools
     /// worlds and its preview, the fleet, effect and sound layers, the control panel its run plays with, the pause
     /// menu and a music player without a track, built from the same parts as the mission scene. Run from <c>Squadra &gt; Build Sandbox Scene</c>. The first
     /// run lays down the starting setup: three planets, one per player, at the corners of a triangle and a
-    /// neutral moon in its middle, with routes along the edges and to the moon, a capture and a battle
+    /// neutral moon in its middle, with a capture and a battle
     /// under way and two fleets on their way. From then on the scene belongs to its author: a later run
     /// only adds what is missing of the scene's structure and points it at the shared looks again, and
     /// leaves the worlds, the starting activity and the overrides as they were saved. To start over,
@@ -186,7 +186,6 @@ namespace Squadra.EditorTools
             Wire(preview, "fleetLabelTemplate", label);
             Wire(preview, "orderFrom", blue);
             Wire(preview, "orderTo", lune);
-            WireRoutes(preview, new[] { blue, red, red, green, green, blue, blue, lune, red, lune, green, lune });
             WireFleets(preview, new[]
             {
                 (red, green, Faction.Red, 9, 0.55f),
@@ -209,22 +208,6 @@ namespace Squadra.EditorTools
             WireEnum(world, "owner", (int)owner);
             WireInt(world, "darts", darts);
             return world;
-        }
-
-        // Pairs of worlds, one route each.
-        static void WireRoutes(SandboxPreview preview, SandboxWorld[] ends)
-        {
-            var serialized = new SerializedObject(preview);
-            SerializedProperty routes = Property(serialized, "routes");
-            routes.arraySize = ends.Length / 2;
-            for (int i = 0; i < routes.arraySize; i++)
-            {
-                SerializedProperty route = routes.GetArrayElementAtIndex(i);
-                Relative(route, "from").objectReferenceValue = ends[i * 2];
-                Relative(route, "to").objectReferenceValue = ends[i * 2 + 1];
-            }
-
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void WireFleets(SandboxPreview preview,

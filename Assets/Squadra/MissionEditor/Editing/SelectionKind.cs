@@ -4,6 +4,5 @@ namespace Squadra.MissionEditing
     {
         None,
         Node,
-        Edge,
     }
 }

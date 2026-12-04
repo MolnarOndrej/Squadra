@@ -12,9 +12,9 @@ namespace Squadra.Tests
     /// </summary>
     public class MissionFormatTests
     {
-        // A small complete mission: two players, three nodes, two routes.
+        // A small complete mission: two players and three nodes.
         const string Sample = @"{
-  ""schemaVersion"": 1,
+  ""schemaVersion"": 2,
   ""id"": ""sample-mission"",
   ""name"": ""Sample"",
   ""map"": { ""distanceScale"": 2.5 },
@@ -26,10 +26,6 @@ namespace Squadra.Tests
     { ""id"": ""N1"", ""type"": ""planet"", ""size"": 1, ""position"": { ""x"": 0, ""y"": 0 }, ""owner"": ""player1"", ""darts"": 30 },
     { ""id"": ""N2"", ""type"": ""moon"", ""size"": 0.5, ""position"": { ""x"": 3, ""y"": 4 }, ""owner"": null, ""darts"": 0 },
     { ""id"": ""N3"", ""type"": ""planet"", ""size"": 1.75, ""position"": { ""x"": -6.5, ""y"": 0.25 }, ""owner"": ""player2"", ""darts"": 30 }
-  ],
-  ""edges"": [
-    { ""source"": ""N1"", ""target"": ""N2"" },
-    { ""source"": ""N3"", ""target"": ""N1"" }
   ]
 }";
 
@@ -109,13 +105,10 @@ namespace Squadra.Tests
             Assert.AreEqual("player2", mission.Nodes[2].Owner);
             Assert.AreEqual(30, mission.Nodes[2].Darts);
 
-            Assert.AreEqual(2, mission.Edges.Count);
-            Assert.AreEqual("N3", mission.Edges[1].Source);
-            Assert.AreEqual("N1", mission.Edges[1].Target);
         }
 
         [Test]
-        public void A_written_mission_reads_back_with_every_value_order_and_route()
+        public void A_written_mission_reads_back_with_every_value_in_order()
         {
             MissionDefinition original = Read(Sample);
             original.Name = "Quotes \" and \\ slashes, a\ttab, a\nline break and ünïcödé";
@@ -144,12 +137,6 @@ namespace Squadra.Tests
                 Assert.AreEqual(original.Nodes[i].Darts, copy.Nodes[i].Darts);
             }
 
-            Assert.AreEqual(original.Edges.Count, copy.Edges.Count);
-            for (int i = 0; i < original.Edges.Count; i++)
-            {
-                Assert.AreEqual(original.Edges[i].Source, copy.Edges[i].Source);
-                Assert.AreEqual(original.Edges[i].Target, copy.Edges[i].Target);
-            }
         }
 
         [Test]
@@ -203,7 +190,6 @@ namespace Squadra.Tests
                     Owner = i == 2 ? "player1" : null,
                     Darts = i * 7,
                 });
-            mission.Edges.Add(new MissionEdge("N1", "N3"));
 
             CultureInfo before = CultureInfo.CurrentCulture;
             try
@@ -230,11 +216,10 @@ namespace Squadra.Tests
                     }
 
                     Assert.AreEqual("player1", copy.Nodes[2].Owner, "an asteroid can be owned");
-                    Assert.IsNotNull(copy.FindEdge("N3", "N1"), "and connected");
                     Assert.AreEqual(text, MissionJson.Write(copy), "saving the reopened file changes nothing");
                 }
 
-                StringAssert.Contains("\"schemaVersion\": 1", first);
+                StringAssert.Contains("\"schemaVersion\": 2", first);
                 StringAssert.Contains("\"type\": \"asteroid\", \"size\": 0.3,", first, "the default is written as typed, not as 0.30000001");
                 StringAssert.Contains("\"type\": \"moon\", \"size\": 0.5,", first);
                 StringAssert.Contains("\"type\": \"planet\", \"size\": 1,", first);
@@ -286,9 +271,9 @@ namespace Squadra.Tests
         {
             string text = MissionJson.Write(Read(Sample));
 
-            StringAssert.Contains("\"schemaVersion\": 1", text);
+            StringAssert.Contains("\"schemaVersion\": 2", text);
             StringAssert.Contains("\"owner\": null", text);
-            StringAssert.DoesNotContain("distance\"", text, "route distances are calculated, never stored");
+            StringAssert.DoesNotContain("\"edges\"", text);
             StringAssert.DoesNotContain("production", text, "what a node produces follows from its type");
             StringAssert.DoesNotContain("radius", text, "the body radius is the size, stored once");
             StringAssert.DoesNotContain("neutral", text);
@@ -302,12 +287,11 @@ namespace Squadra.Tests
             var empty = new MissionDefinition { Id = "empty", Name = "" };
 
             MissionValidation validation = MissionValidator.Validate(empty);
-            Assert.AreEqual(0, validation.Issues.Count, "no errors, and no disconnected-graph warning for an empty graph");
+            Assert.AreEqual(0, validation.Issues.Count, "an empty map is valid");
 
             MissionDefinition copy = Read(MissionJson.Write(empty));
             Assert.AreEqual(0, copy.Players.Count);
             Assert.AreEqual(0, copy.Nodes.Count);
-            Assert.AreEqual(0, copy.Edges.Count);
         }
 
         [Test]
@@ -343,12 +327,12 @@ namespace Squadra.Tests
         [TestCase("")]
         [TestCase("   ")]
         [TestCase("{")]
-        [TestCase("{ \"schemaVersion\": 1, }")]
+        [TestCase("{ \"schemaVersion\": 2, }")]
         [TestCase("{ 'schemaVersion': 1 }")]
-        [TestCase("{ \"schemaVersion\": 1 } trailing")]
+        [TestCase("{ \"schemaVersion\": 2 } trailing")]
         [TestCase("{ \"schemaVersion\": 01 }")]
         [TestCase("{ \"schemaVersion\": NaN }")]
-        [TestCase("{ \"schemaVersion\": 1 // comment\n}")]
+        [TestCase("{ \"schemaVersion\": 2 // comment\n}")]
         [TestCase("{ \"name\": \"unterminated }")]
         [TestCase("{ \"name\": \"bad \\q escape\" }")]
         [TestCase("{ \"schemaVersion\" 1 }")]
@@ -385,7 +369,7 @@ namespace Squadra.Tests
             Rejected("null", IssueCode.WrongType);
         }
 
-        [TestCase("\"schemaVersion\": 1,", "", "schemaVersion")]
+        [TestCase("\"schemaVersion\": 2,", "", "schemaVersion")]
         [TestCase("\"id\": \"sample-mission\",", "", "id")]
         [TestCase("\"name\": \"Sample\",", "", "name")]
         [TestCase("\"map\": { \"distanceScale\": 2.5 },", "", "map")]
@@ -400,8 +384,6 @@ namespace Squadra.Tests
         [TestCase("{ \"x\": 3, \"y\": 4 }", "{ \"x\": 3 }", "nodes[1].position.y")]
         [TestCase("\"owner\": null, ", "", "nodes[1].owner")]
         [TestCase(", \"darts\": 0 }", " }", "nodes[1].darts")]
-        [TestCase("{ \"source\": \"N3\", \"target\": \"N1\" }", "{ \"source\": \"N3\" }", "edges[1].target")]
-        [TestCase("{ \"source\": \"N1\", \"target\": \"N2\" }", "{ \"target\": \"N2\" }", "edges[0].source")]
         public void Every_field_is_required(string find, string replacement, string missing)
         {
             MissionIssue issue = Rejected(With(find, replacement), IssueCode.MissingField);
@@ -411,14 +393,14 @@ namespace Squadra.Tests
         [Test]
         public void The_three_lists_are_required_too()
         {
-            string json = "{ \"schemaVersion\": 1, \"id\": \"a\", \"name\": \"A\", \"map\": { \"distanceScale\": 1 } }";
+            string json = "{ \"schemaVersion\": 2, \"id\": \"a\", \"name\": \"A\", \"map\": { \"distanceScale\": 1 } }";
             MissionReadResult result = MissionJson.Read(json);
 
             Assert.IsFalse(result.Ok);
             var missing = new List<string>();
             foreach (MissionIssue issue in result.Issues)
                 if (issue.Code == IssueCode.MissingField) missing.Add(issue.Location);
-            CollectionAssert.AreEquivalent(new[] { "players", "nodes", "edges" }, missing);
+            CollectionAssert.AreEquivalent(new[] { "players", "nodes" }, missing);
         }
 
         [TestCase("\"name\": \"Sample\",", "\"name\": \"Sample\", \"author\": \"me\",", "author")]
@@ -430,8 +412,7 @@ namespace Squadra.Tests
         [TestCase("\"size\": 0.5, ", "\"size\": 0.5, \"Size\": 0.5, ", "nodes[1].Size")]
         [TestCase("\"size\": 0.5, ", "\"size\": 0.5, \"radius\": 0.5, ", "nodes[1].radius")]
         [TestCase("{ \"x\": 3, \"y\": 4 }", "{ \"x\": 3, \"y\": 4, \"z\": 0 }", "nodes[1].position.z")]
-        [TestCase("\"target\": \"N2\" }", "\"target\": \"N2\", \"distance\": 5 }", "edges[0].distance")]
-        [TestCase("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"SchemaVersion\": 1,", "SchemaVersion")]
+        [TestCase("\"schemaVersion\": 2,", "\"schemaVersion\": 2, \"SchemaVersion\": 1,", "SchemaVersion")]
         public void An_unknown_field_is_refused_at_every_level(string find, string replacement, string unknown)
         {
             MissionIssue issue = Rejected(With(find, replacement), IssueCode.UnknownField);
@@ -453,33 +434,40 @@ namespace Squadra.Tests
         [TestCase("\"owner\": null", "\"owner\": false", "nodes[1].owner")]
         [TestCase("\"darts\": 0", "\"darts\": \"0\"", "nodes[1].darts")]
         [TestCase("\"darts\": 0", "\"darts\": null", "nodes[1].darts")]
-        [TestCase("{ \"source\": \"N1\", \"target\": \"N2\" }", "\"N1-N2\"", "edges[0]")]
         [TestCase("{ \"id\": \"player2\", \"color\": \"red\" }", "[\"player2\", \"red\"]", "players[1]")]
-        [TestCase("\"schemaVersion\": 1", "\"schemaVersion\": \"1\"", "schemaVersion")]
+        [TestCase("\"schemaVersion\": 2", "\"schemaVersion\": \"2\"", "schemaVersion")]
         public void A_value_of_the_wrong_type_is_refused(string find, string replacement, string where)
         {
             MissionIssue issue = Rejected(With(find, replacement), IssueCode.WrongType);
             Assert.AreEqual(where, issue.Location);
         }
 
-        [TestCase("2")]
+        [TestCase("1")]
+        [TestCase("3")]
         [TestCase("0")]
         [TestCase("-1")]
         [TestCase("1.5")]
         [TestCase("10000000000000000000000")]
         public void Another_format_version_is_refused(string version)
         {
-            MissionIssue issue = Rejected(With("\"schemaVersion\": 1", "\"schemaVersion\": " + version),
+            MissionIssue issue = Rejected(With("\"schemaVersion\": 2", "\"schemaVersion\": " + version),
                 IssueCode.UnsupportedSchemaVersion);
             StringAssert.Contains(version, issue.Message);
-            StringAssert.Contains("version 1", issue.Message);
+            StringAssert.Contains("version 2", issue.Message);
+        }
+
+        [Test]
+        public void Version_two_rejects_edges_as_an_unknown_field()
+        {
+            MissionIssue issue = Rejected(With("\"nodes\":", "\"edges\": [], \"nodes\":"), IssueCode.UnknownField);
+            Assert.AreEqual("edges", issue.Location);
         }
 
         [Test]
         public void A_future_version_is_refused_on_its_version_alone()
         {
             // A later format may have fields this one does not know; only the version is reported.
-            string json = "{ \"schemaVersion\": 2, \"id\": \"a\", \"campaign\": { \"chapter\": 3 } }";
+            string json = "{ \"schemaVersion\": 3, \"id\": \"a\", \"campaign\": { \"chapter\": 3 } }";
             MissionReadResult result = MissionJson.Read(json);
 
             Assert.IsFalse(result.Ok);
@@ -526,7 +514,6 @@ namespace Squadra.Tests
             Assert.AreEqual(0.3, asteroid.Size);
             Assert.AreEqual("player2", asteroid.Owner);
             Assert.AreEqual(12, asteroid.Darts);
-            Assert.IsNotNull(mission.FindEdge("N1", "N2"));
         }
 
         [TestCase("planet")]
@@ -604,16 +591,13 @@ namespace Squadra.Tests
             mission.Nodes[1].Size = 5;
             mission.Nodes[2].Type = MissionNodeType.Asteroid;
             mission.Nodes[2].Size = 0.3;
-            mission.Edges.Add(new MissionEdge("N1", "N2"));
-            mission.Edges.Add(new MissionEdge("N2", "N3"));
 
             Assert.AreEqual(0, MissionValidator.Validate(mission).Issues.Count, "size adds no rule about placement");
-            Assert.AreEqual(1d, mission.MapDistance(mission.Edges[0]), "a route runs from middle to middle, whatever the sizes");
             Assert.AreEqual(mission.Nodes.Count, Read(MissionJson.Write(mission)).Nodes.Count);
 
             mission.Nodes[2].X = 1;
             mission.Nodes[2].Y = 0;
-            CollectionAssert.AreEquivalent(new[] { IssueCode.CoincidentNodes, IssueCode.ZeroLengthRoute },
+            CollectionAssert.AreEquivalent(new[] { IssueCode.CoincidentNodes },
                 Codes(MissionValidator.Validate(mission)));
         }
 
@@ -728,7 +712,6 @@ namespace Squadra.Tests
         {
             // n1 beside N1, and a player named like a node and like the mission.
             string json = With("{ \"id\": \"N2\",", "{ \"id\": \"n1\",")
-                .Replace("\"target\": \"N2\"", "\"target\": \"n1\"")
                 .Replace("\"player1\"", "\"N1\"")
                 .Replace("\"player2\"", "\"sample-mission\"");
 
@@ -783,38 +766,6 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void A_route_must_join_two_existing_different_nodes_once()
-        {
-            MissionIssue dangling = Rejected(With("\"target\": \"N2\"", "\"target\": \"N9\""), IssueCode.DanglingEdge);
-            Assert.AreEqual("edges[0].target", dangling.Location);
-
-            MissionIssue self = Rejected(With("\"target\": \"N2\"", "\"target\": \"N1\""), IssueCode.SelfConnection);
-            Assert.AreEqual("edges[0]", self.Location);
-
-            MissionIssue repeated = Rejected(With("{ \"source\": \"N3\", \"target\": \"N1\" }",
-                "{ \"source\": \"N1\", \"target\": \"N2\" }"), IssueCode.DuplicateEdge);
-            Assert.AreEqual("edges[1]", repeated.Location);
-
-            MissionIssue reversed = Rejected(With("{ \"source\": \"N3\", \"target\": \"N1\" }",
-                "{ \"source\": \"N2\", \"target\": \"N1\" }"), IssueCode.DuplicateEdge);
-            Assert.AreEqual("edges[1]", reversed.Location);
-            Assert.AreEqual("N2", reversed.NodeId);
-            Assert.AreEqual("N1", reversed.OtherNodeId);
-        }
-
-        [Test]
-        public void A_self_connection_is_an_error_even_between_valid_coordinates()
-        {
-            MissionDefinition mission = Mission(("N1", 1, 1), ("N2", 2, 2));
-            mission.Edges.Add(new MissionEdge("N1", "N1"));
-
-            MissionValidation validation = MissionValidator.Validate(mission);
-
-            Assert.IsTrue(validation.HasErrors);
-            CollectionAssert.AreEqual(new[] { IssueCode.SelfConnection }, Codes(validation));
-        }
-
-        [Test]
         public void The_errors_of_a_file_are_reported_together()
         {
             string json = With("\"darts\": 0", "\"darts\": 1.5")
@@ -832,15 +783,13 @@ namespace Squadra.Tests
             // So are the errors of a file that has the right shape and wrong values.
             json = With("\"darts\": 0", "\"darts\": -4")
                 .Replace("\"owner\": \"player2\"", "\"owner\": \"ghost\"")
-                .Replace("\"size\": 1.75", "\"size\": 17.5")
-                .Replace("\"target\": \"N2\"", "\"target\": \"N1\"");
+                .Replace("\"size\": 1.75", "\"size\": 17.5");
             result = MissionJson.Read(json);
 
             Assert.IsFalse(result.Ok);
             Assert.IsTrue(Has(result, IssueCode.InvalidDarts));
             Assert.IsTrue(Has(result, IssueCode.InvalidSize));
             Assert.IsTrue(Has(result, IssueCode.UnknownOwner));
-            Assert.IsTrue(Has(result, IssueCode.SelfConnection));
         }
 
         [Test]
@@ -855,7 +804,6 @@ namespace Squadra.Tests
             mission.Nodes[1].Owner = "ghost";
             mission.Nodes[2].Size = 0;
             mission.Players.Add(new MissionPlayer("p", (PlayerColor)42));
-            mission.Edges.Add(new MissionEdge("N1", null));
 
             MissionValidation validation = MissionValidator.Validate(mission);
 
@@ -865,7 +813,7 @@ namespace Squadra.Tests
                      {
                          IssueCode.InvalidId, IssueCode.InvalidName, IssueCode.InvalidDistanceScale, IssueCode.InvalidCoordinate,
                          IssueCode.InvalidDarts, IssueCode.UnsupportedNodeType, IssueCode.InvalidSize, IssueCode.UnknownOwner,
-                         IssueCode.UnsupportedColor, IssueCode.DanglingEdge,
+                         IssueCode.UnsupportedColor,
                      })
                 Assert.IsTrue(validation.Has(code), code + " should be reported");
         }
@@ -873,42 +821,23 @@ namespace Squadra.Tests
         // ------------------------------------------------------------ warnings
 
         [Test]
-        public void A_map_in_separate_groups_earns_one_warning_and_isolated_nodes_count_as_groups()
-        {
-            MissionDefinition mission = Mission(("N1", 0, 0), ("N2", 1, 0), ("N3", 2, 0), ("N4", 3, 0));
-            mission.Edges.Add(new MissionEdge("N1", "N2"));
-
-            MissionValidation validation = MissionValidator.Validate(mission);
-
-            Assert.IsFalse(validation.HasErrors);
-            CollectionAssert.AreEqual(new[] { IssueCode.DisconnectedGraph }, Codes(validation));
-            StringAssert.Contains("3 separate groups", validation.Issues[0].Message);
-            Assert.AreEqual(IssueSeverity.Warning, validation.Issues[0].Severity);
-            Assert.AreEqual(3, MissionValidator.ConnectedGroups(mission).Count);
-        }
-
-        [Test]
-        public void A_connected_map_and_a_single_node_earn_no_warning()
+        public void Multiple_separated_nodes_and_a_single_node_earn_no_warning()
         {
             MissionDefinition chain = Mission(("N1", 0, 0), ("N2", 1, 0), ("N3", 2, 0));
-            chain.Edges.Add(new MissionEdge("N2", "N1"));
-            chain.Edges.Add(new MissionEdge("N2", "N3"));
             Assert.AreEqual(0, MissionValidator.Validate(chain).Issues.Count);
 
             Assert.AreEqual(0, MissionValidator.Validate(Mission(("N1", 5, 5))).Issues.Count);
         }
 
         [Test]
-        public void Nodes_on_the_same_spot_and_a_route_of_no_length_earn_warnings()
+        public void Nodes_on_the_same_spot_earn_a_warning()
         {
             MissionDefinition mission = Mission(("N1", 2.5, -1), ("N2", 2.5, -1), ("N3", 0, 0));
-            mission.Edges.Add(new MissionEdge("N1", "N2"));
-            mission.Edges.Add(new MissionEdge("N2", "N3"));
 
             MissionValidation validation = MissionValidator.Validate(mission);
 
-            Assert.IsFalse(validation.HasErrors, "overlapping nodes and zero-length routes are allowed");
-            CollectionAssert.AreEquivalent(new[] { IssueCode.CoincidentNodes, IssueCode.ZeroLengthRoute }, Codes(validation));
+            Assert.IsFalse(validation.HasErrors, "coincident nodes are allowed");
+            CollectionAssert.AreEquivalent(new[] { IssueCode.CoincidentNodes }, Codes(validation));
             foreach (MissionIssue issue in validation.Issues)
             {
                 Assert.AreEqual(IssueSeverity.Warning, issue.Severity);
@@ -920,35 +849,14 @@ namespace Squadra.Tests
         [Test]
         public void A_file_with_only_warnings_opens_and_brings_its_warnings()
         {
-            string json = With("{ \"source\": \"N3\", \"target\": \"N1\" }", "{ \"source\": \"N2\", \"target\": \"N1\" }")
-                .Replace("{ \"source\": \"N1\", \"target\": \"N2\" },", "");
+            string json = With("\"x\": 3, \"y\": 4", "\"x\": 0, \"y\": 0");
             MissionReadResult result = MissionJson.Read(json);
 
             Assert.IsTrue(result.Ok);
             Assert.AreEqual(1, result.Issues.Count);
-            Assert.AreEqual(IssueCode.DisconnectedGraph, result.Issues[0].Code);
+            Assert.AreEqual(IssueCode.CoincidentNodes, result.Issues[0].Code);
         }
 
-        // ------------------------------------------------------------ distances
-
-        [Test]
-        public void Distance_is_the_straight_line_between_two_nodes_times_the_scale()
-        {
-            MissionDefinition mission = Read(Sample);
-            MissionEdge edge = mission.FindEdge("N2", "N1");
-
-            Assert.AreEqual(5d, mission.MapDistance(edge), "a 3 by 4 difference is 5 apart");
-            Assert.AreEqual(12.5, mission.GameDistance(edge), "scale 2.5");
-
-            mission.DistanceScale = 0.5;
-            Assert.AreEqual(2.5, mission.GameDistance(edge));
-            Assert.AreEqual(5d, mission.MapDistance(edge), "the scale does not change the map");
-
-            mission.FindNode("N1").X = -3;
-            mission.FindNode("N1").Y = -4;
-            Assert.AreEqual(10d, mission.MapDistance(edge));
-            Assert.AreEqual(5d, mission.GameDistance(edge));
-        }
 
         [Test]
         public void Numbers_are_written_in_full_with_a_period_whatever_the_language()

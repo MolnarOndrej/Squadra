@@ -118,10 +118,6 @@ namespace Squadra
             {
                 Selected = index; // the first world could not send there: treat the click as a new selection
             }
-            else if (!match.AreConnected(Selected, index))
-            {
-                Notify("No route from " + worlds[Selected].DisplayName + " to " + worlds[index].DisplayName);
-            }
             else
             {
                 Notify("No Darts stationed at " + worlds[Selected].DisplayName + " yet");

@@ -6,7 +6,7 @@ namespace Squadra
 {
     /// <summary>
     /// The dashed lines between worlds: an idle lane for every route, and the preview of the order the
-    /// player is about to give, which only a route allows. A lane that carries a fleet or the preview is
+    /// player is about to give. A lane that carries a fleet or the preview is
     /// hidden, because the animated line drawn over it would fill its gaps. How both look comes from the
     /// shared <see cref="RouteStyle"/>, read every frame, so an edit to it or a world moved in the sandbox
     /// shows at once.
@@ -14,18 +14,20 @@ namespace Squadra
     sealed class RouteLanes
     {
         readonly IReadOnlyList<WorldView> worlds;
-        readonly IReadOnlyList<Route> routes;
+        readonly List<(int A, int B)> routes = new List<(int, int)>();
         readonly LineStyle[] idleLanes;
-        readonly HashSet<Route> flown = new HashSet<Route>();
+        readonly HashSet<(int, int)> flown = new HashSet<(int, int)>();
         readonly OrderPreview orderPreview;
         readonly RouteStyle style;
 
-        /// <summary>Creates the lines for <paramref name="routes"/> as children of <paramref name="parent"/>.</summary>
-        public RouteLanes(IReadOnlyList<Route> routes, IReadOnlyList<WorldView> worlds, Transform parent,
+        /// <summary>Creates the lines between <paramref name="worlds"/> as children of <paramref name="parent"/>.</summary>
+        public RouteLanes(IReadOnlyList<WorldView> worlds, Transform parent,
             Material lineMaterial, RouteStyle style)
         {
             this.worlds = worlds;
-            this.routes = routes;
+            for (int a = 0; a < worlds.Count; a++)
+                for (int b = a + 1; b < worlds.Count; b++)
+                    routes.Add((a, b));
             this.style = style;
 
             orderPreview = new OrderPreview(worlds, parent, lineMaterial, style);
@@ -50,7 +52,7 @@ namespace Squadra
 
             flown.Clear();
             foreach (Fleet fleet in match.Fleets)
-                flown.Add(new Route(fleet.SourceId, fleet.TargetId));
+                flown.Add(Pair(fleet.SourceId, fleet.TargetId));
 
             Draw(show ? selected : -1, show ? hovered : -1, flown);
         }
@@ -59,19 +61,21 @@ namespace Squadra
         /// Draws the preview of an order from one world to another, or none when either is negative, and
         /// every idle lane except those the preview or a fleet runs along: the routes in <paramref name="busy"/>.
         /// </summary>
-        public void Draw(int previewFrom, int previewTo, ICollection<Route> busy)
+        public void Draw(int previewFrom, int previewTo, ICollection<(int, int)> busy)
         {
             bool show = previewFrom >= 0 && previewTo >= 0 && previewFrom != previewTo;
             orderPreview.Draw(previewFrom, previewTo);
 
             for (int i = 0; i < idleLanes.Length; i++)
             {
-                Route route = routes[i];
-                bool active = (show && route.Joins(previewFrom, previewTo)) || busy.Contains(route);
+                var route = routes[i];
+                bool active = (show && route == Pair(previewFrom, previewTo)) || busy.Contains(route);
                 if (active) idleLanes[i].Visible = false;
                 else LayLane(i);
             }
         }
+
+        public static (int, int) Pair(int a, int b) => a < b ? (a, b) : (b, a);
 
         void LayLane(int index)
         {

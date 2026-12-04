@@ -30,7 +30,6 @@ namespace Squadra.Tests
         {
             var config = new MatchConfig { FleetSpeed = 2 };
             config.Nodes.AddRange(nodes);
-            config.ConnectAll();
             return new Match(config);
         }
 

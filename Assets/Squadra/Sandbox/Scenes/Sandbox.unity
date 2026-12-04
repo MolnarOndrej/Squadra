@@ -1168,19 +1168,6 @@ MonoBehaviour:
   worldsRoot: {fileID: 1664292467}
   fleetLabelTemplate: {fileID: 662880752}
   backdropId: space
-  routes:
-  - from: {fileID: 1095913505}
-    to: {fileID: 2073738498}
-  - from: {fileID: 2073738498}
-    to: {fileID: 1653063744}
-  - from: {fileID: 1653063744}
-    to: {fileID: 1095913505}
-  - from: {fileID: 1095913505}
-    to: {fileID: 2067449527}
-  - from: {fileID: 2073738498}
-    to: {fileID: 2067449527}
-  - from: {fileID: 1653063744}
-    to: {fileID: 2067449527}
   orderFrom: {fileID: 1095913505}
   orderTo: {fileID: 2067449527}
   fleets:

@@ -9,6 +9,5 @@ namespace Squadra.MissionEditing
         AddNode,
 
         /// <summary>The next two nodes clicked are connected.</summary>
-        AddConnection,
     }
 }

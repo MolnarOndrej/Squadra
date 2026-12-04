@@ -23,16 +23,15 @@ namespace Squadra.Tests
             new[] { "nebula" });
 
         // Blue holds a planet and, 4 units away, a moon; Red holds a planet; a neutral asteroid lies aside.
-        const string MissionText = "{ \"schemaVersion\": 1, \"id\": \"m-overrides\", \"name\": \"Overrides\", "
+        const string MissionText = "{ \"schemaVersion\": 2, \"id\": \"m-overrides\", \"name\": \"Overrides\", "
             + "\"map\": { \"distanceScale\": 1 }, "
             + "\"players\": [{ \"id\": \"player1\", \"color\": \"blue\" }, { \"id\": \"player2\", \"color\": \"red\" }], "
             + "\"nodes\": ["
             + "{ \"id\": \"P1\", \"type\": \"planet\", \"size\": 1, \"position\": { \"x\": 0, \"y\": 0 }, \"owner\": \"player1\", \"darts\": 10 }, "
             + "{ \"id\": \"M1\", \"type\": \"moon\", \"size\": 0.5, \"position\": { \"x\": 4, \"y\": 0 }, \"owner\": \"player1\", \"darts\": 5 }, "
             + "{ \"id\": \"P2\", \"type\": \"planet\", \"size\": 1.2, \"position\": { \"x\": 12, \"y\": 0 }, \"owner\": \"player2\", \"darts\": 20 }, "
-            + "{ \"id\": \"A1\", \"type\": \"asteroid\", \"size\": 0.3, \"position\": { \"x\": 0, \"y\": 3 }, \"owner\": null, \"darts\": 2 }], "
-            + "\"edges\": [{ \"source\": \"P1\", \"target\": \"M1\" }, { \"source\": \"M1\", \"target\": \"P2\" }, "
-            + "{ \"source\": \"P1\", \"target\": \"A1\" }] }";
+            + "{ \"id\": \"A1\", \"type\": \"asteroid\", \"size\": 0.3, \"position\": { \"x\": 0, \"y\": 3 }, \"owner\": null, \"darts\": 2 }] }";
+
 
         static PreparedMission Prepared()
         {
@@ -104,7 +103,6 @@ namespace Squadra.Tests
                 Assert.AreEqual(plain.Nodes[i].Position, overridden.Nodes[i].Position, "node " + i);
             }
 
-            CollectionAssert.AreEqual(plain.Routes, overridden.Routes);
             Assert.AreEqual(0, overridden.Nodes[Asteroid].ProductionInterval, "an asteroid never produces");
         }
 

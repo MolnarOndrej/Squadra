@@ -177,14 +177,6 @@ namespace Squadra.Tests
                 return Session.Selection.NodeId;
             }
 
-            public void Connect(string a, string b)
-            {
-                Session.Select(Selection.None);
-                Session.ArmAddConnection();
-                Session.ClickNode(a);
-                Session.ClickNode(b);
-            }
-
             public void SaveAs(string path, bool confirmedInDialog = false)
             {
                 Shell.SaveAnswers.Enqueue(new SaveDestination(path, confirmedInDialog));
@@ -197,15 +189,13 @@ namespace Squadra.Tests
                 Session.Open();
             }
 
-            /// <summary>A saved mission with three nodes in a row, N1-N2-N3, connected in a chain.</summary>
-            public static Editor WithSavedChain(string path = "chain.json")
+            /// <summary>A saved mission with three nodes in a row, N1, N2 and N3.</summary>
+            public static Editor WithSavedWorlds(string path = "chain.json")
             {
                 var editor = new Editor();
                 editor.AddNode(0, 0);
                 editor.AddNode(3, 4);
                 editor.AddNode(6, 8);
-                editor.Connect("N1", "N2");
-                editor.Connect("N2", "N3");
                 editor.SaveAs(path);
                 Assert.IsFalse(editor.Session.HasUnsavedChanges);
                 return editor;
@@ -219,13 +209,6 @@ namespace Squadra.Tests
             return ids.ToArray();
         }
 
-        static string[] Routes(MissionDefinition mission)
-        {
-            var routes = new List<string>();
-            foreach (MissionEdge edge in mission.Edges) routes.Add(edge.Source + ">" + edge.Target);
-            return routes.ToArray();
-        }
-
         // ------------------------------------------------------------ a new mission
 
         [Test]
@@ -237,7 +220,6 @@ namespace Squadra.Tests
             Assert.AreEqual("Untitled Mission", mission.Name);
             Assert.AreEqual(1d, mission.DistanceScale);
             Assert.AreEqual(0, mission.Nodes.Count);
-            Assert.AreEqual(0, mission.Edges.Count);
             Assert.AreEqual(2, mission.Players.Count);
             Assert.AreEqual("player1", mission.Players[0].Id);
             Assert.AreEqual(PlayerColor.Blue, mission.Players[0].Color);
@@ -270,7 +252,6 @@ namespace Squadra.Tests
             // Looking around is not editing.
             editor.Session.ArmAddNode();
             editor.Session.Cancel();
-            editor.Session.ShowDistances = true;
             Assert.IsFalse(editor.Session.HasUnsavedChanges);
 
             // Nothing to lose, so nothing is asked: not for New, not for Open, not for closing.
@@ -341,7 +322,7 @@ namespace Squadra.Tests
         [Test]
         public void Renaming_the_mission_ID_does_not_rename_its_file()
         {
-            Editor editor = Editor.WithSavedChain("chain.json");
+            Editor editor = Editor.WithSavedWorlds("chain.json");
 
             editor.Document.SetMissionId("renamed");
             editor.Session.Save();
@@ -392,9 +373,9 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Moving_and_reconfiguring_a_node_never_changes_its_ID_or_its_routes()
+        public void Moving_and_reconfiguring_a_node_keeps_its_ID()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
 
             editor.Document.MoveNode("N2", -9, 9);
             editor.Document.SetNodeType("N2", MissionNodeType.Moon);
@@ -402,7 +383,6 @@ namespace Squadra.Tests
             editor.Document.SetNodeDarts("N2", 40);
 
             CollectionAssert.AreEqual(new[] { "N1", "N2", "N3" }, NodeIds(editor.Mission));
-            CollectionAssert.AreEqual(new[] { "N1>N2", "N2>N3" }, Routes(editor.Mission));
         }
 
         [Test]
@@ -480,7 +460,7 @@ namespace Squadra.Tests
             // Once from the old type's default size, and once from sizes the author chose.
             foreach (double? custom in new double?[] { null, 0.1, 2d, 5d, expected })
             {
-                Editor editor = Editor.WithSavedChain();
+                Editor editor = Editor.WithSavedWorlds();
                 MissionDocument document = editor.Document;
                 document.SetNodeType("N2", from);
                 document.SetNodeOwner("N2", "player2");
@@ -506,7 +486,6 @@ namespace Squadra.Tests
                 Assert.AreEqual(3d, node.X);
                 Assert.AreEqual(4d, node.Y);
                 CollectionAssert.AreEqual(new[] { "N1", "N2", "N3" }, NodeIds(editor.Mission));
-                CollectionAssert.AreEqual(new[] { "N1>N2", "N2>N3" }, Routes(editor.Mission));
                 Assert.AreEqual(1d, editor.Mission.FindNode("N1").Size, "no other node is touched");
                 Assert.IsFalse(editor.Session.Validation.HasErrors);
 
@@ -551,7 +530,7 @@ namespace Squadra.Tests
         [TestCase(MissionNodeType.Asteroid)]
         public void A_nodes_size_is_taken_exactly_from_a_tenth_to_five_or_refused(MissionNodeType type)
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             MissionDocument document = editor.Document;
             document.SetNodeType("N2", type);
             MissionNode node = editor.Mission.FindNode("N2");
@@ -582,10 +561,10 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void An_asteroid_takes_an_owner_Darts_a_position_and_routes_like_any_node()
+        public void An_asteroid_takes_an_owner_Darts_and_a_position_like_any_node()
         {
             var editor = new Editor();
-            string planet = editor.AddNode(0, 0);
+            editor.AddNode(0, 0);
             string asteroid = editor.AddNode(4, 3);
             MissionDocument document = editor.Document;
 
@@ -593,14 +572,12 @@ namespace Squadra.Tests
             Assert.IsTrue(document.SetNodeOwner(asteroid, "player1").Applied);
             Assert.IsTrue(document.SetNodeDarts(asteroid, 12).Applied);
             Assert.IsTrue(document.MoveNode(asteroid, -4, 3).Applied);
-            editor.Connect(planet, asteroid);
 
             MissionNode node = editor.Mission.FindNode(asteroid);
             Assert.AreEqual(MissionNodeType.Asteroid, node.Type);
             Assert.AreEqual(0.3, node.Size);
             Assert.AreEqual("player1", node.Owner);
             Assert.AreEqual(12, node.Darts);
-            CollectionAssert.AreEqual(new[] { "N1>N2" }, Routes(editor.Mission));
             Assert.AreEqual(0, editor.Session.Validation.Issues.Count);
 
             Assert.IsTrue(document.SetNodeOwner(asteroid, null).Applied, "and may be neutral");
@@ -612,10 +589,8 @@ namespace Squadra.Tests
         [Test]
         public void Overlapping_bodies_are_left_where_they_are_and_can_be_saved()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             MissionDocument document = editor.Document;
-            MissionEdge route = editor.Mission.FindEdge("N1", "N2");
-            double before = editor.Mission.GameDistance(route);
 
             // N1 and N2 are five apart; these bodies reach far over each other and over N3.
             Assert.IsTrue(document.SetNodeSize("N1", 5).Applied);
@@ -626,8 +601,6 @@ namespace Squadra.Tests
             Assert.AreEqual(0d, editor.Mission.FindNode("N1").X);
             Assert.AreEqual(3d, editor.Mission.FindNode("N2").X);
             Assert.AreEqual(4d, editor.Mission.FindNode("N2").Y);
-            Assert.AreEqual(before, editor.Mission.GameDistance(route), "a route is measured between the middles of its nodes");
-            Assert.AreEqual(5d, editor.Mission.MapDistance(route));
 
             editor.Session.Save();
             Assert.IsFalse(editor.Session.HasUnsavedChanges);
@@ -635,175 +608,28 @@ namespace Squadra.Tests
 
             document.SetDistanceScale(4);
             Assert.AreEqual(5d, editor.Mission.FindNode("N1").Size, "the distance scale never changes a stored size");
-            Assert.AreEqual(20d, editor.Mission.GameDistance(route));
         }
 
-        // ------------------------------------------------------------ routes
 
         [Test]
-        public void Two_nodes_are_connected_by_picking_one_and_then_the_other()
+        public void Deleting_the_selected_node_is_one_edit()
         {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(5, 0);
-            editor.Session.Select(Selection.None);
-
-            editor.Session.ArmAddConnection();
-            Assert.AreEqual(EditorTool.AddConnection, editor.Session.Tool);
-            Assert.IsNull(editor.Session.ConnectionSource, "with nothing selected both ends are picked");
-            editor.Session.ClickNode("N2");
-            Assert.AreEqual("N2", editor.Session.ConnectionSource);
-            Assert.AreEqual(0, editor.Mission.Edges.Count);
-
-            editor.Session.ClickNode("N1");
-
-            CollectionAssert.AreEqual(new[] { "N2>N1" }, Routes(editor.Mission));
-            Assert.AreEqual(EditorTool.Select, editor.Session.Tool, "the tool is done after one connection");
-            Assert.IsNull(editor.Session.ConnectionSource);
-            Assert.AreEqual(Selection.Edge("N1", "N2"), editor.Session.Selection, "the new route is selected");
-        }
-
-        [Test]
-        public void A_node_cannot_be_connected_to_itself()
-        {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(5, 0);
-            editor.Session.Select(Selection.None);
-            editor.Session.ArmAddConnection();
-            editor.Session.ClickNode("N1");
-
-            editor.Session.ClickNode("N1");
-
-            Assert.AreEqual(0, editor.Mission.Edges.Count);
-            StringAssert.Contains("itself", editor.Session.Status);
-            Assert.AreEqual("N1", editor.Session.ConnectionSource, "the connection is still waiting for a second node");
-
-            editor.Session.ClickNode("N2");
-            Assert.AreEqual(1, editor.Mission.Edges.Count);
-            Assert.IsTrue(editor.Document.Connect("N2", "N2").Rejected);
-        }
-
-        [Test]
-        public void Add_Connection_starts_from_the_node_that_is_already_selected()
-        {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(5, 0);
-            editor.AddNode(9, 0);
-            editor.Session.ClickNode("N2");
-
-            editor.Session.ArmAddConnection();
-
-            Assert.AreEqual("N2", editor.Session.ConnectionSource, "the selected node is the first end");
-            Assert.IsTrue(editor.Session.Selection.IsNode("N2"));
-            Assert.AreEqual(0, editor.Mission.Edges.Count);
-
-            editor.Session.ClickNode("N3");
-
-            CollectionAssert.AreEqual(new[] { "N2>N3" }, Routes(editor.Mission), "one click finishes the route");
-            Assert.AreEqual(EditorTool.Select, editor.Session.Tool);
-            Assert.IsNull(editor.Session.ConnectionSource);
-
-            // A selected route gives no starting node: both ends are picked, as with nothing selected.
-            Assert.AreEqual(SelectionKind.Edge, editor.Session.Selection.Kind);
-            editor.Session.ArmAddConnection();
-            Assert.IsNull(editor.Session.ConnectionSource);
-            editor.Session.ClickNode("N1");
-            editor.Session.ClickNode("N2");
-            Assert.AreEqual(2, editor.Mission.Edges.Count);
-
-            // Pressing the button again, or Escape, drops the start that was taken from the selection.
-            editor.Session.ClickNode("N1");
-            editor.Session.ArmAddConnection();
-            Assert.AreEqual("N1", editor.Session.ConnectionSource);
-            editor.Session.ArmAddConnection();
-            Assert.AreEqual(EditorTool.Select, editor.Session.Tool);
-            Assert.IsNull(editor.Session.ConnectionSource);
-
-            editor.Session.ArmAddConnection();
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.IsNull(editor.Session.ConnectionSource);
-            editor.Session.ClickNode("N3");
-            Assert.AreEqual(2, editor.Mission.Edges.Count, "nothing is connected once the tool is put away");
-        }
-
-        [Test]
-        public void A_connection_from_the_selected_node_still_refuses_itself_and_duplicates()
-        {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(5, 0);
-            editor.Connect("N1", "N2");
-            editor.Session.ClickNode("N1");
-            editor.Session.ArmAddConnection();
-
-            editor.Session.ClickNode("N1");
-            StringAssert.Contains("itself", editor.Session.Status);
-            editor.Session.ClickNode("N2");
-            StringAssert.Contains("already connected", editor.Session.Status);
-
-            Assert.AreEqual(1, editor.Mission.Edges.Count);
-            Assert.AreEqual("N1", editor.Session.ConnectionSource, "the connection is still waiting for a node it can take");
-        }
-
-        [Test]
-        public void Two_nodes_cannot_be_connected_twice_in_either_order()
-        {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(5, 0);
-            editor.Connect("N1", "N2");
-            int revision = editor.Document.Revision;
-
-            editor.Connect("N1", "N2");
-            StringAssert.Contains("already connected", editor.Session.Status);
-            editor.Session.Cancel();
-            editor.Connect("N2", "N1");
-
-            Assert.AreEqual(1, editor.Mission.Edges.Count);
-            Assert.AreEqual(revision, editor.Document.Revision, "a refused connection is not an edit");
-            Assert.IsTrue(editor.Document.Connect("N2", "N1").Rejected);
-            Assert.IsTrue(editor.Document.Connect("N1", "N9").Rejected, "both ends must exist");
-            Assert.IsFalse(editor.Session.Validation.HasErrors);
-        }
-
-        [Test]
-        public void Deleting_a_route_removes_only_that_route()
-        {
-            Editor editor = Editor.WithSavedChain();
-
-            editor.Session.ClickEdge("N2", "N1");
-            Assert.AreEqual(Selection.Edge("N1", "N2"), editor.Session.Selection, "a route is the same from either end");
-            Assert.IsTrue(editor.Session.DeleteSelected());
-
-            CollectionAssert.AreEqual(new[] { "N2>N3" }, Routes(editor.Mission));
-            CollectionAssert.AreEqual(new[] { "N1", "N2", "N3" }, NodeIds(editor.Mission));
-            Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
-            Assert.IsTrue(editor.Session.HasUnsavedChanges);
-        }
-
-        [Test]
-        public void Deleting_a_node_removes_its_routes_with_it_as_one_edit()
-        {
-            Editor editor = Editor.WithSavedChain();
-            editor.Connect("N1", "N3");
+            Editor editor = Editor.WithSavedWorlds();
             int revision = editor.Document.Revision;
 
             editor.Session.Select(Selection.Node("N2"));
             Assert.IsTrue(editor.Session.DeleteSelected());
 
             CollectionAssert.AreEqual(new[] { "N1", "N3" }, NodeIds(editor.Mission));
-            CollectionAssert.AreEqual(new[] { "N1>N3" }, Routes(editor.Mission), "only routes that ended at N2 are gone");
             Assert.AreEqual(revision + 1, editor.Document.Revision);
             Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
-            Assert.IsFalse(editor.Session.Validation.HasErrors, "no route is left pointing at the deleted node");
+            Assert.IsFalse(editor.Session.Validation.HasErrors);
         }
 
         [Test]
         public void Deleting_with_nothing_selected_changes_nothing()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.Select(Selection.None);
 
             Assert.IsFalse(editor.Session.DeleteSelected());
@@ -834,7 +660,7 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Cancel_puts_a_pending_tool_or_connection_away()
+        public void Cancel_puts_a_pending_tool_away()
         {
             var editor = new Editor();
             editor.AddNode(0, 0);
@@ -848,13 +674,6 @@ namespace Squadra.Tests
             editor.Session.ClickCanvas(9, 9);
             Assert.AreEqual(2, editor.Mission.Nodes.Count, "the cancelled tool places nothing");
 
-            editor.Session.ArmAddConnection();
-            editor.Session.ClickNode("N1");
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.IsNull(editor.Session.ConnectionSource);
-            editor.Session.ClickNode("N2");
-            Assert.AreEqual(0, editor.Mission.Edges.Count, "the cancelled connection is not completed");
-            Assert.AreEqual(Selection.Node("N2"), editor.Session.Selection, "the click selects again");
         }
 
         [Test]
@@ -866,9 +685,6 @@ namespace Squadra.Tests
             editor.Session.ArmAddNode();
             Assert.AreEqual(EditorTool.Select, editor.Session.Tool);
 
-            editor.Session.ArmAddConnection();
-            editor.Session.ArmAddNode();
-            Assert.AreEqual(EditorTool.AddNode, editor.Session.Tool, "arming one tool replaces the other");
         }
 
         [Test]
@@ -893,53 +709,11 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Cancelling_Add_Connection_drops_the_half_made_route_and_keeps_the_selection()
+        public void With_no_tool_armed_cancel_clears_the_selected_node()
         {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(5, 0);
-            editor.Session.Select(Selection.None);
-
-            // Before a first node is picked.
-            editor.Session.ArmAddConnection();
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.AreEqual(EditorTool.Select, editor.Session.Tool);
-            Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
-
-            // After one is picked: the picked node stays selected until the next cancel.
-            editor.Session.ArmAddConnection();
-            editor.Session.ClickNode("N1");
-            Assert.AreEqual("N1", editor.Session.ConnectionSource);
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.AreEqual(EditorTool.Select, editor.Session.Tool);
-            Assert.IsNull(editor.Session.ConnectionSource);
-            Assert.AreEqual(Selection.Node("N1"), editor.Session.Selection);
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
-
-            // With the first node taken from the selection.
-            editor.Session.ClickNode("N2");
-            editor.Session.ArmAddConnection();
-            Assert.AreEqual("N2", editor.Session.ConnectionSource);
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.IsNull(editor.Session.ConnectionSource);
-            Assert.AreEqual(Selection.Node("N2"), editor.Session.Selection);
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
-
-            Assert.AreEqual(0, editor.Mission.Edges.Count, "no route was made");
-        }
-
-        [Test]
-        public void With_no_tool_armed_cancel_clears_a_selected_node_or_route()
-        {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
 
             editor.Session.ClickNode("N1");
-            Assert.IsTrue(editor.Session.Cancel());
-            Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
-
-            editor.Session.ClickEdge("N2", "N3");
             Assert.IsTrue(editor.Session.Cancel());
             Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
 
@@ -951,7 +725,7 @@ namespace Squadra.Tests
         [Test]
         public void Cancel_asks_about_invalid_field_text_only_when_it_clears_the_selection()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.Select(Selection.Node("N2"));
             editor.Session.ReportInvalidInput("node.size", "Size", true);
             int discarded = 0;
@@ -959,8 +733,6 @@ namespace Squadra.Tests
 
             // Putting a tool away leaves the selection, and so the typed text, where they are.
             editor.Session.ArmAddNode();
-            Assert.IsTrue(editor.Session.Cancel());
-            editor.Session.ArmAddConnection();
             Assert.IsTrue(editor.Session.Cancel());
             Assert.AreEqual(0, editor.Prompts.InvalidAsked.Count);
             Assert.AreEqual(Selection.Node("N2"), editor.Session.Selection);
@@ -987,12 +759,11 @@ namespace Squadra.Tests
         [Test]
         public void Cancel_changes_neither_the_mission_nor_its_unsaved_state()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             string saved = MissionJson.Write(editor.Mission);
             int revision = editor.Document.Revision;
 
             editor.Session.ClickNode("N1");
-            editor.Session.ArmAddConnection();
             editor.Session.Cancel();
             editor.Session.Cancel();
             editor.Session.ArmAddNode();
@@ -1006,7 +777,7 @@ namespace Squadra.Tests
             editor.Document.SetName("Edited");
             string edited = MissionJson.Write(editor.Mission);
             revision = editor.Document.Revision;
-            editor.Session.ClickEdge("N1", "N2");
+            editor.Session.ClickNode("N2");
             editor.Session.ArmAddNode();
             editor.Session.Cancel();
             editor.Session.Cancel();
@@ -1020,7 +791,7 @@ namespace Squadra.Tests
         [Test]
         public void Cancel_does_nothing_while_a_question_is_open()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Session.ClickNode("N1");
             editor.Session.ArmAddNode();
@@ -1041,13 +812,13 @@ namespace Squadra.Tests
         [Test]
         public void One_object_is_selected_at_a_time()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
 
             editor.Session.ClickNode("N1");
             Assert.IsTrue(editor.Session.Selection.IsNode("N1"));
 
-            editor.Session.ClickEdge("N2", "N3");
-            Assert.AreEqual(SelectionKind.Edge, editor.Session.Selection.Kind);
+            editor.Session.ClickNode("N2");
+            Assert.IsTrue(editor.Session.Selection.IsNode("N2"));
             Assert.IsFalse(editor.Session.Selection.IsNode("N1"));
 
             editor.Session.Select(Selection.Node("N404"));
@@ -1129,7 +900,7 @@ namespace Squadra.Tests
         [Test]
         public void Removing_a_player_is_confirmed_first_and_cancelling_changes_nothing()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetNodeOwner("N1", "player1");
             editor.Document.SetNodeOwner("N2", "player1");
             editor.Document.SetNodeOwner("N3", "player2");
@@ -1147,7 +918,7 @@ namespace Squadra.Tests
         [Test]
         public void A_removed_players_nodes_become_neutral_and_keep_everything_else()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetNodeOwner("N1", "player1");
             editor.Document.SetNodeOwner("N2", "player1");
             editor.Document.SetNodeOwner("N3", "player2");
@@ -1169,7 +940,6 @@ namespace Squadra.Tests
             Assert.AreEqual(3d, moon.X);
             Assert.AreEqual(4d, moon.Y);
             Assert.AreEqual("player2", editor.Mission.FindNode("N3").Owner, "other players keep their nodes");
-            CollectionAssert.AreEqual(new[] { "N1>N2", "N2>N3" }, Routes(editor.Mission));
             Assert.IsFalse(editor.Session.Validation.HasErrors);
 
             CollectionAssert.Contains(editor.Document.AvailableColors(), PlayerColor.Blue, "the color can be used again");
@@ -1179,7 +949,7 @@ namespace Squadra.Tests
         [Test]
         public void A_player_without_nodes_is_removed_without_a_question()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetNodeOwner("N1", "player2");
             editor.Session.Save();
 
@@ -1246,54 +1016,13 @@ namespace Squadra.Tests
             CollectionAssert.AreEqual(new[] { "player2", "player1", "Zed", "alpha", "Alpha" }, added);
         }
 
-        // ------------------------------------------------------------ distances
-
-        [Test]
-        public void A_routes_distance_follows_its_nodes_and_the_scale()
-        {
-            var editor = new Editor();
-            editor.AddNode(0, 0);
-            editor.AddNode(3, 4);
-            editor.Connect("N1", "N2");
-            MissionEdge route = editor.Mission.Edges[0];
-
-            Assert.AreEqual(5d, editor.Mission.MapDistance(route));
-            Assert.AreEqual(5d, editor.Mission.GameDistance(route));
-
-            editor.Document.SetDistanceScale(2.5);
-            Assert.AreEqual(12.5, editor.Mission.GameDistance(route));
-
-            editor.Document.MoveNode("N2", 6, 8);
-            Assert.AreEqual(25d, editor.Mission.GameDistance(route), "moving the far end");
-
-            editor.Document.MoveNode("N1", 6, 0);
-            Assert.AreEqual(20d, editor.Mission.GameDistance(route), "moving the near end");
-            Assert.AreEqual("20", MissionFields.FormatDistance(editor.Mission.GameDistance(route)));
-            Assert.AreEqual("0.333", MissionFields.FormatDistance(1d / 3d), "labels may round; the value does not");
-        }
-
-        [Test]
-        public void Showing_distance_labels_is_a_view_setting_and_not_an_edit()
-        {
-            Editor editor = Editor.WithSavedChain();
-            string before = MissionJson.Write(editor.Mission);
-            int changes = editor.Changes;
-
-            editor.Session.ShowDistances = true;
-
-            Assert.IsTrue(editor.Session.ShowDistances);
-            Assert.Greater(editor.Changes, changes, "the canvas is told to redraw");
-            Assert.IsFalse(editor.Session.HasUnsavedChanges);
-            Assert.AreEqual(before, MissionJson.Write(editor.Mission));
-            Assert.AreEqual(5d, editor.Mission.GameDistance(editor.Mission.Edges[0]));
-        }
 
         // ------------------------------------------------------------ unsaved changes
 
         [Test]
         public void Every_real_edit_makes_the_mission_unsaved_and_a_no_op_does_not()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             MissionDocument document = editor.Document;
 
             // Assigning what is already there.
@@ -1320,8 +1049,6 @@ namespace Squadra.Tests
                 () => document.SetNodeDarts("N2", 1),
                 () => document.SetPlayerColor("player1", PlayerColor.Green),
                 () => document.AddPlayer("p3", PlayerColor.Blue),
-                () => document.Disconnect("N1", "N2"),
-                () => document.Connect("N1", "N3"),
                 () => document.RemoveNode("N3"),
                 () => document.AddNode(9, 9),
             };
@@ -1339,7 +1066,7 @@ namespace Squadra.Tests
         public void New_with_unsaved_work_offers_Save_Discard_and_Cancel()
         {
             // Cancel keeps everything.
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Prompts.Unsaved.Enqueue(UnsavedChoice.Cancel);
             editor.Session.New();
@@ -1359,7 +1086,7 @@ namespace Squadra.Tests
             Assert.AreNotEqual("mission-1", editor.Mission.Id, "a new mission gets an ID of its own");
 
             // Discard starts the new mission without writing.
-            editor = Editor.WithSavedChain();
+            editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Thrown away");
             editor.Prompts.Unsaved.Enqueue(UnsavedChoice.Discard);
             editor.Session.New();
@@ -1371,7 +1098,7 @@ namespace Squadra.Tests
         [Test]
         public void New_without_unsaved_work_asks_nothing()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
 
             editor.Session.New();
 
@@ -1384,12 +1111,12 @@ namespace Squadra.Tests
         [Test]
         public void Quit_and_the_windows_close_button_protect_unsaved_work()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.RequestQuit();
             Assert.AreEqual(1, editor.Shell.Exits, "nothing unsaved: the editor just closes");
             Assert.AreEqual(0, editor.Prompts.UnsavedAsked.Count);
 
-            editor = Editor.WithSavedChain();
+            editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
 
             editor.Prompts.Unsaved.Enqueue(UnsavedChoice.Cancel);
@@ -1403,7 +1130,7 @@ namespace Squadra.Tests
             Assert.AreEqual(1, editor.Shell.Exits);
             Assert.AreEqual("Edited", MissionJson.Read(editor.Files.Files["chain.json"]).Mission.Name);
 
-            editor = Editor.WithSavedChain();
+            editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Thrown away");
             editor.Prompts.Unsaved.Enqueue(UnsavedChoice.Discard);
             editor.Session.RequestQuit();
@@ -1444,7 +1171,7 @@ namespace Squadra.Tests
             Assert.AreEqual(1, editor.Mission.Nodes.Count, "and cancels New");
 
             // The write fails.
-            editor = Editor.WithSavedChain();
+            editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Files.FailWritesWith = "The disk is full.";
             editor.Prompts.Unsaved.Enqueue(UnsavedChoice.Save);
@@ -1463,7 +1190,7 @@ namespace Squadra.Tests
         [Test]
         public void While_a_question_is_open_other_commands_wait()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Prompts.HoldUnsaved = true;
 
@@ -1514,8 +1241,6 @@ namespace Squadra.Tests
             editor.Document.SetNodeOwner("N3", "player2");
             editor.Document.SetNodeDarts("N1", 30);
             editor.Document.SetNodeDarts("N3", 2147483647);
-            editor.Connect("N3", "N1");
-            editor.Connect("N1", "N2");
             editor.SaveAs("trip.json");
             string saved = editor.Files.Files["trip.json"];
 
@@ -1546,7 +1271,6 @@ namespace Squadra.Tests
             Assert.AreEqual("player1", mission.FindNode("N4").Owner);
             Assert.AreEqual("third", mission.FindNode("N1").Owner);
             Assert.AreEqual(2147483647, mission.FindNode("N3").Darts);
-            CollectionAssert.AreEqual(new[] { "N3>N1", "N1>N2" }, Routes(mission));
 
             // Saving the reopened mission, again and again, writes the same file.
             for (int i = 0; i < 3; i++)
@@ -1561,7 +1285,7 @@ namespace Squadra.Tests
         [Test]
         public void Cancelling_the_Open_dialog_keeps_the_mission_and_its_file()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Shell.OpenAnswers.Enqueue(null);
 
             editor.Session.Open();
@@ -1575,7 +1299,7 @@ namespace Squadra.Tests
         [Test]
         public void A_file_with_an_error_is_refused_and_the_current_work_is_untouched()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Session.Select(Selection.Node("N2"));
             string before = MissionJson.Write(editor.Mission);
@@ -1585,7 +1309,8 @@ namespace Squadra.Tests
             {
                 ["broken.json"] = "{ \"schemaVersion\": 1, ",
                 ["twice.json"] = good.Replace("\"name\":", "\"id\": \"again\", \"name\":"),
-                ["future.json"] = good.Replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"),
+                ["legacy.json"] = good.Replace("\"schemaVersion\": 2", "\"schemaVersion\": 1"),
+                ["edges.json"] = good.Replace("\"nodes\":", "\"edges\": [], \"nodes\":"),
                 ["extra.json"] = good.Replace("\"darts\": 0 }", "\"darts\": 0, \"production\": 2 }"),
                 ["nosize.json"] = good.Replace("\"type\": \"planet\", \"size\": 1, ", "\"type\": \"planet\", "),
                 ["nullsize.json"] = good.Replace("\"size\": 1,", "\"size\": null,"),
@@ -1596,9 +1321,6 @@ namespace Squadra.Tests
                 ["type.json"] = good.Replace("\"planet\"", "\"comet\""),
                 ["color.json"] = good.Replace("\"red\"", "\"teal\""),
                 ["darts.json"] = good.Replace("\"darts\": 0", "\"darts\": 1.5"),
-                ["dangling.json"] = good.Replace("\"target\": \"N3\"", "\"target\": \"N33\""),
-                ["self.json"] = good.Replace("\"target\": \"N3\"", "\"target\": \"N2\""),
-                ["reversed.json"] = good.Replace("{ \"source\": \"N2\", \"target\": \"N3\" }", "{ \"source\": \"N2\", \"target\": \"N1\" }"),
             };
 
             foreach (KeyValuePair<string, string> file in bad)
@@ -1624,7 +1346,7 @@ namespace Squadra.Tests
         [Test]
         public void A_refusal_names_the_field_and_says_what_is_wrong()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Files.Files["bad.json"] = editor.Files.Files["chain.json"]
                 .Replace("\"owner\": null, \"darts\": 0 }", "\"owner\": \"ghost\", \"darts\": -3 }");
 
@@ -1640,7 +1362,7 @@ namespace Squadra.Tests
         [Test]
         public void A_missing_or_unreadable_file_is_reported_and_nothing_changes()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
 
             editor.Open("nowhere.json");
             Assert.AreEqual(1, editor.Prompts.Errors.Count);
@@ -1660,7 +1382,6 @@ namespace Squadra.Tests
             mission.Nodes.Add(new MissionNode { Id = "A", X = 1, Y = 1 });
             mission.Nodes.Add(new MissionNode { Id = "B", X = 1, Y = 1 });
             mission.Nodes.Add(new MissionNode { Id = "C", X = 5, Y = 5 });
-            mission.Edges.Add(new MissionEdge("A", "B"));
             var editor = new Editor();
             editor.Files.Files["loose.json"] = MissionJson.Write(mission);
 
@@ -1670,10 +1391,8 @@ namespace Squadra.Tests
             Assert.AreEqual("loose", editor.Mission.Id);
             MissionValidation validation = editor.Session.Validation;
             Assert.IsFalse(validation.HasErrors);
-            Assert.IsTrue(validation.Has(IssueCode.DisconnectedGraph));
             Assert.IsTrue(validation.Has(IssueCode.CoincidentNodes));
-            Assert.IsTrue(validation.Has(IssueCode.ZeroLengthRoute));
-            StringAssert.Contains("3 warnings", editor.Session.Status);
+            StringAssert.Contains("1 warning", editor.Session.Status);
         }
 
         [Test]
@@ -1683,8 +1402,7 @@ namespace Squadra.Tests
             editor.AddNode(0, 0);
             editor.AddNode(0, 0);
             editor.AddNode(9, 9);
-            editor.Connect("N1", "N2");
-            Assert.AreEqual(3, editor.Session.Validation.WarningCount);
+            Assert.AreEqual(1, editor.Session.Validation.WarningCount);
 
             editor.SaveAs("draft.json");
 
@@ -1696,10 +1414,9 @@ namespace Squadra.Tests
         [Test]
         public void Opening_resets_the_tool_and_the_selection()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.ClickNode("N1");
-            editor.Session.ArmAddConnection();
-            editor.Session.ClickNode("N1");
+            editor.Session.ArmAddNode();
             int replaced = 0;
             editor.Session.DocumentReplaced += () => replaced++;
 
@@ -1707,7 +1424,6 @@ namespace Squadra.Tests
 
             Assert.AreEqual(1, replaced);
             Assert.AreEqual(EditorTool.Select, editor.Session.Tool);
-            Assert.IsNull(editor.Session.ConnectionSource);
             Assert.AreEqual(SelectionKind.None, editor.Session.Selection.Kind);
         }
 
@@ -1716,7 +1432,7 @@ namespace Squadra.Tests
         [Test]
         public void Save_As_takes_the_new_file_only_once_it_is_written()
         {
-            Editor editor = Editor.WithSavedChain("first.json");
+            Editor editor = Editor.WithSavedWorlds("first.json");
             editor.Document.SetName("Second");
 
             // Cancelled.
@@ -1750,7 +1466,7 @@ namespace Squadra.Tests
         [Test]
         public void Saving_over_another_file_needs_the_authors_consent()
         {
-            Editor editor = Editor.WithSavedChain("mine.json");
+            Editor editor = Editor.WithSavedWorlds("mine.json");
             editor.Files.Files["theirs.json"] = "someone else's work";
             editor.Document.SetName("Mine");
 
@@ -1777,7 +1493,7 @@ namespace Squadra.Tests
         [Test]
         public void A_failed_write_leaves_the_old_file_whole_and_the_work_unsaved_and_a_retry_succeeds()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             string old = editor.Files.Files["chain.json"];
             editor.Document.SetName("Edited");
             editor.Files.FailWritesWith = "There is not enough space on the disk.";
@@ -1802,7 +1518,7 @@ namespace Squadra.Tests
         [Test]
         public void A_mission_that_cannot_be_serialized_is_not_written()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             string old = editor.Files.Files["chain.json"];
             editor.Document.SetName("Edited");
             editor.Serialize = _ => throw new InvalidOperationException("out of memory");
@@ -1828,7 +1544,7 @@ namespace Squadra.Tests
         [Test]
         public void A_file_changed_by_another_program_is_never_overwritten_silently()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Mine");
             editor.Files.Files["chain.json"] = "edited elsewhere";
             editor.Prompts.External.Enqueue(ExternalChangeChoice.Cancel);
@@ -1850,7 +1566,7 @@ namespace Squadra.Tests
         [Test]
         public void Overwrite_replaces_the_changed_file_and_later_saves_go_through()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Mine");
             editor.Files.Files["chain.json"] = "edited elsewhere";
             editor.Prompts.External.Enqueue(ExternalChangeChoice.Overwrite);
@@ -1869,7 +1585,7 @@ namespace Squadra.Tests
         [Test]
         public void Overwrite_covers_only_the_change_the_author_was_shown()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Mine");
             editor.Files.Files["chain.json"] = "first outside edit";
 
@@ -1889,7 +1605,7 @@ namespace Squadra.Tests
         [Test]
         public void Save_As_keeps_the_changed_file_and_moves_the_mission_to_another()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Mine");
             editor.Files.Files["chain.json"] = "edited elsewhere";
             editor.Prompts.External.Enqueue(ExternalChangeChoice.SaveAs);
@@ -1911,7 +1627,7 @@ namespace Squadra.Tests
         [Test]
         public void A_deleted_file_is_noticed_before_it_is_written_again()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Mine");
             editor.Files.Files.Remove("chain.json");
 
@@ -1930,7 +1646,7 @@ namespace Squadra.Tests
         [Test]
         public void An_external_change_is_also_caught_on_the_way_out()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Mine");
             editor.Files.Files["chain.json"] = "edited elsewhere";
             editor.Prompts.Unsaved.Enqueue(UnsavedChoice.Save);
@@ -1946,7 +1662,7 @@ namespace Squadra.Tests
         [Test]
         public void An_opened_files_baseline_is_the_text_that_was_read()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             string original = editor.Files.Files["chain.json"];
 
             // The same mission, laid out differently by hand: still the file that was opened.
@@ -2016,7 +1732,7 @@ namespace Squadra.Tests
         [Test]
         public void Size_text_that_is_not_a_size_keeps_the_last_valid_size_and_holds_up_a_save()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.Select(Selection.Node("N2"));
             editor.Document.SetNodeSize("N2", 2.5);
 
@@ -2057,7 +1773,7 @@ namespace Squadra.Tests
         [Test]
         public void Save_does_not_quietly_drop_invalid_field_text()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Session.Select(Selection.Node("N2"));
             editor.Session.ReportInvalidInput("node.darts", "Starting Darts", true);
@@ -2085,7 +1801,7 @@ namespace Squadra.Tests
         [Test]
         public void Corrected_field_text_no_longer_holds_anything_up()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Session.ReportInvalidInput("mission.scale", "Distance scale", false);
             editor.Session.ClearInvalidInput("mission.scale");
@@ -2099,7 +1815,7 @@ namespace Squadra.Tests
         [Test]
         public void Leaving_the_mission_asks_about_invalid_field_text_first()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.ReportInvalidInput("mission.id", "Mission ID", false);
 
             editor.Prompts.DiscardInput.Enqueue(false);
@@ -2124,7 +1840,7 @@ namespace Squadra.Tests
         [Test]
         public void Field_text_given_up_for_an_Open_stays_until_the_other_mission_really_opens()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Files.Files["bad.json"] = "{";
             editor.Session.ReportInvalidInput("mission.id", "Mission ID", false);
             int discarded = 0;
@@ -2148,7 +1864,7 @@ namespace Squadra.Tests
         [Test]
         public void Saving_on_the_way_out_asks_about_invalid_text_once()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Document.SetName("Edited");
             editor.Session.ReportInvalidInput("mission.scale", "Distance scale", false);
             editor.Prompts.DiscardInput.Enqueue(true);
@@ -2164,7 +1880,7 @@ namespace Squadra.Tests
         [Test]
         public void Selecting_something_else_asks_about_invalid_text_in_the_selected_objects_fields()
         {
-            Editor editor = Editor.WithSavedChain();
+            Editor editor = Editor.WithSavedWorlds();
             editor.Session.Select(Selection.Node("N1"));
             editor.Session.ReportInvalidInput("node.x", "X", true);
             editor.Session.ReportInvalidInput("mission.id", "Mission ID", false);

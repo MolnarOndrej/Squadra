@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using Squadra.Preparation;
+using Squadra.Missions;
 using Squadra.Simulation;
 using Regex = System.Text.RegularExpressions.Regex;
 
@@ -45,13 +46,13 @@ namespace Squadra.Tests
 
         static List<string> BundledNames(string type) => WorldPool.ReadNames(Bundled(NamesFolder + type + ".txt")).ToList();
 
-        static string Mission(string nodes, string edges, string players = null, double scale = 1, string id = "m-test",
+        static string Mission(string nodes, string players = null, double scale = 1, string id = "m-test",
             string name = "Test")
         {
             players ??= "{ \"id\": \"player1\", \"color\": \"blue\" }, { \"id\": \"player2\", \"color\": \"red\" }";
-            return "{ \"schemaVersion\": 1, \"id\": \"" + id + "\", \"name\": \"" + name + "\", \"map\": { \"distanceScale\": "
+            return "{ \"schemaVersion\": 2, \"id\": \"" + id + "\", \"name\": \"" + name + "\", \"map\": { \"distanceScale\": "
                 + scale.ToString(System.Globalization.CultureInfo.InvariantCulture) + " }, \"players\": [" + players
-                + "], \"nodes\": [" + nodes + "], \"edges\": [" + edges + "] }";
+                + "], \"nodes\": [" + nodes + "] }";
         }
 
         static string Node(string id, string type, double x, double y, string owner = null, int darts = 0, double size = 1)
@@ -64,11 +65,8 @@ namespace Squadra.Tests
                 + ", \"darts\": " + darts + " }";
         }
 
-        static string Edge(string a, string b) => "{ \"source\": \"" + a + "\", \"target\": \"" + b + "\" }";
-
-        static string TwoSides(string extraNodes = "", string extraEdges = "") =>
-            Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2", 10) + extraNodes,
-                Edge("A", "B") + extraEdges);
+        static string TwoSides(string extraNodes = "") =>
+            Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2", 10) + extraNodes);
 
         static PreparationOutcome Prepare(string text, string id = "m-test", int seed = 1, WorldPools pools = null)
         {
@@ -92,12 +90,13 @@ namespace Squadra.Tests
         // ------------------------------------------------------------ First Contact
 
         [Test]
-        public void First_Contact_keeps_its_worlds_owners_Darts_and_routes()
+        public void First_Contact_keeps_its_worlds_owners_and_Darts()
         {
             PreparedMission mission = Ready(FirstContact(), "mission-01");
 
             Assert.AreEqual("mission-01", mission.Id);
             Assert.AreEqual("First Contact", mission.Name);
+            Assert.AreEqual(1d, MissionJson.Read(FirstContact()).Mission.DistanceScale);
             Assert.AreEqual(3, mission.Worlds.Count);
 
             AssertWorld(mission.Worlds[0], "N1", NodeKind.Planet, -11.6667f, 7.1584f, 1.15f, Faction.Blue, 30);
@@ -107,13 +106,6 @@ namespace Squadra.Tests
             var match = new Match(mission.CreateConfig());
             CollectionAssert.AreEqual(new[] { Faction.Blue, Faction.Red }, match.Players.Select(p => p.Faction));
             Assert.AreEqual(Faction.Blue, match.Human);
-            Assert.AreEqual(3, match.Routes.Count);
-            foreach ((int a, int b) in new[] { (0, 1), (1, 2), (0, 2) })
-            {
-                Assert.IsTrue(match.AreConnected(a, b), a + " - " + b);
-                Assert.IsTrue(match.AreConnected(b, a), b + " - " + a);
-            }
-
             Assert.IsTrue(match.CanLaunch(Faction.Blue, 0, 1));
             Assert.IsTrue(match.CanLaunch(Faction.Blue, 0, 2));
             Assert.IsTrue(match.CanLaunch(Faction.Red, 2, 0));
@@ -156,8 +148,7 @@ namespace Squadra.Tests
         [Test]
         public void Renaming_a_mission_keeps_its_identity()
         {
-            string renamed = Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"),
-                Edge("A", "B"), name: "A New Name");
+            string renamed = Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"), name: "A New Name");
 
             PreparedMission mission = Ready(renamed);
 
@@ -177,8 +168,8 @@ namespace Squadra.Tests
         [Test]
         public void An_unfinished_editor_mission_is_refused_rather_than_started()
         {
-            AssertRefused(Prepare(Mission("", "", players: "")), "exactly two players");
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10), "")), "\"player2\" owns no node");
+            AssertRefused(Prepare(Mission("", players: "")), "exactly two players");
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10))), "\"player2\" owns no node");
         }
 
         [Test]
@@ -186,36 +177,30 @@ namespace Squadra.Tests
         {
             string three = "{ \"id\": \"player1\", \"color\": \"blue\" }, { \"id\": \"player2\", \"color\": \"red\" }, "
                 + "{ \"id\": \"player3\", \"color\": \"green\" }";
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"),
-                Edge("A", "B"), three)), "exactly two players");
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"), three)), "exactly two players");
 
             string renamed = "{ \"id\": \"human\", \"color\": \"blue\" }, { \"id\": \"player2\", \"color\": \"red\" }";
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "human", 10) + ", " + Node("B", "planet", 6, 0, "player2"),
-                Edge("A", "B"), renamed)), "exactly two players");
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "human", 10) + ", " + Node("B", "planet", 6, 0, "player2"), renamed)), "exactly two players");
 
             string swapped = "{ \"id\": \"player1\", \"color\": \"red\" }, { \"id\": \"player2\", \"color\": \"blue\" }";
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"),
-                Edge("A", "B"), swapped)), "players[0].color");
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"), swapped)), "players[0].color");
         }
 
         [Test]
         public void Positions_beyond_what_the_game_can_place_are_refused_not_moved()
         {
-            string far = Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 60000, 0, "player2"),
-                Edge("A", "B"), scale: 2);
+            string far = Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 60000, 0, "player2"), scale: 2);
 
             AssertRefused(Prepare(far), "nodes[1].position");
 
-            string near = Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 60000, 0, "player2"),
-                Edge("A", "B"), scale: 1);
+            string near = Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 60000, 0, "player2"), scale: 1);
             Assert.IsTrue(Prepare(near).Ok);
         }
 
         [Test]
         public void More_starting_Darts_than_the_game_can_count_are_refused()
         {
-            string many = Mission(Node("A", "planet", 0, 0, "player1", 900000) + ", " + Node("B", "planet", 6, 0, "player2", 200000),
-                Edge("A", "B"));
+            string many = Mission(Node("A", "planet", 0, 0, "player1", 900000) + ", " + Node("B", "planet", 6, 0, "player2", 200000));
 
             AssertRefused(Prepare(many), "1100000 Darts");
         }
@@ -249,8 +234,8 @@ namespace Squadra.Tests
         [Test]
         public void Warnings_are_kept_but_do_not_stop_a_mission()
         {
-            // A world no route reaches makes a disconnected map: a warning, not an error.
-            PreparationOutcome outcome = Prepare(TwoSides(", " + Node("Lonely", "moon", 20, 20)));
+            // Coincident worlds are allowed and produce a warning.
+            PreparationOutcome outcome = Prepare(TwoSides(", " + Node("Overlap", "moon", 0, 0)));
 
             Assert.IsTrue(outcome.Ok, outcome.Explanation);
             CollectionAssert.IsNotEmpty(outcome.Warnings);
@@ -261,12 +246,11 @@ namespace Squadra.Tests
         [Test]
         public void Distance_scale_spaces_the_worlds_without_resizing_them()
         {
-            // Listed in an order unlike the routes, at fractional and negative positions, on a scale of 2.5.
+            // Fractional and negative positions, on a scale of 2.5.
             string text = Mission(
                 Node("Far", "moon", -1.5, -2, "player2", 5, size: 0.5) + ", "
                 + Node("Home", "planet", 1.5, 2, "player1", 10, size: 1.25) + ", "
-                + Node("Rock", "asteroid", 4.5, 2, null, 0, size: 0.3),
-                Edge("Rock", "Home") + ", " + Edge("Home", "Far"), scale: 2.5);
+                + Node("Rock", "asteroid", 4.5, 2, null, 0, size: 0.3), scale: 2.5);
             PreparedMission mission = Ready(text);
 
             int home = mission.IndexOf("Home");
@@ -287,9 +271,6 @@ namespace Squadra.Tests
             // Home to Far is 5 map units: 12.5 game units, 6.25 s. Home to Rock is 3: 7.5 game units, 3.75 s.
             Assert.AreEqual(6.25, match.TravelTime(home, far), 1e-5);
             Assert.AreEqual(3.75, match.TravelTime(home, rock), 1e-5);
-            Assert.IsTrue(match.AreConnected(rock, home));
-            Assert.IsTrue(match.AreConnected(far, home));
-            Assert.IsFalse(match.AreConnected(far, rock), "routes are resolved by ID, not by list position");
 
             Assert.IsTrue(match.TryLaunch(Faction.Blue, home, far, out Fleet fleet));
             Assert.AreEqual(6.25, fleet.Duration, 1e-5);
@@ -318,8 +299,7 @@ namespace Squadra.Tests
             Node("P1", "planet", 0, 0, "player1", 10) + ", " + Node("P2", "planet", 5, 0, "player2", 10) + ", "
             + Node("P3", "planet", 10, 0) + ", " + Node("P4", "planet", 15, 0) + ", " + Node("P5", "planet", 20, 0) + ", "
             + Node("M1", "moon", 0, 5) + ", " + Node("M2", "moon", 5, 5) + ", " + Node("M3", "moon", 10, 5) + ", "
-            + Node("R1", "asteroid", 0, 10) + ", " + Node("R2", "asteroid", 5, 10),
-            Edge("P1", "P2"));
+            + Node("R1", "asteroid", 0, 10) + ", " + Node("R2", "asteroid", 5, 10));
 
         [Test]
         public void Each_world_draws_its_surface_and_name_from_its_own_type()

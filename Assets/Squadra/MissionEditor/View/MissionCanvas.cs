@@ -8,9 +8,9 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// The mission editor's schematic graph: a grid, routes as straight lines, a disc for each planet,
+    /// The mission editor's schematic map: a grid, a disc for each planet,
     /// a crescent for each moon and a rock for each asteroid in its owner's color and at the size of
-    /// its body on the map, node IDs and, when asked for, route distances. It shows the session's
+    /// its body on the map, node IDs. It shows the session's
     /// mission and turns clicks and drags into the session's commands; it holds no mission data of
     /// its own.
     ///
@@ -32,7 +32,6 @@ namespace Squadra
         const double ButtonZoomStep = 1.25;
         const double WheelZoomStep = 1.12;
         const float DragThreshold = 4f;
-        const float EdgeReach = 6f;
         const float NodeReach = 4f;
 
         // A body can be drawn smaller than a pixel. It can still be picked within this distance of
@@ -68,7 +67,6 @@ namespace Squadra
         int gesturePointer = -1;
         Vector2 pressedAt;
         Vector2 lastPointer;
-        bool pointerInside;
         string draggedNode;
         double grabOffsetX;
         double grabOffsetY;
@@ -86,7 +84,6 @@ namespace Squadra
             RegisterCallback<PointerDownEvent>(OnPointerDown);
             RegisterCallback<PointerMoveEvent>(OnPointerMove);
             RegisterCallback<PointerUpEvent>(OnPointerUp);
-            RegisterCallback<PointerLeaveEvent>(_ => SetPointerInside(false));
             RegisterCallback<PointerCaptureOutEvent>(_ => EndGesture());
             RegisterCallback<WheelEvent>(OnWheel);
         }
@@ -193,14 +190,13 @@ namespace Squadra
             Rect box = contentRect;
             if (session == null || float.IsNaN(box.width) || box.width < 1f || box.height < 1f) return;
 
-            MissionCanvasPainter.Draw(context.painter2D, box, viewport, session,
-                pointerInside ? lastPointer : (Vector2?)null);
+            MissionCanvasPainter.Draw(context.painter2D, box, viewport, session);
         }
 
-        /// <summary>The text of the labels now showing, for checks: node IDs, or route distances.</summary>
-        public List<string> VisibleLabels(bool distances)
+        /// <summary>The text of the labels now showing, for checks: node IDs.</summary>
+        public List<string> VisibleLabels()
         {
-            return labels.Visible(distances);
+            return labels.Visible();
         }
 
         // ------------------------------------------------------------------ pointer
@@ -221,7 +217,6 @@ namespace Squadra
 
         void OnPointerMove(PointerMoveEvent moved)
         {
-            SetPointerInside(true);
             PointerDrag(moved.localPosition);
         }
 
@@ -268,13 +263,6 @@ namespace Squadra
             MissionNode node = session.Tool == EditorTool.AddNode ? null : NodeAt(position);
             if (node == null)
             {
-                MissionEdge edge = session.Tool == EditorTool.Select ? EdgeAt(position) : null;
-                if (edge != null)
-                {
-                    session.ClickEdge(edge.Source, edge.Target);
-                    return false;
-                }
-
                 gesture = Gesture.BackgroundPress;
                 return true;
             }
@@ -328,10 +316,6 @@ namespace Squadra
                 viewport.CanvasToMap(position, out double x, out double y);
                 session.Document.MoveNode(draggedNode, viewport.Tidy(x + grabOffsetX), viewport.Tidy(y + grabOffsetY));
             }
-            else if (session != null && session.Tool == EditorTool.AddConnection && session.ConnectionSource != null)
-            {
-                MarkDirtyRepaint(); // the line to the pointer follows it
-            }
         }
 
         /// <summary>
@@ -374,14 +358,6 @@ namespace Squadra
             if (pointer >= 0 && this.HasPointerCapture(pointer)) this.ReleasePointer(pointer);
         }
 
-        void SetPointerInside(bool inside)
-        {
-            if (pointerInside == inside) return;
-
-            pointerInside = inside;
-            MarkDirtyRepaint();
-        }
-
         // ------------------------------------------------------------------ what is where
 
         /// <summary>
@@ -403,38 +379,6 @@ namespace Squadra
             return null;
         }
 
-        /// <summary>The route drawn at a canvas position; null for none.</summary>
-        public MissionEdge EdgeAt(Vector2 position)
-        {
-            if (session == null) return null;
 
-            MissionDefinition mission = session.Document.Mission;
-            MissionEdge nearest = null;
-            float nearestDistance = EdgeReach;
-            foreach (MissionEdge edge in mission.Edges)
-            {
-                MissionNode source = mission.FindNode(edge.Source);
-                MissionNode target = mission.FindNode(edge.Target);
-                if (source == null || target == null) continue;
-
-                float distance = DistanceToSegment(position, viewport.MapToCanvas(source.X, source.Y),
-                    viewport.MapToCanvas(target.X, target.Y));
-                if (distance <= nearestDistance)
-                {
-                    nearest = edge;
-                    nearestDistance = distance;
-                }
-            }
-
-            return nearest;
-        }
-
-        static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
-        {
-            Vector2 along = b - a;
-            float length = along.sqrMagnitude;
-            float t = length > 0f ? Mathf.Clamp01(Vector2.Dot(point - a, along) / length) : 0f;
-            return (point - (a + along * t)).magnitude;
-        }
     }
 }

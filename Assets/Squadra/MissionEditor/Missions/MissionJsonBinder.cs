@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Squadra.Missions
 {
     /// <summary>
-    /// Interprets a parsed JSON document as a version 1 mission. It knows the format's fields and
+    /// Interprets a parsed JSON document as a version 2 mission. It knows the format's fields and
     /// their types and nothing of JSON text: every field must be there, every field that is there
     /// must be known, and each problem is reported at the place the file would name it. Whether the
     /// values make a sound mission is left to <see cref="MissionValidator"/>.
@@ -40,7 +40,6 @@ namespace Squadra.Missions
             JsonValue map = fields.Take("map", JsonKind.Object);
             JsonValue players = fields.Take("players", JsonKind.Array);
             JsonValue nodes = fields.Take("nodes", JsonKind.Array);
-            JsonValue edges = fields.Take("edges", JsonKind.Array);
             fields.RejectTheRest();
 
             if (id != null) mission.Id = id.Text;
@@ -62,10 +61,6 @@ namespace Squadra.Missions
             if (nodes != null)
                 for (int i = 0; i < nodes.Items.Count; i++)
                     BindNode(nodes.Items[i], "nodes[" + i + "]", mission, issues);
-
-            if (edges != null)
-                for (int i = 0; i < edges.Items.Count; i++)
-                    BindEdge(edges.Items[i], "edges[" + i + "]", mission, issues);
 
             return mission;
         }
@@ -148,17 +143,6 @@ namespace Squadra.Missions
             }
 
             mission.Nodes.Add(node);
-        }
-
-        static void BindEdge(JsonValue value, string at, MissionDefinition mission, List<MissionIssue> issues)
-        {
-            if (!ExpectObject(value, at, "A route", issues)) return;
-
-            var fields = new ObjectFields(value, at, issues);
-            JsonValue source = fields.Take("source", JsonKind.String);
-            JsonValue target = fields.Take("target", JsonKind.String);
-            fields.RejectTheRest();
-            mission.Edges.Add(new MissionEdge(source?.Text, target?.Text));
         }
 
         static bool ExpectObject(JsonValue value, string at, string what, List<MissionIssue> issues)

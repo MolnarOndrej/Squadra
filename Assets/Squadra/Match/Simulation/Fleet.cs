@@ -19,7 +19,7 @@ namespace Squadra.Simulation
         public int SourceId { get; }
         public int TargetId { get; }
 
-        /// <summary>Total travel time in seconds: route distance divided by the common fleet speed.</summary>
+        /// <summary>Total travel time in seconds: center-to-center distance divided by the common fleet speed.</summary>
         public double Duration { get; private set; }
         public double Elapsed { get; internal set; }
 

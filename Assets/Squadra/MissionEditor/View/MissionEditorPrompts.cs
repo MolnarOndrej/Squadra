@@ -56,7 +56,7 @@ namespace Squadra
         {
             // Only asked for a player that owns nodes; one that owns none is removed without a question.
             string effect = EditorWording.Count(ownedNodes, "node") + " owned by this player will become neutral. "
-                + "Their positions, types, Darts and routes stay as they are.";
+                + "Their positions, types and Darts stay as they are.";
             dialog.Show("Remove player " + playerId + "?", effect,
                 new DialogChoice("Remove", () => confirmed(true)),
                 new DialogChoice("Cancel", () => confirmed(false)));

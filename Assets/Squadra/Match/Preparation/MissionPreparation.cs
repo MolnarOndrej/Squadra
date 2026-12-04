@@ -14,7 +14,7 @@ namespace Squadra.Preparation
     ///
     /// Map positions become game positions by the distance scale, X to the right and Y up; body sizes are
     /// radii in game units already and are kept as they are. Nodes and players keep their file IDs; the
-    /// match gets node indices in file order, and routes are resolved by node ID. Every world is given a
+    /// match gets node indices in file order. Every world is given a
     /// surface variant and a name from its own type's pool, dealt so that a mission repeats neither before
     /// its pool runs out, and the mission is given one space backdrop.
     /// </summary>
@@ -276,15 +276,7 @@ namespace Squadra.Preparation
                     (float)node.Size, looks.For(node.Id)));
             }
 
-            var routes = new List<Route>();
-            foreach (MissionEdge edge in mission.Edges)
-            {
-                int source = mission.Nodes.FindIndex(node => MissionRules.SameId(node.Id, edge.Source));
-                int target = mission.Nodes.FindIndex(node => MissionRules.SameId(node.Id, edge.Target));
-                routes.Add(new Route(source, target));
-            }
-
-            return new PreparedMission(mission.Id, mission.Name, worlds, routes, looks);
+            return new PreparedMission(mission.Id, mission.Name, worlds, looks);
         }
 
         static NodeKind KindOf(MissionNodeType type)

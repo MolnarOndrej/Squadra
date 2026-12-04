@@ -1,14 +1,13 @@
-using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using Squadra.Simulation;
 
 namespace Squadra.Tests
 {
     /// <summary>
-    /// Fleets travel only along the routes a mission lists, in either direction, and asteroids hold,
-    /// receive and send fleets like any world without ever producing Darts.
+    /// Direct fleet orders, travel and arrivals. Asteroids hold, receive and send fleets without producing Darts.
     /// </summary>
-    public class RouteTests
+    public class DirectTravelTests
     {
         static NodeConfig World(NodeKind kind, float x, Faction owner, int darts)
         {
@@ -23,98 +22,91 @@ namespace Squadra.Tests
             };
         }
 
-        // A line of three worlds where only neighbours are connected: 0 - 1 - 2.
-        static Match Sparse()
+        static Match Battlefield()
         {
             var config = new MatchConfig { FleetSpeed = 2 };
             config.Nodes.Add(World(NodeKind.Planet, 0, Faction.Blue, 10));
             config.Nodes.Add(World(NodeKind.Asteroid, 4, Faction.Neutral, 0));
             config.Nodes.Add(World(NodeKind.Moon, 8, Faction.Red, 10));
-            config.Connect(1, 0);
-            config.Connect(2, 1);
+            config.Nodes.Add(World(NodeKind.Asteroid, 2, Faction.Blue, 5));
+            config.Nodes.Add(World(NodeKind.Asteroid, 0, Faction.Blue, 0));
+            config.Nodes.Add(World(NodeKind.Asteroid, 0, Faction.Blue, 3));
             return new Match(config);
         }
 
-        // ------------------------------------------------------------ routes
-
         [Test]
-        public void A_listed_route_runs_in_both_directions()
+        public void Fleets_cross_in_open_space_and_fly_past_intervening_worlds()
         {
-            Match match = Sparse();
+            Match match = Battlefield();
 
-            Assert.IsTrue(match.AreConnected(0, 1));
-            Assert.IsTrue(match.AreConnected(1, 0));
-            Assert.IsTrue(match.CanLaunch(Faction.Blue, 0, 1), "listed as 1 - 0, flown from 0");
-            Assert.IsTrue(match.CanLaunch(Faction.Red, 2, 1), "listed as 2 - 1, flown from 2");
-            Assert.IsTrue(match.TryLaunch(Faction.Red, 2, 1));
+            Assert.IsTrue(match.TryLaunch(Faction.Blue, 0, 2, out Fleet east));
+            Assert.IsTrue(match.TryLaunch(Faction.Red, 2, 0, out Fleet west));
+            Assert.AreEqual(10, east.Darts);
+            Assert.AreEqual(4d, east.Duration);
+            Assert.AreEqual(4d, west.Duration);
+
+            match.Advance(2);
+            Assert.AreEqual(2, match.Fleets.Count);
+            Assert.AreEqual(0, match.Nodes[1].Darts);
+            Assert.AreEqual(Faction.Neutral, match.Nodes[1].Captor);
+
+            match.Advance(2);
+            Assert.AreEqual(0, match.Fleets.Count);
+            Assert.AreEqual(Faction.Blue, match.Nodes[2].Captor);
+            Assert.AreEqual(Faction.Red, match.Nodes[0].Captor);
         }
 
-        [Test]
-        public void An_order_to_an_unconnected_world_is_refused_and_changes_nothing()
+        [TestCase(0, 1, 2d)]
+        [TestCase(0, 3, 1d)]
+        [TestCase(0, 2, 4d)]
+        public void Destination_ownership_does_not_change_travel_time(int source, int target, double duration)
         {
-            Match match = Sparse();
+            Match match = Battlefield();
+
+            Assert.IsTrue(match.CanLaunch(Faction.Blue, source, target));
+            Assert.IsTrue(match.TryLaunch(Faction.Blue, source, target, out Fleet fleet));
+            Assert.AreEqual(duration, fleet.Duration);
+            Assert.AreEqual(0, match.Nodes[source].Darts);
+        }
+
+        [TestCase(Faction.Blue, 0, 0)]
+        [TestCase(Faction.Blue, 0, 99)]
+        [TestCase(Faction.Blue, -1, 1)]
+        [TestCase(Faction.Blue, 2, 1)]
+        [TestCase(Faction.Blue, 4, 1)]
+        [TestCase(Faction.Neutral, 1, 2)]
+        public void An_ineligible_order_starts_no_fleet(Faction issuer, int source, int target)
+        {
+            Match match = Battlefield();
             int launched = 0;
             match.FleetLaunched += _ => launched++;
 
-            Assert.IsFalse(match.CanLaunch(Faction.Blue, 0, 2));
-            Assert.IsFalse(match.TryLaunch(Faction.Blue, 0, 2));
-
+            Assert.IsFalse(match.CanLaunch(issuer, source, target));
+            Assert.IsFalse(match.TryLaunch(issuer, source, target));
             Assert.AreEqual(10, match.Nodes[0].Darts);
             Assert.AreEqual(0, match.Fleets.Count);
             Assert.AreEqual(0, launched);
         }
 
-        [Test]
-        public void A_world_connected_to_both_ends_does_not_make_a_direct_route()
+        [TestCase(0.25)]
+        [TestCase(4)]
+        public void Arrivals_follow_distance_and_share_an_instant_in_launch_order(double step)
         {
-            Match match = Sparse();
+            Match match = Battlefield();
+            var arrivals = new List<(int FleetId, double Time)>();
+            match.FleetArrived += arrival => arrivals.Add((arrival.FleetId, match.Elapsed));
+            Assert.IsTrue(match.TryLaunch(Faction.Red, 2, 0, out Fleet far));
+            Assert.IsTrue(match.TryLaunch(Faction.Blue, 0, 4, out Fleet first));
+            Assert.IsTrue(match.TryLaunch(Faction.Blue, 5, 4, out Fleet second));
+            Assert.IsTrue(match.TryLaunch(Faction.Blue, 3, 4, out Fleet near));
+            Assert.AreEqual(0d, first.Duration);
+            Assert.AreEqual(0d, second.Duration);
+            CollectionAssert.IsEmpty(arrivals);
 
-            Assert.IsTrue(match.AreConnected(0, 1));
-            Assert.IsTrue(match.AreConnected(1, 2));
-            Assert.IsFalse(match.AreConnected(0, 2));
-            Assert.IsFalse(match.CanLaunch(Faction.Red, 2, 0));
-        }
+            for (double t = 0; t < 4; t += step) match.Advance(step);
 
-        [Test]
-        public void Each_route_is_kept_once_whichever_way_it_was_listed()
-        {
-            var config = new MatchConfig();
-            config.Nodes.Add(World(NodeKind.Planet, 0, Faction.Blue, 1));
-            config.Nodes.Add(World(NodeKind.Planet, 3, Faction.Red, 1));
-            config.Connect(0, 1);
-            config.Connect(1, 0);
-            var match = new Match(config);
-
-            Assert.AreEqual(1, match.Routes.Count);
-            Assert.AreEqual(new Route(1, 0), match.Routes[0]);
-            Assert.AreEqual(0, match.Routes[0].A);
-            Assert.AreEqual(1, match.Routes[0].B);
-        }
-
-        [Test]
-        public void A_route_must_join_two_worlds_of_the_map()
-        {
-            var config = new MatchConfig();
-            config.Nodes.Add(World(NodeKind.Planet, 0, Faction.Blue, 1));
-            config.Nodes.Add(World(NodeKind.Planet, 3, Faction.Red, 1));
-
-            config.Connect(0, 0);
-            Assert.Throws<ArgumentException>(() => new Match(config));
-
-            config.Routes.Clear();
-            config.Connect(1, 2);
-            Assert.Throws<ArgumentException>(() => new Match(config));
-        }
-
-        [Test]
-        public void A_map_without_routes_allows_no_orders()
-        {
-            var config = new MatchConfig();
-            config.Nodes.Add(World(NodeKind.Planet, 0, Faction.Blue, 5));
-            config.Nodes.Add(World(NodeKind.Planet, 3, Faction.Red, 5));
-            var match = new Match(config);
-
-            Assert.IsFalse(match.TryLaunch(Faction.Blue, 0, 1));
+            CollectionAssert.AreEqual(new[] { (first.Id, 0d), (second.Id, 0d), (near.Id, 1d), (far.Id, 4d) }, arrivals);
+            Assert.AreEqual(18, match.Nodes[4].Darts);
         }
 
         // ------------------------------------------------------------ asteroids
@@ -165,8 +157,6 @@ namespace Squadra.Tests
             config.Nodes.Add(World(NodeKind.Planet, 0, Faction.Blue, 10));
             config.Nodes.Add(World(NodeKind.Asteroid, 4, Faction.Neutral, 3));
             config.Nodes.Add(World(NodeKind.Planet, 8, Faction.Red, 20));
-            config.Connect(0, 1);
-            config.Connect(1, 2);
             var match = new Match(config);
 
             Assert.IsTrue(match.TryLaunch(Faction.Blue, 0, 1));

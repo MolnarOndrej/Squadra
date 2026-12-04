@@ -28,12 +28,6 @@ namespace Squadra.Tests
             setup.Worlds.Add(NodeConfig.Planet("Ember", new MapPoint(8, 0), Faction.Red, 24));
             setup.Worlds.Add(NodeConfig.Planet("Verdance", new MapPoint(4, 6), Faction.Green, 20));
             setup.Worlds.Add(NodeConfig.Moon("Lune", new MapPoint(4, 0)));
-            setup.Routes.Add(new Route(Thalassa, Lune));
-            setup.Routes.Add(new Route(Thalassa, Ember));
-            setup.Routes.Add(new Route(Ember, Verdance));
-            setup.Routes.Add(new Route(Verdance, Thalassa));
-            setup.Routes.Add(new Route(Ember, Lune));
-            setup.Routes.Add(new Route(Verdance, Lune));
             setup.Rules.FleetSpeed = 1;
             return setup;
         }
@@ -66,10 +60,9 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Neutral_disconnected_empty_and_committed_worlds_are_refused_with_a_reason()
+        public void Neutral_invalid_empty_and_committed_worlds_are_refused_with_a_reason()
         {
             SandboxSetup setup = Quiet();
-            setup.Routes.Remove(new Route(Thalassa, Ember));
             setup.Battles.Add(new StartingBattle { World = Verdance, Attacker = Faction.Red, Darts = 5 });
             setup.Captures.Add(new StartingCapture { World = Ember, Captor = Faction.Blue, Progress = 0.2 });
             var session = new SandboxSession(setup);
@@ -77,8 +70,8 @@ namespace Squadra.Tests
 
             Assert.IsFalse(session.TryOrder(Lune, Thalassa, out string neutral));
             StringAssert.Contains("Neutral", neutral);
-            Assert.IsFalse(session.TryOrder(Thalassa, Ember, out string disconnected));
-            StringAssert.Contains("No route from Thalassa to Ember", disconnected);
+            Assert.IsFalse(session.TryOrder(Thalassa, Thalassa, out string sameWorld));
+            Assert.IsNotEmpty(sameWorld);
             Assert.IsFalse(session.TryOrder(Verdance, Lune, out string fighting));
             StringAssert.Contains("fighting", fighting);
             Assert.IsFalse(session.TryOrder(Ember, Lune, out string capturing));
@@ -120,7 +113,6 @@ namespace Squadra.Tests
             var config = new MatchConfig { FleetSpeed = 1 };
             config.Nodes.Add(NodeConfig.Planet("Blue", new MapPoint(0, 0), Faction.Blue, 10));
             config.Nodes.Add(NodeConfig.Asteroid("Red", new MapPoint(2, 0), Faction.Red, 0));
-            config.ConnectAll();
             var match = new Match(config);
 
             match.TryLaunch(Faction.Blue, 0, 1);
@@ -265,10 +257,9 @@ namespace Squadra.Tests
         public void An_invalid_fleet_is_named_and_left_out_while_the_rest_starts()
         {
             SandboxSetup setup = Quiet();
-            setup.Routes.Remove(new Route(Thalassa, Ember));
             setup.Fleets.Add(new StartingFleet { Faction = Faction.Red, Darts = 9, From = Ember, To = Lune });
             setup.Fleets.Add(new StartingFleet { Faction = Faction.Blue, Darts = 5, From = Thalassa, To = -1 });
-            setup.Fleets.Add(new StartingFleet { Faction = Faction.Blue, Darts = 6, From = Thalassa, To = Ember });
+            setup.Fleets.Add(new StartingFleet { Faction = Faction.Blue, Darts = 6, From = Thalassa, To = Thalassa });
             setup.Captures.Add(new StartingCapture { World = Ember, Captor = Faction.Green, Progress = 0.5 });
             var session = new SandboxSession(setup);
 
@@ -280,7 +271,7 @@ namespace Squadra.Tests
             StringAssert.StartsWith("Fleet 2 (Blue, 5 Darts)", session.Problems[0]);
             StringAssert.Contains("world to set out from and one to fly to", session.Problems[0]);
             StringAssert.StartsWith("Fleet 3 (Blue, 6 Darts)", session.Problems[1]);
-            StringAssert.Contains("No route from Thalassa to Ember", session.Problems[1]);
+            StringAssert.Contains("two different worlds", session.Problems[1]);
         }
 
         [Test]
@@ -458,7 +449,6 @@ namespace Squadra.Tests
 
             session.TrySetKind(Verdance, NodeKind.Moon, out _);
             Assert.IsTrue(session.Match.Nodes[Verdance].IsContested, "the battle goes on");
-            Assert.AreEqual(6, session.Match.Routes.Count);
         }
 
         [Test]
@@ -705,17 +695,17 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void An_example_needs_a_world_with_a_route_and_refuses_without_changing_anything()
+        public void An_example_needs_two_worlds_and_refuses_without_changing_anything()
         {
             SandboxSetup setup = Quiet();
-            setup.Routes.RemoveAll(route => route.A == Lune || route.B == Lune);
+            setup.Worlds.RemoveRange(1, setup.Worlds.Count - 1);
             var session = new SandboxSession(setup);
-            session.TrySetDarts(Lune, 4, out _);
+            session.TrySetDarts(Thalassa, 4, out _);
 
-            Assert.IsFalse(session.TryStageCaptureExample(Lune, out string problem));
-            StringAssert.Contains("No route leads to Lune", problem);
+            Assert.IsFalse(session.TryStageCaptureExample(Thalassa, out string problem));
+            StringAssert.Contains("a second world", problem);
             Assert.IsFalse(session.TryStageBattleExample(-1, out _));
-            Assert.AreEqual(4, session.Match.Nodes[Lune].Darts);
+            Assert.AreEqual(4, session.Match.Nodes[Thalassa].Darts);
             CollectionAssert.IsEmpty(session.Match.Fleets);
         }
     }

@@ -115,7 +115,7 @@ namespace Squadra
 
             darts = preview.Behavior.DartTuning();
             darts.Changed += () => fleets.SetDisplay(darts.Display());
-            lanes = new RouteLanes(session.Match.Routes, views, transform, preview.LineMaterial, preview.RouteStyle);
+            lanes = new RouteLanes(views, transform, preview.LineMaterial, preview.RouteStyle);
             orders = new SandboxOrders(session, views);
             Show(session.Match);
             session.Started += OnRestarted;

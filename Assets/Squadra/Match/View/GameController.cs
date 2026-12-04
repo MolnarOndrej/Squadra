@@ -157,7 +157,7 @@ namespace Squadra
 
             fleets.Bind(match, worlds, lineMaterial, routeStyle, sounds);
             orders = new PlayerOrders(match, worlds, Player);
-            lanes = new RouteLanes(match.Routes, worlds, transform, lineMaterial, routeStyle);
+            lanes = new RouteLanes(worlds, transform, lineMaterial, routeStyle);
 
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();
@@ -189,7 +189,7 @@ namespace Squadra
             return index < 0 ? name : "SECTOR " + (index + 1).ToString("00") + "  -  " + name;
         }
 
-        // The mission's players, worlds and routes, with the capture and battle rules as set in the Inspector.
+        // The mission's players and worlds, with the capture and battle rules as set in the Inspector.
         MatchConfig BuildConfig()
         {
             MatchConfig config = mission.CreateConfig();

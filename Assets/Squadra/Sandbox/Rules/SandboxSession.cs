@@ -91,13 +91,6 @@ namespace Squadra.Sandbox
             foreach (NodeConfig world in setup.Worlds)
                 config.Nodes.Add(Copy(world));
 
-            for (int i = 0; i < setup.Routes.Count; i++)
-            {
-                Route route = setup.Routes[i];
-                if (IsWorld(route.A) && IsWorld(route.B) && route.A != route.B) config.Routes.Add(route);
-                else problems.Add("Route " + (i + 1) + " is left out: it does not join two different worlds.");
-            }
-
             rules.ApplyTo(config);
             Match = new Match(config);
 
@@ -176,8 +169,6 @@ namespace Squadra.Sandbox
                 if (from.Owner == Faction.Neutral) refusal = "Neutral worlds take no orders.";
                 else if (from.IsContested) refusal = "The Darts at " + from.Name + " are fighting and cannot leave.";
                 else if (from.IsBeingCaptured) refusal = "The Darts at " + from.Name + " are capturing it and cannot leave.";
-                else if (!Match.AreConnected(source, target))
-                    refusal = "No route from " + from.Name + " to " + Match.Nodes[target].Name + ".";
                 else if (from.Darts == 0) refusal = "No Darts stationed at " + from.Name + " yet.";
             }
 
@@ -375,7 +366,7 @@ namespace Squadra.Sandbox
             return PlaceExampleFleet(attacker, BattleExampleAttackers, source, world, out problem);
         }
 
-        // The other end of the first route from the world, in route order.
+        // The first other world in setup order.
         bool TryFindNeighbor(int world, out int neighbor, out string problem)
         {
             neighbor = -1;
@@ -386,14 +377,13 @@ namespace Squadra.Sandbox
                 return false;
             }
 
-            foreach (Route route in Match.Routes)
+            if (Match.Nodes.Count > 1)
             {
-                if (route.A == world) neighbor = route.B;
-                else if (route.B == world) neighbor = route.A;
-                if (neighbor >= 0) return true;
+                neighbor = world == 0 ? 1 : 0;
+                return true;
             }
 
-            problem = "No route leads to " + Match.Nodes[world].Name + ", so no fleet can come.";
+            problem = "An example needs a second world for the fleet to leave from.";
             return false;
         }
 
