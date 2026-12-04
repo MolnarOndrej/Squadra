@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 1175632738}
   - component: {fileID: 1175632737}
   - component: {fileID: 1175632736}
+  - component: {fileID: 1175632740}
   m_Layer: 0
   m_Name: Mission Editor
   m_TagString: Untagged
@@ -152,6 +153,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.MissionEditorView
   document: {fileID: 1175632738}
   shell: {fileID: 1175632737}
+  sounds: {fileID: 1175632740}
 --- !u!114 &1175632737
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -203,6 +205,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1175632740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1175632735}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 832ec37f96956de438a86b92352e062c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.MenuAudio
+  hover: {fileID: 8300000, guid: 6e3e02456487ae04d954422a6552e2a5, type: 3}
+  select: {fileID: 8300000, guid: f45b41e0f05d1bd4ea0f17c9b690592a, type: 3}
+  back: {fileID: 8300000, guid: fea5bffb59eaf9e4ba8f1a0261b7806a, type: 3}
+  style: {fileID: 11400000, guid: 3f55f3487a0e4927992dfa67ee7297bf, type: 2}
 --- !u!1 &1981457487
 GameObject:
   m_ObjectHideFlags: 0
@@ -213,6 +231,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1981457490}
   - component: {fileID: 1981457489}
+  - component: {fileID: 1981457491}
   - component: {fileID: 1981457488}
   m_Layer: 0
   m_Name: Camera
@@ -331,6 +350,14 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &1981457491
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1981457487}
+  m_Enabled: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
