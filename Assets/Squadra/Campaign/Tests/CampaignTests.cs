@@ -510,6 +510,89 @@ namespace Squadra.Tests
             Assert.AreEqual(1, pages.ClampPage(2));
         }
 
+        // ------------------------------------------------------------ quick play
+
+        [Test]
+        public void No_mission_is_offered_for_quick_play_before_the_first_win()
+        {
+            MissionSlot[] missions = SevenReady();
+
+            Assert.AreEqual(-1, CampaignRules.QuickPlayMission(missions, new CampaignProgress()));
+        }
+
+        [Test]
+        public void Winning_Mission_1_offers_Mission_2_for_quick_play()
+        {
+            MissionSlot[] missions = SevenReady();
+            var progress = new CampaignProgress();
+
+            progress.Complete("mission-1");
+
+            Assert.AreEqual(1, CampaignRules.QuickPlayMission(missions, progress));
+        }
+
+        [Test]
+        public void Nothing_is_offered_for_quick_play_when_the_next_mission_is_a_preview()
+        {
+            MissionSlot[] missions = Shipped();
+            var progress = new CampaignProgress();
+
+            progress.Complete("mission-1");
+
+            Assert.AreEqual(-1, CampaignRules.QuickPlayMission(missions, progress));
+        }
+
+        [Test]
+        public void Nothing_is_offered_for_quick_play_when_the_next_mission_failed_to_load()
+        {
+            MissionSlot[] missions = SevenReady();
+            missions[1] = MissionSlot.Failed("mission-2", "The file could not be read.");
+            var progress = new CampaignProgress();
+
+            progress.Complete("mission-1");
+
+            Assert.AreEqual(-1, CampaignRules.QuickPlayMission(missions, progress));
+        }
+
+        [Test]
+        public void Quick_play_offers_the_first_mission_not_won_when_a_later_one_is()
+        {
+            MissionSlot[] missions = SevenReady();
+            var progress = new CampaignProgress();
+
+            progress.Complete("mission-1");
+            progress.Complete("mission-3");
+
+            Assert.AreEqual(1, CampaignRules.QuickPlayMission(missions, progress));
+        }
+
+        [Test]
+        public void Nothing_is_offered_for_quick_play_once_every_playable_mission_is_won()
+        {
+            MissionSlot[] missions = Catalog(true, true, false);
+            var progress = new CampaignProgress();
+
+            progress.Complete("mission-1");
+            progress.Complete("mission-2");
+
+            Assert.AreEqual(-1, CampaignRules.QuickPlayMission(missions, progress));
+        }
+
+        [Test]
+        public void Replaying_a_won_mission_does_not_change_the_quick_play_offer()
+        {
+            MissionSlot[] missions = SevenReady();
+            var progress = new CampaignProgress();
+            progress.Complete("mission-1");
+            progress.Complete("mission-2");
+
+            CampaignRules.ConcludeMission(missions, progress, "mission-1", true);
+            Assert.AreEqual(2, CampaignRules.QuickPlayMission(missions, progress));
+
+            CampaignRules.ConcludeMission(missions, progress, "mission-1", false);
+            Assert.AreEqual(2, CampaignRules.QuickPlayMission(missions, progress));
+        }
+
         // ------------------------------------------------------------ missions that failed to load
 
         static MissionSlot[] WithBrokenSecond() => new[]
