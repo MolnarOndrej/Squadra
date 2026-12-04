@@ -39,5 +39,18 @@ namespace Squadra.Tests
             Assert.IsFalse(repeat.ShouldRepeat(-1, 1.5d));
             Assert.IsTrue(repeat.ShouldRepeat(-1, 1.61d));
         }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void A_long_hold_repeats_faster_in_either_direction(int direction)
+        {
+            var repeat = new SliderKeyRepeat();
+            repeat.Begin(direction, 0d);
+            Assert.IsTrue(repeat.ShouldRepeat(direction, 0.51d));
+            Assert.IsFalse(repeat.ShouldRepeat(direction, 0.57d));
+            Assert.IsTrue(repeat.ShouldRepeat(direction, 2.1d));
+            Assert.IsFalse(repeat.ShouldRepeat(direction, 2.11d), "the repeat rate is capped");
+            Assert.IsTrue(repeat.ShouldRepeat(direction, 2.14d), "a long hold takes the next step sooner");
+        }
     }
 }
