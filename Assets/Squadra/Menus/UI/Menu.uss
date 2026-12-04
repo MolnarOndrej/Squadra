@@ -45,18 +45,30 @@
 }
 
 /*
- * A screen reached from a menu, such as the mission map or Settings: everything to the left, under a head
- * of the back button and the screen's title, with a caption below it when it has one. The left edge is the
- * main menu's.
+ * A screen reached from a menu, such as the mission map or Settings, from the main menu or the pause menu
+ * alike. Every one is laid out the same, to the left from the main menu's edge:
+ *
+ *   screen-top      a block of fixed height, so the body starts at the same place with a caption or without
+ *     screen-head   the back button and the title on one line, the title centered on the button
+ *     screen-subtitle   the caption, if any, under the title and starting where it does
+ *   screen-body     the screen's content, from the top left of the rest of the screen
+ *
+ * The content may be any width or height; only where it starts is shared.
  */
 .screen--page {
-    align-items: flex-start;
+    align-items: stretch;
     padding: 64px 150px 64px 150px;
+}
+
+.screen-top {
+    flex-shrink: 0;
+    height: 150px;
 }
 
 .screen-head {
     flex-direction: row;
     align-items: center;
+    height: 69px;
 }
 
 .screen-title {
@@ -67,11 +79,17 @@
     color: var(--text);
 }
 
+/* The caption starts under the title: past the back button (69 pixels) and the gap after it (28). */
 .screen-subtitle {
-    margin: 4px 0 0 0;
+    margin: 6px 0 0 97px;
     padding: 0;
     font-size: 24px;
     color: var(--text-dim);
+}
+
+.screen-body {
+    flex-grow: 1;
+    align-items: flex-start;
 }
 
 /* The way back: a round outlined button with a chevron, highlighted like a pill. */
@@ -312,7 +330,7 @@
 .settings-panel {
     flex-grow: 1;
     width: 1040px;
-    margin: 40px 0 0 0;
+    margin: 0;
     padding: 24px 40px 24px 40px;
     background-color: var(--panel-solid);
     border-radius: var(--radius-panel);

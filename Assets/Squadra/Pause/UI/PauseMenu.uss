@@ -87,11 +87,6 @@
     margin-bottom: 40px;
 }
 
-/* Settings over a match starts below the mission's name and the fleets' counts along the top. */
-.pause-root .screen--page {
-    padding-top: 150px;
-}
-
 /* A dialog takes the place of the screen it was opened from, so it needs no cover behind it. */
 .pause-root .modal {
     background-color: rgba(0, 0, 0, 0);

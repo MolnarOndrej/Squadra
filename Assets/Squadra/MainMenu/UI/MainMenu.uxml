@@ -32,14 +32,14 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="mapScreen" class="screen screen--page hidden">
-            <ui:VisualElement class="screen-head">
-                <Squadra.BackButton name="mapBackButton" />
-                <ui:VisualElement class="screen-head__titles">
+            <ui:VisualElement class="screen-top">
+                <ui:VisualElement class="screen-head">
+                    <Squadra.BackButton name="mapBackButton" />
                     <ui:Label text="Campaign" class="screen-title" />
-                    <ui:Label text="Choose a mission" class="screen-subtitle" />
                 </ui:VisualElement>
+                <ui:Label text="Choose a mission" class="screen-subtitle" />
             </ui:VisualElement>
-            <ui:VisualElement class="map-body">
+            <ui:VisualElement class="screen-body map-body">
                 <ui:Button name="previousPageButton" class="page-arrow page-arrow--previous">
                     <Squadra.MenuIcon kind="Previous" class="page-arrow__icon" />
                 </ui:Button>

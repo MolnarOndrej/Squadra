@@ -5,64 +5,66 @@
         its page modifier and hidden), so the instance itself is the screen. The look comes from Menu.uss
         in Menus/UI, which the document that uses it loads.
     -->
-    <ui:VisualElement class="screen-head">
-        <Squadra.BackButton name="settingsBackButton" />
-        <ui:VisualElement class="screen-head__titles">
+    <ui:VisualElement class="screen-top">
+        <ui:VisualElement class="screen-head">
+            <Squadra.BackButton name="settingsBackButton" />
             <ui:Label text="Settings" class="screen-title" />
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement class="settings-panel">
-        <ui:VisualElement class="tabs">
-            <ui:Button name="generalTab" text="General" class="tab" />
-            <ui:Button name="graphicsTab" text="Graphics" class="tab" />
-            <ui:Button name="soundTab" text="Sound" class="tab" />
-        </ui:VisualElement>
+    <ui:VisualElement class="screen-body">
+        <ui:VisualElement class="settings-panel">
+            <ui:VisualElement class="tabs">
+                <ui:Button name="generalTab" text="General" class="tab" />
+                <ui:Button name="graphicsTab" text="Graphics" class="tab" />
+                <ui:Button name="soundTab" text="Sound" class="tab" />
+            </ui:VisualElement>
 
-        <ui:VisualElement name="generalPanel" class="settings-page">
-            <ui:VisualElement class="setting-row">
-                <ui:Label text="Language" class="setting-row__name" />
-                <ui:DropdownField name="languageField" class="setting-row__control" />
+            <ui:VisualElement name="generalPanel" class="settings-page">
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Language" class="setting-row__name" />
+                    <ui:DropdownField name="languageField" class="setting-row__control" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Game Speed" class="setting-row__name" />
+                    <ui:DropdownField name="gameSpeedField" class="setting-row__control" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="setting-row">
-                <ui:Label text="Game Speed" class="setting-row__name" />
-                <ui:DropdownField name="gameSpeedField" class="setting-row__control" />
-            </ui:VisualElement>
-        </ui:VisualElement>
 
-        <ui:VisualElement name="graphicsPanel" class="settings-page hidden">
-            <ui:VisualElement name="displayModeRow" class="setting-row">
-                <ui:Label text="Display Mode" class="setting-row__name" />
-                <ui:DropdownField name="displayModeField" class="setting-row__control" />
+            <ui:VisualElement name="graphicsPanel" class="settings-page hidden">
+                <ui:VisualElement name="displayModeRow" class="setting-row">
+                    <ui:Label text="Display Mode" class="setting-row__name" />
+                    <ui:DropdownField name="displayModeField" class="setting-row__control" />
+                </ui:VisualElement>
+                <ui:VisualElement name="resolutionRow" class="setting-row">
+                    <ui:Label text="Resolution" class="setting-row__name" />
+                    <ui:DropdownField name="resolutionField" class="setting-row__control" />
+                </ui:VisualElement>
+                <ui:VisualElement name="vsyncRow" class="setting-row">
+                    <ui:Label text="VSync" class="setting-row__name" />
+                    <ui:Toggle name="vsyncToggle" class="switch" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="resolutionRow" class="setting-row">
-                <ui:Label text="Resolution" class="setting-row__name" />
-                <ui:DropdownField name="resolutionField" class="setting-row__control" />
-            </ui:VisualElement>
-            <ui:VisualElement name="vsyncRow" class="setting-row">
-                <ui:Label text="VSync" class="setting-row__name" />
-                <ui:Toggle name="vsyncToggle" class="switch" />
-            </ui:VisualElement>
-        </ui:VisualElement>
 
-        <ui:VisualElement name="soundPanel" class="settings-page hidden">
-            <ui:VisualElement class="setting-row">
-                <ui:Label text="Master Volume" class="setting-row__name" />
-                <ui:Slider name="masterSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
-                <ui:Label name="masterValue" text="100%" class="setting-row__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="setting-row">
-                <ui:Label text="Music" class="setting-row__name" />
-                <ui:Slider name="musicSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
-                <ui:Label name="musicValue" text="100%" class="setting-row__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="setting-row">
-                <ui:Label text="Sound Effects" class="setting-row__name" />
-                <ui:Slider name="sfxSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
-                <ui:Label name="sfxValue" text="100%" class="setting-row__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="setting-row">
-                <ui:Label name="muteInBackgroundLabel" text="Mute in Background" class="setting-row__name" />
-                <ui:Toggle name="muteInBackgroundToggle" class="switch" />
+            <ui:VisualElement name="soundPanel" class="settings-page hidden">
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Master Volume" class="setting-row__name" />
+                    <ui:Slider name="masterSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
+                    <ui:Label name="masterValue" text="100%" class="setting-row__value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Music" class="setting-row__name" />
+                    <ui:Slider name="musicSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
+                    <ui:Label name="musicValue" text="100%" class="setting-row__value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Sound Effects" class="setting-row__name" />
+                    <ui:Slider name="sfxSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
+                    <ui:Label name="sfxValue" text="100%" class="setting-row__value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label name="muteInBackgroundLabel" text="Mute in Background" class="setting-row__name" />
+                    <ui:Toggle name="muteInBackgroundToggle" class="switch" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

@@ -190,16 +190,13 @@
 /* ------------------------------------------------------------------ mission map */
 
 /*
- * The cards and the progress bar under them, with the page arrows at either side centered on the cards: an
- * arrow's bottom margin is the progress bar's height, and the body's bottom padding lifts the cards a little
- * above the middle.
+ * The cards and the progress bar under them, from the top of the screen's body like any screen's content,
+ * with the page arrows at either side centered on the cards: an arrow's top margin is half a card's height
+ * less half its own.
  */
 .map-body {
-    flex-grow: 1;
     flex-direction: row;
-    align-items: center;
     align-self: stretch;
-    padding-bottom: 90px;
 }
 
 .map-missions {
@@ -210,7 +207,7 @@
     flex-shrink: 0;
     width: 92px;
     height: 92px;
-    margin: 0 0 78px 0;
+    margin: 154px 0 0 0;
     padding: 0;
     align-items: center;
     justify-content: center;
