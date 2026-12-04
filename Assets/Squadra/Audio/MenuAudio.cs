@@ -3,9 +3,8 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Plays the menu's interface cues: one when the pointer enters a button or a keyboard move reaches a
-    /// control, one when a button or tab is activated or the map page changes, one for going back or
-    /// cancelling a dialog, and one when the player adjusts a volume slider.
+    /// Plays the menu's interface cues for moving focus, selecting, going back, opening a dialog
+    /// and adjusting a volume slider.
     /// The screens and the menu navigation decide which cue an action gets; this component only plays it.
     /// </summary>
     public sealed class MenuAudio : MonoBehaviour
@@ -24,6 +23,7 @@ namespace Squadra
         public int HoverCount { get; private set; }
         public int SelectCount { get; private set; }
         public int BackCount { get; private set; }
+        public int DialogOpenCount { get; private set; }
 
         public void Hover()
         {
@@ -41,6 +41,12 @@ namespace Squadra
         {
             BackCount++;
             Play(back);
+        }
+
+        public void DialogOpen()
+        {
+            DialogOpenCount++;
+            if (style != null) Play(style.DialogOpen, style.DialogOpenLevel);
         }
 
         public void SliderTick(float level)
