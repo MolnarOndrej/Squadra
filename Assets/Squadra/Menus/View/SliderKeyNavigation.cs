@@ -1,3 +1,4 @@
+using System;
 using Squadra.Menus;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,15 +13,17 @@ namespace Squadra
     sealed class SliderKeyNavigation
     {
         readonly Slider slider;
+        readonly Action repeatEnded;
         readonly InputAction navigate;
         readonly SliderKeyRepeat repeat = new SliderKeyRepeat();
         readonly IVisualElementScheduledItem scheduled;
         Keyboard keyboard;
         NavigationMoveEvent replayedMove;
 
-        public SliderKeyNavigation(Slider slider)
+        public SliderKeyNavigation(Slider slider, Action repeatEnded)
         {
             this.slider = slider;
+            this.repeatEnded = repeatEnded;
             navigate = InputSystem.actions?.FindAction("UI/Navigate");
             scheduled = slider.schedule.Execute(Repeat).Every(0);
             scheduled.Pause();
@@ -29,6 +32,8 @@ namespace Squadra
             slider.RegisterCallback<DetachFromPanelEvent>(_ => Stop());
             slider.RegisterCallback<PointerDownEvent>(_ => Stop(), TrickleDown.TrickleDown);
         }
+
+        public bool IsReplaying => replayedMove != null;
 
         void OnMove(NavigationMoveEvent move)
         {
@@ -90,9 +95,11 @@ namespace Squadra
 
         void Stop()
         {
+            bool wasHeld = keyboard != null;
             repeat.Stop();
             scheduled.Pause();
             keyboard = null;
+            if (wasHeld) repeatEnded();
         }
     }
 }
