@@ -13,7 +13,7 @@
     letter-spacing: 44px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    text-shadow: 0 0 28px rgba(63, 169, 255, 0.6);
+    text-shadow: 0 0 28px var(--logo-glow);
 }
 
 .screen-subtitle {
@@ -75,11 +75,11 @@
 .page-arrow__icon {
     width: 44px;
     height: 44px;
-    --icon-color: #E6ECFF;
+    --icon-color: var(--text);
 }
 
 .menu-root .page-arrow:focus > .page-arrow__icon {
-    --icon-color: #FFD166;
+    --icon-color: var(--accent);
 }
 
 /* A dark band behind the dots keeps their labels readable over the nebula and the scenery. */
@@ -87,7 +87,7 @@
     flex-grow: 1;
     flex-direction: row;
     margin: 0 28px;
-    background-color: rgba(8, 11, 28, 0.7);
+    background-color: var(--map-band);
     border-width: 1px;
     border-color: var(--line-faint);
     border-radius: 12px;
@@ -128,7 +128,7 @@
     top: 73px;
     width: 100%;
     height: 6px;
-    background-color: rgba(135, 145, 176, 0.3);
+    background-color: var(--map-connector);
 }
 
 .mission__connector-fill {
@@ -165,7 +165,7 @@
 .mission__icon {
     width: 52px;
     height: 52px;
-    --icon-color: #8791B0;
+    --icon-color: var(--text-dim);
 }
 
 .mission__name {
@@ -187,11 +187,11 @@
 }
 
 .mission--preview > .mission__dot {
-    border-color: rgba(135, 145, 176, 0.45);
+    border-color: var(--map-preview-line);
 }
 
 .mission--preview > .mission__dot > .mission__icon {
-    --icon-color: rgba(135, 145, 176, 0.7);
+    --icon-color: var(--map-preview-icon);
 }
 
 .mission--preview > .mission__name,
@@ -201,15 +201,15 @@
 }
 
 .mission--unavailable > .mission__dot {
-    border-color: rgba(255, 77, 94, 0.55);
+    border-color: var(--map-problem-line);
 }
 
 .mission--unavailable > .mission__dot > .mission__icon {
-    --icon-color: rgba(255, 138, 149, 0.8);
+    --icon-color: var(--map-problem-icon);
 }
 
 .mission--unavailable > .mission__status {
-    color: #FF8A95;
+    color: var(--map-problem-text);
 }
 
 .mission--available > .mission__dot {
@@ -225,7 +225,7 @@
 }
 
 .mission--completed > .mission__dot > .mission__icon {
-    --icon-color: #6FC0FF;
+    --icon-color: var(--blue);
 }
 
 .mission--completed > .mission__dot {
@@ -238,8 +238,8 @@
 
 .menu-root .mission:focus > .mission__dot {
     scale: 1.12;
-    border-color: #FFFFFF;
-    background-color: #1A2040;
+    border-color: var(--white);
+    background-color: var(--focus-fill);
 }
 
 .menu-root .mission:focus > .mission__name {
@@ -248,8 +248,8 @@
 
 .menu-root .mission--unlocking > .mission__dot {
     scale: 1.4;
-    border-color: #FFFFFF;
-    background-color: #5A4A20;
+    border-color: var(--white);
+    background-color: var(--map-unlock-fill);
 }
 
 /* Seven or more dots on a page: smaller dots and labels so the narrow slots stay readable. */

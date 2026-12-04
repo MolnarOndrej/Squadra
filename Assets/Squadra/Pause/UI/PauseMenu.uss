@@ -46,7 +46,7 @@
 }
 
 .pause-scrim {
-    background-color: rgba(5, 6, 15, 0.72);
+    background-color: var(--pause-scrim);
     opacity: 0;
     transition-property: opacity;
     transition-duration: 0.25s;

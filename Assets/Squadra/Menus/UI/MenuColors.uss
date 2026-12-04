@@ -1,0 +1,57 @@
+/*
+ * The named colors of every Squadra screen on the menu's panel: the main menu, the mission map, Settings,
+ * dialogs, the pause menu, the results panel and the side panel of the Sandbox and the Showcase. The menu
+ * theme (MenuTheme.tss) loads this sheet, so the names reach every document on the panel and the list a
+ * dropdown opens outside them. Stylesheets read colors only through these names, so changing one here
+ * recolors every screen. UI Toolkit cannot mix colors, so a tint the look needs is a name of its own.
+ */
+
+:root {
+    --void: #05060F;
+    --panel: rgba(8, 11, 28, 0.84);
+    --panel-solid: #0A0E22;
+    --line: rgba(135, 145, 176, 0.4);
+    --line-faint: rgba(135, 145, 176, 0.22);
+    --text: #E6ECFF;
+    --text-dim: #8791B0;
+    --text-off: #4D5570;
+    --accent: #FFD166;
+    --accent-wash: rgba(255, 209, 102, 0.14);
+    --blue: #6FC0FF;
+    --white: #FFFFFF;
+    --problem: #FF4D5E;
+
+    --focus-fill: #1A2040;
+    --scrim: rgba(5, 6, 15, 0.78);
+    --pause-scrim: rgba(5, 6, 15, 0.72);
+    --title-glow: rgba(63, 169, 255, 0.5);
+    --logo-glow: rgba(63, 169, 255, 0.6);
+    --accent-tint: rgba(255, 209, 102, 0.07);
+    --accent-list: rgba(255, 209, 102, 0.16);
+    --accent-pressed: rgba(255, 209, 102, 0.28);
+    --disabled-text: rgba(135, 145, 176, 0.5);
+    --disabled-panel: rgba(8, 11, 28, 0.45);
+    --slider-track: rgba(135, 145, 176, 0.35);
+    --scroll-track: rgba(135, 145, 176, 0.12);
+
+    --map-band: rgba(8, 11, 28, 0.7);
+    --map-connector: rgba(135, 145, 176, 0.3);
+    --map-preview-line: rgba(135, 145, 176, 0.45);
+    --map-preview-icon: rgba(135, 145, 176, 0.7);
+    --map-problem-line: rgba(255, 77, 94, 0.55);
+    --map-problem-icon: rgba(255, 138, 149, 0.8);
+    --map-problem-text: #FF8A95;
+    --map-unlock-fill: #5A4A20;
+
+    --results-panel: rgba(8, 11, 28, 0.96);
+    --results-human-row: rgba(230, 236, 255, 0.03);
+    --victory-glow: rgba(255, 209, 102, 0.45);
+    --defeat: #FF7482;
+    --defeat-glow: rgba(255, 77, 94, 0.5);
+    --complete: #FFE6A3;
+    --complete-glow: rgba(255, 209, 102, 0.85);
+
+    --side-panel: rgba(8, 11, 28, 0.55);
+    --side-panel-solid: rgba(10, 14, 34, 0.85);
+    --side-accent-wash: rgba(255, 209, 102, 0.18);
+}

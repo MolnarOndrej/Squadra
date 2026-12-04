@@ -5,21 +5,11 @@
  * sliders and icons. A
  * layout that instances SidePanel.uxml includes this sheet, and SidePanel hangs it on the panel's root as
  * well, for the list a dropdown opens, which is laid over the whole panel outside the layout. Only these
- * classes, the dropdown list's and the colors below are named here, so nothing else on the panel changes.
+ * classes, the dropdown list's and the control sizes below are named here, so nothing else on the panel
+ * changes. Its colors are the named colors of MenuColors.uss.
  */
 
 :root {
-    --panel: rgba(8, 11, 28, 0.55);
-    --panel-solid: rgba(10, 14, 34, 0.85);
-    --line: rgba(135, 145, 176, 0.4);
-    --line-faint: rgba(135, 145, 176, 0.22);
-    --text: #E6ECFF;
-    --text-dim: #8791B0;
-    --text-off: #4D5570;
-    --accent: #FFD166;
-    --accent-wash: rgba(255, 209, 102, 0.18);
-    --problem: #FF4D5E;
-
     /* Smaller than the menu's controls (MenuTheme): a row's text box, its dropdowns and their lists. */
     --control-height: 30px;
     --control-font-size: 17px;
@@ -37,7 +27,7 @@
     flex-shrink: 1;
     width: 420px;
     margin-top: 8px;
-    background-color: var(--panel);
+    background-color: var(--side-panel);
     border-left-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
@@ -74,7 +64,7 @@
 
 .menu-icon-button.side-panel__arrow {
     border-color: var(--line-faint);
-    background-color: var(--panel);
+    background-color: var(--side-panel);
 }
 
 .side-panel__arrow > .panel-icon {
@@ -117,7 +107,7 @@
     margin: 0;
     border-width: 0;
     border-radius: 3px;
-    background-color: rgba(135, 145, 176, 0.12);
+    background-color: var(--scroll-track);
 }
 
 .side-panel__scroll .unity-scroller--vertical .unity-base-slider__dragger {
@@ -178,7 +168,7 @@
 }
 
 .side-panel__dropdown > .unity-base-field__input {
-    background-color: var(--panel-solid);
+    background-color: var(--side-panel-solid);
     border-color: var(--line);
     border-radius: 3px;
     color: var(--text);
@@ -222,7 +212,7 @@
 }
 
 .side-panel__field > .unity-base-text-field__input {
-    background-color: var(--panel-solid);
+    background-color: var(--side-panel-solid);
     border-color: var(--line);
     color: var(--text);
     padding: 2px 6px;
@@ -243,7 +233,7 @@
     border-width: 1px;
     border-radius: 3px;
     border-color: var(--line);
-    background-color: var(--panel-solid);
+    background-color: var(--side-panel-solid);
     -unity-background-image-tint-color: var(--text);
 }
 
@@ -271,7 +261,7 @@
     border-width: 1px;
     border-radius: 3px;
     border-color: var(--line);
-    background-color: var(--panel-solid);
+    background-color: var(--side-panel-solid);
     color: var(--text);
     font-size: var(--control-font-size);
 }
@@ -282,7 +272,7 @@
 }
 
 .side-panel__button:active {
-    background-color: var(--accent-wash);
+    background-color: var(--side-accent-wash);
 }
 
 .side-panel__button--on {

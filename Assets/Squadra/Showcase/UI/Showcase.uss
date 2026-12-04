@@ -1,6 +1,6 @@
 /*
  * The Showcase's controls, laid out for a 1920 x 1080 panel like the menu: the side panel
- * (Menus/UI/SidePanel.uss, whose colors these rules use too) filled with the Showcase's sections, and the
+ * (Menus/UI/SidePanel.uss) filled with the Showcase's sections, and the
  * markers of the model's named points under it. Everything else lets the pointer through to the view.
  */
 
@@ -52,7 +52,7 @@
     position: absolute;
     padding: 1px 5px;
     border-radius: 3px;
-    background-color: var(--panel);
+    background-color: var(--side-panel);
     font-size: 14px;
     color: var(--text);
 }

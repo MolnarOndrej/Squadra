@@ -20,7 +20,7 @@
     width: 1120px;
     padding: 36px 56px 44px 56px;
     align-items: center;
-    background-color: rgba(8, 11, 28, 0.96);
+    background-color: var(--results-panel);
     border-width: 2px;
     border-color: var(--line);
     border-radius: 14px;
@@ -44,7 +44,7 @@
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     color: var(--accent);
-    text-shadow: 0 0 26px rgba(255, 209, 102, 0.45);
+    text-shadow: 0 0 26px var(--victory-glow);
 }
 
 .results__rule {
@@ -63,12 +63,12 @@
 }
 
 .results--defeat .results__heading {
-    color: #FF7482;
-    text-shadow: 0 0 26px rgba(255, 77, 94, 0.5);
+    color: var(--defeat);
+    text-shadow: 0 0 26px var(--defeat-glow);
 }
 
 .results--defeat .results__rule {
-    background-color: #FF4D5E;
+    background-color: var(--problem);
 }
 
 /* Campaign complete: a longer heading in brighter gold, a gold frame and the celebration behind it all. */
@@ -81,8 +81,8 @@
     padding-left: 10px;
     font-size: 64px;
     letter-spacing: 10px;
-    color: #FFE6A3;
-    text-shadow: 0 0 32px rgba(255, 209, 102, 0.85);
+    color: var(--complete);
+    text-shadow: 0 0 32px var(--complete-glow);
 }
 
 .results--complete .results__rule {
@@ -143,7 +143,7 @@
 }
 
 .results__row--human {
-    background-color: rgba(230, 236, 255, 0.03);
+    background-color: var(--results-human-row);
 }
 
 .results__cell {
