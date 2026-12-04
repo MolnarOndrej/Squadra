@@ -41,12 +41,13 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 ### Physics principles
 
 - **Accurate:** a change of speed or heading needs thrust in the opposite direction, from a nozzle that is on the model and fires visibly. Speed holds without thrust. A Dart turning or flipping fires one puff to start the turn and one to stop it. No roll.
-- **Tuned for play:** accelerations and turn rates are far higher than a real craft's, so a manoeuvre takes a second or two. No fuel, gravity, collisions or overshoot; trips run in straight lines. Orders act at once. Puffs on the battlefield are larger than their true size. Sound is unchanged.
+- **Tuned for play:** accelerations and turn rates are far higher than a real craft's, so a manoeuvre takes a second or two. No fuel, collisions or overshoot. Gravity only holds a parked Dart in its world's orbit; trips ignore it and run in straight lines. Orders act at once. Puffs on the battlefield are larger than their true size. Sound is unchanged.
 - **Purely visual:** flight is presentation. It fits inside what the match already decides: where and when a fleet leaves and arrives, where Darts stand in orbits and battle fronts. Nothing in the match simulation, its tests or its contracts changes.
 
 ### The trip
 
 - A trip runs from the Dart's place when its fleet launches to its place on arrival (in an orbit or a battle front), in exactly the travel time the match gives the fleet.
+- **Still against its place:** a place in an orbit moves along it, so a trip starts with the Dart's motion in the orbit it leaves, and its settle ends moving with the place it arrives at, still against it.
 - **The full sequence:** turn toward the target (RCS), burn, coast with the engine dark, flip tail-first (RCS), brake burn, flip back nose-first (RCS) while drifting slowly on, and settle (forward-firing RCS) to a stop at its place, nose toward the target.
 - **Planned backwards from the arrival:** the flip back and the settle take a fixed time and distance, so they always end on the Dart's place. The brake burn ends just before them; the turn, the burns and the flip take their set times, and the coast takes the rest. The peak speed follows from the distance and time left. The Dart therefore always arrives nose-first, however long the trip.
 - **Shorter sequences:** a trip too short to coast leaves the coast out (burn, flip, brake, flip back, settle). A trip too short to flip doesn't turn round at all: the Dart stays nose-first and moves on RCS alone, forward, sideways or both, started and stopped by the ports that push the way it needs (see Thrusters). The rule picks the sequence from the distance and the time, so a trip that can be flown within the Dart look's settings never needs an acceleration beyond them.
@@ -58,7 +59,7 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 ### Thrusters and what they show
 
 - **Main engine:** burning or off. It burns only in a trip's burns, while the Dart speeds up along its nose: setting off, and braking tail-first, which is the same thrust with the Dart facing the other way. Burning shows the plume, easing in and out. Off shows no plume; after a burn the nozzle's heat glow fades over a few seconds.
-- **RCS:** four clusters, two at the nose and two at the tail, one on each side. Each has ports firing sideways (outward); the nose clusters also have ports firing forward and the tail clusters ports firing rearward, so RCS can push the Dart any way across the battlefield without turning it. They fire as physics asks:
+- **RCS:** four clusters, two at the nose and two at the tail, one on each side. Each has ports firing sideways (outward); the nose clusters also have ports firing forward and the tail clusters ports firing rearward, so RCS can push the Dart any way across the battlefield without turning it. Every cluster also has ports firing up and down, to turn and move the Dart out of the map's plane. They don't fire while orbits and trips lie in that plane: they are there so the Dart's design won't need to change for orbits along a world's equator (see Equatorial orbits in `backlog.md`). They fire as physics asks:
   - turning: a nose cluster pushes one way and the opposite tail cluster the other, once to start the turn and once to stop it;
   - sliding sideways: the nose and tail clusters on one side together;
   - hopping forward: the tail clusters' rearward ports to start, the nose clusters' forward ports to stop;
@@ -70,14 +71,14 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 
 - A Dart turns flat, on RCS. Its heading and its puffs show the turn.
 - A **sidestep** slides the Dart sideways while it keeps its heading, with puffs on the side it pushes off from. It is the Dart's dodge.
-- A Dart at rest, or parked in orbit, needs no thrust: its engine is off, and now and then a small puff corrects its drift. An orbiting Dart faces along its orbit.
+- A Dart at rest needs no thrust. A parked Dart needs none either: its world's gravity holds it in its orbit, as a real orbit is held, so its engine is off. Now and then a small puff corrects where the drawn orbit differs from a free one: lanes that turn at speeds of their own, one of them the other way round, and the radius's slight sway. An orbiting Dart faces along its orbit, turning with it, which needs no thrust once it turns.
 
 ### On the battlefield
 
 Built with the battlefield model of [stage 3](dart-look-stage-3-battlefield-spec.md), which uses this flight in place of its banking and engine states:
 
 - Travelling Darts follow their trips; departures and arrivals are the turns, burns and flips above.
-- Orbiting Darts drift with their engines off and the odd correcting puff.
+- Orbiting Darts are held by their world's gravity, with their engines off and the odd correcting puff.
 - In a battle front, Darts turn to face and follow the enemy on RCS and sidestep now and then, as the front's visual jostling. Survivors returning to orbit make a short trip.
 - **The trail dots stay** for travelling Darts, since their engines are dark most of the way. Stage 3 planned to remove them; this replaces that.
 - Puffs are drawn larger than their true size, by a setting of the Dart look, and through batches like every Dart effect, never one object per puff.
@@ -131,7 +132,8 @@ No behavior-preserving refactor comes first: every user of the engine states and
 ## Testing Decisions
 
 - Edit Mode tests for the flight rules in `Visuals/Tests`, following `DartMotionTests`:
-  - a full, a short and a very short trip each cover exactly the trip's distance in exactly its time and end nose-first and still at the Dart's place;
+  - a full, a short and a very short trip each cover exactly the trip's distance in exactly its time and end nose-first and still against the Dart's place;
+  - a trip from an orbit place to an orbit place starts and ends moving with those places, without a jump;
   - the sequence picked for each, and no acceleration beyond the settings for every trip that can be flown within them;
   - a trip that can't (a very short hop, a very high fleet speed, too little time left after a retime) is squeezed and still ends nose-first and nearly still at its place, exactly on time;
   - place, heading and speed have no jumps between phases;
@@ -149,7 +151,8 @@ No behavior-preserving refactor comes first: every user of the engine states and
 - Dodge chance, skills trained in mini-games, RCS upgrades and anything else that lets flight change a battle's result: Dart progression and Per-Dart battles in `backlog.md`.
 - The Dart's fresh design and its model: its own specification, next.
 - The battlefield model and drawing it: stage 3.
-- Fuel, gravity, orbital paths between worlds, collisions.
+- Fuel, gravity beyond holding a parked Dart in its orbit, orbital paths between worlds, collisions.
+- Orbits along a world's equator, out of the map's plane: Equatorial orbits in `backlog.md`.
 - Thruster sounds: Sound review and engine sounds in `backlog.md`.
 - Any change to the match's rules, travel times or battles.
 
