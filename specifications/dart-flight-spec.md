@@ -11,7 +11,7 @@ The author also plans Darts that turn, dodge and fight on the battlefield, train
 Every change in a Dart's motion has a visible cause, and nothing pushes a Dart that doesn't need pushing:
 
 - **The main engine** does the big changes: it burns to set off and burns to stop. To stop, the Dart flips tail-first, so the same engine brakes it. Between burns it is dark, with only the heat of the last burn fading in the nozzle.
-- **RCS thrusters** at the nose and the tail do the small changes, each with a short puff: turning, the flips, sliding sideways (a sidestep, which is also a dodge), the last small stop before arriving, and the odd correction while parked in orbit.
+- **RCS thrusters** at the nose and the tail do the small changes, each with a short puff: turning, the flips, sliding sideways (a sidestep, which is also a dodge), short hops, the last small stop before arriving, and the odd correction while parked in orbit.
 - **No banking:** a Dart turns flat. Nothing in space gives it a reason to roll.
 - **It always arrives nose-first:** a trip is planned backwards from the arrival, so the Dart has flipped back, guns forward and nearly still, before it reaches its place.
 
@@ -25,7 +25,7 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 2. As a player, I want an arriving Dart to flip tail-first and brake on its main engine, so that stopping has a believable cause and a moment of drama.
 3. As a player, I want every Dart to arrive nose-first, nearly still, with its guns forward, so that a fleet never arrives at a battle tail-first.
 4. As a player, I want a short trip to use a shorter sequence that still looks right, so that nearby moves never look rushed or broken.
-5. As a player, I want to see RCS puffs at the nose and the tail whenever a Dart turns, flips, slides sideways or settles, so that every small movement has a cause I can see.
+5. As a player, I want to see RCS puffs at the nose and the tail whenever a Dart turns, flips, slides sideways, hops forward or settles, so that every small movement has a cause I can see.
 6. As a player, I want a Dart to turn without rolling, so that its motion follows physics.
 7. As a player, I want Darts in a battle to sidestep while keeping their guns on the enemy, so that fighting looks like space combat and later dodging has a look to build on.
 8. As a player, I want parked Darts to drift along their orbit with their engines dark and an occasional correcting puff, so that a parked fleet looks alive without wasting thrust.
@@ -49,7 +49,8 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 - A trip runs from the Dart's place when its fleet launches to its place on arrival (in an orbit or a battle front), in exactly the travel time the match gives the fleet.
 - **The full sequence:** turn toward the target (RCS), burn, coast with the engine dark, flip tail-first (RCS), brake burn, flip back nose-first (RCS) while drifting slowly on, and settle (forward-firing RCS) to a stop at its place, nose toward the target.
 - **Planned backwards from the arrival:** the flip back and the settle take a fixed time and distance, so they always end on the Dart's place. The brake burn ends just before them; the turn, the burns and the flip take their set times, and the coast takes the rest. The peak speed follows from the distance and time left. The Dart therefore always arrives nose-first, however long the trip.
-- **Shorter sequences:** a trip too short to coast leaves the coast out (burn, flip, brake, flip back, settle). A trip too short to flip doesn't turn round at all: the Dart stays nose-first and moves on RCS alone, sliding or nudging forward and stopping with forward-firing puffs. The rule picks the sequence from the distance and the time, so a trip never needs an acceleration beyond what the Dart look allows.
+- **Shorter sequences:** a trip too short to coast leaves the coast out (burn, flip, brake, flip back, settle). A trip too short to flip doesn't turn round at all: the Dart stays nose-first and moves on RCS alone, forward, sideways or both, started and stopped by the ports that push the way it needs (see Thrusters). The rule picks the sequence from the distance and the time, so a trip that can be flown within the Dart look's settings never needs an acceleration beyond them.
+- **When a trip can't be flown in time:** arriving on time comes first, since the match counts the fleet as arrived at that moment. A Dart that starts and stops at rest needs at least four times the distance over the time squared of acceleration, so at a fixed fleet speed a shorter hop needs more, and no choice of phases avoids it. When even the shortest sequence would need more than the settings allow (a very short hop, a very high fleet speed in the Sandbox, or a retimed trip with too little time left), the sequence is squeezed into the time there is: its turns, flips, burns and settle get shorter and harder than the settings, and it still ends nose-first and nearly still at the Dart's place, on time.
 - **Computed, not stepped:** the Dart's place, heading and speed are worked out from the time since the trip started, never added up frame by frame, so pausing, the game speed and the frame rate don't change a trip.
 - **Retimed trips:** when a trip's time changes in flight (a fleet speed change in the Sandbox), the rest of the trip is planned again from where the Dart is, how fast it moves and which way it faces, so it doesn't jump.
 - **Fleets:** each Dart in a fleet flips and burns a little earlier or later than the others, by an offset fixed per Dart, so a fleet doesn't move as one block. Every Dart still arrives on time.
@@ -57,9 +58,10 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 ### Thrusters and what they show
 
 - **Main engine:** burning or off. It burns while the Dart speeds up along its nose: setting off, and braking tail-first, which is the same thrust with the Dart facing the other way. Burning shows the plume, easing in and out. Off shows no plume; after a burn the nozzle's heat glow fades over a few seconds.
-- **RCS:** four clusters, two at the nose and two at the tail, one on each side. Each has ports firing sideways (outward), and the nose clusters also have ports firing forward. They fire as physics asks:
+- **RCS:** four clusters, two at the nose and two at the tail, one on each side. Each has ports firing sideways (outward); the nose clusters also have ports firing forward and the tail clusters ports firing rearward, so RCS can push the Dart any way across the battlefield without turning it. They fire as physics asks:
   - turning: a nose cluster pushes one way and the opposite tail cluster the other, once to start the turn and once to stop it;
   - sliding sideways: the nose and tail clusters on one side together;
+  - hopping forward: the tail clusters' rearward ports to start, the nose clusters' forward ports to stop;
   - settling: the nose clusters' forward ports;
   - flips: as turning, harder.
 - **A puff** is a short, bright jet from a port, sized to show the push: a quick flick for a correction, a firmer one for a flip or a dodge.
@@ -97,7 +99,7 @@ Plain C# in `Visuals/Rules` (`Squadra.Visuals`), tested in `Visuals/Tests`, used
 ### The Showcase
 
 - **Engine:** two buttons, burning and off, in place of the four engine states.
-- **RCS:** buttons that fire a turn left, a turn right, a sidestep left, a sidestep right and a settle, in place of the bank slider.
+- **RCS:** buttons that fire a turn left, a turn right, a sidestep left, a sidestep right, a hop forward and a settle, in place of the bank slider.
 - **Flight mode:** the loop becomes a trip and back: from a hold it turns, burns, coasts, flips, brakes, flips back and settles, sidesteps each way, then makes the trip back, the same on every run. It stays on screen from the top preset at the model's closest view, as now. While it flies, the engine and RCS sections show what the motion gives and can't be pressed.
 
 ### Notes on landed specifications
@@ -130,12 +132,13 @@ No behavior-preserving refactor comes first: every user of the engine states and
 
 - Edit Mode tests for the flight rules in `Visuals/Tests`, following `DartMotionTests`:
   - a full, a short and a very short trip each cover exactly the trip's distance in exactly its time and end nose-first and still at the Dart's place;
-  - the sequence picked for each, and no acceleration beyond the settings;
+  - the sequence picked for each, and no acceleration beyond the settings for every trip that can be flown within them;
+  - a trip that can't (a very short hop, a very high fleet speed, too little time left after a retime) is squeezed and still ends nose-first and nearly still at its place, exactly on time;
   - place, heading and speed have no jumps between phases;
   - sampling a trip in large steps or small ones gives the same place at the same moment;
   - a trip retimed partway continues from the Dart's motion without a jump and still arrives nose-first on time;
   - a fleet's per-Dart offsets are fixed per Dart and keep every arrival on time;
-  - the thrust: the main engine burns when speeding up along the nose, tail-first braking included, and is off while coasting or still; the right RCS ports fire for a turn either way, a sidestep either way and a settle;
+  - the thrust: the main engine burns when speeding up along the nose, tail-first braking included, and is off while coasting or still; the right RCS ports fire for a turn either way, a sidestep either way, a hop forward and a settle;
   - invalid input (negative or non-finite times, distances or settings) is rejected, as `DartMotion` does today.
 - The match's tests must pass unchanged. `TypeFileConventionTests` covers any new type.
 - Played in `Showcase/Scenes/Showcase.unity`: flight mode from the top and three-quarter presets, at the closest view and the starting distance: each phase reads, the puffs come from the ports, the Dart arrives nose-first, and the heat glow fades after each burn. Each engine and RCS button. After the change, check the Showcase scene and the Dart prefab for missing scripts and lost serialized values.
@@ -153,7 +156,7 @@ No behavior-preserving refactor comes first: every user of the engine states and
 ## Assumptions to Validate
 
 - That fleets coasting with dark engines still read on the battlefield, with their trail dots.
-- That flips of about a second and hard, short burns look right at today's fleet speeds and trip lengths, and how often trips are short enough to need the shorter sequences.
+- That flips of about a second and hard, short burns look right at today's fleet speeds and trip lengths, and how often trips need the shorter sequences or get squeezed. At the default fleet speed, mission-01's routes take about 4.3 and 8 seconds, so the flips alone take up much of a trip.
 - That RCS puffs read at 16 to 24 pixels when drawn larger, without turning large fleets into noise, at a practical cost with hundreds of Darts.
 - That a Dart leaving its orbit can start its trip from its orbital motion without a visible jump.
 - That the settle hands a Dart over to its orbit or battle front without a jump.
