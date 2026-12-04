@@ -211,38 +211,37 @@ namespace Squadra
 
             // The camera first, so that everything below sees this frame's view. Its input is held like
             // orders: under the pause menu, on the frame the menu closes and once the match has ended.
-            bool takesInput = !paused && match.Status == MatchStatus.InProgress && Time.frameCount != inputHeldFrame;
-            bool overToolbar = takesInput && pauseMenu != null && pauseMenu.IsPointerOverToolbar();
+            bool canHover = !paused && match.Status == MatchStatus.InProgress;
+            bool takesInput = canHover && Time.frameCount != inputHeldFrame;
+            bool overToolbar = canHover && pauseMenu != null && pauseMenu.IsPointerOverToolbar();
             if (controls != null) controls.Tick(takesInput, overToolbar, false);
 
-            if (paused)
+            if (canHover)
             {
-                // No orders and no time. The selection and the hovered world stay as they were.
-            }
-            else if (match.Status == MatchStatus.InProgress)
-            {
-                // The frame the pause menu closes still belongs to the menu: its input is not an order.
-                if (takesInput) orders.ReadPointer(rig.Camera, overToolbar, controls != null && controls.Clicked);
+                // Refresh hover immediately when the menu closes. Its clicks still belong to the menu.
+                orders.ReadPointer(rig.Camera, overToolbar, takesInput, controls != null && controls.Clicked);
                 orders.CountDownNotice(Time.unscaledDeltaTime);
                 match.Advance(deltaTime);
                 orders.DropUnusableSelection();
             }
-            else
+            else if (!paused)
             {
                 // The match no longer advances; the views below keep their idle animation running.
                 orders.Clear();
             }
 
             int selected = orders.Selected;
-            int hovered = orders.Hovered;
+            int hovered = !paused && match.Status == MatchStatus.InProgress ? orders.Hovered : -1;
+            // Hover changes immediately with the menu even when game time is frozen for this frame.
+            bool snapHover = paused || Time.frameCount == inputHeldFrame;
             for (int i = 0; i < worlds.Length; i++)
             {
                 bool highlight = i == hovered && (selected >= 0 ? i != selected : orders.IsSelectable(i));
-                worlds[i].Refresh(match.Nodes[i], deltaTime, i == selected, highlight);
+                worlds[i].Refresh(match.Nodes[i], deltaTime, i == selected, highlight, snapHover);
             }
 
             fleets.Tick(deltaTime);
-            orderPreview.Refresh(match, Player, selected, takesInput ? hovered : -1);
+            orderPreview.Refresh(match, Player, selected, hovered);
             hud.SetStatus(match);
             if (match.Status == MatchStatus.InProgress) hud.SetHint(orders.Hint);
         }

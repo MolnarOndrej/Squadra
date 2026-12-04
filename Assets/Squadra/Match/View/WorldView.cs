@@ -91,9 +91,9 @@ namespace Squadra
             flash = Mathf.Max(flash, amount);
         }
 
-        public void Refresh(Node node, float deltaTime, bool selected, bool hovered)
+        public void Refresh(Node node, float deltaTime, bool selected, bool hovered, bool snapHover = false)
         {
-            Render(WorldState.Of(node), deltaTime, selected, hovered);
+            Render(WorldState.Of(node), deltaTime, selected, hovered, snapHover);
         }
 
         /// <summary>
@@ -130,7 +130,7 @@ namespace Squadra
             if (surface == null || ownerRing == null || style == null) return;
             EnsureHandles();
             Layout();
-            Render(preview, 1000f, previewSelected, previewHovered);
+            Render(preview, 1000f, previewSelected, previewHovered, false);
         }
 
         void EnsureHandles()
@@ -162,7 +162,7 @@ namespace Squadra
 
         // ------------------------------------------------------------------ rendering
 
-        void Render(WorldState state, float deltaTime, bool selected, bool hovered)
+        void Render(WorldState state, float deltaTime, bool selected, bool hovered, bool snapHover)
         {
             if (owner == null || style == null) return;
 
@@ -173,7 +173,8 @@ namespace Squadra
             shownColor = Color.Lerp(shownColor, Palette.Of(state.Owner), blend);
             ownedAmount = Mathf.Lerp(ownedAmount, owned ? 1f : 0f, blend);
             selectAmount = Mathf.Lerp(selectAmount, selected ? 1f : 0f, fast);
-            hoverAmount = Mathf.Lerp(hoverAmount, hovered ? 1f : 0f, fast);
+            float hoverTarget = hovered ? 1f : 0f;
+            hoverAmount = snapHover ? hoverTarget : Mathf.Lerp(hoverAmount, hoverTarget, fast);
             punch = Mathf.MoveTowards(punch, 0f, deltaTime * 2.2f);
             flash = Mathf.MoveTowards(flash, 0f, deltaTime * 1.6f);
 

@@ -17,7 +17,6 @@ namespace Squadra.MissionEditing
         /// <summary>The selected node.</summary>
         public string NodeId { get; }
 
-
         public static readonly Selection None = default;
 
         public static Selection Node(string id)

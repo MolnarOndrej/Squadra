@@ -378,7 +378,5 @@ namespace Squadra
 
             return null;
         }
-
-
     }
 }

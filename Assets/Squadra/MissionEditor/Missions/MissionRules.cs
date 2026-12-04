@@ -131,7 +131,5 @@ namespace Squadra.Missions
         {
             return IsFinite(value) && value >= MinNodeSize && value <= MaxNodeSize;
         }
-
-
     }
 }

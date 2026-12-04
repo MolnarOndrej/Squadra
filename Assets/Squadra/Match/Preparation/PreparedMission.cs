@@ -5,8 +5,8 @@ using Squadra.Simulation;
 namespace Squadra.Preparation
 {
     /// <summary>
-    /// A mission ready to be played: its identity, its worlds with their starting state and looks. It is read-only. Every attempt at the mission, a restart included, starts from
-    /// a fresh <see cref="CreateConfig"/>, so nothing a match does can leak into the next one.
+    /// A read-only mission ready to play, with its identity, starting worlds and looks. Every attempt
+    /// uses <see cref="CreateConfig"/> to start from a fresh configuration.
     /// </summary>
     public sealed class PreparedMission
     {

@@ -8,11 +8,10 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// Draws the mission canvas: the grid, a disc for each planet, a
-    /// crescent for each moon and a rock for each asteroid in its owner's color, the selection and
-    /// the connection being made. A node's symbol is as large as its body is on the map, the
-    /// <see cref="NodeFootprint"/>; the dark edge, a planet's rim, the marker of a body too small to
-    /// see and the selection ring are drawn around that in fixed pixels and are no part of its size.
+    /// Draws the mission canvas: the grid, the selection, and a disc for each planet, a crescent for
+    /// each moon and a rock for each asteroid in its owner's color. A node's symbol follows its
+    /// <see cref="NodeFootprint"/>. The dark edge, a planet's rim, the marker of a body too small to
+    /// see and the selection ring are drawn around it at fixed pixel sizes.
     /// It reads the session and the viewport and keeps nothing between frames.
     /// </summary>
     static class MissionCanvasPainter

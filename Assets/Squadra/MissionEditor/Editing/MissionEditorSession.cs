@@ -518,7 +518,9 @@ namespace Squadra.MissionEditing
         /// <summary>Selects the clicked node while the selection tool is active.</summary>
         public void ClickNode(string nodeId)
         {
-            if (Tool == EditorTool.Select) Select(Selection.Node(nodeId));
+            if (Tool != EditorTool.Select || Busy || Document.Mission.FindNode(nodeId) == null) return;
+
+            Select(Selection.Node(nodeId));
         }
 
         /// <summary>Selects one object, or nothing. An object that does not exist selects nothing.</summary>

@@ -8,8 +8,8 @@ namespace Squadra.MissionEditing
     /// <summary>
     /// A mission while it is being edited. Every change to the mission goes through one of its
     /// operations, and each operation either leaves the mission valid or refuses and changes nothing,
-    /// so the map can never hold two
-    /// players of one color or an owner that is not a player. It needs no window, scene or file.
+    /// so the map can never hold two players of one color or an owner that is not a player.
+    /// It needs no window, scene or file.
     /// </summary>
     public sealed class MissionDocument
     {
@@ -352,8 +352,5 @@ namespace Squadra.MissionEditing
         {
             return EditResult.Refused("There is no node \"" + nodeId + "\".");
         }
-
-
-
     }
 }

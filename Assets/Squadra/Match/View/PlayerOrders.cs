@@ -33,10 +33,10 @@ namespace Squadra
         public int Hovered { get; private set; } = -1;
 
         /// <summary>
-        /// Reads the pointer for this frame: what it is over, a cancelling right-click and, when
-        /// <paramref name="clicked"/>, a click. The camera's controls tell a click from a drag that pans the map.
+        /// Reads what the pointer is over. When <paramref name="takesInput"/> is true, also handles a
+        /// cancelling right-click or the camera controls' <paramref name="clicked"/> signal.
         /// </summary>
-        public void ReadPointer(Camera cam, bool pointerOverUi, bool clicked)
+        public void ReadPointer(Camera cam, bool pointerOverUi, bool takesInput, bool clicked)
         {
             Pointer pointer = Pointer.current;
             if (pointer == null || pointerOverUi)
@@ -46,6 +46,7 @@ namespace Squadra
             }
 
             Hovered = WorldAt(worlds, cam, pointer.position.ReadValue());
+            if (!takesInput) return;
 
             // Escape belongs to the pause menu; a right-click, or a click on the selected world, cancels.
             Mouse mouse = Mouse.current;

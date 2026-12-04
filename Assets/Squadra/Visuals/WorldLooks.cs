@@ -11,9 +11,8 @@ namespace Squadra
     /// ID, and the space backdrops a mission is shown against.
     /// Only these materials are ever chosen: rings, glows, fleets and lines are neither surfaces nor
     /// backdrops. <c>Squadra &gt; Rebuild Mission Scene</c> fills the material lists from the Planets, Moons,
-    /// Asteroids and Backdrops folders of <c>Visuals/Materials</c>, keeping the IDs it gave before. A mission's looks are
-    /// chosen when it is prepared and
-    /// found here again by ID, never by asset name or order.
+    /// Asteroids and Backdrops folders of <c>Visuals/Materials</c>, keeping the IDs it gave before.
+    /// Mission preparation chooses the looks and the game retrieves them here by ID.
     /// </summary>
     [CreateAssetMenu(menuName = "Squadra/World Looks", fileName = "WorldLooks")]
     public sealed class WorldLooks : ScriptableObject

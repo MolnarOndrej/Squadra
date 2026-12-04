@@ -826,6 +826,22 @@ namespace Squadra.Tests
             Assert.IsFalse(editor.Session.HasUnsavedChanges, "selecting is not an edit");
         }
 
+        [TestCase("N404")]
+        [TestCase(null)]
+        public void Clicking_a_missing_node_keeps_the_selection_and_invalid_input(string nodeId)
+        {
+            Editor editor = Editor.WithSavedWorlds();
+            editor.Session.ClickNode("N1");
+            editor.Session.ReportInvalidInput("node.size", "Size", true);
+            editor.Prompts.DiscardInput.Enqueue(true);
+
+            editor.Session.ClickNode(nodeId);
+
+            Assert.IsEmpty(editor.Prompts.InvalidAsked);
+            Assert.IsTrue(editor.Session.Selection.IsNode("N1"));
+            Assert.IsTrue(editor.Session.IsInvalidInput("node.size"));
+        }
+
         // ------------------------------------------------------------ players
 
         [Test]

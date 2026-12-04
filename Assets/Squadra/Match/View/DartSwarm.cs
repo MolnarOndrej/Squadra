@@ -7,9 +7,9 @@ namespace Squadra
     /// <summary>
     /// The Darts of one fleet in transit: a loose teardrop, wide at the front and trailing off behind, that
     /// fans out after launch and gathers again before arrival, each Dart facing its course with two fading
-    /// trail dots behind it. It flies from the source's orbit to the target's, and stops short of the target's orbit when it
-    /// is to form up outside it for a battle. Where it is comes from the fleet's progress; how it looks
-    /// from the shared <see cref="FleetStyle"/>. The swarm's shape is the same every time for the same seed.
+    /// trail dots behind it. It flies from the source's orbit to the target's, stopping short when it
+    /// needs to form up outside the orbit for a battle. The fleet's progress sets its position, and the
+    /// shared <see cref="FleetStyle"/> sets its look. The same seed gives the same swarm shape.
     /// </summary>
     sealed class DartSwarm
     {
@@ -75,7 +75,8 @@ namespace Squadra
         /// <summary>
         /// Places the dots for a fleet <paramref name="progress"/> of the way along its course,
         /// <paramref name="elapsed"/> seconds after it set out and <paramref name="remaining"/> before it
-        /// arrives. <paramref name="center"/> is the middle of the swarm, and <paramref name="formation"/> how far it has fanned out, from 0.3 to 1.
+        /// arrives. <paramref name="center"/> is the middle of the swarm. <paramref name="formation"/>
+        /// measures how far it has fanned out, from 0.3 to 1.
         /// </summary>
         public void Place(float progress, double elapsed, double remaining, float time, FleetStyle style,
             out Vector2 center, out float formation)

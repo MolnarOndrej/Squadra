@@ -122,8 +122,8 @@ namespace Squadra
         /// shown where they are, and the two fronts of each battle stand formed up where
         /// <paramref name="battleFronts"/> says, in radians by world (0, to the right, when it says nothing).
         /// </summary>
-        public void Bind(Match boundMatch, IReadOnlyList<WorldView> boundWorlds, SoundLayer battleSounds = null, DartDisplay dartDisplay = null,
-            IReadOnlyList<float> battleFronts = null)
+        public void Bind(Match boundMatch, IReadOnlyList<WorldView> boundWorlds, SoundLayer battleSounds = null,
+            DartDisplay dartDisplay = null, IReadOnlyList<float> battleFronts = null)
         {
             Unbind();
             match = boundMatch;
