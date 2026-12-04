@@ -1471,8 +1471,7 @@ MonoBehaviour:
   hover: {fileID: 8300000, guid: 6e3e02456487ae04d954422a6552e2a5, type: 3}
   select: {fileID: 8300000, guid: f45b41e0f05d1bd4ea0f17c9b690592a, type: 3}
   back: {fileID: 8300000, guid: fea5bffb59eaf9e4ba8f1a0261b7806a, type: 3}
-  volume: 0.6
-  hoverLevel: 0.5
+  style: {fileID: 11400000, guid: 3f55f3487a0e4927992dfa67ee7297bf, type: 2}
 --- !u!114 &482273746
 MonoBehaviour:
   m_ObjectHideFlags: 0

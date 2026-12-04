@@ -115,6 +115,7 @@ namespace Squadra.EditorTools
             SceneWiring.Wire(cues, "hover", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_hover.wav"));
             SceneWiring.Wire(cues, "select", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_click.wav"));
             SceneWiring.Wire(cues, "back", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_back.wav"));
+            SceneWiring.Wire(cues, "style", AssetDatabase.LoadAssetAtPath<MenuAudioStyle>(UiFolder + "/MenuAudioStyle.asset"));
             return cues;
         }
 
