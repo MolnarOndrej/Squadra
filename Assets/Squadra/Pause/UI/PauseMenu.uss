@@ -28,7 +28,7 @@
 }
 
 .menu-icon-button.battlefield-toolbar__button {
-    background-color: var(--panel);
+    background-color: var(--focus);
     border-width: 2px;
     border-color: var(--accent);
     border-radius: var(--radius-tile);
@@ -82,7 +82,7 @@
 }
 
 .pause__buttons {
-    width: 540px;
+    width: 560px;
     margin-top: 36px;
     margin-bottom: 40px;
 }

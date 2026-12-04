@@ -16,25 +16,25 @@
     flex-grow: 0;
     flex-shrink: 0;
     flex-basis: auto;
-    width: 68px;
-    height: 38px;
+    width: 72px;
+    height: 44px;
     padding: 4px;
     background-color: var(--track);
     border-width: 2px;
     border-color: var(--panel-line);
-    border-radius: 19px;
+    border-radius: 22px;
     transition-property: background-color, border-color, box-shadow;
     transition-duration: 0.14s;
 }
 
 .switch .unity-toggle__checkmark {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     margin: 0;
     background-image: none;
     background-color: var(--text-dim);
     border-width: 0;
-    border-radius: 13px;
+    border-radius: 16px;
     transition-property: translate, background-color;
     transition-duration: 0.14s;
 }
@@ -51,7 +51,7 @@
 }
 
 .switch:checked .unity-toggle__checkmark {
-    translate: 30px 0;
+    translate: 28px 0;
     background-color: var(--white);
 }
 

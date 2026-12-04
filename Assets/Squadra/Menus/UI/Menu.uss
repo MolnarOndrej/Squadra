@@ -54,17 +54,20 @@
 
 /* ------------------------------------------------------------------ menu buttons */
 
-/* A row of the main menu or the pause menu: its icon in a tile of its action's color, then its name. */
+/*
+ * A row of the main menu or the pause menu: its icon in a tile of its action's color, then its name. At
+ * rest it has no outline; the border is there, clear, so that the focus outline moves nothing.
+ */
 .menu-button {
     flex-direction: row;
     align-items: center;
-    height: 80px;
+    height: 90px;
     margin: 7px 0;
-    padding: 0 22px 0 13px;
+    padding: 0 21px 0 16px;
     color: var(--text);
     background-color: var(--control);
     border-width: 2px;
-    border-color: var(--panel-line);
+    border-color: rgba(0, 0, 0, 0);
     border-radius: var(--radius-button);
     transition-property: background-color, border-color, box-shadow;
     transition-duration: 0.14s;
@@ -73,31 +76,33 @@
 .menu-root .menu-button:hover,
 .menu-root .menu-button:focus {
     color: var(--text);
-    border-color: var(--panel-line);
+    border-color: rgba(0, 0, 0, 0);
     background-color: var(--control);
 }
 
 .menu-root .menu-button:focus {
-    border-color: var(--action);
+    border-color: var(--action-line);
     background-color: var(--focus);
     box-shadow: 0 0 0 5px var(--action-halo);
 }
 
 .menu-root--pointer .menu-button:active,
 .menu-root--keys .menu-button:active {
+    border-color: var(--action);
     background-color: var(--action-press);
 }
 
+/* Faded by its colors, not by opacity, which would also darken its background. */
 .menu-root .menu-button:disabled {
-    opacity: 0.5;
-    color: var(--text-dim);
-    border-color: var(--panel-line);
+    opacity: 1;
+    color: var(--text-disabled);
+    border-color: rgba(0, 0, 0, 0);
     background-color: var(--control);
 }
 
 .menu-button__tile {
-    width: 54px;
-    height: 54px;
+    width: 58px;
+    height: 58px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
@@ -118,9 +123,10 @@
 
 .menu-button__label {
     flex-grow: 1;
-    margin: 0 0 0 22px;
+    margin: 0 0 0 24px;
     padding: 0;
-    font-size: 28px;
+    font-size: 24px;
+    letter-spacing: 0.5px;
     -unity-font-definition: var(--font-semibold);
     -unity-text-align: middle-left;
 }
@@ -136,14 +142,11 @@
 /* "Soon" on a control that is not there yet. */
 .menu-button__tag {
     margin: 0;
-    padding: 4px 14px;
-    font-size: 18px;
-    -unity-font-definition: var(--font-semibold);
-    color: var(--text-dim);
-    background-color: var(--control);
-    border-width: 1px;
-    border-color: var(--panel-line);
-    border-radius: 16px;
+    padding: 8px 13px;
+    font-size: 16px;
+    color: var(--text-faint);
+    background-color: var(--chip);
+    border-radius: 11px;
 }
 
 .menu-root .menu-button:focus > .menu-button__tile {
@@ -164,28 +167,28 @@
 }
 
 .menu-root .menu-button:disabled > .menu-button__tile {
-    background-color: var(--control);
+    background-color: var(--chip);
 }
 
 .menu-root .menu-button:disabled > .menu-button__tile > .menu-button__icon {
-    --icon-color: var(--text-faint);
+    --icon-color: var(--text-disabled);
 }
 
 /* ------------------------------------------------------------------ pills */
 
 /* A button in a row of buttons, fully rounded: outlined, or filled in its action's color. */
 .pill-button {
-    height: 66px;
+    height: 70px;
     margin: 0;
-    padding: 0 38px;
-    font-size: 24px;
+    padding: 0 32px;
+    font-size: 21px;
     -unity-font-definition: var(--font-semibold);
     -unity-text-align: middle-center;
     color: var(--text);
-    background-color: var(--control);
+    background-color: rgba(0, 0, 0, 0);
     border-width: 2px;
-    border-color: var(--panel-line);
-    border-radius: 33px;
+    border-color: var(--outline);
+    border-radius: 35px;
     transition-property: background-color, border-color, box-shadow;
     transition-duration: 0.14s;
 }
@@ -193,18 +196,19 @@
 .menu-root .pill-button:hover,
 .menu-root .pill-button:focus {
     color: var(--text);
-    border-color: var(--panel-line);
-    background-color: var(--control);
+    border-color: var(--outline);
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .menu-root .pill-button:focus {
-    border-color: var(--action);
+    border-color: var(--action-line);
     background-color: var(--focus);
     box-shadow: 0 0 0 5px var(--action-halo);
 }
 
 .menu-root--pointer .pill-button:active,
 .menu-root--keys .pill-button:active {
+    border-color: var(--action);
     background-color: var(--action-press);
 }
 
@@ -222,14 +226,17 @@
     border-color: var(--action);
 }
 
+/* A filled pill's focus is a ring in its color, a little apart from it: the border takes the background's color. */
 .menu-root .pill-button--filled:focus {
-    border-color: var(--text);
+    border-color: var(--background);
+    box-shadow: 0 0 0 3px var(--action);
 }
 
 .menu-root .pill-button--filled:disabled {
-    color: var(--text-dim);
-    background-color: var(--control);
-    border-color: var(--panel-line);
+    opacity: 1;
+    color: var(--text-disabled);
+    background-color: var(--chip);
+    border-color: rgba(0, 0, 0, 0);
 }
 
 .back-button {
@@ -242,37 +249,33 @@
     flex-grow: 1;
     width: 1040px;
     margin: 32px 0 36px 0;
-    padding: 30px 48px 32px 48px;
-    background-color: var(--panel);
-    border-width: 1px;
-    border-color: var(--panel-line);
+    padding: 24px 40px 24px 40px;
+    background-color: var(--panel-solid);
     border-radius: var(--radius-panel);
 }
 
 /* The tabs are a segmented control: a dark track with the selected tab filled in the text color. */
 .tabs {
     flex-direction: row;
-    margin-bottom: 24px;
-    padding: 6px;
+    margin-bottom: 8px;
+    padding: 5px;
     background-color: var(--track);
-    border-width: 1px;
-    border-color: var(--panel-line);
-    border-radius: 35px;
+    border-radius: 24px;
 }
 
 .tab {
     flex-grow: 1;
     flex-basis: 0;
-    height: 58px;
-    margin: 0;
+    height: 56px;
+    margin: 0 3px;
     padding: 0;
-    font-size: 24px;
+    font-size: 19px;
     -unity-font-definition: var(--font-semibold);
     color: var(--text-dim);
     background-color: rgba(0, 0, 0, 0);
     border-width: 2px;
     border-color: rgba(0, 0, 0, 0);
-    border-radius: 29px;
+    border-radius: 19px;
     transition-property: background-color, border-color, color, box-shadow;
     transition-duration: 0.14s;
 }
@@ -287,7 +290,7 @@
 .menu-root .tab:focus {
     color: var(--text);
     background-color: var(--focus);
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     box-shadow: 0 0 0 4px var(--accent-halo);
 }
 
@@ -301,14 +304,12 @@
 .setting-row {
     flex-direction: row;
     align-items: center;
-    height: 84px;
-    border-bottom-width: 1px;
-    border-color: var(--panel-line);
+    height: 83px;
 }
 
 .setting-row__name {
     width: 340px;
-    font-size: 25px;
+    font-size: 20px;
 }
 
 .setting-row__control {
@@ -318,35 +319,40 @@
 
 .setting-row__value {
     width: 96px;
-    font-size: 24px;
-    -unity-font-definition: var(--font-semibold);
+    font-size: 20px;
     -unity-text-align: middle-right;
     color: var(--text-dim);
 }
 
+/* A switch stands at the row's right end, in line with the values beside the sliders. */
+.setting-row > .switch {
+    margin-left: auto;
+}
+
 /* Dropdowns */
 
+/* Sunk into the panel like the tabs: the track's color and no outline until focused. */
 .setting-row__control .unity-base-popup-field__input {
     height: var(--control-height);
     padding: 0 20px;
-    font-size: var(--control-font-size);
+    font-size: 20px;
     color: var(--text);
-    background-color: var(--control);
+    background-color: var(--track);
     border-width: 2px;
-    border-color: var(--panel-line);
-    border-radius: var(--radius-field);
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 19px;
     transition-property: background-color, border-color, box-shadow;
     transition-duration: 0.14s;
 }
 
 .menu-root .setting-row__control:hover .unity-base-popup-field__input,
 .menu-root .setting-row__control:focus .unity-base-popup-field__input {
-    border-color: var(--panel-line);
-    background-color: var(--control);
+    border-color: rgba(0, 0, 0, 0);
+    background-color: var(--track);
 }
 
 .menu-root .setting-row__control:focus .unity-base-popup-field__input {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     background-color: var(--focus);
     box-shadow: 0 0 0 4px var(--accent-halo);
 }
@@ -371,29 +377,28 @@
 
 .setting-row__control .unity-base-slider__tracker {
     top: 50%;
-    height: 8px;
-    margin-top: -4px;
-    background-color: var(--track);
-    border-width: 1px;
-    border-color: var(--panel-line);
-    border-radius: 4px;
+    height: 10px;
+    margin-top: -5px;
+    background-color: var(--slider-rest);
+    border-width: 0;
+    border-radius: 5px;
 }
 
 .setting-row__control .unity-base-slider__fill {
     background-color: var(--accent);
-    border-radius: 4px;
+    border-radius: 5px;
 }
 
 .setting-row__control .unity-base-slider__dragger {
     top: 50%;
-    width: 30px;
-    height: 30px;
-    margin-top: -15px;
-    margin-left: -8px;
+    width: 32px;
+    height: 32px;
+    margin-top: -16px;
+    margin-left: -9px;
     background-color: var(--white);
-    border-width: 4px;
+    border-width: 6px;
     border-color: var(--accent);
-    border-radius: 15px;
+    border-radius: 16px;
     transition-property: box-shadow;
     transition-duration: 0.14s;
 }
@@ -426,21 +431,22 @@
     background-color: var(--scrim);
 }
 
-/* A card with an icon tile on top in the dialog's action color, the title, the message and two pills. */
+/*
+ * A card with an icon tile on top in the dialog's action color, the title, the message and two pills of
+ * the same width, all to the left, lifted off what is behind it by a soft shadow.
+ */
 .dialog {
-    width: 700px;
-    padding: 44px 48px 40px 48px;
-    align-items: center;
-    background-color: var(--panel-solid);
-    border-width: 1px;
-    border-color: var(--panel-line);
+    width: 560px;
+    padding: 40px;
+    background-color: var(--focus);
     border-radius: var(--radius-panel);
+    box-shadow: 0 40px 107px var(--shadow);
 }
 
 .dialog__tile {
-    width: 84px;
-    height: 84px;
-    margin-bottom: 22px;
+    width: 69px;
+    height: 69px;
+    margin-bottom: 24px;
     align-items: center;
     justify-content: center;
     background-color: var(--action-tint);
@@ -448,32 +454,36 @@
 }
 
 .dialog__icon {
-    width: 44px;
-    height: 44px;
+    width: 32px;
+    height: 32px;
     --icon-color: var(--action);
 }
 
 .dialog__title {
-    font-size: 40px;
+    margin: 0;
+    padding: 0;
+    font-size: 35px;
     -unity-font-definition: var(--font-bold);
-    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .dialog__message {
-    margin: 16px 0 32px 0;
-    font-size: 24px;
+    margin: 13px 0 35px 0;
+    padding: 0;
+    font-size: 20px;
     white-space: normal;
-    -unity-text-align: middle-center;
     color: var(--text-dim);
 }
 
 .dialog__buttons {
     flex-direction: row;
+    margin: 0 -8px;
 }
 
 .dialog__button {
-    width: 250px;
-    margin: 0 10px;
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 8px;
 }
 
 .fade {

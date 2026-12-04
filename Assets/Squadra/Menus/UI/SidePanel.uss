@@ -183,7 +183,7 @@
 
 .side-panel__dropdown:hover > .unity-base-field__input,
 .side-panel__dropdown:focus > .unity-base-field__input {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     background-color: var(--focus);
 }
 
@@ -230,11 +230,11 @@
 }
 
 .side-panel__field:hover > .unity-base-text-field__input {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
 }
 
 .side-panel__field:focus > .unity-base-text-field__input {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     background-color: var(--focus);
     box-shadow: 0 0 0 3px var(--accent-halo);
 }
@@ -262,7 +262,7 @@
 
 .side-panel__button:hover,
 .side-panel__button:focus {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     background-color: var(--focus);
 }
 

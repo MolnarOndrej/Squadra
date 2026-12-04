@@ -113,7 +113,7 @@
 }
 
 .main-buttons {
-    width: 520px;
+    width: 560px;
 }
 
 .screen-subtitle {
@@ -137,7 +137,7 @@
 .quick-map {
     height: 330px;
     margin-bottom: 34px;
-    background-color: var(--background);
+    background-color: var(--track);
     border-radius: var(--radius-tile);
     overflow: hidden;
 }
@@ -215,7 +215,7 @@
 }
 
 .menu-root .page-arrow:focus {
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     background-color: var(--focus);
     box-shadow: 0 0 0 5px var(--accent-halo);
 }
@@ -271,7 +271,7 @@
 
 .menu-root .mission:focus {
     background-color: var(--focus);
-    border-color: var(--accent);
+    border-color: var(--accent-line);
     box-shadow: 0 0 0 5px var(--accent-halo);
 }
 
