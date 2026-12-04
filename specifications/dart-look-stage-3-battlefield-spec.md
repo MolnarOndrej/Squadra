@@ -40,6 +40,8 @@ The Dart this stage brings to the battlefield is the one agreed in [stage 1](dar
 
 ### Banking and engine states on the battlefield
 
+> **Note:** [Dart flight](dart-flight-spec.md) replaces this section and the retro jets elsewhere in this stage: battlefield Darts fly by the flight rules (burn, coast with the engine dark, flip, brake, arrive nose-first; RCS puffs drawn larger than their true size), turn flat without banking, and **keep their trail dots**, which this stage planned to remove.
+
 - Each drawn Dart rolls in proportion to how sharply it turns, up to the look's largest angle. An orbiting Dart turns all the time, so it keeps a gentle bank.
 - The engine state follows the motion the game already draws: a launch is **pushing**, transit and orbit are **cruising**, an arrival is **braking**, and a Dart in a battle front is **holding still**. Survivors returning to orbit cruise. State changes ease, as in stage 2.
 - Darts face along their orbit, along their course in transit and toward the enemy in a battle, as now.

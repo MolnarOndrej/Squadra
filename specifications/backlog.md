@@ -38,8 +38,9 @@ Let the player make their Darts better, as one connected feature designed togeth
 - **Upgrades:** Darts that are bigger, faster, stronger and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
 - **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
 - Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
+- **Dodging:** Darts dodge by sidestepping on their RCS thrusters ([Dart flight](dart-flight-spec.md)). The player trains dodging in close-up mini-games, and getting better at it raises the Darts' dodge chance on the battlefield; stronger RCS clusters, an upgrade on their mount points, make sidesteps quicker and longer.
 
-Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles).
+Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles). A dodge chance changes who wins, so it needs battles that are no longer decided one for one; Dart flight only shows sidesteps, with no effect on a battle.
 
 ## Per-Dart battles
 
@@ -83,3 +84,14 @@ Why: while the Dart's paint and lighting were tuned (step 2 of the [Dart's clean
 ## Fleet travel range and fuel
 
 Play direct-travel maps before deciding whether fleets should have a maximum range or spend fuel on each launch. A range limit could make staging worlds matter again. Consumable fuel would let players trade a long flank now against the ability to reinforce later.
+
+## Equatorial orbits
+
+Let parked Darts orbit along their world's equator instead of circling it flat on the map: a flattened ellipse matching the world's tilt, like its rings (`_RingRoll`, `_RingOpening`), with Darts passing in front of the globe and hidden behind it.
+
+Why: the author prefers it to today's flat circling. It came up while settling what holds a parked Dart in its orbit in [Dart flight](dart-flight-spec.md), which answers that with gravity and keeps orbits flat; it was kept out of that specification because it reaches well beyond flight. Open questions for its specification:
+
+- **Flight:** trips leave and join an orbit out of the map's plane, so Darts pitch and move up and down on the RCS clusters' up and down ports, which Dart flight adds but leaves unused. Whether a Dart may roll for it, which Dart flight rules out for turns; and departures from behind the globe.
+- **Formations:** `DartFormations.OrbitPlace` and its three lanes: whether outer lanes turn slower as under gravity, and the lane that turns the other way round. Where battle fronts form, and in which plane survivors return to orbit.
+- **Drawing:** the battlefield uses the 2D renderer and a camera looking straight down, so in front of and behind the globe has to be drawn by order, for example in two passes, for Darts, dots and effects; and whether a fleet still reads with half of it hidden.
+- **Everything that shows orbits:** the Sandbox's orbit speed, the main menu's scenery, stage 3 of the Dart look, `README.md` and the visual catalog.

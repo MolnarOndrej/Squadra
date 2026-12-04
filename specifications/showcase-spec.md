@@ -107,6 +107,8 @@ It's an authoring scene played in the Editor. It isn't in the menu or in the gam
 
 ### The motion rule
 
+> **Note:** [Dart flight](dart-flight-spec.md) replaces the motion rule, the engine buttons, the bank slider and flight mode's loop: the engine is burning or off, an RCS section fires turns, sidesteps and a settle, and flight mode flies a trip and back by the flight rules.
+
 - How a Dart's motion becomes its engine state and bank is one rule, in a new plain C# rules assembly under `Visuals` (`Visuals/Rules`, `noEngineReferences`), tested in `Visuals/Tests`.
 - From a Dart's speed, its acceleration along its nose and how fast it turns, the rule gives:
   - the engine state: **pushing** while speeding up, **cruising** at a steady speed, **braking** while slowing, **holding still** when stopped;
