@@ -13,14 +13,13 @@
         <ui:VisualElement name="pauseRoot" class="menu-root menu-root--pointer pause-root hidden">
 
             <ui:VisualElement name="pauseScreen" class="screen pause-screen hidden">
-                <ui:Label name="pauseHeading" text="PAUSED" class="screen-title pause__heading" />
-                <ui:VisualElement class="title-rule pause__rule" />
+                <ui:Label name="pauseHeading" text="Paused" class="screen-title pause__heading" />
                 <ui:VisualElement name="pauseButtons" class="pause__buttons">
-                    <ui:Button name="resumeButton" text="RESUME" class="menu-button" />
-                    <ui:Button name="restartButton" text="RESTART" class="menu-button" />
-                    <ui:Button name="pauseSettingsButton" text="SETTINGS" class="menu-button" />
-                    <ui:Button name="quitToMenuButton" text="QUIT TO MENU" class="menu-button" />
-                    <ui:Button name="quitToDesktopButton" text="QUIT TO DESKTOP" class="menu-button" />
+                    <Squadra.MenuButton name="resumeButton" icon="Dart" caption="Resume" class="action--blue" />
+                    <Squadra.MenuButton name="restartButton" icon="Restart" caption="Restart" class="action--teal" />
+                    <Squadra.MenuButton name="pauseSettingsButton" icon="Settings" caption="Settings" class="action--gold" />
+                    <Squadra.MenuButton name="quitToMenuButton" icon="Exit" caption="Quit to Menu" class="action--violet" />
+                    <Squadra.MenuButton name="quitToDesktopButton" icon="Power" caption="Quit to Desktop" class="action--coral" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

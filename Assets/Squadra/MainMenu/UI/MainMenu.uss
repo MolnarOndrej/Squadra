@@ -1,35 +1,90 @@
 /*
  * Squadra main menu. Laid out for a 1920 x 1080 panel; the panel settings scale it to the window. It is
- * used together with Menu.uss in Menus/UI, which supplies the colors, the screens, the buttons, Settings,
- * the dialog and the fade, and describes how the pointer and keyboard highlighting works.
+ * used together with Menu.uss in Menus/UI, which supplies the buttons, Settings, the dialog and the fade,
+ * and describes how the pointer and keyboard highlighting works; the colors, radii and fonts are the names
+ * of MenuLook.uss.
  */
 
-/* ------------------------------------------------------------------ screens */
+/* ------------------------------------------------------------------ main screen */
 
-.title {
-    margin-top: 64px;
-    padding-left: 44px;
-    font-size: 148px;
-    letter-spacing: 44px;
+/* The logo and the column of buttons on the left, the quick-play card on the right. */
+.main-screen {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0;
+}
+
+.main-column {
+    width: 760px;
+    padding: 120px 0 0 150px;
+}
+
+.main-side {
+    flex-grow: 1;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 150px 40px 0;
+}
+
+/*
+ * SQUADRA with both A's as Darts (MenuLogo). A slot is a capital letter's height, lifted off the bottom of
+ * the row by the letters' descender so that the Dart's foot stands on their baseline. The Dart element is
+ * twice the slot's height, the Dart in its top half and its trail below, and turns about the Dart's center.
+ * The slots' margins are the gaps beside the Darts, set by eye.
+ */
+.logo {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 64px;
+}
+
+.logo__letters {
+    margin: 0;
+    padding: 0;
+    font-size: 112px;
     -unity-font-definition: var(--font-bold);
-    -unity-text-align: middle-center;
-    text-shadow: 0 0 28px var(--logo-glow);
+    color: var(--text);
+}
+
+.logo__slot {
+    width: 58px;
+    height: 85px;
+    margin-bottom: 30px;
+}
+
+.logo__slot--first {
+    margin: 0 4px 30px 0;
+}
+
+.logo__slot--last {
+    margin: 0 0 30px 10px;
+}
+
+.logo__dart {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 200%;
+    transform-origin: 50% 25%;
+}
+
+.logo__dart--first {
+    --icon-color: var(--text);
+}
+
+.logo__dart--last {
+    --icon-color: var(--accent);
+}
+
+.main-buttons {
+    width: 520px;
 }
 
 .screen-subtitle {
     margin-top: 4px;
     font-size: 24px;
-    letter-spacing: 3px;
     color: var(--text-dim);
-}
-
-/* ------------------------------------------------------------------ buttons */
-
-.main-buttons {
-    flex-grow: 1;
-    justify-content: center;
-    width: 540px;
-    padding-bottom: 60px;
 }
 
 /* ------------------------------------------------------------------ mission map */
@@ -50,20 +105,20 @@
     justify-content: center;
     background-color: var(--panel);
     border-width: 2px;
-    border-color: var(--line);
+    border-color: var(--panel-line);
     border-radius: 46px;
     transition-duration: 0.14s;
 }
 
 .menu-root .page-arrow:hover,
 .menu-root .page-arrow:focus {
-    border-color: var(--line);
+    border-color: var(--panel-line);
     background-color: var(--panel);
 }
 
 .menu-root .page-arrow:focus {
     border-color: var(--accent);
-    background-color: var(--accent-wash);
+    background-color: var(--accent-tint);
     scale: 1.06;
 }
 
@@ -87,9 +142,9 @@
     flex-grow: 1;
     flex-direction: row;
     margin: 0 28px;
-    background-color: var(--map-band);
+    background-color: var(--panel);
     border-width: 1px;
-    border-color: var(--line-faint);
+    border-color: var(--panel-line);
     border-radius: 12px;
 }
 
@@ -128,7 +183,7 @@
     top: 73px;
     width: 100%;
     height: 6px;
-    background-color: var(--map-connector);
+    background-color: var(--control);
 }
 
 .mission__connector-fill {
@@ -187,11 +242,11 @@
 }
 
 .mission--preview > .mission__dot {
-    border-color: var(--map-preview-line);
+    border-color: var(--panel-line);
 }
 
 .mission--preview > .mission__dot > .mission__icon {
-    --icon-color: var(--map-preview-icon);
+    --icon-color: var(--text-faint);
 }
 
 .mission--preview > .mission__name,
@@ -201,15 +256,15 @@
 }
 
 .mission--unavailable > .mission__dot {
-    border-color: var(--map-problem-line);
+    border-color: var(--coral);
 }
 
 .mission--unavailable > .mission__dot > .mission__icon {
-    --icon-color: var(--map-problem-icon);
+    --icon-color: var(--coral);
 }
 
 .mission--unavailable > .mission__status {
-    color: var(--map-problem-text);
+    color: var(--coral);
 }
 
 .mission--available > .mission__dot {
@@ -239,7 +294,7 @@
 .menu-root .mission:focus > .mission__dot {
     scale: 1.12;
     border-color: var(--white);
-    background-color: var(--focus-fill);
+    background-color: var(--focus);
 }
 
 .menu-root .mission:focus > .mission__name {
@@ -249,7 +304,7 @@
 .menu-root .mission--unlocking > .mission__dot {
     scale: 1.4;
     border-color: var(--white);
-    background-color: var(--map-unlock-fill);
+    background-color: var(--accent-tint);
 }
 
 /* Seven or more dots on a page: smaller dots and labels so the narrow slots stay readable. */

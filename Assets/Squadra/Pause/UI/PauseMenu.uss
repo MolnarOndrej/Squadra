@@ -1,7 +1,7 @@
 /*
  * Squadra pause menu. Laid out for a 1920 x 1080 panel, like the menu, and drawn over the mission. It
- * is used together with Menu.uss in Menus/UI, which supplies the colors, the buttons, Settings, the
- * dialog and their pointer and keyboard highlighting.
+ * is used together with Menu.uss in Menus/UI, which supplies the buttons, Settings, the dialog and their
+ * pointer and keyboard highlighting; the colors are the names of MenuLook.uss.
  *
  * One scrim covers the battlefield and toolbar in every scene, behind the pause screens and dialogs.
  */
@@ -17,19 +17,31 @@
     flex-direction: row;
 }
 
+/* The Pause Menu button: a rounded tile with three lines and an accent outline. */
 .battlefield-toolbar__button {
     width: var(--battlefield-toolbar-button-size);
     height: var(--battlefield-toolbar-button-size);
     margin: 0 0 0 6px;
     padding: 0;
-    border-width: 0;
     align-items: center;
     justify-content: center;
 }
 
+.menu-icon-button.battlefield-toolbar__button {
+    background-color: var(--panel);
+    border-width: 2px;
+    border-color: var(--accent);
+    border-radius: var(--radius-tile);
+}
+
+.menu-icon-button.battlefield-toolbar__button:enabled:hover {
+    background-color: var(--focus);
+    box-shadow: 0 0 0 4px var(--accent-halo);
+}
+
 .menu-icon-button.battlefield-toolbar__button > .panel-icon {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     flex-grow: 0;
 }
 
@@ -46,7 +58,7 @@
 }
 
 .pause-scrim {
-    background-color: var(--pause-scrim);
+    background-color: var(--scrim);
     opacity: 0;
     transition-property: opacity;
     transition-duration: 0.25s;
@@ -66,19 +78,12 @@
 
 .pause__heading {
     margin-top: 0;
-    padding-left: 30px;
-    font-size: 96px;
-    letter-spacing: 30px;
-}
-
-.pause__rule {
-    width: 480px;
-    margin-top: 8px;
+    font-size: 72px;
 }
 
 .pause__buttons {
     width: 540px;
-    margin-top: 44px;
+    margin-top: 36px;
     margin-bottom: 40px;
 }
 

@@ -5,12 +5,12 @@
         instance itself is the screen. The look comes from Menu.uss in Menus/UI, which the document that
         uses it loads.
     -->
-    <ui:Label text="SETTINGS" class="screen-title" />
+    <ui:Label text="Settings" class="screen-title" />
     <ui:VisualElement class="settings-panel">
         <ui:VisualElement class="tabs">
-            <ui:Button name="generalTab" text="GENERAL" class="tab" />
-            <ui:Button name="graphicsTab" text="GRAPHICS" class="tab" />
-            <ui:Button name="soundTab" text="SOUND" class="tab" />
+            <ui:Button name="generalTab" text="General" class="tab" />
+            <ui:Button name="graphicsTab" text="Graphics" class="tab" />
+            <ui:Button name="soundTab" text="Sound" class="tab" />
         </ui:VisualElement>
 
         <ui:VisualElement name="generalPanel" class="settings-page">
@@ -35,31 +35,31 @@
             </ui:VisualElement>
             <ui:VisualElement name="vsyncRow" class="setting-row">
                 <ui:Label text="VSync" class="setting-row__name" />
-                <ui:Toggle name="vsyncToggle" class="setting-row__toggle" />
+                <ui:Toggle name="vsyncToggle" class="switch" />
             </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="soundPanel" class="settings-page hidden">
             <ui:VisualElement class="setting-row">
                 <ui:Label text="Master Volume" class="setting-row__name" />
-                <ui:Slider name="masterSlider" low-value="0" high-value="100" value="100" class="setting-row__control" />
+                <ui:Slider name="masterSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
                 <ui:Label name="masterValue" text="100%" class="setting-row__value" />
             </ui:VisualElement>
             <ui:VisualElement class="setting-row">
                 <ui:Label text="Music" class="setting-row__name" />
-                <ui:Slider name="musicSlider" low-value="0" high-value="100" value="100" class="setting-row__control" />
+                <ui:Slider name="musicSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
                 <ui:Label name="musicValue" text="100%" class="setting-row__value" />
             </ui:VisualElement>
             <ui:VisualElement class="setting-row">
                 <ui:Label text="Sound Effects" class="setting-row__name" />
-                <ui:Slider name="sfxSlider" low-value="0" high-value="100" value="100" class="setting-row__control" />
+                <ui:Slider name="sfxSlider" low-value="0" high-value="100" value="100" fill="true" class="setting-row__control" />
                 <ui:Label name="sfxValue" text="100%" class="setting-row__value" />
             </ui:VisualElement>
             <ui:VisualElement class="setting-row">
                 <ui:Label name="muteInBackgroundLabel" text="Mute in Background" class="setting-row__name" />
-                <ui:Toggle name="muteInBackgroundToggle" class="setting-row__toggle" />
+                <ui:Toggle name="muteInBackgroundToggle" class="switch" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:Button name="settingsBackButton" text="BACK" class="menu-button back-button" />
+    <ui:Button name="settingsBackButton" text="Back" class="pill-button back-button" />
 </ui:UXML>

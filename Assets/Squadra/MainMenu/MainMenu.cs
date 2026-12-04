@@ -87,8 +87,8 @@ namespace Squadra
 
         public void AskToQuit()
         {
-            ShowDialog("QUIT SQUADRA?", _ => "Campaign progress is kept only while the game is running.",
-                QuitApplication, null);
+            ShowDialog("Quit Squadra?", _ => "Campaign progress is kept only while the game is running.",
+                QuitApplication, null, MenuIconKind.Power, ActionColor.Coral);
         }
 
         /// <summary>
@@ -159,9 +159,9 @@ namespace Squadra
         /// <paramref name="timeout"/> is set; running out of time cancels.
         /// </summary>
         public void ShowDialog(string title, Func<int, string> message, Action onConfirm, Action onCancel,
-            float timeout = 0f)
+            MenuIconKind icon, ActionColor color, float timeout = 0f)
         {
-            dialog.Show(title, message, onConfirm, onCancel, timeout);
+            dialog.Show(title, message, onConfirm, onCancel, timeout, icon, color);
         }
 
         void OnDialogOpened()

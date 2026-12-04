@@ -176,7 +176,8 @@ namespace Squadra
                     return true;
                 case PauseAction.Restart:
                     sounds.Select();
-                    ShowDialog("RESTART?", _ => "The current run will start over.", Restart, null);
+                    ShowDialog("Restart?", _ => "The current run will start over.", Restart, null,
+                        MenuIconKind.Restart, ActionColor.Teal);
                     return true;
                 case PauseAction.Settings:
                     if (!flow.OpenSettings()) return false;
@@ -243,11 +244,11 @@ namespace Squadra
         /// has the focus.
         /// </summary>
         public void ShowDialog(string title, Func<int, string> message, Action onConfirm, Action onCancel,
-            float timeout = 0f)
+            MenuIconKind icon, ActionColor color, float timeout = 0f)
         {
             if (root == null || !flow.IsOpen || flow.Leaving) return;
 
-            dialog.Show(title, message, onConfirm, onCancel, timeout);
+            dialog.Show(title, message, onConfirm, onCancel, timeout, icon, color);
         }
 
         void Restart()
@@ -261,7 +262,10 @@ namespace Squadra
         void AskToQuit(QuitDestination destination)
         {
             QuitPrompt prompt = run.QuitPromptFor(destination);
-            ShowDialog(prompt.Title, _ => prompt.Message, () => Quit(destination), null);
+            // Each question keeps the icon and color of the button that asked it.
+            bool desktop = destination == QuitDestination.Desktop;
+            ShowDialog(prompt.Title, _ => prompt.Message, () => Quit(destination), null,
+                desktop ? MenuIconKind.Power : MenuIconKind.Exit, desktop ? ActionColor.Coral : ActionColor.Violet);
         }
 
         // Runs once per mission at most: the flow refuses a second confirmation.

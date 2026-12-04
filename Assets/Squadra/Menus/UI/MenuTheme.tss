@@ -1,5 +1,6 @@
 @import url("BaseTheme.tss");
 @import url("MenuLook.uss");
+@import url("Switch.uss");
 
 /*
  * How large a menu's controls are. A dropdown's field and the list it opens read the same values, so the
@@ -15,15 +16,16 @@
 
 .unity-base-dropdown__container-outer {
     background-color: var(--panel-solid);
-    border-width: 2px;
-    border-color: var(--accent);
-    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-field);
 }
 
 .unity-base-dropdown__container-inner {
     background-color: var(--panel-solid);
     border-width: 0;
-    padding: 6px 0;
+    border-radius: var(--radius-field);
+    padding: 6px;
 }
 
 .unity-base-dropdown__item {
@@ -32,12 +34,13 @@
     padding: 0 14px;
     align-items: center;
     background-color: rgba(0, 0, 0, 0);
+    border-radius: 10px;
 }
 
 .unity-base-dropdown__item:hover,
 .unity-base-dropdown__item:focus,
 .unity-base-dropdown__item:checked {
-    background-color: var(--accent-list);
+    background-color: var(--focus);
 }
 
 .unity-base-dropdown__label {

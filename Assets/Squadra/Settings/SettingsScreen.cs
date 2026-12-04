@@ -237,7 +237,7 @@ namespace Squadra
 
             GameSettings.ApplyDisplay(mode, size);
             ShowDisplay();
-            host.ShowDialog("KEEP THIS DISPLAY?",
+            host.ShowDialog("Keep This Display?",
                 seconds => NameOf(mode) + ", " + NameOf(size) + "\nReverting in " + seconds
                     + (seconds == 1 ? " second" : " seconds"),
                 GameSettings.SaveDisplay,
@@ -246,7 +246,7 @@ namespace Squadra
                     GameSettings.ApplyDisplay(previousMode, previousSize);
                     ShowDisplay();
                 },
-                DisplayConfirmSeconds);
+                MenuIconKind.Settings, ActionColor.Gold, DisplayConfirmSeconds);
         }
 
         static string NameOf(DisplayMode mode)

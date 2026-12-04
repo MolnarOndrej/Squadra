@@ -10,9 +10,9 @@
     height: 28px;
     margin: 3px 8px 3px 0;
     padding: 0;
-    border-radius: 4px;
+    border-radius: 8px;
     border-width: 1px;
-    border-color: var(--line);
+    border-color: var(--panel-line);
 }
 
 .color-picker__swatch:hover,
@@ -24,7 +24,7 @@
 
 .color-picker__square {
     height: 110px;
-    border-radius: 3px;
+    border-radius: 10px;
     -unity-background-scale-mode: stretch-to-fill;
 }
 
@@ -41,7 +41,7 @@
 .color-picker__hues {
     height: 18px;
     margin-top: 6px;
-    border-radius: 3px;
+    border-radius: 10px;
     -unity-background-scale-mode: stretch-to-fill;
 }
 

@@ -2,7 +2,7 @@
  * A side panel (SidePanel): laid out for a 1920 x 1080 panel, like the menu, on the right of the screen, as
  * tall as what it shows, sliding off to the right when collapsed and leaving only its arrow; and the look of
  * what goes in it: headings, rows, labels, notes, problems, text boxes, dropdowns, toggles, buttons,
- * sliders and icons. A
+ * sliders and icons, in the menus' look at the panel's own smaller size. A
  * layout that instances SidePanel.uxml includes this sheet, and SidePanel hangs it on the panel's root as
  * well, for the list a dropdown opens, which is laid over the whole panel outside the layout. Only these
  * classes, the dropdown list's and the control sizes below are named here, so nothing else on the panel
@@ -11,7 +11,7 @@
 
 :root {
     /* Smaller than the menu's controls (MenuTheme): a row's text box, its dropdowns and their lists. */
-    --control-height: 30px;
+    --control-height: 32px;
     --control-font-size: 17px;
 }
 
@@ -27,13 +27,14 @@
     flex-shrink: 1;
     width: 420px;
     margin-top: 8px;
-    background-color: var(--side-panel);
+    color: var(--text);
+    background-color: var(--panel);
     border-left-width: 1px;
     border-top-width: 1px;
     border-bottom-width: 1px;
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
-    border-color: var(--line-faint);
+    border-top-left-radius: var(--radius-tile);
+    border-bottom-left-radius: var(--radius-tile);
+    border-color: var(--panel-line);
     transition-property: translate;
     transition-duration: 0.25s;
     transition-timing-function: ease-in-out;
@@ -46,31 +47,31 @@
 /* Halfway down the panel's left edge: a small tab, with the arrow at its full size over it. */
 .side-panel__arrow {
     position: absolute;
-    left: -22px;
+    left: -24px;
     top: 50%;
     translate: 0 -50%;
-    width: 22px;
-    height: 26px;
+    width: 24px;
+    height: 30px;
     margin: 0;
     padding: 0;
     overflow: visible;
     border-width: 1px;
     border-right-width: 0;
-    border-top-left-radius: 6px;
-    border-bottom-left-radius: 6px;
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
 }
 
 .menu-icon-button.side-panel__arrow {
-    border-color: var(--line-faint);
-    background-color: var(--side-panel);
+    border-color: var(--panel-line);
+    background-color: var(--panel);
 }
 
 .side-panel__arrow > .panel-icon {
     position: absolute;
-    left: -4px;
-    top: -2px;
+    left: -3px;
+    top: 0;
     width: 28px;
     height: 28px;
 }
@@ -78,7 +79,7 @@
 .side-panel__scroll {
     flex-grow: 0;
     flex-shrink: 1;
-    padding: 4px 12px 14px 16px;
+    padding: 6px 14px 16px 18px;
 }
 
 /* A thin bar in the panel's colors, without the arrow buttons at its ends. */
@@ -107,7 +108,7 @@
     margin: 0;
     border-width: 0;
     border-radius: 3px;
-    background-color: var(--scroll-track);
+    background-color: var(--control);
 }
 
 .side-panel__scroll .unity-scroller--vertical .unity-base-slider__dragger {
@@ -116,7 +117,7 @@
     margin: 0;
     border-width: 0;
     border-radius: 3px;
-    background-color: var(--line);
+    background-color: var(--text-faint);
 }
 
 .side-panel__scroll .unity-scroller--vertical .unity-base-slider__dragger:hover {
@@ -124,12 +125,12 @@
 }
 
 .side-panel__heading {
-    margin-top: 12px;
-    padding-top: 8px;
+    margin-top: 14px;
+    padding-top: 10px;
     border-top-width: 1px;
-    border-color: var(--line-faint);
-    font-size: 15px;
-    letter-spacing: 3px;
+    border-color: var(--panel-line);
+    font-size: 16px;
+    -unity-font-definition: var(--font-semibold);
     color: var(--text-dim);
 }
 
@@ -158,8 +159,14 @@
 .side-panel__problem {
     white-space: normal;
     font-size: 15px;
-    color: var(--problem);
+    color: var(--coral);
 }
+
+/*
+ * The controls: a text box, dropdowns, buttons, switches and sliders. At rest a control is a faint fill with a
+ * faint outline; the one with the focus, or under the pointer, gets the focus background, an accent outline and
+ * a faint accent halo, as in Settings. Nothing moves or grows.
+ */
 
 .side-panel__dropdown {
     flex-grow: 1;
@@ -168,16 +175,20 @@
 }
 
 .side-panel__dropdown > .unity-base-field__input {
-    background-color: var(--side-panel-solid);
-    border-color: var(--line);
-    border-radius: 3px;
+    background-color: var(--control);
+    border-color: var(--panel-line);
     color: var(--text);
-    padding: 2px 6px;
+    padding: 2px 10px;
 }
 
 .side-panel__dropdown:hover > .unity-base-field__input,
 .side-panel__dropdown:focus > .unity-base-field__input {
     border-color: var(--accent);
+    background-color: var(--focus);
+}
+
+.side-panel__dropdown:focus > .unity-base-field__input {
+    box-shadow: 0 0 0 3px var(--accent-halo);
 }
 
 .side-panel__dropdown .unity-base-popup-field__text {
@@ -194,15 +205,15 @@
     height: var(--control-height);
     min-height: var(--control-height);
     margin: 0;
-    padding: 0 6px;
+    padding: 0 10px;
     border-width: 1px;
-    border-radius: 3px;
+    border-radius: 10px;
     -unity-text-align: middle-left;
 }
 
 /* The list a dropdown opens is sized by the values above (MenuTheme), its values as close to the side as here. */
 .unity-base-dropdown .unity-base-dropdown__item {
-    padding: 0 6px;
+    padding: 0 8px;
 }
 
 .side-panel__field {
@@ -212,38 +223,20 @@
 }
 
 .side-panel__field > .unity-base-text-field__input {
-    background-color: var(--side-panel-solid);
-    border-color: var(--line);
+    background-color: var(--control);
+    border-color: var(--panel-line);
     color: var(--text);
-    padding: 2px 6px;
+    padding: 2px 10px;
+}
+
+.side-panel__field:hover > .unity-base-text-field__input {
+    border-color: var(--accent);
 }
 
 .side-panel__field:focus > .unity-base-text-field__input {
     border-color: var(--accent);
-}
-
-/* A box in the look of the text box and dropdowns, where they start. */
-.side-panel__toggle {
-    margin: 3px;
-}
-
-.side-panel__toggle .unity-toggle__checkmark {
-    width: 24px;
-    height: 24px;
-    border-width: 1px;
-    border-radius: 3px;
-    border-color: var(--line);
-    background-color: var(--side-panel-solid);
-    -unity-background-image-tint-color: var(--text);
-}
-
-.side-panel__toggle:hover .unity-toggle__checkmark,
-.side-panel__toggle:focus .unity-toggle__checkmark {
-    border-color: var(--accent);
-}
-
-.side-panel__toggle:disabled {
-    opacity: 0.4;
+    background-color: var(--focus);
+    box-shadow: 0 0 0 3px var(--accent-halo);
 }
 
 /* A row of buttons with text, wrapping when the panel is too narrow for them. */
@@ -253,31 +246,41 @@
     margin: 2px 0;
 }
 
-/* A button with text in the look of the text box and dropdowns; lit while what it stands for is on. */
+/* A pill with text; filled in the accent while what it stands for is on. */
 .side-panel__button {
     height: var(--control-height);
     margin: 3px 6px 3px 0;
-    padding: 0 10px;
+    padding: 0 14px;
     border-width: 1px;
-    border-radius: 3px;
-    border-color: var(--line);
-    background-color: var(--side-panel-solid);
+    border-radius: 16px;
+    border-color: var(--panel-line);
+    background-color: var(--control);
     color: var(--text);
     font-size: var(--control-font-size);
+    -unity-font-definition: var(--font-semibold);
 }
 
 .side-panel__button:hover,
 .side-panel__button:focus {
     border-color: var(--accent);
+    background-color: var(--focus);
+}
+
+.side-panel__button:focus {
+    box-shadow: 0 0 0 3px var(--accent-halo);
 }
 
 .side-panel__button:active {
-    background-color: var(--side-accent-wash);
+    background-color: var(--accent-press);
 }
 
-.side-panel__button--on {
+.side-panel__button--on,
+.side-panel__button--on:hover,
+.side-panel__button--on:focus,
+.side-panel__button--on:active {
     border-color: var(--accent);
-    color: var(--accent);
+    background-color: var(--accent);
+    color: var(--ink);
 }
 
 /* Shown but not to be changed: still readable, the one that is on still lit. */
@@ -286,7 +289,7 @@
     opacity: 0.6;
 }
 
-/* A slider in the look of the text box and dropdowns: a thin track and a round handle. */
+/* A slider: a thin track filled in the accent up to a white handle with an accent ring. */
 .side-panel__slider {
     flex-grow: 1;
     margin: 3px 8px 3px 3px;
@@ -294,33 +297,44 @@
 }
 
 .side-panel__slider .unity-base-slider__tracker {
-    height: 4px;
-    margin-top: -2px;
+    height: 6px;
+    margin-top: -3px;
     border-width: 0;
-    border-radius: 2px;
-    background-color: var(--line);
+    border-radius: 3px;
+    background-color: var(--track);
+}
+
+.side-panel__slider .unity-base-slider__fill {
+    background-color: var(--accent);
+    border-radius: 3px;
 }
 
 .side-panel__slider .unity-base-slider__dragger {
-    width: 16px;
-    height: 16px;
-    margin-top: -8px;
-    border-width: 1px;
-    border-radius: 8px;
-    border-color: var(--line);
-    background-color: var(--text);
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-width: 3px;
+    border-radius: 9px;
+    border-color: var(--accent);
+    background-color: var(--white);
+}
+
+.side-panel__slider .unity-base-slider__dragger-border {
+    display: none;
 }
 
 .side-panel__slider:hover .unity-base-slider__dragger,
 .side-panel__slider:focus .unity-base-slider__dragger {
     border-color: var(--accent);
-    background-color: var(--accent);
+    background-color: var(--white);
+    box-shadow: 0 0 0 4px var(--accent-tint);
 }
 
 /* The value beside a slider. */
 .side-panel__value {
     min-width: 64px;
     font-size: 15px;
+    -unity-font-definition: var(--font-semibold);
     color: var(--text-dim);
     -unity-text-align: middle-right;
 }

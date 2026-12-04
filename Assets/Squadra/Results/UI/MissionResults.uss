@@ -1,7 +1,7 @@
 /*
  * Squadra mission results. Laid out for a 1920 x 1080 panel, like the menu, and drawn over the faded
- * battlefield. It is used together with Menu.uss in Menus/UI, which supplies the colors, the buttons
- * and their pointer and keyboard highlighting.
+ * battlefield. It is used together with Menu.uss in Menus/UI, which supplies the buttons and their
+ * pointer and keyboard highlighting; the colors are the names of MenuLook.uss.
  */
 
 .results-root {
@@ -20,10 +20,10 @@
     width: 1120px;
     padding: 36px 56px 44px 56px;
     align-items: center;
-    background-color: var(--results-panel);
-    border-width: 2px;
-    border-color: var(--line);
-    border-radius: 14px;
+    background-color: var(--panel-solid);
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-panel);
     opacity: 0;
     translate: 0 28px;
     transition-property: opacity, translate;
@@ -38,20 +38,12 @@
 
 .results__heading {
     margin: 0;
-    padding: 0 0 0 30px;
-    font-size: 104px;
-    letter-spacing: 30px;
+    padding: 0;
+    font-size: 96px;
     -unity-font-definition: var(--font-bold);
     -unity-text-align: middle-center;
-    color: var(--accent);
+    color: var(--gold);
     text-shadow: 0 0 26px var(--victory-glow);
-}
-
-.results__rule {
-    width: 460px;
-    height: 2px;
-    background-color: var(--accent);
-    opacity: 0.8;
 }
 
 .results__message {
@@ -63,31 +55,18 @@
 }
 
 .results--defeat .results__heading {
-    color: var(--defeat);
+    color: var(--coral);
     text-shadow: 0 0 26px var(--defeat-glow);
 }
 
-.results--defeat .results__rule {
-    background-color: var(--problem);
-}
-
-/* Campaign complete: a longer heading in brighter gold, a gold frame and the celebration behind it all. */
+/* Campaign complete: a longer heading, a gold frame and the celebration behind it all. */
 
 .results--complete {
-    border-color: var(--accent);
+    border-color: var(--gold);
 }
 
 .results--complete .results__heading {
-    padding-left: 10px;
-    font-size: 64px;
-    letter-spacing: 10px;
-    color: var(--complete);
-    text-shadow: 0 0 32px var(--complete-glow);
-}
-
-.results--complete .results__rule {
-    width: 760px;
-    margin-top: 8px;
+    font-size: 72px;
 }
 
 .results__celebration {
@@ -109,7 +88,6 @@
 .results__time-caption {
     margin: 0 18px 0 0;
     font-size: 22px;
-    letter-spacing: 5px;
     color: var(--text-dim);
 }
 
@@ -133,24 +111,23 @@
     height: 54px;
     padding: 0 20px;
     border-bottom-width: 1px;
-    border-color: var(--line-faint);
+    border-color: var(--panel-line);
 }
 
 .results__row--header {
     height: 46px;
-    border-bottom-width: 2px;
-    border-color: var(--line);
 }
 
 .results__row--human {
-    background-color: var(--results-human-row);
+    background-color: var(--human-row);
+    border-radius: 12px;
 }
 
 .results__cell {
     margin: 0;
     padding: 0;
     font-size: 20px;
-    letter-spacing: 4px;
+    -unity-font-definition: var(--font-semibold);
     color: var(--text-dim);
 }
 
@@ -176,24 +153,23 @@
     margin: 0;
     padding: 0;
     font-size: 30px;
-    letter-spacing: 1px;
     -unity-font-definition: var(--font-bold);
 }
 
 .results__you {
     margin: 4px 0 0 16px;
-    padding: 2px 10px;
+    padding: 2px 12px;
     font-size: 16px;
-    letter-spacing: 3px;
+    -unity-font-definition: var(--font-semibold);
     color: var(--text-dim);
+    background-color: var(--control);
     border-width: 1px;
-    border-color: var(--line);
-    border-radius: 4px;
+    border-color: var(--panel-line);
+    border-radius: 12px;
 }
 
 .results__value {
     font-size: 32px;
-    letter-spacing: 1px;
     -unity-font-definition: var(--font-bold);
     color: var(--text);
 }
@@ -207,36 +183,28 @@
 }
 
 .results__button {
-    width: 310px;
-    height: 76px;
-    margin: 0 12px;
-    font-size: 26px;
-    letter-spacing: 4px;
+    width: 290px;
+    margin: 0 10px;
 }
 
 /*
- * A disabled action stays still under the pointer; its tooltip says why it is disabled. The tooltip
- * hangs below the button, over the panel's lower edge, so it never covers the table or another action.
+ * A disabled action's tooltip says why it is disabled. The tooltip hangs below the button, over the
+ * panel's lower edge, so it never covers the table or another action.
  */
-.menu-root .results__button:disabled {
-    scale: 1;
-}
-
 .results__tooltip {
     position: absolute;
     left: -30px;
     right: -30px;
-    top: 88px;
+    top: 80px;
     margin: 0;
     padding: 10px 14px;
     font-size: 22px;
     white-space: normal;
     -unity-text-align: middle-center;
-    color: var(--text);
-    background-color: var(--panel-solid);
-    border-width: 1px;
-    border-color: var(--accent);
-    border-radius: 6px;
+    color: var(--ink);
+    background-color: var(--text);
+    border-width: 0;
+    border-radius: var(--radius-field);
     opacity: 0;
     transition-duration: 0.14s;
 }

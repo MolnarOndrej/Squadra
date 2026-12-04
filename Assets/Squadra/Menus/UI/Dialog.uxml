@@ -3,14 +3,17 @@
         The confirmation dialog, shared by the main menu and the pause menu. Each places it with
         <ui:Instance template="Dialog" name="dialog" class="modal hidden" />, so the instance itself is
         the layer that covers the screen. The look comes from Menu.uss, which the document that uses it
-        loads.
+        loads. Each question sets the tile's icon and the action color of the tile and of Confirm.
     -->
-    <ui:VisualElement class="dialog">
-        <ui:Label name="dialogTitle" text="QUIT SQUADRA?" class="dialog__title" />
+    <ui:VisualElement name="dialogCard" class="dialog">
+        <ui:VisualElement class="dialog__tile">
+            <Squadra.MenuIcon name="dialogIcon" kind="Power" class="dialog__icon" />
+        </ui:VisualElement>
+        <ui:Label name="dialogTitle" text="Quit Squadra?" class="dialog__title" />
         <ui:Label name="dialogMessage" class="dialog__message" />
         <ui:VisualElement class="dialog__buttons">
-            <ui:Button name="dialogCancelButton" text="CANCEL" class="menu-button dialog__button" />
-            <ui:Button name="dialogConfirmButton" text="CONFIRM" class="menu-button dialog__button" />
+            <ui:Button name="dialogCancelButton" text="Cancel" class="pill-button dialog__button" />
+            <ui:Button name="dialogConfirmButton" text="Confirm" class="pill-button pill-button--filled dialog__button" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

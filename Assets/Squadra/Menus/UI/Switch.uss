@@ -1,0 +1,98 @@
+/*
+ * A toggle drawn as a switch: a track, filled in the accent when on, with a white knob that slides across.
+ * Settings and the side panel give their toggles the switch class; the menu theme loads this sheet, so it
+ * reaches both. The side panel's are smaller (at the end here). Like every control, it shows the focus with
+ * an outline and a faint halo, and does not move or grow.
+ */
+
+/* The switch keeps its size in a crowded row: neither it nor its track shrinks. */
+.switch {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+/* A field's input has no basis of its own, so the track's width counts only with an automatic basis. */
+.switch .unity-toggle__input {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    width: 68px;
+    height: 38px;
+    padding: 4px;
+    background-color: var(--track);
+    border-width: 2px;
+    border-color: var(--panel-line);
+    border-radius: 19px;
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: 0.14s;
+}
+
+.switch .unity-toggle__checkmark {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    background-image: none;
+    background-color: var(--text-dim);
+    border-width: 0;
+    border-radius: 13px;
+    transition-property: translate, background-color;
+    transition-duration: 0.14s;
+}
+
+.switch:hover .unity-toggle__input,
+.switch:focus .unity-toggle__input {
+    background-color: var(--track);
+    border-color: var(--panel-line);
+}
+
+.switch:checked .unity-toggle__input {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.switch:checked .unity-toggle__checkmark {
+    translate: 30px 0;
+    background-color: var(--white);
+}
+
+.switch:focus .unity-toggle__input {
+    border-color: var(--text);
+    box-shadow: 0 0 0 4px var(--accent-halo);
+}
+
+.switch:disabled {
+    opacity: 0.5;
+}
+
+/*
+ * In the side panel (SidePanel.uss), at its smaller control size. The sections a layout puts in the panel
+ * are matched as children of its instance (side-panel-frame), not of the panel inside it.
+ */
+.side-panel-frame .switch {
+    margin: 3px;
+}
+
+.side-panel-frame .switch .unity-toggle__input {
+    width: 46px;
+    height: 26px;
+    padding: 3px;
+    border-radius: 13px;
+}
+
+.side-panel-frame .switch .unity-toggle__checkmark {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+}
+
+.side-panel-frame .switch:checked .unity-toggle__checkmark {
+    translate: 20px 0;
+}
+
+.side-panel-frame .switch:hover .unity-toggle__input {
+    border-color: var(--accent);
+}
+
+.side-panel-frame .switch:focus .unity-toggle__input {
+    box-shadow: 0 0 0 3px var(--accent-halo);
+}

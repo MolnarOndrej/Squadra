@@ -52,7 +52,7 @@
     position: absolute;
     padding: 1px 5px;
     border-radius: 3px;
-    background-color: var(--side-panel);
+    background-color: var(--panel-solid);
     font-size: 14px;
     color: var(--text);
 }
