@@ -16,7 +16,17 @@
                     <Squadra.MenuButton name="quitButton" icon="Power" caption="Quit" class="action--coral" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="quickPlaySide" picking-mode="Ignore" class="main-side" />
+            <ui:VisualElement name="quickPlaySide" picking-mode="Ignore" class="main-side">
+                <ui:VisualElement name="quickPlayCard" class="quick-card hidden">
+                    <Squadra.QuickPlayMap name="quickPlayMap" class="quick-map" />
+                    <ui:Label name="quickPlayPlace" text="Campaign" class="quick-card__place" />
+                    <ui:Label name="quickPlayName" class="quick-card__name" />
+                    <ui:VisualElement class="quick-card__buttons">
+                        <ui:Button name="playMissionButton" text="Play mission" class="pill-button pill-button--filled quick-card__button" />
+                        <ui:Button name="missionMapButton" text="Mission map" class="pill-button quick-card__button" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <ui:VisualElement name="mapScreen" class="screen hidden">
