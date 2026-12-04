@@ -13,11 +13,12 @@ namespace Squadra.Preparation
         readonly List<PreparedWorld> worlds;
         readonly Dictionary<string, int> indices = new Dictionary<string, int>(StringComparer.Ordinal);
 
-        internal PreparedMission(string id, string name, List<PreparedWorld> worlds,
+        internal PreparedMission(string id, string name, bool epicMusic, List<PreparedWorld> worlds,
             WorldAssignment assignment)
         {
             Id = id;
             Name = name;
+            EpicMusic = epicMusic;
             this.worlds = worlds;
             Assignment = assignment;
             foreach (PreparedWorld world in worlds)
@@ -29,6 +30,7 @@ namespace Squadra.Preparation
 
         /// <summary>The name the author gave the mission.</summary>
         public string Name { get; }
+        public bool EpicMusic { get; }
 
         /// <summary>The worlds in match index order, which is the order of the file's node list.</summary>
         public IReadOnlyList<PreparedWorld> Worlds => worlds;

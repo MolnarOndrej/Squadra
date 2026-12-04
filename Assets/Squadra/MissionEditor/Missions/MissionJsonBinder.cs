@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Squadra.Missions
 {
     /// <summary>
-    /// Interprets a parsed JSON document as a version 2 mission. It knows the format's fields and
+    /// Interprets a parsed JSON document as a mission. It knows the format's fields and
     /// their types and nothing of JSON text: every field must be there, every field that is there
     /// must be known, and each problem is reported at the place the file would name it. Whether the
     /// values make a sound mission is left to <see cref="MissionValidator"/>.
@@ -26,17 +26,20 @@ namespace Squadra.Missions
             JsonValue version = fields.Take("schemaVersion", JsonKind.Number);
             if (version == null) return null;
 
-            if (!JsonNumberLiteral.TryReadInteger(version.Text, out long versionNumber) || versionNumber != MissionDefinition.SchemaVersion)
+            if (!JsonNumberLiteral.TryReadInteger(version.Text, out long versionNumber)
+                || (versionNumber != MissionDefinition.SchemaVersion && versionNumber != MissionDefinition.VersionBeforeEpicMusic))
             {
                 issues.Add(Error(IssueCode.UnsupportedSchemaVersion, "schemaVersion",
                     "This file uses mission format version " + version.Text + ". This editor reads version "
-                    + MissionDefinition.SchemaVersion + " only, and will not guess at another."));
+                    + MissionDefinition.VersionBeforeEpicMusic + " and version " + MissionDefinition.SchemaVersion + "."));
                 return null;
             }
 
             var mission = new MissionDefinition();
             JsonValue id = fields.Take("id", JsonKind.String);
             JsonValue name = fields.Take("name", JsonKind.String);
+            if (versionNumber == MissionDefinition.SchemaVersion)
+                mission.EpicMusic = fields.Take("epicMusic", JsonKind.True, JsonKind.False)?.Kind == JsonKind.True;
             JsonValue map = fields.Take("map", JsonKind.Object);
             JsonValue players = fields.Take("players", JsonKind.Array);
             JsonValue nodes = fields.Take("nodes", JsonKind.Array);
@@ -234,8 +237,8 @@ namespace Squadra.Missions
                     if (taken.Contains(member.Key)) continue;
 
                     issues.Add(Error(IssueCode.UnknownField, At(member.Key),
-                        "The field \"" + member.Key + "\" is not part of mission format version "
-                        + MissionDefinition.SchemaVersion + ". The file is refused so that nothing in it is lost."));
+                        "The field \"" + member.Key + "\" is not part of this mission format. "
+                        + "The file is refused so that nothing in it is lost."));
                 }
             }
         }

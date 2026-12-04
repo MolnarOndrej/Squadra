@@ -159,6 +159,7 @@ namespace Squadra
             fleets.Bind(match, worlds, sounds);
             orders = new PlayerOrders(match, worlds, Player);
             orderPreview = new OrderPreview(worlds, transform, lineMaterial, orderPreviewStyle);
+            MusicPlayer.PlayMission(mission.EpicMusic);
 
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();

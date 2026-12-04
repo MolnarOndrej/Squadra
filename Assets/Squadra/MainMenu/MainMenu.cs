@@ -240,6 +240,7 @@ namespace Squadra
             // pause with it.
             GameSettings.Clock.EndRun();
             CampaignSession.EndMission();
+            MusicPlayer.PlayMenu();
 
             // Every assigned mission is prepared before the menu takes input, so the map knows which can
             // be played. Missions already prepared this session are kept as they are.

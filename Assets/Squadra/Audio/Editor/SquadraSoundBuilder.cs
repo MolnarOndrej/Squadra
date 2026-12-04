@@ -10,16 +10,13 @@ namespace Squadra.EditorTools
     /// settings for them and for the music. Run it from <c>Squadra &gt; Rebuild Sound Effects</c>.
     /// It overwrites the WAV files it generates and nothing else: the Dart explosions are recordings kept
     /// in the same folder as <c>DartDestroyed_N.ogg</c>, and any take you add yourself is left alone.
-    /// The menu's fallback music is rendered into <see cref="MenuMusicFolder"/>.
+    /// The menu's fallback music is rendered into the soundtrack resources.
     /// </summary>
     public static class SquadraSoundBuilder
     {
         public const string SfxFolder = "Assets/Squadra/Audio/Sfx";
-        public const string MusicFolder = "Assets/Squadra/Audio/Music";
+        const string SoundtrackFolder = "Assets/Squadra/Audio/Music/Resources/Soundtracks";
         const string UiFolder = "Assets/Squadra/Audio/UI";
-
-        /// <summary>The menu's own music. Kept apart from <see cref="MusicFolder"/>, which holds mission music.</summary>
-        public const string MenuMusicFolder = "Assets/Squadra/Audio/MenuMusic";
 
         /// <summary>Recordings the recipes use as raw material. Nothing in the scene plays them directly.</summary>
         public const string SourceFolder = "Assets/Squadra/Audio/Sources";
@@ -33,14 +30,11 @@ namespace Squadra.EditorTools
         public const string Victory = "Victory";
         public const string Defeat = "Defeat";
 
-        /// <summary>The generated menu track. A different track dropped into the folder is used instead.</summary>
-        public const string MenuTheme = "MenuTheme";
-
         public static bool HasSounds => File.Exists(ClipPath(Victory));
 
         public static bool HasMenuTheme => File.Exists(MenuThemePath);
 
-        static string MenuThemePath => MenuMusicFolder + "/" + MenuTheme + ".wav";
+        static string MenuThemePath => SoundtrackFolder + "/MenuTheme.wav";
 
         [MenuItem("Squadra/Rebuild Sound Effects")]
         public static void Build()
@@ -70,19 +64,15 @@ namespace Squadra.EditorTools
             written += Write(Victory, SoundRecipes.Victory());
             written += Write(Defeat, SoundRecipes.Defeat());
 
-            Directory.CreateDirectory(MenuMusicFolder);
+            Directory.CreateDirectory(SoundtrackFolder);
             written += Write(MenuThemePath, SoundSynth.EncodeWav(SoundRecipes.MenuTheme(), SoundRecipes.MenuThemeRate));
 
             AssetDatabase.Refresh();
 
             foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SfxFolder }))
                 Configure(AssetDatabase.GUIDToAssetPath(guid), AudioClipLoadType.DecompressOnLoad, 0.8f);
-            foreach (string folder in new[] { MusicFolder, MenuMusicFolder })
-            {
-                if (!AssetDatabase.IsValidFolder(folder)) continue;
-                foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
-                    Configure(AssetDatabase.GUIDToAssetPath(guid), AudioClipLoadType.Streaming, 0.6f);
-            }
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SoundtrackFolder }))
+                Configure(AssetDatabase.GUIDToAssetPath(guid), AudioClipLoadType.Streaming, 0.6f);
 
             Debug.Log("Squadra: rebuilt sound effects in " + SfxFolder + " (" + written + " files changed)");
         }
@@ -117,44 +107,6 @@ namespace Squadra.EditorTools
             SceneWiring.Wire(cues, "back", AssetDatabase.LoadAssetAtPath<AudioClip>(UiFolder + "/ui_back.wav"));
             SceneWiring.Wire(cues, "style", AssetDatabase.LoadAssetAtPath<MenuAudioStyle>(UiFolder + "/MenuAudioStyle.asset"));
             return cues;
-        }
-
-        /// <summary>The first track in the music folder, or null when there is none.</summary>
-        public static AudioClip LoadMusic()
-        {
-            return FirstTrack(MusicFolder, null);
-        }
-
-        /// <summary>
-        /// The menu's track: the first one in the menu music folder that is not the generated theme, so
-        /// a track of your own takes over by being there; otherwise the generated theme.
-        /// </summary>
-        public static AudioClip LoadMenuMusic()
-        {
-            return FirstTrack(MenuMusicFolder, MenuThemePath) ?? AssetDatabase.LoadAssetAtPath<AudioClip>(MenuThemePath);
-        }
-
-        /// <summary>The first track in a folder by file name, or null when there is none or no such folder.</summary>
-        public static AudioClip FirstTrack(string folder)
-        {
-            return FirstTrack(folder, null);
-        }
-
-        static AudioClip FirstTrack(string folder, string except)
-        {
-            if (!AssetDatabase.IsValidFolder(folder)) return null;
-
-            var paths = new List<string>();
-            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (path != except) paths.Add(path);
-            }
-
-            if (paths.Count == 0) return null;
-
-            paths.Sort(System.StringComparer.Ordinal);
-            return AssetDatabase.LoadAssetAtPath<AudioClip>(paths[0]);
         }
 
         // Decodes a source recording to mono samples. Logs and returns false when it cannot be read.

@@ -119,6 +119,7 @@ namespace Squadra
             orders = new SandboxOrders(session, views);
             Show(session.Match);
             session.Started += OnRestarted;
+            MusicPlayer.PlayMission(epicMusic: false);
 
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();

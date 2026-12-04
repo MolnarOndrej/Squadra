@@ -93,6 +93,7 @@ namespace Squadra.Tests
 
             Assert.AreEqual("mission-01", mission.Id);
             Assert.AreEqual("First Contact", mission.Name);
+            Assert.IsFalse(mission.EpicMusic);
             Assert.AreEqual(1d, MissionJson.Read(FirstContact()).Mission.DistanceScale);
             Assert.AreEqual(3, mission.Worlds.Count);
 
@@ -110,6 +111,13 @@ namespace Squadra.Tests
             Assert.IsTrue(match.CanLaunch(Faction.Red, 2, 0));
             Assert.IsTrue(match.CanLaunch(Faction.Red, 2, 1));
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
+        }
+
+        [Test]
+        public void Preparation_preserves_the_epic_music_setting()
+        {
+            string text = FirstContact().Replace("\"epicMusic\": false", "\"epicMusic\": true");
+            Assert.IsTrue(Ready(text, "mission-01").EpicMusic);
         }
 
         static void AssertWorld(PreparedWorld world, string id, NodeKind kind, float x, float y, float radius,

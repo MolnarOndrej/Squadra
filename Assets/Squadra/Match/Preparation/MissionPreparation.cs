@@ -265,7 +265,7 @@ namespace Squadra.Preparation
                     (float)node.Size, looks.For(node.Id)));
             }
 
-            return new PreparedMission(mission.Id, mission.Name, worlds, looks);
+            return new PreparedMission(mission.Id, mission.Name, mission.EpicMusic, worlds, looks);
         }
 
         static NodeKind KindOf(MissionNodeType type)
