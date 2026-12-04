@@ -299,7 +299,7 @@ namespace Squadra.Simulation
             if (battle == null || battle.Involves(fleet.Faction)) return;
 
             throw new NotSupportedException(
-                "A " + fleet.Faction + " fleet reached " + nodes[fleet.TargetId].Name + " during a battle between "
+                "A " + fleet.Faction + " fleet reached world " + fleet.TargetId + " during a battle between "
                 + battle.Stationed + " and " + battle.Arriving + ". Battles with a third side are not supported.");
         }
 
@@ -461,8 +461,8 @@ namespace Squadra.Simulation
             problem = null;
             if (!IsNode(nodeId)) problem = "There is no such world.";
             else if (!IsPlayer(captor)) problem = captor + " is not a player of this match.";
-            else if (nodes[nodeId].Owner == captor) problem = captor + " already owns " + nodes[nodeId].Name + ".";
-            else if (nodes[nodeId].IsContested) problem = "A battle is being fought at " + nodes[nodeId].Name + ".";
+            else if (nodes[nodeId].Owner == captor) problem = captor + " already owns this world.";
+            else if (nodes[nodeId].IsContested) problem = "A battle is being fought at this world.";
             else if (!(progress >= 0 && progress <= 1)) problem = "Capture progress must be from 0 to 1.";
             if (problem != null) return false;
 
@@ -483,10 +483,10 @@ namespace Squadra.Simulation
             problem = null;
             if (!IsNode(nodeId)) problem = "There is no such world.";
             else if (!IsPlayer(attacker)) problem = attacker + " is not a player of this match.";
-            else if (nodes[nodeId].IsContested) problem = "A battle is already being fought at " + nodes[nodeId].Name + ".";
+            else if (nodes[nodeId].IsContested) problem = "A battle is already being fought at this world.";
             else if (darts < 0) problem = "The attackers cannot be fewer than none.";
             else if (darts > 0 && nodes[nodeId].Darts > 0 && nodes[nodeId].Occupant == attacker)
-                problem = "The Darts stationed at " + nodes[nodeId].Name + " are " + attacker + "'s own.";
+                problem = "The Darts stationed here are " + attacker + "'s own.";
             if (problem != null) return false;
 
             Node node = nodes[nodeId];

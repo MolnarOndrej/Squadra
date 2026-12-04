@@ -4,6 +4,7 @@ using Squadra.Pause;
 using Squadra.Preparation;
 using Squadra.Simulation;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.SceneManagement;
 
 namespace Squadra
@@ -24,7 +25,7 @@ namespace Squadra
     /// The controller sets the match up, runs the frame, owns the pause and leaves the scene. It tells the
     /// camera's <see cref="CameraControls"/> when they may take input and locks the camera when the match
     /// ends; the camera decides the view. The worlds are built by <see cref="Battlefield"/>, the player's selection and clicks are
-    /// <see cref="PlayerOrders"/>, the lines between worlds are <see cref="RouteLanes"/>, and what each
+    /// <see cref="PlayerOrders"/>, the pending order is drawn by <see cref="OrderPreview"/>, and what each
     /// match event looks and sounds like is <see cref="MatchFeedback"/>.
     /// </summary>
     public sealed class GameController : MonoBehaviour, IPausableRun
@@ -70,14 +71,14 @@ namespace Squadra
         [Tooltip("Zooms and moves the camera. The mission takes it no input under the pause menu or once it has ended.")]
         [SerializeField] CameraControls controls;
         [SerializeField] Material lineMaterial;
-        [Tooltip("How the lines between worlds look. Shared with every mission.")]
-        [SerializeField] RouteStyle routeStyle;
+        [Tooltip("How the order preview looks. Shared with the Sandbox.")]
+        [SerializeField, FormerlySerializedAs("routeStyle")] OrderPreviewStyle orderPreviewStyle;
 
         PreparedMission mission;
         WorldView[] worlds;
         Match match;
         PlayerOrders orders;
-        RouteLanes lanes;
+        OrderPreview orderPreview;
         bool paused;
         bool running;
         bool leaving;
@@ -155,9 +156,9 @@ namespace Squadra
             new MatchFeedback(worlds, fleets, effects, sounds, rig).Attach(match);
             match.StatusChanged += OnStatusChanged;
 
-            fleets.Bind(match, worlds, lineMaterial, routeStyle, sounds);
+            fleets.Bind(match, worlds, sounds);
             orders = new PlayerOrders(match, worlds, Player);
-            lanes = new RouteLanes(worlds, transform, lineMaterial, routeStyle);
+            orderPreview = new OrderPreview(worlds, transform, lineMaterial, orderPreviewStyle);
 
             // From here the match gets time, at the saved game speed.
             GameSettings.Clock.BeginRun();
@@ -241,7 +242,7 @@ namespace Squadra
             }
 
             fleets.Tick(deltaTime);
-            lanes.Refresh(match, Player, selected, hovered);
+            orderPreview.Refresh(match, Player, selected, takesInput ? hovered : -1);
             hud.SetStatus(match);
             if (match.Status == MatchStatus.InProgress) hud.SetHint(orders.Hint);
         }

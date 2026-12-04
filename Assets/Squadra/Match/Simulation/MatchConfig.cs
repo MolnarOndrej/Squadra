@@ -54,9 +54,9 @@ namespace Squadra.Simulation
             var config = new MatchConfig();
             config.Players.Add(new MatchPlayer(Faction.Blue));
             config.Players.Add(new MatchPlayer(Faction.Red));
-            config.Nodes.Add(NodeConfig.Planet("Blue Planet", bluePlanet, Faction.Blue, StartingDarts));
-            config.Nodes.Add(NodeConfig.Planet("Red Planet", redPlanet, Faction.Red, StartingDarts));
-            config.Nodes.Add(NodeConfig.Moon("Moon", moon));
+            config.Nodes.Add(NodeConfig.Planet(bluePlanet, Faction.Blue, StartingDarts));
+            config.Nodes.Add(NodeConfig.Planet(redPlanet, Faction.Red, StartingDarts));
+            config.Nodes.Add(NodeConfig.Moon(moon));
             return config;
         }
     }

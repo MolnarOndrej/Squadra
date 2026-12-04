@@ -99,13 +99,13 @@ namespace Squadra.Sandbox
             foreach (StartingCapture capture in setup.Captures)
             {
                 if (!Match.TryStageCapture(capture.World, capture.Captor, capture.Progress, out string problem))
-                    problems.Add("The capture of " + WorldName(capture.World) + " is left out: " + problem);
+                    problems.Add("The capture of world " + capture.World + " is left out: " + problem);
             }
 
             foreach (StartingBattle battle in setup.Battles)
             {
                 if (!Match.TryStageBattle(battle.World, battle.Attacker, battle.Darts, out string problem))
-                    problems.Add("The battle at " + WorldName(battle.World) + " is left out: " + problem);
+                    problems.Add("The battle at world " + battle.World + " is left out: " + problem);
             }
 
             for (int i = 0; i < setup.Fleets.Count; i++)
@@ -122,7 +122,6 @@ namespace Squadra.Sandbox
         {
             return new NodeConfig
             {
-                Name = world.Name,
                 Kind = world.Kind,
                 Position = world.Position,
                 Owner = world.Owner,
@@ -133,7 +132,6 @@ namespace Squadra.Sandbox
 
         bool IsWorld(int index) => index >= 0 && index < setup.Worlds.Count;
 
-        string WorldName(int index) => IsWorld(index) ? setup.Worlds[index].Name : "world " + index;
 
         // ------------------------------------------------------------------ orders
 
@@ -167,9 +165,9 @@ namespace Squadra.Sandbox
             {
                 Node from = Match.Nodes[source];
                 if (from.Owner == Faction.Neutral) refusal = "Neutral worlds take no orders.";
-                else if (from.IsContested) refusal = "The Darts at " + from.Name + " are fighting and cannot leave.";
-                else if (from.IsBeingCaptured) refusal = "The Darts at " + from.Name + " are capturing it and cannot leave.";
-                else if (from.Darts == 0) refusal = "No Darts stationed at " + from.Name + " yet.";
+                else if (from.IsContested) refusal = "The Darts at the selected world are fighting and cannot leave.";
+                else if (from.IsBeingCaptured) refusal = "The Darts at the selected world are capturing it and cannot leave.";
+                else if (from.Darts == 0) refusal = "No Darts stationed at the selected world yet.";
             }
 
             if (refusal != null) return false;

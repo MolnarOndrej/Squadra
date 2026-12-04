@@ -3,15 +3,16 @@ using Squadra.Sandbox;
 using Squadra.Simulation;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.SceneManagement;
 
 namespace Squadra
 {
     /// <summary>
     /// The Sandbox scene's starting moment, as its author lays it down, and its picture in Edit Mode, so
-    /// that how worlds, rings, fleets, routes and the backdrop look can be tuned in context. It is drawn
+    /// that how worlds, rings, fleets and the backdrop look can be tuned in context. It is drawn
     /// by the game's own renderers with the shared looks: <see cref="WorldView"/> for the worlds,
-    /// <see cref="RouteLanes"/> for the lanes and the order preview, and the mission fleet layer's swarms
+    /// <see cref="OrderPreview"/> for the pending order, and the mission fleet layer's swarms
     /// and formations for the Darts, so an edit to a shared style shows here and in every mission alike.
     ///
     /// The worlds are the <see cref="SandboxWorld"/> objects under the worlds root, moved and edited like
@@ -22,7 +23,7 @@ namespace Squadra
     /// <see cref="SandboxRun"/> plays on from that same moment and this draws nothing. What of the setup
     /// cannot be laid down, such as a fleet with a missing endpoint, is named in a warning and left out.
     ///
-    /// The lines, dots and labels are made afresh when the scene opens, after scripts reload and when the
+    /// The preview, dots and labels are made afresh when the scene opens, after scripts reload and when the
     /// setup changes in shape, and are never saved: they live in a separate object marked as not saved.
     /// </summary>
     [ExecuteAlways]
@@ -37,7 +38,7 @@ namespace Squadra
         [Header("Shared looks")]
         [Tooltip("The surfaces and space backdrops of the game.")]
         [SerializeField] WorldLooks looks;
-        [SerializeField] RouteStyle routeStyle;
+        [SerializeField, FormerlySerializedAs("routeStyle")] OrderPreviewStyle orderPreviewStyle;
         [SerializeField] FleetStyle fleetStyle;
         [SerializeField] Material lineMaterial;
         [SerializeField] Material dotMaterial;
@@ -69,16 +70,15 @@ namespace Squadra
         readonly List<WorldState> states = new List<WorldState>();
         readonly List<int> shape = new List<int>();
         readonly List<int> builtShape = new List<int>();
-        readonly HashSet<(int, int)> busy = new HashSet<(int, int)>();
 
         GameObject previewRoot;
-        RouteLanes lanes;
+        OrderPreview orderPreview;
         SandboxDarts darts;
         Material shownBackdrop;
         string reportedProblems;
 
         public WorldLooks Looks => looks;
-        public RouteStyle RouteStyle => routeStyle;
+        public OrderPreviewStyle OrderPreviewStyle => orderPreviewStyle;
         public Material LineMaterial => lineMaterial;
         public CameraRig Rig => rig;
 
@@ -193,7 +193,7 @@ namespace Squadra
         /// </summary>
         public void Redraw()
         {
-            if (Application.isPlaying || worldsRoot == null || routeStyle == null || fleetStyle == null) return;
+            if (Application.isPlaying || worldsRoot == null || orderPreviewStyle == null || fleetStyle == null) return;
 
             // A player build enables the scene's objects outside any open scene. There is nothing to show
             // then, and nothing drawn here may change what is built: a run lays its moment down itself.
@@ -218,11 +218,7 @@ namespace Squadra
 
             if (!SameShape()) Rebuild();
 
-            busy.Clear();
-            foreach (Fleet fleet in match.Fleets)
-                busy.Add(RouteLanes.Pair(fleet.SourceId, fleet.TargetId));
-
-            lanes.Draw(IndexOf(worlds, orderFrom), IndexOf(worlds, orderTo), busy);
+            orderPreview.Draw(IndexOf(worlds, orderFrom), IndexOf(worlds, orderTo));
             DrawDarts(match);
         }
 
@@ -237,7 +233,7 @@ namespace Squadra
             {
                 Fleet fleet = match.Fleets[slot];
                 darts.Transit(slot, views[fleet.SourceId], views[fleet.TargetId], states[fleet.TargetId],
-                    fleet.Faction, fleet.Darts, fleet.Progress, fleet.Duration, display, fleetStyle, routeStyle);
+                    fleet.Faction, fleet.Darts, fleet.Progress, fleet.Duration, display, fleetStyle);
             }
 
             darts.End();
@@ -245,7 +241,7 @@ namespace Squadra
 
         // ------------------------------------------------------------------ the objects drawn with
 
-        // The lines, dots and labels are made for these worlds, routes and fleets; other ones need others.
+        // The preview, dots and labels are made for these worlds and fleet samples; other ones need others.
         bool SameShape()
         {
             shape.Clear();
@@ -270,8 +266,8 @@ namespace Squadra
             previewRoot = new GameObject(PreviewName) { hideFlags = Transient };
             SceneManager.MoveGameObjectToScene(previewRoot, gameObject.scene);
             Transform parent = previewRoot.transform;
-            lanes = new RouteLanes(views, parent, lineMaterial, routeStyle);
-            darts = new SandboxDarts(parent, dotMaterial, lineMaterial, fleetLabelTemplate, fleets.Length);
+            orderPreview = new OrderPreview(views, parent, lineMaterial, orderPreviewStyle, animated: false);
+            darts = new SandboxDarts(parent, dotMaterial, fleetLabelTemplate, fleets.Length);
 
             foreach (Transform part in previewRoot.GetComponentsInChildren<Transform>(true))
             {
@@ -288,7 +284,7 @@ namespace Squadra
         {
             darts?.Dispose();
             darts = null;
-            lanes = null;
+            orderPreview = null;
             builtShape.Clear();
             if (previewRoot == null) return;
 

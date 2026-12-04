@@ -6,7 +6,6 @@ using NUnit.Framework;
 using Squadra.Preparation;
 using Squadra.Missions;
 using Squadra.Simulation;
-using Regex = System.Text.RegularExpressions.Regex;
 
 namespace Squadra.Tests
 {
@@ -20,12 +19,11 @@ namespace Squadra.Tests
         const string FirstContactPath = "Assets/Squadra/Match/Scenes/mission-01.json";
 
         static WorldPools Pools => new WorldPools(
-            new WorldPool(new[] { "planet-a", "planet-b", "planet-c" }, new[] { "Aster", "Boreas", "Cygna", "Draco" }),
-            new WorldPool(new[] { "moon-a" }, new[] { "Lune", "Selene" }),
-            new WorldPool(new[] { "rock-a", "rock-b" }, new[] { "Cairn", "Flint", "Shard" }),
+            new WorldPool(new[] { "planet-a", "planet-b", "planet-c" }),
+            new WorldPool(new[] { "moon-a" }),
+            new WorldPool(new[] { "rock-a", "rock-b" }),
             new[] { "nebula", "void" });
 
-        const string NamesFolder = "Assets/Squadra/Visuals/WorldNames/";
 
         static string FirstContact() => Bundled(FirstContactPath);
 
@@ -44,7 +42,6 @@ namespace Squadra.Tests
             return null;
         }
 
-        static List<string> BundledNames(string type) => WorldPool.ReadNames(Bundled(NamesFolder + type + ".txt")).ToList();
 
         static string Mission(string nodes, string players = null, double scale = 1, string id = "m-test",
             string name = "Test")
@@ -106,6 +103,8 @@ namespace Squadra.Tests
             var match = new Match(mission.CreateConfig());
             CollectionAssert.AreEqual(new[] { Faction.Blue, Faction.Red }, match.Players.Select(p => p.Faction));
             Assert.AreEqual(Faction.Blue, match.Human);
+            Assert.AreEqual("moon-a", mission.Worlds[1].Look.VariantId);
+            Assert.AreNotEqual(mission.Worlds[0].Look.VariantId, mission.Worlds[2].Look.VariantId);
             Assert.IsTrue(match.CanLaunch(Faction.Blue, 0, 1));
             Assert.IsTrue(match.CanLaunch(Faction.Blue, 0, 2));
             Assert.IsTrue(match.CanLaunch(Faction.Red, 2, 0));
@@ -206,18 +205,14 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void A_type_without_surfaces_or_names_refuses_only_the_missions_that_use_it()
+        public void A_type_without_surfaces_refuses_only_the_missions_that_use_it()
         {
             var noRocks = new WorldPools(Pools.For(Squadra.Missions.MissionNodeType.Planet),
-                Pools.For(Squadra.Missions.MissionNodeType.Moon), new WorldPool(new string[0], new[] { "Cairn" }),
-                Pools.Backdrops);
-            var noRockNames = new WorldPools(Pools.For(Squadra.Missions.MissionNodeType.Planet),
-                Pools.For(Squadra.Missions.MissionNodeType.Moon), new WorldPool(new[] { "rock-a" }, new string[0]),
+                Pools.For(Squadra.Missions.MissionNodeType.Moon), new WorldPool(new string[0]),
                 Pools.Backdrops);
             string withRock = TwoSides(", " + Node("R", "asteroid", 3, 3, size: 0.3));
 
             AssertRefused(Prepare(withRock, pools: noRocks), "asteroid surface materials");
-            AssertRefused(Prepare(withRock, pools: noRockNames), "asteroid name dictionary");
             Assert.IsTrue(Prepare(TwoSides(), pools: noRocks).Ok, "a mission without asteroids does not need them");
         }
 
@@ -302,7 +297,7 @@ namespace Squadra.Tests
             + Node("R1", "asteroid", 0, 10) + ", " + Node("R2", "asteroid", 5, 10));
 
         [Test]
-        public void Each_world_draws_its_surface_and_name_from_its_own_type()
+        public void Each_world_draws_its_surface_from_its_own_type()
         {
             foreach (int seed in Enumerable.Range(0, 50))
             {
@@ -313,13 +308,12 @@ namespace Squadra.Tests
                         : world.Kind == NodeKind.Moon ? Squadra.Missions.MissionNodeType.Moon
                         : Squadra.Missions.MissionNodeType.Asteroid);
                     CollectionAssert.Contains(pool.VariantIds, world.Look.VariantId, world.NodeId);
-                    CollectionAssert.Contains(pool.Names, world.Look.Name, world.NodeId);
                 }
             }
         }
 
         [Test]
-        public void Surfaces_and_names_are_dealt_independently_and_balanced_within_a_mission()
+        public void Surfaces_are_balanced_within_a_mission()
         {
             foreach (int seed in Enumerable.Range(0, 50))
             {
@@ -327,14 +321,10 @@ namespace Squadra.Tests
                 List<WorldLook> planets = mission.Worlds.Where(w => w.Kind == NodeKind.Planet).Select(w => w.Look).ToList();
                 List<WorldLook> moons = mission.Worlds.Where(w => w.Kind == NodeKind.Moon).Select(w => w.Look).ToList();
 
-                // Five planets: three surfaces are used 2, 2 and 1 times, while four names all appear and
-                // only one repeats. The moon pool's single surface goes to all three moons under two names.
+                // Each type uses every surface before repeating it.
                 AssertBalanced(planets.Select(l => l.VariantId), 3, 5);
-                AssertBalanced(planets.Select(l => l.Name), 4, 5);
-                Assert.IsTrue(moons.All(l => l.VariantId == "moon-a"));
-                AssertBalanced(moons.Select(l => l.Name), 2, 3);
-                Assert.AreEqual(2, mission.Worlds.Where(w => w.Kind == NodeKind.Asteroid).Select(w => w.Look.Name)
-                    .Distinct().Count(), "three rock names for two rocks: no repeat");
+                AssertBalanced(moons.Select(l => l.VariantId), 1, 3);
+                AssertBalanced(mission.Worlds.Where(w => w.Kind == NodeKind.Asteroid).Select(w => w.Look.VariantId), 2, 2);
             }
         }
 
@@ -344,75 +334,6 @@ namespace Squadra.Tests
             Assert.AreEqual(count, uses.Sum());
             Assert.AreEqual(Math.Min(poolSize, count), uses.Count, "every choice is used before any repeats");
             Assert.LessOrEqual(uses.Max() - uses.Min(), 1);
-        }
-
-        [Test]
-        public void Uniqueness_is_per_mission_so_another_mission_may_reuse_names()
-        {
-            var pools = new WorldPools(new WorldPool(new[] { "only" }, new[] { "Aster", "Boreas" }), WorldPool.Empty,
-                WorldPool.Empty, new[] { "nebula" });
-
-            foreach (int seed in Enumerable.Range(0, 20))
-            {
-                var random = new Random(seed);
-                PreparationOutcome first = MissionPreparation.Prepare("m-test", "m-test", TwoSides(), pools, random);
-                PreparationOutcome second = MissionPreparation.Prepare("m-test", "m-test", TwoSides(), pools, random);
-
-                CollectionAssert.AreEquivalent(new[] { "Aster", "Boreas" }, first.Mission.Worlds.Select(w => w.Look.Name));
-                CollectionAssert.AreEquivalent(new[] { "Aster", "Boreas" }, second.Mission.Worlds.Select(w => w.Look.Name));
-            }
-        }
-
-        // Each type's catalog designations have their own style, told apart from the names by their digits.
-        static readonly (string Type, string KeptName, Regex Designation)[] Dictionaries =
-        {
-            ("Planets", "Thalassa", new Regex(@"^[A-Z]{3}-[0-9]{2}$")),
-            ("Asteroids", "Cairn", new Regex(@"^[A-Z]{2}-[0-9]{3}$")),
-            ("Moons", "Lune", new Regex(@"^S/[0-9]{2} [A-Z][0-9]$")),
-        };
-
-        [Test]
-        public void Each_bundled_name_dictionary_holds_forty_names_of_which_eight_are_catalog_designations()
-        {
-            foreach ((string type, string keptName, Regex designation) in Dictionaries)
-            {
-                List<string> names = BundledNames(type);
-
-                Assert.AreEqual(40, names.Count, type);
-                Assert.AreEqual(40, new WorldPool(new string[0], names).Names.Count, type + ": every name is usable once");
-                CollectionAssert.Contains(names, keptName, type);
-                List<string> designations = names.Where(n => n.Any(char.IsDigit)).ToList();
-                Assert.AreEqual(8, designations.Count, type);
-                foreach (string code in designations) StringAssert.IsMatch(designation.ToString(), code, type);
-                Assert.IsTrue(names.Except(designations).All(n => n.All(char.IsLetter)), type + ": names are plain words");
-            }
-        }
-
-        [Test]
-        public void The_bundled_dictionaries_give_their_designations_to_worlds_intact()
-        {
-            var pools = new WorldPools(
-                new WorldPool(new[] { "planet-a" }, BundledNames("Planets")),
-                new WorldPool(new[] { "moon-a" }, BundledNames("Moons")),
-                new WorldPool(new[] { "rock-a" }, BundledNames("Asteroids")),
-                new[] { "nebula" });
-
-            var shown = new HashSet<string>();
-            foreach (int seed in Enumerable.Range(0, 300))
-            {
-                PreparationOutcome outcome = Prepare(Crowded(), seed: seed, pools: pools);
-                Assert.IsTrue(outcome.Ok, outcome.Explanation);
-                foreach (PreparedWorld world in outcome.Mission.Worlds) shown.Add(world.Look.Name);
-            }
-
-            // Designations are dealt on equal terms with the names, so over enough missions each one turns up.
-            foreach ((string type, _, Regex designation) in Dictionaries)
-            {
-                foreach (string code in BundledNames(type).Where(n => designation.IsMatch(n)))
-                    CollectionAssert.Contains(shown, code, type);
-            }
-
-            CollectionAssert.Contains(shown, "S/47 N2", "a moon designation keeps its slash and space");
         }
 
         [Test]
@@ -436,9 +357,9 @@ namespace Squadra.Tests
 
             // Another participant: its own random state and its pools found in another order.
             var reordered = new WorldPools(
-                new WorldPool(new[] { "planet-c", "planet-a", "planet-b" }, new[] { "Draco", "Cygna", "Boreas", "Aster" }),
-                new WorldPool(new[] { "moon-a" }, new[] { "Selene", "Lune" }),
-                new WorldPool(new[] { "rock-b", "rock-a" }, new[] { "Shard", "Flint", "Cairn" }),
+                new WorldPool(new[] { "planet-c", "planet-a", "planet-b" }),
+                new WorldPool(new[] { "moon-a" }),
+                new WorldPool(new[] { "rock-b", "rock-a" }),
                 new[] { "void", "nebula" });
             PreparationOutcome guest = MissionPreparation.Prepare("m-test", "m-test", Crowded(), reordered, host.Assignment);
 
@@ -448,7 +369,6 @@ namespace Squadra.Tests
             {
                 WorldLook theirs = guest.Mission.Worlds[guest.Mission.IndexOf(world.NodeId)].Look;
                 Assert.AreEqual(world.Look.VariantId, theirs.VariantId, world.NodeId);
-                Assert.AreEqual(world.Look.Name, theirs.Name, world.NodeId);
             }
         }
 
@@ -458,7 +378,7 @@ namespace Squadra.Tests
             PreparedMission host = Ready(TwoSides());
             var looks = new List<KeyValuePair<string, WorldLook>>
             {
-                new KeyValuePair<string, WorldLook>("A", new WorldLook("planet-z", "Aster")),
+                new KeyValuePair<string, WorldLook>("A", new WorldLook("planet-z")),
                 new KeyValuePair<string, WorldLook>("B", host.Assignment.For("B")),
             };
             string backdrop = host.Assignment.BackdropId;

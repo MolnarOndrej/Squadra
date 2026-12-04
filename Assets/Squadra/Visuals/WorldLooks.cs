@@ -8,11 +8,11 @@ namespace Squadra
 {
     /// <summary>
     /// What a mission can look like: per world type, the selectable surface materials, each under a stable
-    /// ID, and the name dictionary, one name per line; and the space backdrops a mission is shown against.
+    /// ID, and the space backdrops a mission is shown against.
     /// Only these materials are ever chosen: rings, glows, fleets and lines are neither surfaces nor
     /// backdrops. <c>Squadra &gt; Rebuild Mission Scene</c> fills the material lists from the Planets, Moons,
-    /// Asteroids and Backdrops folders of <c>Visuals/Materials</c>, keeping the IDs it gave before; the name
-    /// dictionaries are text files edited by hand. A mission's looks are chosen when it is prepared and
+    /// Asteroids and Backdrops folders of <c>Visuals/Materials</c>, keeping the IDs it gave before. A mission's looks are
+    /// chosen when it is prepared and
     /// found here again by ID, never by asset name or order.
     /// </summary>
     [CreateAssetMenu(menuName = "Squadra/World Looks", fileName = "WorldLooks")]
@@ -32,14 +32,6 @@ namespace Squadra
         [SerializeField] Variant[] moons = Array.Empty<Variant>();
         [SerializeField] Variant[] asteroids = Array.Empty<Variant>();
 
-        [Header("Names")]
-        [Tooltip("One planet name per line.")]
-        [SerializeField] TextAsset planetNames;
-        [Tooltip("One moon name per line.")]
-        [SerializeField] TextAsset moonNames;
-        [Tooltip("One asteroid name per line.")]
-        [SerializeField] TextAsset asteroidNames;
-
         [Header("Space")]
         [Tooltip("Space backdrop materials, using the Squadra/Space shader. One is chosen per mission.")]
         [SerializeField] Variant[] backdrops = Array.Empty<Variant>();
@@ -47,7 +39,7 @@ namespace Squadra
         /// <summary>The pools mission preparation deals from.</summary>
         public WorldPools ToPools()
         {
-            return new WorldPools(Pool(planets, planetNames), Pool(moons, moonNames), Pool(asteroids, asteroidNames),
+            return new WorldPools(new WorldPool(Usable(planets)), new WorldPool(Usable(moons)), new WorldPool(Usable(asteroids)),
                 Usable(backdrops));
         }
 
@@ -107,11 +99,6 @@ namespace Squadra
 
             material = null;
             return false;
-        }
-
-        static WorldPool Pool(Variant[] variants, TextAsset names)
-        {
-            return new WorldPool(Usable(variants), WorldPool.ReadNames(names != null ? names.text : null));
         }
 
         // A variant without a material is not offered: it could not be shown.

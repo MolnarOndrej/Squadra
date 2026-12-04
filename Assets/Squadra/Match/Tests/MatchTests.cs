@@ -34,10 +34,10 @@ namespace Squadra.Tests
         }
 
         static NodeConfig Planet(float x, Faction owner, int darts) =>
-            NodeConfig.Planet("Planet", new MapPoint(x, 0), owner, darts);
+            NodeConfig.Planet(new MapPoint(x, 0), owner, darts);
 
         static NodeConfig MoonAt(float x, Faction owner = Faction.Neutral, int darts = 0) =>
-            NodeConfig.Moon("Moon", new MapPoint(x, 0), owner, darts);
+            NodeConfig.Moon(new MapPoint(x, 0), owner, darts);
 
         /// <summary>A planet that never produces, so battles can be set up with exact counts.</summary>
         static NodeConfig Idle(float x, Faction owner, int darts)

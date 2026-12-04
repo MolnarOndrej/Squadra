@@ -21,7 +21,7 @@ namespace Squadra.Tests
         /// <summary>A planet that never produces, so battles can be set up with exact counts.</summary>
         static NodeConfig Idle(float x, Faction owner, int darts)
         {
-            NodeConfig node = NodeConfig.Planet("Planet", new MapPoint(x, 0), owner, darts);
+            NodeConfig node = NodeConfig.Planet(new MapPoint(x, 0), owner, darts);
             node.ProductionInterval = 0;
             return node;
         }
@@ -29,7 +29,7 @@ namespace Squadra.Tests
         /// <summary>A moon that never produces.</summary>
         static NodeConfig IdleMoon(float x, Faction owner = Faction.Neutral, int darts = 0)
         {
-            NodeConfig node = NodeConfig.Moon("Moon", new MapPoint(x, 0), owner, darts);
+            NodeConfig node = NodeConfig.Moon(new MapPoint(x, 0), owner, darts);
             node.ProductionInterval = 0;
             return node;
         }
@@ -510,7 +510,7 @@ namespace Squadra.Tests
         [Test]
         public void Results_stay_the_same_however_long_they_are_looked_at()
         {
-            Match match = Custom(NodeConfig.Planet("Planet", new MapPoint(0, 0), Faction.Blue, 50),
+            Match match = Custom(NodeConfig.Planet(new MapPoint(0, 0), Faction.Blue, 50),
                 Idle(10, Faction.Red, 20));
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(15);

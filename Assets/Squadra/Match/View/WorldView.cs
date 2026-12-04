@@ -7,9 +7,9 @@ namespace Squadra
 {
     /// <summary>
     /// One planet, moon or asteroid in the scene. It is a copy of the scene's world template, given its
-    /// name, place, size and surface when the mission's battlefield is built, and shows the world's live
+    /// place, size and surface when the mission's battlefield is built, and shows the world's live
     /// state: ownership ring and aura in the owner's color, selection outline, fleet count and capture
-    /// progress. While a battle is fought here it shows both sides' counts and that they are fighting,
+    /// progress. While a battle is fought here it shows both sides' counts,
     /// and a capture that was running is shown held at the progress it had reached. The surface is the
     /// shared material of the world's look and is never changed by ownership. The orbit, rings and aura
     /// look as the shared <see cref="WorldStyle"/> says, read every frame, so an edit to it shows at once.
@@ -34,10 +34,8 @@ namespace Squadra
         [SerializeField] MeshRenderer captureRing;
         [SerializeField] MeshRenderer selectionRing;
         [SerializeField] TextMeshPro countLabel;
-        [SerializeField] TextMeshPro captionLabel;
 
         // Given by Setup: the mission's or the sandbox's, never kept with the scene.
-        string displayName = "World";
         float bodyRadius = 1f; // world units
         RingStyle owner;
         RingStyle capture;
@@ -45,7 +43,7 @@ namespace Squadra
         MaterialPropertyBlock auraBlock;
 
         // What the world shows outside a match: neutral, unless a sandbox sample says otherwise.
-        WorldState preview = new WorldState { Interval = 1f };
+        WorldState preview;
         bool previewSelected;
         bool previewHovered;
 
@@ -56,16 +54,11 @@ namespace Squadra
         float punch;
         float flash;
         long shownCountKey = long.MinValue;
-        long shownCaptionKey = long.MinValue;
         int shownPalette = -1;
 
         /// <summary>The Dart count as shown under the world. Both sides' counts during a battle.</summary>
         public string CountText => countLabel != null ? countLabel.GetParsedText() : string.Empty;
 
-        /// <summary>The line under the count: production, a capture, or the battle.</summary>
-        public string CaptionText => captionLabel != null ? captionLabel.text : string.Empty;
-
-        public string DisplayName => displayName;
         public float BodyRadius => bodyRadius;
 
         /// <summary>Radius of the ring the stationed fleet orbits on.</summary>
@@ -78,11 +71,8 @@ namespace Squadra
         /// Makes this copy of the template one world of the mission. Call before the copy is first enabled.
         /// A sandbox world is set up again whenever its sample changes.
         /// </summary>
-        public void Setup(string worldName, Vector2 position, float radius, Material surfaceMaterial)
+        public void Setup(Vector2 position, float radius, Material surfaceMaterial)
         {
-            string name = worldName ?? string.Empty;
-            if (name != displayName) shownCaptionKey = long.MinValue; // the caption names the world
-            displayName = name;
             transform.position = new Vector3(position.x, position.y, 0f);
             bodyRadius = radius;
             if (surface != null) surface.sharedMaterial = surfaceMaterial;
@@ -168,7 +158,6 @@ namespace Squadra
 
             float labelY = -(OrbitRadius + 0.62f);
             if (countLabel != null) countLabel.transform.localPosition = new Vector3(0f, labelY, 0f);
-            if (captionLabel != null) captionLabel.transform.localPosition = new Vector3(0f, labelY - 0.5f, 0f);
         }
 
         // ------------------------------------------------------------------ rendering
@@ -244,17 +233,16 @@ namespace Squadra
                 selection.Apply();
             }
 
-            RenderLabels(state, time);
+            RenderCount(state);
         }
 
-        void RenderLabels(WorldState state, float time)
+        void RenderCount(WorldState state)
         {
             // A player shown in another color has its labels written again in it.
             if (shownPalette != Palette.Version)
             {
                 shownPalette = Palette.Version;
                 shownCountKey = long.MinValue;
-                shownCaptionKey = long.MinValue;
             }
 
             if (countLabel != null)
@@ -283,74 +271,7 @@ namespace Squadra
 
                 float scale = 1f + punch * 0.35f;
                 countLabel.transform.localScale = new Vector3(scale, scale, 1f);
-
-                // With no count to show, the caption moves up into its place.
-                if (captionLabel != null)
-                {
-                    float labelY = -(OrbitRadius + 0.62f);
-                    captionLabel.transform.localPosition = new Vector3(0f, show ? labelY - 0.5f : labelY + 0.2f, 0f);
-                }
             }
-
-            if (captionLabel == null) return;
-
-            // The caption only changes when its content does: one key per distinct text.
-            bool capturing = state.Captor != Faction.Neutral;
-            int tenths = capturing ? Mathf.CeilToInt(state.CaptureRemaining * 10f) : 0;
-            long captionKey = capturing
-                ? 1000000 + (int)state.Captor * 100000 + tenths
-                : (int)state.Owner * 10000 + Mathf.RoundToInt(state.Interval * 100f);
-            if (state.Fighting) captionKey += 100000000L * (1 + (int)state.Arriving) + 1000000000L * (int)state.Occupant;
-
-            if (captionKey != shownCaptionKey)
-            {
-                shownCaptionKey = captionKey;
-                if (state.Fighting && capturing)
-                {
-                    // No battle countdown: a reinforcement can change how long the fight lasts.
-                    captionLabel.text = "FIGHTING  -  " + Palette.NameOf(state.Captor) + " CAPTURE PAUSED  "
-                        + (tenths / 10f).ToString("0.0", CultureInfo.InvariantCulture) + "s";
-                    captionLabel.color = Palette.Bright(Palette.Accent, 0.15f);
-                }
-                else if (state.Fighting)
-                {
-                    captionLabel.text = "FIGHTING  -  " + Palette.NameOf(state.Occupant) + " VS "
-                        + Palette.NameOf(state.Arriving);
-                    captionLabel.color = Palette.Bright(Palette.Accent, 0.15f);
-                }
-                else if (capturing)
-                {
-                    captionLabel.text = Palette.NameOf(state.Captor) + " CAPTURING  "
-                        + (tenths / 10f).ToString("0.0", CultureInfo.InvariantCulture) + "s";
-                    captionLabel.color = Palette.Bright(Palette.Of(state.Captor), 0.2f);
-                }
-                else if (state.Owner == Faction.Neutral)
-                {
-                    captionLabel.text = displayName.ToUpperInvariant() + "  -  NEUTRAL";
-                    captionLabel.color = Palette.TextDim;
-                }
-                else if (state.Interval <= 0f)
-                {
-                    // An asteroid: owned, but never a Dart to count down to.
-                    captionLabel.text = displayName.ToUpperInvariant() + "  -  NO PRODUCTION";
-                    captionLabel.color = Palette.TextDim;
-                }
-                else
-                {
-                    // Faster than a Dart a second, as a sandbox can tune it, it reads as Darts per second.
-                    string rate = Mathf.Approximately(state.Interval, 1f)
-                        ? "+1 / s"
-                        : state.Interval < 1f
-                            ? "+" + (1f / state.Interval).ToString("0.#", CultureInfo.InvariantCulture) + " / s"
-                            : "+1 / " + state.Interval.ToString("0.#", CultureInfo.InvariantCulture) + "s";
-                    captionLabel.text = displayName.ToUpperInvariant() + "  -  " + rate;
-                    captionLabel.color = Palette.TextDim;
-                }
-            }
-
-            // The fighting caption pulses. It follows game time, so it holds still under the pause menu.
-            float alpha = state.Fighting ? 0.72f + 0.28f * Mathf.Sin(time * 7f) : 1f;
-            if (!Mathf.Approximately(captionLabel.alpha, alpha)) captionLabel.alpha = alpha;
         }
 
         static string Colored(Faction faction, int darts)

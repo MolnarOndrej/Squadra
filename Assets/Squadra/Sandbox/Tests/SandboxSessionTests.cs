@@ -24,10 +24,10 @@ namespace Squadra.Tests
         {
             var setup = new SandboxSetup();
             setup.Players.AddRange(new[] { Faction.Blue, Faction.Red, Faction.Green });
-            setup.Worlds.Add(NodeConfig.Planet("Thalassa", new MapPoint(0, 0), Faction.Blue, 30));
-            setup.Worlds.Add(NodeConfig.Planet("Ember", new MapPoint(8, 0), Faction.Red, 24));
-            setup.Worlds.Add(NodeConfig.Planet("Verdance", new MapPoint(4, 6), Faction.Green, 20));
-            setup.Worlds.Add(NodeConfig.Moon("Lune", new MapPoint(4, 0)));
+            setup.Worlds.Add(NodeConfig.Planet(new MapPoint(0, 0), Faction.Blue, 30));
+            setup.Worlds.Add(NodeConfig.Planet(new MapPoint(8, 0), Faction.Red, 24));
+            setup.Worlds.Add(NodeConfig.Planet(new MapPoint(4, 6), Faction.Green, 20));
+            setup.Worlds.Add(NodeConfig.Moon(new MapPoint(4, 0)));
             setup.Rules.FleetSpeed = 1;
             return setup;
         }
@@ -111,8 +111,8 @@ namespace Squadra.Tests
         public void A_mission_still_ends_on_elimination()
         {
             var config = new MatchConfig { FleetSpeed = 1 };
-            config.Nodes.Add(NodeConfig.Planet("Blue", new MapPoint(0, 0), Faction.Blue, 10));
-            config.Nodes.Add(NodeConfig.Asteroid("Red", new MapPoint(2, 0), Faction.Red, 0));
+            config.Nodes.Add(NodeConfig.Planet(new MapPoint(0, 0), Faction.Blue, 10));
+            config.Nodes.Add(NodeConfig.Asteroid(new MapPoint(2, 0), Faction.Red, 0));
             var match = new Match(config);
 
             match.TryLaunch(Faction.Blue, 0, 1);

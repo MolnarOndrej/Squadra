@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Squadra.Simulation;
 using UnityEngine;
 
 namespace Squadra
@@ -11,14 +12,20 @@ namespace Squadra
 
         readonly IReadOnlyList<WorldView> worlds;
         readonly LineStyle line;
-        readonly RouteStyle style;
+        readonly OrderPreviewStyle style;
 
-        public OrderPreview(IReadOnlyList<WorldView> worlds, Transform parent, Material material, RouteStyle style)
+        public OrderPreview(IReadOnlyList<WorldView> worlds, Transform parent, Material material, OrderPreviewStyle style,
+            bool animated = true)
         {
             this.worlds = worlds;
             this.style = style;
-            line = new LineStyle(Shapes.CreateQuad("Order Preview", parent, material, 8)) { Scroll = Scroll };
+            line = new LineStyle(Shapes.CreateQuad("Order Preview", parent, material, 8)) { Scroll = animated ? Scroll : 0f };
             line.Visible = false;
+        }
+
+        public void Refresh(Match match, Faction player, int source, int target)
+        {
+            Draw(source, match.CanLaunch(player, source, target) ? target : -1);
         }
 
         public void Draw(int source, int target)
@@ -27,14 +34,11 @@ namespace Squadra
             line.Visible = show;
             if (!show) return;
 
-            Vector2 delta = worlds[target].Position - worlds[source].Position;
-            Vector2 direction = delta.sqrMagnitude > 1e-6f ? delta.normalized : Vector2.right;
-            Vector2 from = worlds[source].Position + direction * worlds[source].OrbitRadius;
-            Vector2 to = worlds[target].Position - direction * worlds[target].OrbitRadius;
+            var path = new FlightPath(worlds[source], worlds[target]);
             LineTuning tuning = style.Preview;
             line.Shape(tuning);
             line.Tint = Palette.Hdr(style.PreviewColor, tuning.Brightness, tuning.Opacity);
-            line.Set(from, to);
+            line.Set(path.Start, path.End);
         }
     }
 }

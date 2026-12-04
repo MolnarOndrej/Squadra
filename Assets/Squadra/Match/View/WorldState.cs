@@ -14,10 +14,6 @@ namespace Squadra
         public Faction Captor;
         public int Darts;
         public float CaptureProgress;
-        public float CaptureRemaining;
-
-        /// <summary>Seconds per produced Dart; zero for a world that never produces.</summary>
-        public float Interval;
 
         /// <summary>True while a battle is fought here. <see cref="Darts"/> is then the stationed side's count.</summary>
         public bool Fighting;
@@ -35,8 +31,6 @@ namespace Squadra
                 Captor = node.Captor,
                 Darts = node.Darts,
                 CaptureProgress = node.CaptureProgress,
-                CaptureRemaining = (float)node.CaptureRemaining,
-                Interval = node.CanProduce ? (float)node.ProductionInterval : 0f,
                 Fighting = battle != null,
                 Arriving = battle != null ? battle.Arriving : Faction.Neutral,
                 ArrivingDarts = battle != null ? battle.ArrivingDarts : 0,

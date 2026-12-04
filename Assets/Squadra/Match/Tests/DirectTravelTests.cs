@@ -13,7 +13,6 @@ namespace Squadra.Tests
         {
             return new NodeConfig
             {
-                Name = kind.ToString(),
                 Kind = kind,
                 Position = new MapPoint(x, 0),
                 Owner = owner,
@@ -115,7 +114,7 @@ namespace Squadra.Tests
         public void An_owned_asteroid_never_produces_whatever_its_interval()
         {
             var config = new MatchConfig();
-            NodeConfig asteroid = NodeConfig.Asteroid("Rock", new MapPoint(0, 0), Faction.Blue, 5);
+            NodeConfig asteroid = NodeConfig.Asteroid(new MapPoint(0, 0), Faction.Blue, 5);
             asteroid.ProductionInterval = 1; // even when told to: an asteroid never produces
             config.Nodes.Add(asteroid);
             config.Nodes.Add(World(NodeKind.Planet, 50, Faction.Red, 0));
@@ -136,9 +135,9 @@ namespace Squadra.Tests
         public void Planets_and_moons_keep_their_production_rates()
         {
             var config = new MatchConfig();
-            config.Nodes.Add(NodeConfig.Planet("Planet", new MapPoint(0, 0), Faction.Blue, 0));
-            config.Nodes.Add(NodeConfig.Moon("Moon", new MapPoint(5, 0), Faction.Blue, 0));
-            config.Nodes.Add(NodeConfig.Asteroid("Rock", new MapPoint(10, 0), Faction.Blue, 0));
+            config.Nodes.Add(NodeConfig.Planet(new MapPoint(0, 0), Faction.Blue, 0));
+            config.Nodes.Add(NodeConfig.Moon(new MapPoint(5, 0), Faction.Blue, 0));
+            config.Nodes.Add(NodeConfig.Asteroid(new MapPoint(10, 0), Faction.Blue, 0));
             config.Nodes.Add(World(NodeKind.Planet, 50, Faction.Red, 0));
             var match = new Match(config);
 

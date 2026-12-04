@@ -19,8 +19,7 @@ namespace Squadra.EditorTools
     /// styles, the post-processing profile and the world looks are shared assets, created when missing
     /// and otherwise kept as edited in the Inspector, and the rebuilt scene points at the same ones. The
     /// layout and look of the results screen and the pause menu live in <c>Assets/Squadra/Results/UI</c>
-    /// and <c>Assets/Squadra/Pause/UI</c>, and the world name dictionaries in
-    /// <c>Assets/Squadra/Visuals/WorldNames</c>; those are left alone too.
+    /// and <c>Assets/Squadra/Pause/UI</c>; those are left alone too.
     ///
     /// The shared assets come from <see cref="SquadraAssetBuilder"/>, and serialized fields are set
     /// through <see cref="SceneWiring"/>. What is here is the composition of the scene itself.
@@ -104,7 +103,7 @@ namespace Squadra.EditorTools
             Wire(game, "rig", rig);
             Wire(game, "controls", controls);
             Wire(game, "lineMaterial", materials.Line);
-            Wire(game, "routeStyle", styles.Routes);
+            Wire(game, "orderPreviewStyle", styles.OrderPreview);
             Wire(game, "pauseMenu", BuildPause(game));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -263,7 +262,7 @@ namespace Squadra.EditorTools
             return backdrop;
         }
 
-        // Its name, place, size and surface are given when a mission, or the sandbox, sets it up.
+        // Its place, size and surface are given when a mission, or the sandbox, sets it up.
         internal static WorldView BuildWorld(Transform parent, string name, Material surfaceMaterial,
             SceneMaterials materials, SceneStyles styles)
         {
@@ -278,9 +277,6 @@ namespace Squadra.EditorTools
 
             TextMeshPro count = Text("Fleet Count", go.transform, string.Empty, 5.4f, Palette.Text,
                 TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(4f, 1f), OrderText, FontStyles.Bold);
-            TextMeshPro caption = Text("Caption", go.transform, name.ToUpperInvariant(), 1.75f, Palette.TextDim,
-                TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(6f, 0.5f), OrderText,
-                FontStyles.Normal, 14f);
 
             var view = go.AddComponent<WorldView>();
             Wire(view, "style", styles.World);
@@ -290,7 +286,6 @@ namespace Squadra.EditorTools
             Wire(view, "captureRing", captureRing);
             Wire(view, "selectionRing", selectionRing);
             Wire(view, "countLabel", count);
-            Wire(view, "captionLabel", caption);
 
             Relayout(view);
             return view;

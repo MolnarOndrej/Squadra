@@ -16,12 +16,12 @@ namespace Squadra
     /// This component keeps the dots of every world and of every fleet in transit, hands them from
     /// one to the other and decides when a battle fires and sounds. Where a dot belongs in an orbit
     /// or a formation is worked out by <see cref="DartFormations"/>; a fleet in transit is drawn as a
-    /// <see cref="DartSwarm"/> with its <see cref="FleetCourse"/>, which the sandbox draws its samples
+    /// <see cref="DartSwarm"/>, which the sandbox draws its samples
     /// with too; shots, explosions and sparks live in <see cref="DartEffects"/>. Garrisons and transits stay together here because a dot
     /// passes between them without leaving the screen.
     ///
-    /// How the Darts and a fleet's lines look comes from the shared <see cref="FleetStyle"/> and
-    /// <see cref="RouteStyle"/>; how many are drawn for a fleet and how fast they orbit comes from
+    /// How the Darts look comes from the shared <see cref="FleetStyle"/>; how many are drawn for a
+    /// fleet and how fast they orbit comes from
     /// <see cref="DartDisplay"/>. The Darts' bodies are drawn by a <see cref="DartBatch"/> on a child made
     /// when the match is bound, with the style's mesh and material; trails, shots and sparks stay round
     /// dots drawn by this object's own renderer, just in front of the bodies.
@@ -86,12 +86,10 @@ namespace Squadra
             public Fleet Fleet;
             public DartSwarm Swarm;
             public TextMeshPro Label;
-            public FleetCourse Course;
         }
 
         readonly Dictionary<int, Transit> transits = new Dictionary<int, Transit>();
         readonly Stack<TextMeshPro> labelPool = new Stack<TextMeshPro>();
-        readonly Stack<FleetCourse> coursePool = new Stack<FleetCourse>();
         readonly Stack<Dot> dotPool = new Stack<Dot>();
         readonly DartEffects effects = new DartEffects();
 
@@ -99,8 +97,6 @@ namespace Squadra
         DartBatch bodies;
         Match match;
         IReadOnlyList<WorldView> worlds;
-        Material lineMaterial;
-        RouteStyle routeStyle;
         DartDisplay display;
         float orbitShift;
         SoundLayer sounds;
@@ -126,15 +122,12 @@ namespace Squadra
         /// shown where they are, and the two fronts of each battle stand formed up where
         /// <paramref name="battleFronts"/> says, in radians by world (0, to the right, when it says nothing).
         /// </summary>
-        public void Bind(Match boundMatch, IReadOnlyList<WorldView> boundWorlds, Material routeMaterial,
-            RouteStyle routes, SoundLayer battleSounds = null, DartDisplay dartDisplay = null,
+        public void Bind(Match boundMatch, IReadOnlyList<WorldView> boundWorlds, SoundLayer battleSounds = null, DartDisplay dartDisplay = null,
             IReadOnlyList<float> battleFronts = null)
         {
             Unbind();
             match = boundMatch;
             worlds = boundWorlds;
-            lineMaterial = routeMaterial;
-            routeStyle = routes;
             UseDisplay(dartDisplay);
 
             // Like a world without its surface, Darts without their look cannot be played.
@@ -197,8 +190,6 @@ namespace Squadra
             {
                 transit.Label.gameObject.SetActive(false);
                 labelPool.Push(transit.Label);
-                transit.Course.Hide();
-                coursePool.Push(transit.Course);
             }
 
             transits.Clear();
@@ -268,7 +259,6 @@ namespace Squadra
                 Fleet = fleet,
                 Swarm = new DartSwarm(fleet.Id, dots, worlds[fleet.SourceId], worlds[fleet.TargetId], style),
                 Label = RentLabel(fleet),
-                Course = RentCourse(fleet.Faction),
             };
             transit.Swarm.Standoff = HeadsForOuterFormation(fleet) ? 1f : 0f;
             PlaceTransit(transit, Time.time, out _, out _);
@@ -321,23 +311,12 @@ namespace Squadra
 
             transit.Label.gameObject.SetActive(false);
             labelPool.Push(transit.Label);
-            transit.Course.Hide();
-            coursePool.Push(transit.Course);
         }
 
         // True when the fleet will form up outside the orbit, facing a force stationed at its target.
         bool HeadsForOuterFormation(Fleet fleet)
         {
             return DartSwarm.FormsUpOutside(fleet.Faction, WorldState.Of(match.Nodes[fleet.TargetId]));
-        }
-
-        FleetCourse RentCourse(Faction faction)
-        {
-            FleetCourse course = coursePool.Count > 0 ? coursePool.Pop() : new FleetCourse(transform, lineMaterial);
-
-            // Taken from the style every time, so a pooled line shows the style as it is now.
-            course.Paint(faction, routeStyle);
-            return course;
         }
 
         TextMeshPro RentLabel(Fleet fleet)
@@ -500,14 +479,13 @@ namespace Squadra
             batch.End();
         }
 
-        // The lines and labels of fleets in transit keep the color they were given. When a sandbox shows a
+        // The labels of fleets in transit keep the color they were given. When a sandbox shows a
         // player in another color, they are painted again.
         void Repaint()
         {
             paintedPalette = Palette.Version;
             foreach (Transit transit in transits.Values)
             {
-                transit.Course.Paint(transit.Fleet.Faction, routeStyle);
                 ShowCount(transit.Label, transit.Fleet.Faction, transit.Fleet.Darts);
             }
         }
@@ -723,8 +701,7 @@ namespace Squadra
         {
             Fleet fleet = transit.Fleet;
             transit.Swarm.Place(fleet.Progress, fleet.Elapsed, fleet.Remaining, time, style,
-                out center, out Vector2 end, out formation);
-            transit.Course.Follow(transit.Swarm.Start, center, end);
+                out center, out formation);
         }
 
         // ------------------------------------------------------------------ helpers

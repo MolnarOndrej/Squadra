@@ -14,7 +14,7 @@ namespace Squadra
     {
         [Header("Orbit")]
         [Tooltip("Distance from a world's surface to the orbit its fleet circles on, which the ownership ring "
-            + "marks. Routes and fleets in transit start and end on it.")]
+            + "marks. Order previews and fleets in transit start and end on it.")]
         [SerializeField, Min(0f)] float orbitGap = 0.42f;
 
         [Header("Ownership ring")]

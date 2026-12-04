@@ -17,9 +17,9 @@ namespace Squadra.Tests
         const int Asteroid = 3;
 
         static WorldPools Pools => new WorldPools(
-            new WorldPool(new[] { "planet-a" }, new[] { "Aster", "Boreas" }),
-            new WorldPool(new[] { "moon-a" }, new[] { "Lune" }),
-            new WorldPool(new[] { "rock-a" }, new[] { "Cairn" }),
+            new WorldPool(new[] { "planet-a" }),
+            new WorldPool(new[] { "moon-a" }),
+            new WorldPool(new[] { "rock-a" }),
             new[] { "nebula" });
 
         // Blue holds a planet and, 4 units away, a moon; Red holds a planet; a neutral asteroid lies aside.
@@ -96,7 +96,6 @@ namespace Squadra.Tests
             Assert.AreEqual(plain.Nodes.Count, overridden.Nodes.Count);
             for (int i = 0; i < plain.Nodes.Count; i++)
             {
-                Assert.AreEqual(plain.Nodes[i].Name, overridden.Nodes[i].Name, "node " + i);
                 Assert.AreEqual(plain.Nodes[i].Kind, overridden.Nodes[i].Kind, "node " + i);
                 Assert.AreEqual(plain.Nodes[i].Owner, overridden.Nodes[i].Owner, "node " + i);
                 Assert.AreEqual(plain.Nodes[i].Darts, overridden.Nodes[i].Darts, "node " + i);

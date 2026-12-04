@@ -21,7 +21,7 @@ namespace Squadra.Preparation
             this.asteroids = asteroids ?? WorldPool.Empty;
 
             // A backdrop has no name, only a stable ID; the world pool keeps the IDs sorted and without repeats.
-            Backdrops = new WorldPool(backdrops, null).VariantIds;
+            Backdrops = new WorldPool(backdrops).VariantIds;
         }
 
         /// <summary>Space backdrop IDs, sorted ordinally.</summary>

@@ -6,9 +6,9 @@ namespace Squadra
 {
     /// <summary>
     /// Draws the Darts of the sandbox's samples, standing still: the fleet stationed at each world on its
-    /// orbit, the two fronts of a battle, and fleets held on their way with their course, wake and count.
-    /// Places, headings, swarms, lines and colors come from what the mission's fleet layer draws with
-    /// (<see cref="DartFormations"/>, <see cref="DartSwarm"/>, <see cref="FleetCourse"/> and the shared
+    /// orbit, the two fronts of a battle, and fleets held on their way with their counts.
+    /// Places, headings, swarms and colors come from what the mission's fleet layer draws with
+    /// (<see cref="DartFormations"/>, <see cref="DartSwarm"/> and the shared
     /// <see cref="FleetStyle"/>), and the Darts' bodies are drawn the same way, by a <see cref="DartBatch"/>
     /// with the style's mesh and material, beneath the trails. Only the movement is left out: Darts do not
     /// orbit, settle, lunge or fire. Each frame is drawn between <see cref="Begin"/> and <see cref="End"/>.
@@ -24,12 +24,11 @@ namespace Squadra
 
         readonly DotBatch batch;
         readonly DartBatch bodies;
-        readonly FleetCourse[] courses;
         readonly TextMeshPro[] labels;
         readonly bool[] shown;
 
-        /// <summary>Creates the dots, and the lines and label of <paramref name="fleets"/> fleets, under <paramref name="parent"/>.</summary>
-        public SandboxDarts(Transform parent, Material dotMaterial, Material lineMaterial, TextMeshPro labelTemplate,
+        /// <summary>Creates the dots and labels of <paramref name="fleets"/> fleets, under <paramref name="parent"/>.</summary>
+        public SandboxDarts(Transform parent, Material dotMaterial, TextMeshPro labelTemplate,
             int fleets)
         {
             var go = new GameObject("Dots");
@@ -50,12 +49,10 @@ namespace Squadra
             bodiesRenderer.receiveShadows = false;
             bodies = new DartBatch(bodiesObject.AddComponent<MeshFilter>(), bodiesRenderer);
 
-            courses = new FleetCourse[fleets];
             labels = new TextMeshPro[fleets];
             shown = new bool[fleets];
             for (int i = 0; i < fleets; i++)
             {
-                courses[i] = new FleetCourse(parent, lineMaterial);
                 if (labelTemplate != null) labels[i] = Object.Instantiate(labelTemplate, parent);
             }
         }
@@ -108,7 +105,7 @@ namespace Squadra
         /// would form up outside it, as the target's <paramref name="targetState"/> decides.
         /// </summary>
         public void Transit(int slot, WorldView source, WorldView target, WorldState targetState, Faction faction,
-            int darts, float progress, double duration, DartDisplay display, FleetStyle style, RouteStyle routeStyle)
+            int darts, float progress, double duration, DartDisplay display, FleetStyle style)
         {
             int dots = DartFormations.TravellingDots(darts, display);
 
@@ -118,12 +115,8 @@ namespace Squadra
                 Standoff = DartSwarm.FormsUpOutside(faction, targetState) ? 1f : 0f,
             };
 
-            FleetCourse course = courses[slot];
-            course.Paint(faction, routeStyle);
             double elapsed = progress * duration;
-            swarm.Place(progress, elapsed, duration - elapsed, Moment, style, out Vector2 center,
-                out Vector2 end, out float formation);
-            course.Follow(swarm.Start, center, end);
+            swarm.Place(progress, elapsed, duration - elapsed, Moment, style, out Vector2 center, out float formation);
             swarm.Draw(bodies, batch, faction, style);
 
             TextMeshPro label = labels[slot];
@@ -137,7 +130,7 @@ namespace Squadra
             shown[slot] = true;
         }
 
-        /// <summary>Finishes the frame: the lines and labels of fleets not drawn in it are hidden.</summary>
+        /// <summary>Finishes the frame: the labels of fleets not drawn in it are hidden.</summary>
         public void End()
         {
             bodies.End();
@@ -145,7 +138,6 @@ namespace Squadra
             for (int i = 0; i < shown.Length; i++)
             {
                 if (shown[i]) continue;
-                courses[i].Hide();
                 if (labels[i] != null && labels[i].gameObject.activeSelf) labels[i].gameObject.SetActive(false);
             }
         }

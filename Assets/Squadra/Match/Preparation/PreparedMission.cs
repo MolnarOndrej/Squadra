@@ -54,17 +54,16 @@ namespace Squadra.Preparation
 
             foreach (PreparedWorld world in worlds)
             {
-                string name = world.Look.Name;
                 switch (world.Kind)
                 {
                     case NodeKind.Planet:
-                        config.Nodes.Add(NodeConfig.Planet(name, world.Position, world.Owner, world.Darts));
+                        config.Nodes.Add(NodeConfig.Planet(world.Position, world.Owner, world.Darts));
                         break;
                     case NodeKind.Moon:
-                        config.Nodes.Add(NodeConfig.Moon(name, world.Position, world.Owner, world.Darts));
+                        config.Nodes.Add(NodeConfig.Moon(world.Position, world.Owner, world.Darts));
                         break;
                     default:
-                        config.Nodes.Add(NodeConfig.Asteroid(name, world.Position, world.Owner, world.Darts));
+                        config.Nodes.Add(NodeConfig.Asteroid(world.Position, world.Owner, world.Darts));
                         break;
                 }
             }

@@ -8,7 +8,6 @@ namespace Squadra.Simulation
         internal Node(int id, NodeConfig config, double captureDuration)
         {
             Id = id;
-            Name = config.Name ?? "";
             Kind = config.Kind;
             Position = config.Position;
             Owner = config.Owner;
@@ -18,7 +17,6 @@ namespace Squadra.Simulation
         }
 
         public int Id { get; }
-        public string Name { get; }
         /// <summary>Planet, moon or asteroid. Only a sandbox edit changes it during a match.</summary>
         public NodeKind Kind { get; private set; }
         public MapPoint Position { get; }

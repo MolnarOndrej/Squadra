@@ -63,8 +63,8 @@ Presentation code has no tests. Evidence that a change preserved behavior: an ev
 
 - For byte-identical runs of the Mission scene set `Time.captureDeltaTime = 1f / 60f` and `UnityEngine.Random.InitState(n)` before `game.Restart()`; shot and spark counts then match too. Set `captureDeltaTime` back to 0 afterwards.
 - Sort each element's classes before diffing dumps from different editor sessions.
-- Fleet dot positions follow `Time.time`, which `game.Restart()` does not reset: compare lanes, courses, wakes, labels, dot counts and colors, not dot positions.
-- The standalone mission picks world names and looks at random on each play: compare by node ID (`N1`), not by name.
+- Fleet dot positions follow `Time.time`, which `game.Restart()` does not reset: compare the order preview, Dart counts and colors.
+- The standalone mission picks world surfaces at random on each play. Use node IDs such as `N1` to identify worlds across runs.
 
 ## Looks and the visual catalog
 
@@ -84,6 +84,7 @@ Presentation code has no tests. Evidence that a change preserved behavior: an ev
 
 ## Scenes and builders
 
+- **Rebuild Mission Scene can log a missing camera style while creating the camera.** The log comes from CameraRig.OnEnable on component creation. Check the saved camera rig for its style after the builder finishes wiring it.
 - **Save the open scene before running a builder.** The Mission Editor and Sandbox builders ask to save a dirty scene, and that dialog blocks the eval.
 - **Restoring a builder's scene** while it is open raises the editor's "modified externally" dialog: open an empty scene first (see [Modal dialogs](unity-tool-workarounds.md#modal-dialogs)).
 - **Moving assets with the editor open:** open an empty scene, `git mv` each file or folder together with its `.meta`, then `AssetDatabase.Refresh()`. Unity creates the `.meta` of new folders; remove emptied folders and their `.meta` yourself. What else a move must update is in AGENTS.md (Path strings).
@@ -101,7 +102,7 @@ Many steps change files that are not part of the work. Restore them before the h
 | Entering play mode (the Microsoft GDK package writes `Assets/Resources/GDKEditionAutoGen` and removes only that subfolder when play mode ends) | Empty `Assets/Resources` and its `.meta` | Delete. |
 | `render-pictures.cs` | Every PNG in `docs/visual-catalog` | Restore all but the new or changed looks. |
 | Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
-| Entering play mode or saving after a style asset (`WorldStyle`, `RouteStyle`, `FleetStyle`), the Showcase's list (`Showcase/Models.asset`, such as a temporary second model) the Dart look (`Visuals/Models/Dart/DartLook.asset`, such as engine states tried out) or a material (such as `DartHull.mat`, values tried from an eval, which `git status` doesn't show until saved) was edited in memory | The asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
+| Entering play mode or saving after a style asset (`WorldStyle`, `OrderPreviewStyle`, `FleetStyle`), the Showcase's list (`Showcase/Models.asset`, such as a temporary second model) the Dart look (`Visuals/Models/Dart/DartLook.asset`, such as engine states tried out) or a material (such as `DartHull.mat`, values tried from an eval, which `git status` doesn't show until saved) was edited in memory | The asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
 | **Squadra > Build Showcase Scene** on a project without the `Showcase` layer or the Universal renderer | `Assets/Settings/UniversalRP.asset` and `ProjectSettings/TagManager.asset` reserialized with fields of the current Unity beside the added renderer and layer | Keep only the renderer list entry and the layer line, unless the change is meant to add them. |
 | Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and the auto tick state it had; tell the user about the size. |
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |

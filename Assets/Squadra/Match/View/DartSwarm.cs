@@ -23,10 +23,10 @@ namespace Squadra
         /// </summary>
         public DartSwarm(int seed, int dots, WorldView source, WorldView target, FleetStyle style)
         {
-            Vector2 delta = target.Position - source.Position;
-            Direction = delta.sqrMagnitude > 1e-6f ? delta.normalized : Vector2.right;
-            Start = source.Position + Direction * source.OrbitRadius;
-            End = target.Position - Direction * target.OrbitRadius;
+            var path = new FlightPath(source, target);
+            Direction = path.Direction;
+            Start = path.Start;
+            End = path.End;
 
             var random = new System.Random(seed * 7919 + 17);
             float spread = Spread(dots, style);
@@ -75,14 +75,13 @@ namespace Squadra
         /// <summary>
         /// Places the dots for a fleet <paramref name="progress"/> of the way along its course,
         /// <paramref name="elapsed"/> seconds after it set out and <paramref name="remaining"/> before it
-        /// arrives. <paramref name="center"/> is the middle of the swarm, <paramref name="end"/> is where it is headed, and
-        /// <paramref name="formation"/> how far it has fanned out, from 0.3 to 1.
+        /// arrives. <paramref name="center"/> is the middle of the swarm, and <paramref name="formation"/> how far it has fanned out, from 0.3 to 1.
         /// </summary>
         public void Place(float progress, double elapsed, double remaining, float time, FleetStyle style,
-            out Vector2 center, out Vector2 end, out float formation)
+            out Vector2 center, out float formation)
         {
             float standoff = (style.FrontGap + style.RowSpacing) * Mathf.SmoothStep(0f, 1f, Standoff);
-            end = End - Direction * standoff;
+            Vector2 end = End - Direction * standoff;
             center = Vector2.Lerp(Start, end, progress);
             var normal = new Vector2(-Direction.y, Direction.x);
 

@@ -14,7 +14,6 @@ namespace Squadra.Tests
         {
             return new NodeConfig
             {
-                Name = kind.ToString(),
                 Kind = kind,
                 Position = new MapPoint(x, 0),
                 Owner = owner,
@@ -23,7 +22,7 @@ namespace Squadra.Tests
             };
         }
 
-        static Match Connected(params NodeConfig[] nodes)
+        static Match CreateMatch(params NodeConfig[] nodes)
         {
             var config = new MatchConfig { FleetSpeed = 2 };
             config.Players.Add(new MatchPlayer(Faction.Blue));
@@ -45,7 +44,7 @@ namespace Squadra.Tests
         [TestCase(NodeKind.Asteroid)]
         public void An_empty_enemy_world_of_any_kind_holds_off_victory_until_it_is_captured(NodeKind kind)
         {
-            Match match = Connected(World(NodeKind.Planet, 0, Faction.Blue, 10), World(kind, 4, Faction.Red, 0));
+            Match match = CreateMatch(World(NodeKind.Planet, 0, Faction.Blue, 10), World(kind, 4, Faction.Red, 0));
             List<MatchStatus> statuses = Statuses(match);
 
             match.Advance(30);
@@ -65,7 +64,7 @@ namespace Squadra.Tests
         [Test]
         public void Neutral_worlds_and_guards_never_stand_in_the_way()
         {
-            Match match = Connected(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Planet, 4, Faction.Red, 0),
+            Match match = CreateMatch(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Planet, 4, Faction.Red, 0),
                 World(NodeKind.Planet, 20, Faction.Neutral, 50), World(NodeKind.Moon, 30, Faction.Neutral, 0));
 
             match.TryLaunch(Faction.Blue, 0, 1);
@@ -78,7 +77,7 @@ namespace Squadra.Tests
         public void Red_Darts_fighting_as_attackers_keep_Red_in_until_the_battle_is_lost()
         {
             // Red sends its garrison against heavily guarded neutral rocks; Blue takes the emptied planet.
-            Match match = Connected(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Planet, 4, Faction.Red, 6),
+            Match match = CreateMatch(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Planet, 4, Faction.Red, 6),
                 World(NodeKind.Asteroid, -20, Faction.Neutral, 20));
 
             match.TryLaunch(Faction.Red, 1, 2);  // 24 units: arrives at t=12
@@ -105,7 +104,7 @@ namespace Squadra.Tests
         public void Red_Darts_defending_a_capture_keep_Red_in_until_they_fall()
         {
             // Red leaves its planet to capture an asteroid; Blue takes the planet, then attacks the captors.
-            Match match = Connected(
+            Match match = CreateMatch(
                 World(NodeKind.Planet, 0, Faction.Blue, 10),     // 0
                 World(NodeKind.Planet, 2, Faction.Red, 6),       // 1
                 World(NodeKind.Asteroid, 10, Faction.Neutral, 0), // 2
@@ -133,7 +132,7 @@ namespace Squadra.Tests
         [Test]
         public void Blue_holding_only_an_empty_asteroid_stays_in_until_it_is_taken()
         {
-            Match match = Connected(World(NodeKind.Asteroid, 0, Faction.Blue, 0), World(NodeKind.Planet, 4, Faction.Red, 10));
+            Match match = CreateMatch(World(NodeKind.Asteroid, 0, Faction.Blue, 0), World(NodeKind.Planet, 4, Faction.Red, 10));
 
             match.Advance(50);
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
@@ -150,7 +149,7 @@ namespace Squadra.Tests
         [Test]
         public void Blue_Darts_in_transit_keep_Blue_in_after_its_last_world_falls()
         {
-            Match match = Connected(World(NodeKind.Planet, 0, Faction.Blue, 5), World(NodeKind.Planet, 4, Faction.Red, 10),
+            Match match = CreateMatch(World(NodeKind.Planet, 0, Faction.Blue, 5), World(NodeKind.Planet, 4, Faction.Red, 10),
                 World(NodeKind.Moon, -40, Faction.Neutral, 0));
 
             match.TryLaunch(Faction.Blue, 0, 2); // 20 s to the far moon
@@ -165,8 +164,8 @@ namespace Squadra.Tests
         [Test]
         public void One_large_step_reaches_the_same_outcome_at_the_same_time_as_many_small_ones()
         {
-            Match large = Connected(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Moon, 4, Faction.Red, 3));
-            Match small = Connected(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Moon, 4, Faction.Red, 3));
+            Match large = CreateMatch(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Moon, 4, Faction.Red, 3));
+            Match small = CreateMatch(World(NodeKind.Planet, 0, Faction.Blue, 10), World(NodeKind.Moon, 4, Faction.Red, 3));
             large.TryLaunch(Faction.Blue, 0, 1);
             small.TryLaunch(Faction.Blue, 0, 1);
 
@@ -184,7 +183,7 @@ namespace Squadra.Tests
             // Not reachable from a prepared mission, where both sides start with a world and a world only
             // ever passes from one player to another, but the rule needs an answer: the human has not
             // survived to win.
-            Match match = Connected(World(NodeKind.Planet, 0, Faction.Neutral, 0));
+            Match match = CreateMatch(World(NodeKind.Planet, 0, Faction.Neutral, 0));
 
             match.Advance(1);
 

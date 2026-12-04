@@ -45,9 +45,7 @@ namespace Squadra
                 return;
             }
 
-            Vector2 screen = pointer.position.ReadValue();
-            Vector3 world = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
-            Hovered = WorldAt(worlds, world);
+            Hovered = WorldAt(worlds, cam, pointer.position.ReadValue());
 
             // Escape belongs to the pause menu; a right-click, or a click on the selected world, cancels.
             Mouse mouse = Mouse.current;
@@ -56,9 +54,12 @@ namespace Squadra
             if (clicked) Click(Hovered);
         }
 
-        /// <summary>The index of the world whose orbit <paramref name="point"/> is in, the nearest one first; -1 for none.</summary>
-        internal static int WorldAt(IReadOnlyList<WorldView> worlds, Vector2 point)
+        /// <summary>The nearest world picked at a screen position, or -1 outside the battlefield or every world.</summary>
+        internal static int WorldAt(IReadOnlyList<WorldView> worlds, Camera camera, Vector2 screen)
         {
+            if (!camera.pixelRect.Contains(screen)) return -1;
+
+            Vector2 point = camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -camera.transform.position.z));
             int best = -1;
             float bestDistance = float.MaxValue;
             for (int i = 0; i < worlds.Count; i++)
@@ -97,10 +98,11 @@ namespace Squadra
 
             if (Selected < 0)
             {
+                Node node = match.Nodes[index];
                 if (IsSelectable(index)) Selected = index;
-                else if (match.Nodes[index].Owner == player && match.Nodes[index].IsContested)
-                    Notify("The Darts at " + worlds[index].DisplayName + " are fighting and cannot leave");
-                else Notify("Select one of your own worlds first");
+                else if (node.Owner != player) Notify("Select one of your own worlds first");
+                else if (node.IsContested) Notify("The Darts here are fighting and cannot leave");
+                else Notify("This world is being captured");
                 return;
             }
 
@@ -120,7 +122,7 @@ namespace Squadra
             }
             else
             {
-                Notify("No Darts stationed at " + worlds[Selected].DisplayName + " yet");
+                Notify("No Darts stationed at the selected world yet");
             }
         }
 
@@ -148,8 +150,8 @@ namespace Squadra
 
                 int darts = match.Nodes[Selected].Darts;
                 if (darts == 0) return "No Darts stationed here yet  -  click again to cancel";
-                return "Click a destination to send all " + darts + (darts == 1 ? " Dart" : " Darts") + "  -  click "
-                    + worlds[Selected].DisplayName + " again to cancel";
+                return "Click a destination to send all " + darts + (darts == 1 ? " Dart" : " Darts")
+                    + "  -  click the selected world again to cancel";
             }
         }
 

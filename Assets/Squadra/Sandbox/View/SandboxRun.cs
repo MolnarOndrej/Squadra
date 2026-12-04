@@ -17,7 +17,7 @@ namespace Squadra
     /// defaults and the saved settings are never touched, and the next run starts from the scene again.
     ///
     /// It is drawn by the mission's own parts: the worlds' <see cref="WorldView"/>s, the
-    /// <see cref="FleetLayer"/>, <see cref="RouteLanes"/>, the effects and sounds through
+    /// <see cref="FleetLayer"/>, <see cref="OrderPreview"/>, the effects and sounds through
     /// <see cref="MatchFeedback"/>. Gameplay runs on the shared <see cref="GameClock"/>, at the saved game
     /// speed unless the panel picks another for this run; paused, neither the match nor anything drawn
     /// with it moves, while the camera, the panel and its edits keep working.
@@ -46,7 +46,7 @@ namespace Squadra
         SandboxSession session;
         SandboxOrders orders;
         SandboxDartTuning darts;
-        RouteLanes lanes;
+        OrderPreview orderPreview;
         bool paused;
         bool menuOpen;
         bool running;
@@ -115,7 +115,7 @@ namespace Squadra
 
             darts = preview.Behavior.DartTuning();
             darts.Changed += () => fleets.SetDisplay(darts.Display());
-            lanes = new RouteLanes(views, transform, preview.LineMaterial, preview.RouteStyle);
+            orderPreview = new OrderPreview(views, transform, preview.LineMaterial, preview.OrderPreviewStyle);
             orders = new SandboxOrders(session, views);
             Show(session.Match);
             session.Started += OnRestarted;
@@ -129,7 +129,7 @@ namespace Squadra
         // Draws a newly set up match: its worlds, Darts and fleets as they stand, and what it does next.
         void Show(Match match)
         {
-            fleets.Bind(match, views, preview.LineMaterial, preview.RouteStyle, sounds, darts.Display(), fronts);
+            fleets.Bind(match, views, sounds, darts.Display(), fronts);
             new MatchFeedback(views, fleets, effects, sounds, preview.Rig).Attach(match);
         }
 
@@ -186,8 +186,9 @@ namespace Squadra
             }
 
             fleets.Tick(deltaTime);
-            Faction issuer = selected >= 0 ? match.Nodes[selected].Owner : Faction.Neutral;
-            lanes.Refresh(match, issuer, orders.OrderMode ? selected : -1, hovered);
+            int source = takesInput && !Frozen && orders.OrderMode ? orders.Selected : -1;
+            Faction issuer = source >= 0 ? match.Nodes[source].Owner : Faction.Neutral;
+            orderPreview.Refresh(match, issuer, source, hovered);
             if (panel != null) panel.Refresh();
         }
 

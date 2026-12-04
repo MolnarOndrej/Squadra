@@ -78,7 +78,7 @@ namespace Squadra.EditorTools
 
             // The structure: shared looks and the scene's parts. Samples and overrides are the author's.
             Wire(preview, "looks", looks);
-            Wire(preview, "routeStyle", styles.Routes);
+            Wire(preview, "orderPreviewStyle", styles.OrderPreview);
             Wire(preview, "fleetStyle", styles.Fleets);
             Wire(preview, "lineMaterial", materials.Line);
             Wire(preview, "dotMaterial", materials.Dot);
@@ -201,7 +201,6 @@ namespace Squadra.EditorTools
             view.transform.position = new Vector3(position.x, position.y, 0f);
 
             var world = view.gameObject.AddComponent<SandboxWorld>();
-            Wire(world, "worldName", name);
             WireEnum(world, "kind", (int)kind);
             Wire(world, "surface", surface);
             WireFloat(world, "size", size);

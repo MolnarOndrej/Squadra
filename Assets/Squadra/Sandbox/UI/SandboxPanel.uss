@@ -57,11 +57,6 @@
 
 /* ------------------------------------------------------------------ the world */
 
-.sandbox-world-name {
-    font-size: 24px;
-    -unity-font-style: bold;
-}
-
 /* ------------------------------------------------------------------ defaults */
 
 /* The circling arrow that sets a value back to the game's: the menu's reset icon, smaller. */
