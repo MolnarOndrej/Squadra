@@ -75,16 +75,15 @@ namespace Squadra
         /// <summary>
         /// Places the dots for a fleet <paramref name="progress"/> of the way along its course,
         /// <paramref name="elapsed"/> seconds after it set out and <paramref name="remaining"/> before it
-        /// arrives, and lays its course lines. <paramref name="center"/> is the middle of the swarm, and
+        /// arrives. <paramref name="center"/> is the middle of the swarm, <paramref name="end"/> is where it is headed, and
         /// <paramref name="formation"/> how far it has fanned out, from 0.3 to 1.
         /// </summary>
         public void Place(float progress, double elapsed, double remaining, float time, FleetStyle style,
-            FleetCourse course, out Vector2 center, out float formation)
+            out Vector2 center, out Vector2 end, out float formation)
         {
             float standoff = (style.FrontGap + style.RowSpacing) * Mathf.SmoothStep(0f, 1f, Standoff);
-            Vector2 end = End - Direction * standoff;
+            end = End - Direction * standoff;
             center = Vector2.Lerp(Start, end, progress);
-            course.Follow(Start, center, end);
             var normal = new Vector2(-Direction.y, Direction.x);
 
             // The swarm fans out after launch and gathers again before arrival.

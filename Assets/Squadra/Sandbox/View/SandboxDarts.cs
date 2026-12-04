@@ -121,8 +121,9 @@ namespace Squadra
             FleetCourse course = courses[slot];
             course.Paint(faction, routeStyle);
             double elapsed = progress * duration;
-            swarm.Place(progress, elapsed, duration - elapsed, Moment, style, course, out Vector2 center,
-                out float formation);
+            swarm.Place(progress, elapsed, duration - elapsed, Moment, style, out Vector2 center,
+                out Vector2 end, out float formation);
+            course.Follow(swarm.Start, center, end);
             swarm.Draw(bodies, batch, faction, style);
 
             TextMeshPro label = labels[slot];

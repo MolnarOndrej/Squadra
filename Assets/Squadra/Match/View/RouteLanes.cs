@@ -17,11 +17,8 @@ namespace Squadra
         readonly IReadOnlyList<Route> routes;
         readonly LineStyle[] idleLanes;
         readonly HashSet<Route> flown = new HashSet<Route>();
-        readonly LineStyle orderPreview;
+        readonly OrderPreview orderPreview;
         readonly RouteStyle style;
-
-        // How fast the preview's dashes scroll toward the target, in world units per second.
-        const float PreviewScroll = 1.15f;
 
         /// <summary>Creates the lines for <paramref name="routes"/> as children of <paramref name="parent"/>.</summary>
         public RouteLanes(IReadOnlyList<Route> routes, IReadOnlyList<WorldView> worlds, Transform parent,
@@ -31,6 +28,8 @@ namespace Squadra
             this.routes = routes;
             this.style = style;
 
+            orderPreview = new OrderPreview(worlds, parent, lineMaterial, style);
+
             // Keep the idle lanes readable under active orders.
             idleLanes = new LineStyle[routes.Count];
             for (int i = 0; i < routes.Count; i++)
@@ -38,12 +37,6 @@ namespace Squadra
                 idleLanes[i] = new LineStyle(Shapes.CreateQuad("Lane", parent, lineMaterial, -50));
                 LayLane(i);
             }
-
-            orderPreview = new LineStyle(Shapes.CreateQuad("Order Preview", parent, lineMaterial, 8))
-            {
-                Scroll = PreviewScroll,
-            };
-            orderPreview.Visible = false;
         }
 
         /// <summary>
@@ -69,15 +62,7 @@ namespace Squadra
         public void Draw(int previewFrom, int previewTo, ICollection<Route> busy)
         {
             bool show = previewFrom >= 0 && previewTo >= 0 && previewFrom != previewTo;
-            orderPreview.Visible = show;
-            if (show)
-            {
-                GetRoute(previewFrom, previewTo, out Vector2 from, out Vector2 to);
-                LineTuning preview = style.Preview;
-                orderPreview.Shape(preview);
-                orderPreview.Tint = Palette.Hdr(style.PreviewColor, preview.Brightness, preview.Opacity);
-                orderPreview.Set(from, to);
-            }
+            orderPreview.Draw(previewFrom, previewTo);
 
             for (int i = 0; i < idleLanes.Length; i++)
             {

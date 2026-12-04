@@ -722,8 +722,9 @@ namespace Squadra
         void PlaceTransit(Transit transit, float time, out Vector2 center, out float formation)
         {
             Fleet fleet = transit.Fleet;
-            transit.Swarm.Place(fleet.Progress, fleet.Elapsed, fleet.Remaining, time, style, transit.Course,
-                out center, out formation);
+            transit.Swarm.Place(fleet.Progress, fleet.Elapsed, fleet.Remaining, time, style,
+                out center, out Vector2 end, out formation);
+            transit.Course.Follow(transit.Swarm.Start, center, end);
         }
 
         // ------------------------------------------------------------------ helpers
