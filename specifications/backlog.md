@@ -42,6 +42,12 @@ Let the player make their Darts better, as one connected feature designed togeth
 
 Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles). A dodge chance changes who wins, so it needs battles that are no longer decided one for one; Dart flight only shows sidesteps, with no effect on a battle.
 
+## Single player hub
+
+Give single player a place to come back to between missions: an orbit base, a ship or a corner of the galaxy whose parts the player clicks to go somewhere. One of them leads to the campaign's missions (a ship's deck map could be the mission map), others to the training mini-games and upgrades of Dart progression. Single Player would open the hub instead of the mission map. The kind of feature Swords & Souls: Neverseen has in its town, with buildings that open their own scenes, is the inspiration, not something to copy.
+
+Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. Open questions for its specification: base, ship or galaxy; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
+
 ## Per-Dart battles
 
 Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later. Shooting gets effects of its own: the guns charge before firing (the Dart look's charge glow), and a muzzle flash and the shot start at the gun's muzzle point. Particles for these must stay affordable with hundreds of Darts.
@@ -95,3 +101,15 @@ Why: the author prefers it to today's flat circling. It came up while settling w
 - **Formations:** `DartFormations.OrbitPlace` and its three lanes: whether outer lanes turn slower as under gravity, and the lane that turns the other way round. Where battle fronts form, and in which plane survivors return to orbit.
 - **Drawing:** the battlefield uses the 2D renderer and a camera looking straight down, so in front of and behind the globe has to be drawn by order, for example in two passes, for Darts, dots and effects; and whether a fleet still reads with half of it hidden.
 - **Everything that shows orbits:** the Sandbox's orbit speed, the main menu's scenery, stage 3 of the Dart look, `README.md` and the visual catalog.
+
+## Saved campaign progress
+
+Keep the campaign's progress when the game closes: which missions are won and which unlocks the mission map has already shown, so a new launch picks up where the player left off instead of starting at Mission 1.
+
+Why: campaign progress lasts one session today (the [main menu specification](main-menu-spec.md) left saving out of scope), and the author plans to add saving. The [menu look](menu-look-spec.md)'s quick-play card is for a returning player and the campaign moods color the menus by progress, so both pay off only once progress outlasts a launch. Open questions for its specification: where it is saved and in what format (next to the preferences or a file of its own); what happens to a saved mission id that the catalog no longer has, and to progress when missions are added or reordered; one profile or several save slots; a way to reset the campaign; and whether Dart progression's upgrades are saved with it.
+
+## Campaign moods
+
+Recolor the menus as the campaign goes on, from cool blue to red for the hardest, last missions. A mission's place in the campaign, from 0 for the first to 1 for the last, picks one of four moods in steps of a quarter: Frontier (the [menu look](menu-look-spec.md)'s blue), Dusk (violet and indigo), Ember (warm peach and coral, a glowing planet edge) and Red Giant (near-black and crimson, a large red star). The last mission is always Red Giant, however many missions there are. The main menu takes the mood of the next mission to play, and each card on the mission map takes its own mission's mood, so the map runs from blue to red. Sandbox and Settings stay Frontier. In Red Giant the backdrop is red but the focus stays a hot orange-gold, so red keeps meaning the enemy and the focus stays readable.
+
+Why: the author wants the campaign's rising difficulty to show, without knowing yet how many missions there will be. The menu look puts every color in named colors so that a mood only swaps them (one USS class per mood) and tints the planet edge image. Mockups of the four moods and the mission map are on the design canvas next to the menu look's. It waits for the menu look, and pays off fully once campaign progress is saved across launches. Open questions for its specification: whether the pause menu and results take the mood of the mission being played, and what the menu shows after the last mission is won.
