@@ -8,7 +8,7 @@ namespace Squadra
         Previous,
         Next,
 
-        /// <summary>A Dart seen from above, pointing up: Resume.</summary>
+        /// <summary>A Dart seen from above, pointing up. No menu button uses it now.</summary>
         Dart,
 
         /// <summary>A cube: the Sandbox.</summary>
@@ -30,8 +30,8 @@ namespace Squadra
         Exit,
 
         /// <summary>
-        /// A paper plane setting off: Single Player. Not a Dart, which the battlefield and the logo already show
-        /// so often.
+        /// A paper plane setting off: Single Player and Resume. Not a Dart, which the battlefield and the logo
+        /// already show so often.
         /// </summary>
         Launch,
 

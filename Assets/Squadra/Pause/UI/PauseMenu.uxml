@@ -15,7 +15,7 @@
             <ui:VisualElement name="pauseScreen" class="screen pause-screen hidden">
                 <ui:Label name="pauseHeading" text="Paused" class="screen-title pause__heading" />
                 <ui:VisualElement name="pauseButtons" class="pause__buttons">
-                    <Squadra.MenuButton name="resumeButton" icon="Dart" caption="Resume" class="action--blue" />
+                    <Squadra.MenuButton name="resumeButton" icon="Launch" caption="Resume" class="action--blue" />
                     <Squadra.MenuButton name="restartButton" icon="Restart" caption="Restart" class="action--teal" />
                     <Squadra.MenuButton name="pauseSettingsButton" icon="Settings" caption="Settings" class="action--gold" />
                     <Squadra.MenuButton name="quitToMenuButton" icon="Exit" caption="Quit to Menu" class="action--violet" />
