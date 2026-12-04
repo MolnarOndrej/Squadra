@@ -70,8 +70,10 @@ Stdout is the returned value alone, with no prefix. The CLI also prints a hint l
 
 What Unity does that a driving tool could absorb but does not yet.
 
-- **Files that never compile.** Scripts and asmdefs written while the editor was still in a long first refresh (after starting with compile errors and leaving safe mode) got `.meta` files but never entered compilation: the `.rsp` in `Library/Bee/artifacts/*.dag/` kept the old source list, and a forced reimport did not help. What worked: move those files with their `.meta` out of `Assets`, refresh, move them back, refresh.
-  Rare. Seen 2026-11.
+- **Files that never compile.** Scripts and asmdefs written while the editor was still in a long first refresh (after starting with compile errors and leaving safe mode) got `.meta` files but never entered compilation: the `.rsp` in `Library/Bee/artifacts/*.dag/` kept the old source list, and a forced reimport did not help. What worked: move those files with their `.meta` out of `Assets`, refresh, move them back, refresh. It happened again to one new script (`MainMenu/QuickPlayMap.cs`) added in an ordinary session: its `.meta` was written, but `CompilationPipeline.GetAssemblies()` did not list the file among the sources, so the `[UxmlElement]` type it declares did not exist. The same move out and back fixed it.
+  Rare. Seen 2026-12-04.
+- **A theme's `@import` of a style sheet that is new in the same refresh can resolve to nothing.** `MenuTheme.tss` imported the new `MenuLook.uss`, the import was stored as null with no error, and every color the menus took from it came out as black and transparent, so the menus went invisible. A forced reimport of the importing sheet (`AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate)`) fixed it. After adding a sheet a theme imports, check the theme's `imports` (reflection on `StyleSheet`) or play and look.
+  Rare. Seen 2026-12.
 - **Win32 error 1224** (file mapped by the importer) when overwriting an imported asset right after a reload: run the step again.
   Intermittent; not seen in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **Keys queued with `InputSystem.QueueStateEvent`** do not reach the game while the editor is not in front.
@@ -118,6 +120,8 @@ How Unity, UI Toolkit and Mono work. Easy to get wrong from an eval; only the na
 - **`PointerEnterEvent` trickles down and does not bubble,** so a root `TrickleDown` listener sees every enter. Propagation flags can be read by reflection on `EventBase` (`propagation`, `tricklesDown`, `bubbles`).
 - **`PointerCaptureHelper.GetCapturingElement(panel, id)`** (not `panel.GetCapturingElement`) shows a stuck pointer capture.
 - **`VisualElement.GetClasses()` order** is not the order the classes were added, and differs between editor sessions: sort before comparing across sessions.
+- **A template's children are matched against the template's own container, not where they are shown.** With `content-container` in a UXML template, the children that an instance adds are drawn inside the content container, but a selector's parent and ancestors are matched along the instance's logical parent, the `TemplateContainer`. So `.side-panel .switch` never matched a switch added to a side panel; scope such a rule by a class on the `TemplateContainer` (`.side-panel-frame .switch`). Style variables still inherit through the drawn hierarchy.
+- **A border radius larger than half an element's height draws an ellipse,** not a pill: corners do not clamp to a common size as in CSS. A pill sets its radius to half its own height.
 - **A queued mouse scroll is not normalized.** Real wheel events reach `Mouse.scroll` as ±1 per notch (the native runtime normalizes them, `InputSettings.scrollDeltaBehavior`), but a `MouseState.scroll` queued with `QueueStateEvent` arrives as given: queue 1 for one notch, not 120.
 - **The mouse position reads (0, 0) until the mouse first moves** in a fresh play session, which is the bottom-left corner of the Game view, not "unknown".
 - **An eval runs in the user's culture:** `float.Parse("0.3")` throws a FormatException where the decimal sign is a comma. Parse and format numbers in an eval with `CultureInfo.InvariantCulture`.
