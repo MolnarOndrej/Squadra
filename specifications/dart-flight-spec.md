@@ -57,7 +57,7 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 
 ### Thrusters and what they show
 
-- **Main engine:** burning or off. It burns while the Dart speeds up along its nose: setting off, and braking tail-first, which is the same thrust with the Dart facing the other way. Burning shows the plume, easing in and out. Off shows no plume; after a burn the nozzle's heat glow fades over a few seconds.
+- **Main engine:** burning or off. It burns only in a trip's burns, while the Dart speeds up along its nose: setting off, and braking tail-first, which is the same thrust with the Dart facing the other way. Burning shows the plume, easing in and out. Off shows no plume; after a burn the nozzle's heat glow fades over a few seconds.
 - **RCS:** four clusters, two at the nose and two at the tail, one on each side. Each has ports firing sideways (outward); the nose clusters also have ports firing forward and the tail clusters ports firing rearward, so RCS can push the Dart any way across the battlefield without turning it. They fire as physics asks:
   - turning: a nose cluster pushes one way and the opposite tail cluster the other, once to start the turn and once to stop it;
   - sliding sideways: the nose and tail clusters on one side together;
@@ -86,8 +86,8 @@ Built with the battlefield model of [stage 3](dart-look-stage-3-battlefield-spec
 
 Plain C# in `Visuals/Rules` (`Squadra.Visuals`), tested in `Visuals/Tests`, used close up and on the battlefield alike:
 
-- **The trip plan:** from a trip's start and end places and headings, its time and the Dart look's flight settings, the sequence, and the Dart's place, heading and speed at any moment of it. It also plans the rest of a retimed trip from a Dart's current motion.
-- **The thrust:** from a moment of motion (acceleration along the nose and sideways, and how fast the turn speeds up or slows down), whether the main engine burns and which RCS ports fire, and how hard.
+- **The trip plan:** from a trip's start and end places and headings, its time and the Dart look's flight settings, the sequence, which thrusters each of its phases uses (the main engine for the burns, RCS for everything else), and the Dart's place, heading and speed at any moment of it. It also plans the rest of a retimed trip from a Dart's current motion.
+- **The thrust:** from which thrusters the moment's phase uses and its motion (acceleration along the nose and sideways, and how fast the turn speeds up or slows down), whether the main engine burns and which RCS ports fire, and how hard. The phase decides which thrusters fire and the motion only how hard, so an RCS hop never lights the main engine, however hard a squeezed one pushes. Motion outside a trip (sidesteps and turns in a battle front, corrections in orbit, the Showcase's RCS buttons) is RCS.
 - They replace what `DartMotion` gives today: the engine state from speed and acceleration, and the bank from the turn rate.
 
 ### The Dart look
@@ -138,7 +138,7 @@ No behavior-preserving refactor comes first: every user of the engine states and
   - sampling a trip in large steps or small ones gives the same place at the same moment;
   - a trip retimed partway continues from the Dart's motion without a jump and still arrives nose-first on time;
   - a fleet's per-Dart offsets are fixed per Dart and keep every arrival on time;
-  - the thrust: the main engine burns when speeding up along the nose, tail-first braking included, and is off while coasting or still; the right RCS ports fire for a turn either way, a sidestep either way, a hop forward and a settle;
+  - the thrust: the main engine burns in a trip's burns, tail-first braking included, and is off while coasting or still and throughout an RCS-only trip, squeezed or not; the right RCS ports fire for a turn either way, a sidestep either way, a hop forward and a settle;
   - invalid input (negative or non-finite times, distances or settings) is rejected, as `DartMotion` does today.
 - The match's tests must pass unchanged. `TypeFileConventionTests` covers any new type.
 - Played in `Showcase/Scenes/Showcase.unity`: flight mode from the top and three-quarter presets, at the closest view and the starting distance: each phase reads, the puffs come from the ports, the Dart arrives nose-first, and the heat glow fades after each burn. Each engine and RCS button. After the change, check the Showcase scene and the Dart prefab for missing scripts and lost serialized values.
