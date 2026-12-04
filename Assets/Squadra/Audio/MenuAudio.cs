@@ -4,18 +4,21 @@ namespace Squadra
 {
     /// <summary>
     /// Plays the menu's interface cues: one when the pointer enters a button or a keyboard move reaches a
-    /// control, one when a button or tab is activated or the map page changes, and a different one for
-    /// going back or cancelling a dialog.
+    /// control, one when a button or tab is activated or the map page changes, one for going back or
+    /// cancelling a dialog, and one when the player adjusts a volume slider.
     /// The screens and the menu navigation decide which cue an action gets; this component only plays it.
     /// </summary>
     public sealed class MenuAudio : MonoBehaviour
     {
+        const double SliderTickGap = 0.075;
+
         [SerializeField] AudioClip hover;
         [SerializeField] AudioClip select;
         [SerializeField] AudioClip back;
         [SerializeField] MenuAudioStyle style;
 
         AudioSource source;
+        double nextSliderTick;
 
         /// <summary>How many cues of each kind have played since the scene loaded. Read by play tests.</summary>
         public int HoverCount { get; private set; }
@@ -25,7 +28,7 @@ namespace Squadra
         public void Hover()
         {
             HoverCount++;
-            Play(hover, isHover: true);
+            if (style != null) Play(hover, style.HoverLevel);
         }
 
         public void Select()
@@ -40,6 +43,16 @@ namespace Squadra
             Play(back);
         }
 
+        public void SliderTick(float level)
+        {
+            double now = Time.unscaledTimeAsDouble;
+            if (style == null || now < nextSliderTick) return;
+
+            // Dragging can change the value every frame, even when the game is paused.
+            nextSliderTick = now + SliderTickGap;
+            Play(style.SliderTick, level);
+        }
+
         void Awake()
         {
             if (style == null)
@@ -50,10 +63,9 @@ namespace Squadra
             source.spatialBlend = 0f;
         }
 
-        void Play(AudioClip clip, bool isHover = false)
+        void Play(AudioClip clip, float level = 1f)
         {
             if (clip == null || source == null || style == null) return;
-            float level = isHover ? style.HoverLevel : 1f;
             source.PlayOneShot(clip, style.Volume * level * GameSettings.SfxVolume);
         }
     }

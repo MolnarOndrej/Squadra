@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.MenuAudioStyle
   volume: 0.6
   hoverLevel: 0.5
+  sliderTick: {fileID: 8300000, guid: 317a882a9b714bd2a3663a6e2d29a88c, type: 3}
