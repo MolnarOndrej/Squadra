@@ -1,5 +1,7 @@
 # Stage 5 of 6: Playable endless sandbox and testing controls
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) supersedes the requirement for a connection between starting fleet endpoints and removes the route lines.
+
 ## Problem Statement
 
 The Sandbox shows a static battlefield in Edit Mode. An author can pose a fleet in transit, a capture or a battle, but must recreate that situation to see it play out. Static previews also cannot demonstrate orbit behavior or production. Normal missions also restrict control to one player and end on victory or defeat, interrupting experiments. The author needs a controllable setup that remains usable indefinitely and cannot save accidental Play Mode changes.

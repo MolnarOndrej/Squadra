@@ -1,5 +1,7 @@
 # Squadra Mission Editor
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) supersedes connection authoring, route distance overlays and the version 1 mission format described here.
+
 > **Superseded in part by [Escape and right-click cancellation](mission-editor-cancel-spec.md).** Escape, and now a right-click on the canvas, cancel one step at a time: a pending tool or connection first, keeping the selection, then the selection itself. A right-drag still pans. The text below is kept as written.
 
 ## Problem Statement

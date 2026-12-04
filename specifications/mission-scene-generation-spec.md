@@ -1,5 +1,7 @@
 # Squadra JSON-driven mission scene generation
 
+> **Superseded in part.** [Direct fleet travel](direct-fleet-travel-spec.md) supersedes authored route enforcement, world name assignment, and the idle and transit lines described here.
+
 > **Superseded in part by [Camera zoom and panning](camera-zoom-spec.md).** That specification lets the player zoom and move the camera in a mission. A mission opens at the same scale whatever its map's size, centred on the player's starting world, and the view fitted to all worlds described under Camera and preserved presentation becomes the furthest the player can zoom out. The text below is kept as written.
 
 ## Problem Statement
