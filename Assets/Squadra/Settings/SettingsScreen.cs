@@ -272,6 +272,7 @@ namespace Squadra
         Slider BindVolume(VisualElement screen, string name, System.Action<float> apply, float minimumTickLevel = 1f)
         {
             var slider = screen.Q<Slider>(name + "Slider");
+            new SliderKeyNavigation(slider);
             var readout = screen.Q<Label>(name + "Value");
             bool dragging = false;
 
