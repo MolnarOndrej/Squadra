@@ -114,6 +114,15 @@ namespace Squadra.EditorTools
             return AssetDatabase.LoadAssetAtPath<AudioClip>(ClipPath(sound));
         }
 
+        internal static MenuAudio AddMenuAudio(GameObject gameObject)
+        {
+            var cues = gameObject.AddComponent<MenuAudio>();
+            SceneWiring.Wire(cues, "hover", LoadClip(MenuHover));
+            SceneWiring.Wire(cues, "select", LoadClip(MenuSelect));
+            SceneWiring.Wire(cues, "back", LoadClip(MenuBack));
+            return cues;
+        }
+
         /// <summary>The first track in the music folder, or null when there is none.</summary>
         public static AudioClip LoadMusic()
         {

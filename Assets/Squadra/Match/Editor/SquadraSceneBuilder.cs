@@ -403,10 +403,7 @@ namespace Squadra.EditorTools
             document.panelSettings = panel;
             document.visualTreeAsset = layout;
 
-            var cues = go.AddComponent<MenuAudio>();
-            Wire(cues, "hover", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuHover));
-            Wire(cues, "select", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuSelect));
-            Wire(cues, "back", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuBack));
+            MenuAudio cues = SquadraSoundBuilder.AddMenuAudio(go);
 
             var results = go.AddComponent<ResultsScreen>();
             Wire(results, "document", document);
@@ -430,10 +427,7 @@ namespace Squadra.EditorTools
             document.visualTreeAsset = layout;
             document.sortingOrder = PauseDocumentOrder;
 
-            var cues = go.AddComponent<MenuAudio>();
-            Wire(cues, "hover", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuHover));
-            Wire(cues, "select", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuSelect));
-            Wire(cues, "back", SquadraSoundBuilder.LoadClip(SquadraSoundBuilder.MenuBack));
+            MenuAudio cues = SquadraSoundBuilder.AddMenuAudio(go);
 
             var pause = go.AddComponent<PauseMenu>();
             Wire(pause, "document", document);
