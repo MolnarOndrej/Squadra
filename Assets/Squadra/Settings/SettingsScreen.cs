@@ -82,7 +82,7 @@ namespace Squadra
             screen.Q("vsyncRow").EnableInClassList("hidden", !GameSettings.VSyncSupported);
 
             masterSlider = BindVolume(screen, "master", value => GameSettings.MasterVolume = value);
-            musicSlider = BindVolume(screen, "music", value => GameSettings.MusicVolume = value);
+            musicSlider = BindVolume(screen, "music", value => GameSettings.MusicVolume = value, minimumTickLevel: 0.7f);
             sfxSlider = BindVolume(screen, "sfx", value => GameSettings.SfxVolume = value);
 
             muteToggle = screen.Q<Toggle>("muteInBackgroundToggle");
@@ -267,7 +267,7 @@ namespace Squadra
         // ------------------------------------------------------------------ volume
 
         // A drag is heard while it moves and saved once, on release. Keyboard steps save as they happen.
-        Slider BindVolume(VisualElement screen, string name, System.Action<float> apply)
+        Slider BindVolume(VisualElement screen, string name, System.Action<float> apply, float minimumTickLevel = 1f)
         {
             var slider = screen.Q<Slider>(name + "Slider");
             var readout = screen.Q<Label>(name + "Value");
@@ -275,7 +275,9 @@ namespace Squadra
 
             slider.RegisterValueChangedCallback(change =>
             {
-                apply(change.newValue / 100f);
+                float volume = change.newValue / 100f;
+                apply(volume);
+                sounds.SliderTick(Mathf.Lerp(minimumTickLevel, 1f, volume));
                 readout.text = Mathf.RoundToInt(change.newValue) + "%";
                 if (!dragging) GameSettings.Save();
             });
