@@ -2,29 +2,30 @@ using System;
 using System.Collections.Generic;
 using Squadra.Campaign;
 using Squadra.Menus;
+using Squadra.Preparation;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Squadra
 {
     /// <summary>
-    /// The campaign map: the catalog's missions as a row of connected dots, a page at a time. Each dot
-    /// shows whether its mission is completed, available, locked or only a preview, and an available one
-    /// launches its mission. When a mission has just been unlocked the map opens on its page and plays
-    /// the unlock once.
+    /// The campaign map: the catalog's missions as a row of cards, a page at a time, in the order they are
+    /// played. Each card shows its mission's number and name and whether it is completed, available, locked
+    /// or only a preview, and an available one launches its mission. When a mission has just been unlocked
+    /// the map opens on its page and plays the unlock once.
     /// </summary>
     public sealed class MissionMap : MonoBehaviour
     {
-        const string LitConnectorClass = "mission__connector--lit";
         const string UnlockingClass = "mission--unlocking";
         const string DenseClass = "mission-slots--dense";
 
-        // Above this many dots per page the slots get narrow, so the dots and labels shrink.
+        // Above this many cards per page the cards get narrow, so their numbers and labels shrink.
         const int DenseFrom = 7;
 
-        // The unlock reveal, in milliseconds.
+        // The unlock reveal, in milliseconds. The wait that once lit the line from the mission before is
+        // kept, so the reveal keeps its timing.
         const long RevealDelay = 450;
-        const long ConnectorTime = 550;
+        const long LeadTime = 550;
         const long PulseTime = 500;
 
         static readonly string[] StateClasses =
@@ -40,7 +41,7 @@ namespace Squadra
         sealed class Slot
         {
             public Button Root;
-            public VisualElement Connector;
+            public Label Number;
             public MenuIcon Icon;
             public Label Name;
             public Label Status;
@@ -194,8 +195,8 @@ namespace Squadra
             return true;
         }
 
-        // A page turn can lock or empty the dot that had the keyboard focus, or disable the arrow that
-        // was just used at the last page. Focus then moves to a dot that can be played, or failing that
+        // A page turn can lock or empty the card that had the keyboard focus, or disable the arrow that
+        // was just used at the last page. Focus then moves to a card that can be played, or failing that
         // to the arrow that still leads somewhere.
         void KeepFocus(int direction)
         {
@@ -242,6 +243,7 @@ namespace Squadra
                 if (!used)
                 {
                     slot.Root.SetEnabled(false);
+                    slot.Number.text = string.Empty;
                     slot.Name.text = string.Empty;
                     slot.Status.text = string.Empty;
                     continue;
@@ -250,13 +252,6 @@ namespace Squadra
                 int index = first + i;
                 bool pending = CampaignRules.NeedsReveal(missions, progress, index);
                 Show(slot, index, pending ? MissionState.Locked : CampaignRules.StateOf(missions, progress, index));
-
-                // The line to the next dot is lit once that mission is open to play.
-                bool linked = i + 1 < count;
-                slot.Connector.EnableInClassList("hidden", !linked);
-                slot.Connector.EnableInClassList(LitConnectorClass, linked
-                    && CampaignRules.CanLaunch(missions, progress, index + 1)
-                    && !CampaignRules.NeedsReveal(missions, progress, index + 1));
 
                 if (pending && open) Reveal(i);
             }
@@ -282,30 +277,29 @@ namespace Squadra
                 var slot = new Slot { Root = new Button() };
                 slot.Root.AddToClassList("mission");
 
-                // First, so the dots (its own and the next slot's) are drawn over the line.
-                slot.Connector = new VisualElement { pickingMode = PickingMode.Ignore };
-                slot.Connector.AddToClassList("mission__connector");
-                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
-                fill.AddToClassList("mission__connector-fill");
-                slot.Connector.Add(fill);
-                slot.Root.Add(slot.Connector);
-
-                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
-                dot.AddToClassList("mission__dot");
-                var core = new VisualElement { pickingMode = PickingMode.Ignore };
-                core.AddToClassList("mission__core");
-                dot.Add(core);
+                // The number and the state tile along the top, the name and the status at the foot.
+                var top = new VisualElement { pickingMode = PickingMode.Ignore };
+                top.AddToClassList("mission__top");
+                slot.Number = new Label { pickingMode = PickingMode.Ignore };
+                slot.Number.AddToClassList("mission__number");
+                top.Add(slot.Number);
+                var tile = new VisualElement { pickingMode = PickingMode.Ignore };
+                tile.AddToClassList("mission__tile");
                 slot.Icon = new MenuIcon();
                 slot.Icon.AddToClassList("mission__icon");
-                dot.Add(slot.Icon);
-                slot.Root.Add(dot);
+                tile.Add(slot.Icon);
+                top.Add(tile);
+                slot.Root.Add(top);
 
+                var foot = new VisualElement { pickingMode = PickingMode.Ignore };
+                foot.AddToClassList("mission__foot");
                 slot.Name = new Label { pickingMode = PickingMode.Ignore };
                 slot.Name.AddToClassList("mission__name");
-                slot.Root.Add(slot.Name);
+                foot.Add(slot.Name);
                 slot.Status = new Label { pickingMode = PickingMode.Ignore };
                 slot.Status.AddToClassList("mission__status");
-                slot.Root.Add(slot.Status);
+                foot.Add(slot.Status);
+                slot.Root.Add(foot);
 
                 slot.Root.clicked += () => Activate(slot);
                 slotRow.Add(slot.Root);
@@ -320,28 +314,41 @@ namespace Squadra
             slot.Root.RemoveFromClassList(UnlockingClass);
             slot.Root.SetEnabled(state == MissionState.Available || state == MissionState.Completed);
 
-            slot.Name.text = MissionCatalog.LabelFor(index).ToUpperInvariant();
-            slot.Icon.Kind = state == MissionState.Completed ? MenuIconKind.Check : MenuIconKind.Lock;
+            slot.Number.text = (index + 1).ToString("00");
+            slot.Name.text = NameOf(index, state);
+            slot.Icon.Kind = state == MissionState.Completed ? MenuIconKind.Check
+                : state == MissionState.Available ? MenuIconKind.Dart
+                : MenuIconKind.Lock;
             slot.Root.tooltip = state == MissionState.Unavailable ? missions[index].Problem : string.Empty;
             switch (state)
             {
                 case MissionState.Completed:
-                    slot.Status.text = "COMPLETED";
+                    slot.Status.text = "Completed";
                     break;
                 case MissionState.Available:
-                    slot.Status.text = string.Empty; // the lit dot says it; only the other states are labeled
+                    slot.Status.text = string.Empty; // its outline and Dart say it; only the other states are labeled
                     break;
                 case MissionState.Locked:
-                    slot.Status.text = "LOCKED\nComplete " + MissionCatalog.LabelFor(index - 1);
+                    slot.Status.text = "Complete " + MissionCatalog.LabelFor(index - 1);
                     break;
                 case MissionState.Unavailable:
                     // The full reason is in the log, written when the mission was prepared.
-                    slot.Status.text = "UNAVAILABLE\nCould not be loaded";
+                    slot.Status.text = "Could not be loaded";
                     break;
                 default:
-                    slot.Status.text = "COMING SOON";
+                    slot.Status.text = string.Empty; // its name says it: "Coming soon"
                     break;
             }
+        }
+
+        // The name the mission's file gives it; a preview has no file yet, and a mission that could not be
+        // loaded has no name to show.
+        string NameOf(int index, MissionState state)
+        {
+            if (state == MissionState.Preview) return "Coming soon";
+            return MissionLibrary.TryGet(missions[index].Id, out PreparedMission mission)
+                ? mission.Name
+                : MissionCatalog.LabelFor(index);
         }
 
         void Activate(Slot slot)
@@ -352,19 +359,14 @@ namespace Squadra
 
         // ------------------------------------------------------------------ unlock reveal
 
-        // The dot starts out locked; the line from the mission before it lights up (when that mission is
-        // on this page too), then the lock gives way with a pulse. Only then is the reveal acknowledged.
+        // The card starts out locked, then the lock gives way to the Dart with a pulse of its tile, a moment
+        // later when the mission before it is on this page too. Only then is the reveal acknowledged.
         void Reveal(int slotIndex)
         {
             Slot slot = slots[slotIndex];
             int mission = slot.Mission;
             long unlockAt = RevealDelay;
-            if (slotIndex > 0)
-            {
-                VisualElement connector = slots[slotIndex - 1].Connector;
-                Schedule(slot, RevealDelay, () => connector.AddToClassList(LitConnectorClass));
-                unlockAt += ConnectorTime;
-            }
+            if (slotIndex > 0) unlockAt += LeadTime;
 
             Schedule(slot, unlockAt, () =>
             {
