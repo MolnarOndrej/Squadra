@@ -25,6 +25,7 @@ namespace Squadra
 
         [SerializeField] UIDocument document;
         [SerializeField] MissionEditorShell shell;
+        [SerializeField] MenuAudio sounds;
 
         MissionEditorSession session;
         VisualElement root;
@@ -216,6 +217,7 @@ namespace Squadra
 
         void OnDialogOpened()
         {
+            sounds?.DialogOpen();
             // Nothing under a dialog can be used: not by the pointer, which the dialog's layer stops,
             // and not by the keyboard, because the controls are disabled.
             canvas.EndGesture();

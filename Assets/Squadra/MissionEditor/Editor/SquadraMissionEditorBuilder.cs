@@ -57,6 +57,7 @@ namespace Squadra.EditorTools
             var cameraObject = new GameObject("Camera") { tag = "MainCamera" };
             cameraObject.transform.position = new Vector3(0f, 0f, -10f);
             var camera = cameraObject.AddComponent<Camera>();
+            cameraObject.AddComponent<AudioListener>();
             camera.orthographic = true;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Palette.Void;
@@ -72,6 +73,7 @@ namespace Squadra.EditorTools
             var view = editorObject.AddComponent<MissionEditorView>();
             SceneWiring.Wire(view, "document", document);
             SceneWiring.Wire(view, "shell", shell);
+            SceneWiring.Wire(view, "sounds", SquadraSoundBuilder.AddMenuAudio(editorObject));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();

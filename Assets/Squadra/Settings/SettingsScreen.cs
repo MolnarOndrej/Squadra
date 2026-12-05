@@ -76,6 +76,7 @@ namespace Squadra
             {
                 GameSettings.VSync = change.newValue;
                 GameSettings.Save();
+                sounds.Select();
             });
             screen.Q("displayModeRow").EnableInClassList("hidden", !GameSettings.DisplaySupported);
             screen.Q("resolutionRow").EnableInClassList("hidden", !GameSettings.DisplaySupported);
@@ -90,6 +91,7 @@ namespace Squadra
             {
                 GameSettings.MuteInBackground = change.newValue;
                 GameSettings.Save();
+                sounds.Select();
             });
 
             fields = new VisualElement[]
@@ -190,6 +192,7 @@ namespace Squadra
             GameSettings.GameSpeed = GameClock.Speeds[index];
             GameSettings.Save();
             ShowGameSpeed();
+            sounds.Select();
         }
 
         // ------------------------------------------------------------------ display

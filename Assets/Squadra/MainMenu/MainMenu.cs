@@ -292,11 +292,7 @@ namespace Squadra
                 sounds.Select();
                 OpenSettings();
             };
-            quitButton.clicked += () =>
-            {
-                sounds.Select();
-                AskToQuit();
-            };
+            quitButton.clicked += AskToQuit;
             mapBackButton.clicked += Back;
             root.Q<Button>("settingsBackButton").clicked += Back;
             dialog = new MenuDialog(root.Q("dialog"), sounds, OnDialogOpened, OnDialogClosed);
