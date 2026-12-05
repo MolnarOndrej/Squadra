@@ -88,6 +88,132 @@ namespace Squadra
                     painter.Stroke();
                     break;
 
+                case MenuIconKind.Sandbox:
+                    painter.lineWidth = size * 0.085f;
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.5f, 0.12f));
+                    painter.LineTo(At(0.85f, 0.31f));
+                    painter.LineTo(At(0.85f, 0.69f));
+                    painter.LineTo(At(0.5f, 0.88f));
+                    painter.LineTo(At(0.15f, 0.69f));
+                    painter.LineTo(At(0.15f, 0.31f));
+                    painter.ClosePath();
+                    painter.MoveTo(At(0.15f, 0.31f));
+                    painter.LineTo(At(0.5f, 0.5f));
+                    painter.LineTo(At(0.85f, 0.31f));
+                    painter.MoveTo(At(0.5f, 0.5f));
+                    painter.LineTo(At(0.5f, 0.88f));
+                    painter.Stroke();
+                    break;
+
+                case MenuIconKind.Players:
+                    painter.lineWidth = size * 0.085f;
+                    painter.BeginPath();
+                    painter.Arc(At(0.38f, 0.34f), size * 0.14f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    painter.Stroke();
+                    painter.BeginPath();
+                    painter.Arc(At(0.38f, 0.86f), size * 0.25f, Angle.Degrees(180f), Angle.Degrees(360f));
+                    painter.Stroke();
+                    painter.BeginPath();
+                    painter.Arc(At(0.7f, 0.3f), size * 0.11f, Angle.Degrees(-120f), Angle.Degrees(120f));
+                    painter.Stroke();
+                    painter.BeginPath();
+                    painter.Arc(At(0.7f, 0.82f), size * 0.2f, Angle.Degrees(255f), Angle.Degrees(360f));
+                    painter.Stroke();
+                    break;
+
+                case MenuIconKind.Settings:
+                    painter.lineWidth = size * 0.085f;
+                    painter.BeginPath();
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float y = 0.24f + 0.26f * i;
+                        painter.MoveTo(At(0.14f, y));
+                        painter.LineTo(At(0.86f, y));
+                    }
+
+                    painter.Stroke();
+                    painter.BeginPath();
+                    painter.Arc(At(0.66f, 0.24f), size * 0.1f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    painter.Fill();
+                    painter.BeginPath();
+                    painter.Arc(At(0.34f, 0.5f), size * 0.1f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    painter.Fill();
+                    painter.BeginPath();
+                    painter.Arc(At(0.58f, 0.76f), size * 0.1f, Angle.Degrees(0f), Angle.Degrees(360f));
+                    painter.Fill();
+                    break;
+
+                case MenuIconKind.Power:
+                    painter.lineWidth = size * 0.1f;
+                    painter.BeginPath();
+                    painter.Arc(At(0.5f, 0.55f), size * 0.32f, Angle.Degrees(-55f), Angle.Degrees(235f));
+                    painter.Stroke();
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.5f, 0.12f));
+                    painter.LineTo(At(0.5f, 0.48f));
+                    painter.Stroke();
+                    break;
+
+                case MenuIconKind.Restart:
+                    // Clockwise from the upper right round to the top, leaving a gap the arrowhead points into.
+                    painter.lineWidth = size * 0.1f;
+                    painter.BeginPath();
+                    painter.Arc(At(0.5f, 0.5f), size * 0.3f, Angle.Degrees(-30f), Angle.Degrees(245f));
+                    painter.Stroke();
+                    float end = 250f * Mathf.Deg2Rad;
+                    Vector2 point = At(0.5f, 0.5f) + new Vector2(Mathf.Cos(end), Mathf.Sin(end)) * (size * 0.3f);
+                    var along = new Vector2(-Mathf.Sin(end), Mathf.Cos(end));
+                    var across = new Vector2(along.y, -along.x);
+                    painter.BeginPath();
+                    painter.MoveTo(point + along * (size * 0.2f));
+                    painter.LineTo(point - along * (size * 0.04f) + across * (size * 0.17f));
+                    painter.LineTo(point - along * (size * 0.04f) - across * (size * 0.17f));
+                    painter.ClosePath();
+                    painter.Fill();
+                    break;
+
+                case MenuIconKind.Exit:
+                    painter.lineWidth = size * 0.085f;
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.56f, 0.32f));
+                    painter.LineTo(At(0.56f, 0.14f));
+                    painter.LineTo(At(0.16f, 0.14f));
+                    painter.LineTo(At(0.16f, 0.86f));
+                    painter.LineTo(At(0.56f, 0.86f));
+                    painter.LineTo(At(0.56f, 0.68f));
+                    painter.MoveTo(At(0.4f, 0.5f));
+                    painter.LineTo(At(0.88f, 0.5f));
+                    painter.MoveTo(At(0.73f, 0.35f));
+                    painter.LineTo(At(0.88f, 0.5f));
+                    painter.LineTo(At(0.73f, 0.65f));
+                    painter.Stroke();
+                    break;
+
+                case MenuIconKind.Launch:
+                    // The plane's nose at the right, its folded tail notched in at the left.
+                    painter.lineWidth = size * 0.085f;
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.21f, 0.17f));
+                    painter.LineTo(At(0.83f, 0.5f));
+                    painter.LineTo(At(0.21f, 0.83f));
+                    painter.LineTo(At(0.37f, 0.5f));
+                    painter.ClosePath();
+                    painter.Stroke();
+                    break;
+
+                case MenuIconKind.Play:
+                    // Filled, and stroked thinly as well to round its corners.
+                    painter.lineWidth = size * 0.06f;
+                    painter.BeginPath();
+                    painter.MoveTo(At(0.29f, 0.19f));
+                    painter.LineTo(At(0.79f, 0.5f));
+                    painter.LineTo(At(0.29f, 0.81f));
+                    painter.ClosePath();
+                    painter.Fill();
+                    painter.Stroke();
+                    break;
+
                 default:
                     float tip = kind == MenuIconKind.Previous ? 0.36f : 0.64f;
                     float tail = kind == MenuIconKind.Previous ? 0.6f : 0.4f;

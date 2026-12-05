@@ -4,6 +4,7 @@
     <ui:Style src="../../Menus/UI/Menu.uss" />
     <ui:Style src="../../Menus/UI/MenuIconButton.uss" />
     <ui:Style src="../../Menus/UI/MenuTooltip.uss" />
+    <ui:Style src="../../Menus/UI/MenuWallpaper.uss" />
     <ui:Style src="PauseMenu.uss" />
     <ui:VisualElement picking-mode="Ignore" class="pause-root">
         <ui:VisualElement name="battlefieldToolbar" picking-mode="Ignore" class="battlefield-toolbar">
@@ -11,20 +12,20 @@
         </ui:VisualElement>
         <ui:VisualElement name="pauseScrim" picking-mode="Ignore" class="pause-root pause-scrim" />
         <ui:VisualElement name="pauseRoot" class="menu-root menu-root--pointer pause-root hidden">
+            <Squadra.MenuWallpaper name="pauseWallpaper" class="pause-wallpaper" />
 
             <ui:VisualElement name="pauseScreen" class="screen pause-screen hidden">
-                <ui:Label name="pauseHeading" text="PAUSED" class="screen-title pause__heading" />
-                <ui:VisualElement class="title-rule pause__rule" />
+                <ui:Label name="pauseHeading" text="Paused" class="screen-title pause__heading" />
                 <ui:VisualElement name="pauseButtons" class="pause__buttons">
-                    <ui:Button name="resumeButton" text="RESUME" class="menu-button" />
-                    <ui:Button name="restartButton" text="RESTART" class="menu-button" />
-                    <ui:Button name="pauseSettingsButton" text="SETTINGS" class="menu-button" />
-                    <ui:Button name="quitToMenuButton" text="QUIT TO MENU" class="menu-button" />
-                    <ui:Button name="quitToDesktopButton" text="QUIT TO DESKTOP" class="menu-button" />
+                    <Squadra.MenuButton name="resumeButton" icon="Launch" caption="Resume" class="action--blue" />
+                    <Squadra.MenuButton name="restartButton" icon="Restart" caption="Restart" class="action--teal" />
+                    <Squadra.MenuButton name="pauseSettingsButton" icon="Settings" caption="Settings" class="action--gold" />
+                    <Squadra.MenuButton name="quitToMenuButton" icon="Exit" caption="Quit to Menu" class="action--violet" />
+                    <Squadra.MenuButton name="quitToDesktopButton" icon="Power" caption="Quit to Desktop" class="action--coral" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />
+            <ui:Instance template="Settings" name="settingsScreen" class="screen screen--page hidden" />
 
             <ui:Instance template="Dialog" name="dialog" class="modal hidden" />
 

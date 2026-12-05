@@ -11,9 +11,10 @@ namespace Squadra
         /// <summary>
         /// Opens the confirmation dialog over the current screen. Only the dialog can be used until it
         /// closes, and Cancel has the focus. <paramref name="message"/> gets the seconds left when
-        /// <paramref name="timeout"/> is set; running out of time cancels.
+        /// <paramref name="timeout"/> is set; running out of time cancels. The dialog shows the icon and the
+        /// color of the action it asks about.
         /// </summary>
         void ShowDialog(string title, Func<int, string> message, Action onConfirm, Action onCancel,
-            float timeout = 0f);
+            MenuIconKind icon, ActionColor color, float timeout = 0f);
     }
 }

@@ -1,70 +1,159 @@
 /*
  * Squadra main menu. Laid out for a 1920 x 1080 panel; the panel settings scale it to the window. It is
- * used together with Menu.uss in Menus/UI, which supplies the colors, the screens, the buttons, Settings,
- * the dialog and the fade, and describes how the pointer and keyboard highlighting works.
+ * used together with Menu.uss in Menus/UI, which supplies the buttons, Settings, the dialog and the fade,
+ * and describes how the pointer and keyboard highlighting works; the colors, radii and fonts are the names
+ * of MenuLook.uss.
  */
 
-/* ------------------------------------------------------------------ screens */
+/* ------------------------------------------------------------------ main screen */
 
-.title {
-    margin-top: 64px;
-    padding-left: 44px;
-    font-size: 148px;
-    letter-spacing: 44px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    text-shadow: 0 0 28px rgba(63, 169, 255, 0.6);
+/* The logo and the column of buttons on the left, the quick-play card on the right. */
+.main-screen {
+    flex-direction: row;
+    align-items: stretch;
+    padding: 0;
 }
 
-.screen-subtitle {
-    margin-top: 4px;
-    font-size: 24px;
-    letter-spacing: 3px;
+.main-column {
+    width: 760px;
+    padding: 120px 0 0 0;
+    padding-left: var(--screen-edge);
+}
+
+.main-side {
+    flex-grow: 1;
+    align-items: flex-end;
+    padding: 180px 150px 0 0;
+}
+
+/*
+ * SQUADRA in the Squadra Logo font (Visuals/Fonts, built by Art/LogoFont/logo_font.py): Sora Bold's letters with
+ * the A drawn as the Dart, so both Darts are spaced by the font as any letter is.
+ */
+.logo {
+    margin: 0 0 14px 0;
+    padding: 0;
+    font-size: 112px;
+    -unity-font-definition: url("../../Visuals/Fonts/SquadraLogo-Bold.ttf");
+    color: var(--text);
+}
+
+/* The game's version, small under the logo (MainMenu fills it in from the Player settings). */
+.version {
+    margin: 0 0 46px 6px;
+    padding: 0;
+    font-size: 18px;
+    color: var(--text-faint);
+}
+
+.main-buttons {
+    width: 560px;
+}
+
+/* ------------------------------------------------------------------ quick-play card */
+
+/* The next mission: its small map, its place in the campaign, its name, then Play mission and Mission map. */
+.quick-card {
+    width: 800px;
+    padding: 40px;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-panel);
+}
+
+.quick-map {
+    height: 330px;
+    margin-bottom: 34px;
+    background-color: var(--track);
+    border-radius: var(--radius-tile);
+    overflow: hidden;
+}
+
+/* A world's starting Darts, centered on its circle (QuickPlayMap sets the box and the size). */
+.quick-map__count {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-bold);
+    -unity-text-align: middle-center;
+    color: var(--text);
+}
+
+.quick-map__count--neutral {
     color: var(--text-dim);
 }
 
-/* ------------------------------------------------------------------ buttons */
+.quick-card__place {
+    align-self: flex-start;
+    margin: 0;
+    padding: 9px 16px;
+    font-size: 16px;
+    letter-spacing: 1px;
+    -unity-font-definition: var(--font-semibold);
+    color: var(--accent);
+    background-color: var(--accent-tint);
+    border-radius: 13px;
+}
 
-.main-buttons {
-    flex-grow: 1;
-    justify-content: center;
-    width: 540px;
-    padding-bottom: 60px;
+.quick-card__name {
+    margin: 20px 0 32px 0;
+    padding: 0;
+    font-size: 48px;
+    -unity-font-definition: var(--font-bold);
+    white-space: normal;
+    color: var(--text);
+}
+
+.quick-card__buttons {
+    flex-direction: row;
+}
+
+.quick-card__button {
+    margin-right: 16px;
 }
 
 /* ------------------------------------------------------------------ mission map */
 
+/*
+ * The cards and the progress bar under them, from the top of the screen's body like any screen's content,
+ * with the page arrows at either side centered on the cards: an arrow's top margin is half a card's height
+ * less half its own.
+ */
 .map-body {
-    flex-grow: 1;
     flex-direction: row;
-    align-items: center;
     align-self: stretch;
 }
 
+.map-missions {
+    flex-grow: 1;
+}
+
 .page-arrow {
+    flex-shrink: 0;
     width: 92px;
     height: 92px;
-    margin: 0 0 148px 0;
+    margin: 154px 0 0 0;
     padding: 0;
     align-items: center;
     justify-content: center;
     background-color: var(--panel);
     border-width: 2px;
-    border-color: var(--line);
+    border-color: var(--panel-line);
     border-radius: 46px;
     transition-duration: 0.14s;
 }
 
 .menu-root .page-arrow:hover,
 .menu-root .page-arrow:focus {
-    border-color: var(--line);
+    border-color: var(--panel-line);
     background-color: var(--panel);
 }
 
 .menu-root .page-arrow:focus {
-    border-color: var(--accent);
-    background-color: var(--accent-wash);
-    scale: 1.06;
+    border-color: var(--accent-line);
+    background-color: var(--focus);
+    box-shadow: 0 0 0 5px var(--accent-halo);
 }
 
 .page-arrow:disabled {
@@ -75,215 +164,250 @@
 .page-arrow__icon {
     width: 44px;
     height: 44px;
-    --icon-color: #E6ECFF;
+    --icon-color: var(--text);
 }
 
 .menu-root .page-arrow:focus > .page-arrow__icon {
-    --icon-color: #FFD166;
+    --icon-color: var(--accent);
 }
 
-/* A dark band behind the dots keeps their labels readable over the nebula and the scenery. */
+/*
+ * The cards in a row, in the order they are played; the arrows turn the pages at either side. The negative
+ * margins take back the cards' outer margins, so the first and last cards' edges are the row's.
+ */
 .mission-slots {
-    flex-grow: 1;
     flex-direction: row;
-    margin: 0 28px;
-    background-color: rgba(8, 11, 28, 0.7);
-    border-width: 1px;
-    border-color: var(--line-faint);
-    border-radius: 12px;
+    margin: 0 -12px;
 }
 
+.page-arrow--previous {
+    margin-right: 32px;
+}
+
+.page-arrow--next {
+    margin-left: 32px;
+}
+
+/*
+ * A mission: its number large in the mission's color (the accent until the campaign has moods) and its
+ * state tile along the top, its name and status at the foot. The mission to play next carries the focus
+ * look's outline and halo even without the focus; locked cards and previews are drawn fainter.
+ */
 .mission {
     flex-grow: 1;
     flex-basis: 0;
-    align-items: center;
-    justify-content: flex-start;
-    height: 300px;
-    margin: 0;
-    padding: 24px 0 0 0;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    border-radius: 0;
+    justify-content: space-between;
+    height: 400px;
+    margin: 0 12px;
+    padding: 30px;
+    background-color: var(--panel);
+    border-width: 2px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-panel);
+    -unity-text-align: upper-left;
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: 0.14s;
 }
 
 .menu-root .mission:hover,
-.menu-root .mission:focus,
 .menu-root .mission:active {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
+    background-color: var(--panel);
+    border-color: var(--panel-line);
+}
+
+.menu-root .mission:focus {
+    background-color: var(--focus);
+    border-color: var(--accent-line);
+    box-shadow: 0 0 0 5px var(--accent-halo);
+}
+
+.menu-root--pointer .mission:active,
+.menu-root--keys .mission:active {
+    background-color: var(--accent-press);
 }
 
 .mission:disabled {
     opacity: 1;
+    transition-duration: 0s;
+}
+
+/* A locked mission shows a press and does nothing (DisabledPress), at once, as a disabled button does (Menu.uss). */
+.menu-root .mission.disabled-press:disabled {
+    background-color: var(--accent-press);
 }
 
 .mission--empty {
     visibility: hidden;
 }
 
-/* Runs from this dot's center to the next dot's center, underneath both. */
-.mission__connector {
-    position: absolute;
-    left: 50%;
-    top: 73px;
-    width: 100%;
-    height: 6px;
-    background-color: rgba(135, 145, 176, 0.3);
+.mission__top {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
 }
 
-.mission__connector-fill {
-    width: 0;
-    height: 100%;
-    background-color: var(--accent);
-    transition-duration: 0.5s;
+.mission__number {
+    margin: 0;
+    padding: 0;
+    font-size: 58px;
+    -unity-font-definition: var(--font-bold);
+    color: var(--accent);
 }
 
-.mission__connector--lit > .mission__connector-fill {
-    width: 100%;
-}
-
-.mission__dot {
-    width: 104px;
-    height: 104px;
+/* The state's tile: a tick when completed, a play icon when available, a lock otherwise. */
+.mission__tile {
+    width: 54px;
+    height: 54px;
     align-items: center;
     justify-content: center;
-    background-color: var(--panel-solid);
-    border-width: 4px;
-    border-color: var(--text-dim);
-    border-radius: 52px;
-    transition-duration: 0.18s;
+    background-color: var(--control);
+    border-radius: var(--radius-tile);
+    transition-property: scale, background-color;
+    transition-duration: 0.2s;
 }
 
-.mission__core {
-    display: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 20px;
-    background-color: var(--accent);
-}
-
+/* An icon reads its color from --icon-color, which has to be set by a rule that matches the icon itself. */
 .mission__icon {
-    width: 52px;
-    height: 52px;
-    --icon-color: #8791B0;
+    width: 28px;
+    height: 28px;
+    --icon-color: var(--text-dim);
 }
 
 .mission__name {
-    margin-top: 22px;
-    font-size: 26px;
-    letter-spacing: 4px;
-    -unity-font-style: bold;
-    -unity-text-align: upper-center;
+    margin: 0;
+    padding: 0;
+    font-size: 27px;
+    white-space: normal;
+    -unity-font-definition: var(--font-semibold);
     color: var(--text);
 }
 
 .mission__status {
-    margin-top: 6px;
+    margin: 10px 0 0 0;
+    padding: 0;
     font-size: 18px;
-    letter-spacing: 2px;
     white-space: normal;
-    -unity-text-align: upper-center;
     color: var(--text-dim);
 }
 
-.mission--preview > .mission__dot {
-    border-color: rgba(135, 145, 176, 0.45);
+.mission--completed .mission__tile {
+    background-color: var(--accent-tint);
 }
 
-.mission--preview > .mission__dot > .mission__icon {
-    --icon-color: rgba(135, 145, 176, 0.7);
-}
-
-.mission--preview > .mission__name,
-.mission--locked > .mission__name,
-.mission--unavailable > .mission__name {
-    color: var(--text-dim);
-}
-
-.mission--unavailable > .mission__dot {
-    border-color: rgba(255, 77, 94, 0.55);
-}
-
-.mission--unavailable > .mission__dot > .mission__icon {
-    --icon-color: rgba(255, 138, 149, 0.8);
-}
-
-.mission--unavailable > .mission__status {
-    color: #FF8A95;
-}
-
-.mission--available > .mission__dot {
-    border-color: var(--accent);
-}
-
-.mission--available > .mission__dot > .mission__core {
-    display: flex;
-}
-
-.mission--available > .mission__dot > .mission__icon {
-    display: none;
-}
-
-.mission--completed > .mission__dot > .mission__icon {
-    --icon-color: #6FC0FF;
-}
-
-.mission--completed > .mission__dot {
-    border-color: var(--blue);
-}
-
-.mission--completed > .mission__status {
-    color: var(--blue);
-}
-
-.menu-root .mission:focus > .mission__dot {
-    scale: 1.12;
-    border-color: #FFFFFF;
-    background-color: #1A2040;
-}
-
-.menu-root .mission:focus > .mission__name {
+.mission--completed .mission__icon,
+.mission--completed .mission__status {
+    --icon-color: var(--accent);
     color: var(--accent);
 }
 
-.menu-root .mission--unlocking > .mission__dot {
-    scale: 1.4;
-    border-color: #FFFFFF;
-    background-color: #5A4A20;
+.menu-root .mission--available {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 5px var(--accent-halo);
 }
 
-/* Seven or more dots on a page: smaller dots and labels so the narrow slots stay readable. */
+.mission--available .mission__tile {
+    background-color: var(--accent);
+}
+
+.mission--available .mission__icon {
+    --icon-color: var(--ink);
+}
+
+.mission--locked,
+.mission--preview {
+    opacity: 0.62;
+}
+
+.mission--preview .mission__name {
+    color: var(--text-dim);
+}
+
+.mission--unavailable .mission__tile {
+    background-color: var(--coral-tint);
+}
+
+.mission--unavailable .mission__icon,
+.mission--unavailable .mission__status {
+    --icon-color: var(--coral);
+    color: var(--coral);
+}
+
+/* The unlock: the tile pulses as the lock gives way to the play icon. */
+.mission--unlocking .mission__tile {
+    scale: 1.3;
+    background-color: var(--white);
+}
+
+/* Seven or more cards on a page: smaller numbers, tiles and labels so the narrow cards stay readable. */
 .mission-slots--dense {
-    margin: 0 12px;
+    margin: 0 -6px;
 }
 
-.mission-slots--dense .mission__dot {
-    width: 76px;
-    height: 76px;
-    border-radius: 38px;
+.mission-slots--dense .mission {
+    margin: 0 6px;
+    padding: 20px 16px;
+    border-radius: var(--radius-tile);
 }
 
-.mission-slots--dense .mission__connector {
-    top: 59px;
+.mission-slots--dense .mission__number {
+    font-size: 38px;
 }
 
-.mission-slots--dense .mission__core {
-    width: 30px;
-    height: 30px;
-    border-radius: 15px;
+.mission-slots--dense .mission__tile {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
 }
 
 .mission-slots--dense .mission__icon {
-    width: 38px;
-    height: 38px;
+    width: 22px;
+    height: 22px;
 }
 
 .mission-slots--dense .mission__name {
     font-size: 20px;
-    letter-spacing: 1px;
 }
 
 .mission-slots--dense .mission__status {
-    font-size: 17px;
-    letter-spacing: 0;
+    font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ campaign progress */
+
+/*
+ * Under the cards, as wide as their row: a step for every mission of the campaign (MissionMap), filled in
+ * the accent when completed and half lit for the mission to play, then how many are completed.
+ */
+.campaign-progress {
+    margin-top: 40px;
+}
+
+.campaign-progress__bar {
+    flex-direction: row;
+    height: 8px;
+    margin: 0 -2px;
+}
+
+.campaign-progress__step {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 2px;
+    background-color: var(--slider-rest);
+    border-radius: 4px;
+}
+
+.campaign-progress__step--completed {
+    background-color: var(--accent);
+}
+
+.campaign-progress__step--available {
+    background-color: var(--accent-ring);
+}
+
+.campaign-progress__label {
+    margin: 14px 0 0 0;
+    padding: 0;
+    font-size: 18px;
+    -unity-font-definition: var(--font-semibold);
+    color: var(--text-dim);
 }

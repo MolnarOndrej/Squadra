@@ -141,8 +141,8 @@ namespace Squadra
 
         // ------------------------------------------------------------------ keyboard
 
-        // Up and Down walk one column: the tab bar, the rows of the category showing, then Back,
-        // wrapping around at both ends. The tab bar counts as one place, so Up and Down from any tab
+        // Up and Down walk one column: Back above the panel, the tab bar, then the rows of the category
+        // showing, wrapping around at both ends. The tab bar counts as one place, so Up and Down from any tab
         // leave it, and coming back to it lands on the selected tab. Left and Right walk the tabs,
         // wrapping, and change a focused slider's value; on the other rows and on Back they do nothing.
         void DeclareLayout(MenuNavigation navigation)
@@ -156,14 +156,13 @@ namespace Squadra
             navigation.KeepAcross(sfxSlider);
         }
 
-        // The tab bar, the rows of the category showing, and Back. Hidden rows cannot take the focus and
+        // Back, the tab bar and the rows of the category showing. Hidden rows cannot take the focus and
         // are passed over.
         List<VisualElement> Column(VisualElement tabBar)
         {
-            var column = new List<VisualElement> { tabBar };
+            var column = new List<VisualElement> { backButton, tabBar };
             foreach (VisualElement field in fields)
                 if (panels[tab].Contains(field)) column.Add(field);
-            column.Add(backButton);
             return column;
         }
 
@@ -237,7 +236,7 @@ namespace Squadra
 
             GameSettings.ApplyDisplay(mode, size);
             ShowDisplay();
-            host.ShowDialog("KEEP THIS DISPLAY?",
+            host.ShowDialog("Keep This Display?",
                 seconds => NameOf(mode) + ", " + NameOf(size) + "\nReverting in " + seconds
                     + (seconds == 1 ? " second" : " seconds"),
                 GameSettings.SaveDisplay,
@@ -246,7 +245,7 @@ namespace Squadra
                     GameSettings.ApplyDisplay(previousMode, previousSize);
                     ShowDisplay();
                 },
-                DisplayConfirmSeconds);
+                MenuIconKind.Settings, ActionColor.Gold, DisplayConfirmSeconds);
         }
 
         static string NameOf(DisplayMode mode)

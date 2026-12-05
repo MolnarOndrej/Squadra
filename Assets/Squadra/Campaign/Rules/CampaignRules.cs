@@ -59,6 +59,31 @@ namespace Squadra.Campaign
             return -1;
         }
 
+        /// <summary>
+        /// The mission the main menu offers to play straight away, or -1 for none: once the player has won a
+        /// campaign mission, the first mission in catalog order that can be played now and has not been won.
+        /// A new player gets none, so they go through Single Player and the mission map first.
+        /// </summary>
+        public static int QuickPlayMission(IReadOnlyList<MissionSlot> missions, CampaignProgress progress)
+        {
+            return progress.CompletedCount > 0 ? NextMission(missions, progress) : -1;
+        }
+
+        /// <summary>
+        /// How many of the catalog's missions are won: the campaign progress the mission map shows. A won
+        /// mission the catalog no longer has does not count, nor does one whose file could not be loaded.
+        /// </summary>
+        public static int CompletedMissions(IReadOnlyList<MissionSlot> missions, CampaignProgress progress)
+        {
+            int completed = 0;
+            for (int i = 0; i < missions.Count; i++)
+            {
+                if (StateOf(missions, progress, i) == MissionState.Completed) completed++;
+            }
+
+            return completed;
+        }
+
         /// <summary>The catalog index of a mission id, or -1 when the catalog has no such mission.</summary>
         public static int IndexOf(IReadOnlyList<MissionSlot> missions, string missionId)
         {

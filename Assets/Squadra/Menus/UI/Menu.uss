@@ -1,22 +1,9 @@
 /*
  * Squadra menus. Laid out for a 1920 x 1080 panel; the panel settings scale it to the window. The main
- * menu, the pause menu and the results panel share it for the colors, the screens, the buttons, Settings,
- * the dialog, the fade and their pointer and keyboard highlighting. Each loads it before its own
- * stylesheet, which sets its own look on top.
+ * menu, the pause menu and the results panel share it for the screens, the buttons, Settings, the dialog,
+ * the fade and their pointer and keyboard highlighting. Each loads it before its own stylesheet, which sets
+ * its own look on top. Its colors, radii and fonts are the names of MenuLook.uss.
  */
-
-:root {
-    --void: #05060F;
-    --panel: rgba(8, 11, 28, 0.84);
-    --panel-solid: #0A0E22;
-    --line: rgba(135, 145, 176, 0.4);
-    --line-faint: rgba(135, 145, 176, 0.22);
-    --text: #E6ECFF;
-    --text-dim: #8791B0;
-    --accent: #FFD166;
-    --accent-wash: rgba(255, 209, 102, 0.14);
-    --blue: #6FC0FF;
-}
 
 .menu-root {
     flex-grow: 1;
@@ -32,8 +19,11 @@
  * Highlighting. The control with the focus is highlighted, whichever input is in use. Pointing at a
  * control gives it the focus, so the highlight stays on the last control pointed at until the pointer
  * reaches another one. For each control the first rule keeps the resting look in every state and the
- * second adds the highlight. The menu root carries menu-root--pointer while the mouse is in use and
- * menu-root--keys while the keyboard is; only the pressed look depends on them.
+ * second adds the highlight: the focus background, an outline in the control's action color and a faint
+ * halo of it. Nothing grows, shrinks or moves on focus or hover, so a control never slides out from under
+ * the pointer; a press tints the background more strongly and shrinks only an icon inside its tile. The
+ * menu root carries menu-root--pointer while the mouse is in use and menu-root--keys while the keyboard
+ * is; only the pressed look depends on them.
  */
 
 /* ------------------------------------------------------------------ screens */
@@ -54,107 +44,347 @@
     opacity: 1;
 }
 
-.title-rule {
-    width: 560px;
-    height: 2px;
-    margin-top: 4px;
-    background-color: var(--accent);
-    opacity: 0.8;
+/*
+ * A screen reached from a menu, such as the mission map or Settings, from the main menu or the pause menu
+ * alike. Every one is laid out the same, from the left edge the main menu's column starts at (--screen-edge):
+ *
+ *   screen-top      a block of fixed height, so the body starts at the same place with a caption or without
+ *     screen-head   the back button and the title on one line, the title centered on the button
+ *     screen-subtitle   the caption, if any, under the title and starting where it does
+ *   screen-body     the screen's content, from the top left of the rest of the screen
+ *
+ * The content may be any width or height; only where it starts is shared.
+ */
+.screen--page {
+    align-items: stretch;
+    padding: 64px 150px;
+    padding-left: var(--screen-edge);
+}
+
+.screen-top {
+    flex-shrink: 0;
+    height: 150px;
+}
+
+.screen-head {
+    flex-direction: row;
+    align-items: center;
+    height: 69px;
 }
 
 .screen-title {
-    margin-top: 20px;
-    padding-left: 18px;
-    font-size: 60px;
-    letter-spacing: 18px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    text-shadow: 0 0 18px rgba(63, 169, 255, 0.5);
+    margin: 0;
+    padding: 0;
+    font-size: 56px;
+    -unity-font-definition: var(--font-bold);
+    color: var(--text);
 }
 
-/* ------------------------------------------------------------------ buttons */
+/* The caption starts under the title: past the back button (69 pixels) and the gap after it (28). */
+.screen-subtitle {
+    margin: 6px 0 0 97px;
+    padding: 0;
+    font-size: 24px;
+    color: var(--text-dim);
+}
 
-.menu-button {
-    height: 84px;
-    margin: 12px 0;
-    padding: 0 24px;
-    font-size: 30px;
-    letter-spacing: 6px;
-    color: var(--text);
-    background-color: var(--panel);
+.screen-body {
+    flex-grow: 1;
+    align-items: flex-start;
+}
+
+/* The way back: a round outlined button with a chevron, highlighted like a pill. */
+.back-button {
+    flex-shrink: 0;
+    width: 69px;
+    height: 69px;
+    margin: 0 28px 0 0;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
     border-width: 2px;
-    border-color: var(--line);
-    border-radius: 8px;
+    border-color: var(--outline);
+    border-radius: 35px;
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: 0.14s;
+}
+
+.menu-root .back-button:hover,
+.menu-root .back-button:focus {
+    border-color: var(--outline);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.menu-root .back-button:focus {
+    border-color: var(--accent-line);
+    background-color: var(--focus);
+    box-shadow: 0 0 0 5px var(--accent-halo);
+}
+
+.menu-root--pointer .back-button:active,
+.menu-root--keys .back-button:active {
+    border-color: var(--accent);
+    background-color: var(--accent-press);
+}
+
+/* An icon reads its color from --icon-color, which has to be set by a rule that matches the icon itself. */
+.back-button__icon {
+    width: 30px;
+    height: 30px;
+    --icon-color: var(--text);
+}
+
+.menu-root .back-button:focus > .back-button__icon {
+    --icon-color: var(--accent);
+}
+
+/* ------------------------------------------------------------------ menu buttons */
+
+/*
+ * A row of the main menu or the pause menu: its icon in a tile of its action's color, then its name. At
+ * rest it has no outline; the border is there, clear, so that the focus outline moves nothing.
+ */
+.menu-button {
+    flex-direction: row;
+    align-items: center;
+    height: 90px;
+    margin: 7px 0;
+    padding: 0 21px 0 16px;
+    color: var(--text);
+    background-color: var(--control);
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: var(--radius-button);
+    transition-property: background-color, border-color, box-shadow;
     transition-duration: 0.14s;
 }
 
 .menu-root .menu-button:hover,
 .menu-root .menu-button:focus {
     color: var(--text);
-    border-color: var(--line);
-    background-color: var(--panel);
+    border-color: rgba(0, 0, 0, 0);
+    background-color: var(--control);
 }
 
 .menu-root .menu-button:focus {
-    color: var(--accent);
-    border-color: var(--accent);
-    background-color: var(--accent-wash);
-    scale: 1.03;
+    border-color: var(--action-line);
+    background-color: var(--focus);
+    box-shadow: 0 0 0 5px var(--action-halo);
 }
 
 .menu-root--pointer .menu-button:active,
 .menu-root--keys .menu-button:active {
-    scale: 0.98;
-    background-color: rgba(255, 209, 102, 0.28);
+    border-color: var(--action);
+    background-color: var(--action-press);
 }
 
+/* Faded by its colors, not by opacity, which would also darken its background. */
 .menu-root .menu-button:disabled {
     opacity: 1;
-    color: rgba(135, 145, 176, 0.5);
-    border-color: var(--line-faint);
-    background-color: rgba(8, 11, 28, 0.45);
+    color: var(--text-disabled);
+    border-color: rgba(0, 0, 0, 0);
+    background-color: var(--control);
+    transition-duration: 0s;
 }
 
-.back-button {
-    width: 300px;
-    height: 72px;
+.menu-button__tile {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--action-tint);
+    border-radius: var(--radius-tile);
+    transition-property: background-color;
+    transition-duration: 0.14s;
+}
+
+/* An icon reads its color from --icon-color, which has to be set by a rule that matches the icon itself. */
+.menu-button__icon {
+    width: 30px;
+    height: 30px;
+    --icon-color: var(--action);
+    transition-property: scale;
+    transition-duration: 0.1s;
+}
+
+.menu-button__label {
+    flex-grow: 1;
+    margin: 0 0 0 24px;
+    padding: 0;
+    font-size: 24px;
+    letter-spacing: 0.5px;
+    -unity-font-definition: var(--font-semibold);
+    -unity-text-align: middle-left;
+}
+
+/* The arrow at the right of the focused button. */
+.menu-button__arrow {
+    width: 24px;
+    height: 24px;
+    opacity: 0;
+    --icon-color: var(--action);
+}
+
+/* "Soon" on a control that is not there yet. */
+.menu-button__tag {
     margin: 0;
-    font-size: 26px;
+    padding: 8px 13px;
+    font-size: 16px;
+    color: var(--text-faint);
+    background-color: var(--chip);
+    border-radius: 11px;
+}
+
+.menu-root .menu-button:focus > .menu-button__tile {
+    background-color: var(--action);
+}
+
+.menu-root .menu-button:focus > .menu-button__tile > .menu-button__icon {
+    --icon-color: var(--ink);
+}
+
+.menu-root .menu-button:focus > .menu-button__arrow {
+    opacity: 1;
+}
+
+.menu-root--pointer .menu-button:active > .menu-button__tile > .menu-button__icon,
+.menu-root--keys .menu-button:active > .menu-button__tile > .menu-button__icon {
+    scale: 0.86;
+}
+
+.menu-root .menu-button:disabled > .menu-button__tile {
+    background-color: var(--chip);
+}
+
+.menu-root .menu-button:disabled > .menu-button__tile > .menu-button__icon {
+    --icon-color: var(--text-disabled);
+}
+
+/*
+ * Pressing a disabled button shows the press and does nothing, as the design's Multi Player does: its
+ * background takes the press color and its icon shrinks, with no outline (DisabledPress marks it). A disabled
+ * control's background changes at once, without the fade (transition-duration 0 on :disabled): Unity fades the
+ * color and its opacity apart, so from the nearly clear rest color to the press color the button would light
+ * up grey on the way in and again on the way out, which reads as two blinks.
+ */
+.menu-root .menu-button.disabled-press:disabled {
+    background-color: var(--action-press);
+}
+
+.menu-root .menu-button.disabled-press:disabled > .menu-button__tile > .menu-button__icon {
+    scale: 0.86;
+}
+
+/* ------------------------------------------------------------------ pills */
+
+/* A button in a row of buttons, fully rounded: outlined, or filled in its action's color. */
+.pill-button {
+    height: 70px;
+    margin: 0;
+    padding: 0 32px;
+    font-size: 21px;
+    -unity-font-definition: var(--font-semibold);
+    -unity-text-align: middle-center;
+    color: var(--text);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: var(--outline);
+    border-radius: 35px;
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: 0.14s;
+}
+
+.menu-root .pill-button:hover,
+.menu-root .pill-button:focus {
+    color: var(--text);
+    border-color: var(--outline);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.menu-root .pill-button:focus {
+    border-color: var(--action-line);
+    background-color: var(--focus);
+    box-shadow: 0 0 0 5px var(--action-halo);
+}
+
+.menu-root--pointer .pill-button:active,
+.menu-root--keys .pill-button:active {
+    border-color: var(--action);
+    background-color: var(--action-press);
+}
+
+.menu-root .pill-button:disabled {
+    opacity: 0.5;
+    color: var(--text-dim);
+    transition-duration: 0s;
+}
+
+.menu-root .pill-button--filled,
+.menu-root .pill-button--filled:hover,
+.menu-root .pill-button--filled:focus,
+.menu-root .pill-button--filled:active {
+    color: var(--ink);
+    background-color: var(--action);
+    border-color: var(--action);
+}
+
+/* A filled pill's focus is a ring in its color, a little apart from it: the border takes the background's color. */
+.menu-root .pill-button--filled:focus {
+    border-color: var(--background);
+    box-shadow: 0 0 0 3px var(--action);
+}
+
+.menu-root .pill-button--filled:disabled {
+    opacity: 1;
+    color: var(--text-disabled);
+    background-color: var(--chip);
+    border-color: rgba(0, 0, 0, 0);
+}
+
+/* A disabled pill shows a press too (DisabledPress), outlined or filled. */
+.menu-root .pill-button.disabled-press:disabled {
+    background-color: var(--action-press);
 }
 
 /* ------------------------------------------------------------------ settings */
 
+/* Translucent with a faint edge, like the quick-play card and the mission cards, so the backdrop shows through. */
 .settings-panel {
     flex-grow: 1;
     width: 1040px;
-    margin: 32px 0 36px 0;
-    padding: 20px 48px 32px 48px;
+    margin: 0;
+    padding: 24px 40px 24px 40px;
     background-color: var(--panel);
     border-width: 1px;
-    border-color: var(--line);
-    border-radius: 12px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-panel);
 }
 
+/* The tabs are a segmented control: a dark track with the selected tab filled in the text color. */
 .tabs {
     flex-direction: row;
-    margin-bottom: 28px;
-    border-bottom-width: 2px;
-    border-color: var(--line-faint);
+    margin-bottom: 8px;
+    padding: 5px;
+    background-color: var(--track);
+    border-radius: 24px;
 }
 
 .tab {
     flex-grow: 1;
     flex-basis: 0;
-    height: 68px;
-    margin: 0;
+    height: 56px;
+    margin: 0 3px;
     padding: 0;
-    font-size: 26px;
-    letter-spacing: 5px;
+    font-size: 19px;
+    -unity-font-definition: var(--font-semibold);
     color: var(--text-dim);
     background-color: rgba(0, 0, 0, 0);
-    border-width: 0 0 4px 0;
+    border-width: 2px;
     border-color: rgba(0, 0, 0, 0);
-    border-radius: 0;
+    border-radius: 19px;
+    transition-property: background-color, border-color, color, box-shadow;
     transition-duration: 0.14s;
 }
 
@@ -167,27 +397,33 @@
 
 .menu-root .tab:focus {
     color: var(--text);
-    background-color: rgba(255, 209, 102, 0.07);
+    background-color: var(--focus);
+    border-color: var(--accent-line);
+    box-shadow: 0 0 0 4px var(--accent-halo);
 }
 
 .menu-root .tab--selected,
 .menu-root .tab--selected:hover,
 .menu-root .tab--selected:focus {
-    color: var(--accent);
-    border-bottom-color: var(--accent);
+    color: var(--ink);
+    background-color: var(--text);
+}
+
+/* The selected tab is already filled, so its focus is a ring in the accent a little apart from it, as on a filled pill. */
+.menu-root .tab--selected:focus {
+    border-color: var(--track);
+    box-shadow: 0 0 0 3px var(--accent);
 }
 
 .setting-row {
     flex-direction: row;
     align-items: center;
-    height: 84px;
-    border-bottom-width: 1px;
-    border-color: var(--line-faint);
+    height: 83px;
 }
 
 .setting-row__name {
     width: 340px;
-    font-size: 26px;
+    font-size: 20px;
 }
 
 .setting-row__control {
@@ -197,34 +433,42 @@
 
 .setting-row__value {
     width: 96px;
-    font-size: 24px;
+    font-size: 20px;
     -unity-text-align: middle-right;
     color: var(--text-dim);
 }
 
+/* A switch stands at the row's right end, in line with the values beside the sliders. */
+.setting-row > .switch {
+    margin-left: auto;
+}
+
 /* Dropdowns */
 
+/* Sunk into the panel like the tabs: the track's color and no outline until focused. */
 .setting-row__control .unity-base-popup-field__input {
     height: var(--control-height);
-    padding: 0 18px;
-    font-size: var(--control-font-size);
+    padding: 0 20px;
+    font-size: 20px;
     color: var(--text);
-    background-color: var(--panel-solid);
+    background-color: var(--track);
     border-width: 2px;
-    border-color: var(--line);
-    border-radius: 6px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 19px;
+    transition-property: background-color, border-color, box-shadow;
     transition-duration: 0.14s;
 }
 
 .menu-root .setting-row__control:hover .unity-base-popup-field__input,
 .menu-root .setting-row__control:focus .unity-base-popup-field__input {
-    border-color: var(--line);
-    background-color: var(--panel-solid);
+    border-color: rgba(0, 0, 0, 0);
+    background-color: var(--track);
 }
 
 .menu-root .setting-row__control:focus .unity-base-popup-field__input {
-    border-color: var(--accent);
-    background-color: #1A2040;
+    border-color: var(--accent-line);
+    background-color: var(--focus);
+    box-shadow: 0 0 0 4px var(--accent-halo);
 }
 
 .setting-row__control .unity-base-popup-field__text {
@@ -232,10 +476,10 @@
 }
 
 .setting-row__control .unity-base-popup-field__arrow {
-    -unity-background-image-tint-color: #E6ECFF;
+    -unity-background-image-tint-color: var(--text-dim);
 }
 
-/* Volume sliders */
+/* Volume sliders: the part up to the handle filled in the accent, a white handle with an accent ring. */
 
 .setting-row__control .unity-base-slider__input {
     height: var(--control-height);
@@ -247,22 +491,29 @@
 
 .setting-row__control .unity-base-slider__tracker {
     top: 50%;
-    height: 8px;
-    margin-top: -4px;
-    background-color: rgba(135, 145, 176, 0.35);
+    height: 10px;
+    margin-top: -5px;
+    background-color: var(--slider-rest);
     border-width: 0;
-    border-radius: 4px;
+    border-radius: 5px;
+}
+
+.setting-row__control .unity-base-slider__fill {
+    background-color: var(--accent);
+    border-radius: 5px;
 }
 
 .setting-row__control .unity-base-slider__dragger {
     top: 50%;
-    width: 30px;
-    height: 30px;
-    margin-top: -15px;
-    margin-left: -8px;
-    background-color: var(--text);
-    border-width: 0;
-    border-radius: 15px;
+    width: 32px;
+    height: 32px;
+    margin-top: -16px;
+    margin-left: -9px;
+    background-color: var(--white);
+    border-width: 6px;
+    border-color: var(--accent);
+    border-radius: 16px;
+    transition-property: box-shadow;
     transition-duration: 0.14s;
 }
 
@@ -272,41 +523,15 @@
 
 .menu-root .setting-row__control:hover .unity-base-slider__dragger,
 .menu-root .setting-row__control:focus .unity-base-slider__dragger {
-    background-color: var(--text);
+    background-color: var(--white);
 }
 
+/* A focused handle wears a wide ring of the accent, which reads against both the fill and the track. */
 .menu-root .setting-row__control:focus .unity-base-slider__dragger {
-    background-color: var(--accent);
-    scale: 1.15;
+    box-shadow: 0 0 0 8px var(--accent-ring);
 }
 
-/* VSync checkbox */
-
-.setting-row__toggle {
-    margin: 0;
-}
-
-.setting-row__toggle .unity-toggle__checkmark {
-    width: 40px;
-    height: 40px;
-    background-color: var(--panel-solid);
-    border-width: 2px;
-    border-color: var(--line);
-    border-radius: 6px;
-    -unity-background-image-tint-color: #FFD166;
-    transition-duration: 0.14s;
-}
-
-.menu-root .setting-row__toggle:hover .unity-toggle__checkmark,
-.menu-root .setting-row__toggle:focus .unity-toggle__checkmark {
-    border-color: var(--line);
-    background-color: var(--panel-solid);
-}
-
-.menu-root .setting-row__toggle:focus .unity-toggle__checkmark {
-    border-color: var(--accent);
-    background-color: #1A2040;
-}
+/* Toggles are switches (Switch.uss, loaded by the menu theme). */
 
 /* ------------------------------------------------------------------ dialog and fade */
 
@@ -318,43 +543,69 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(5, 6, 15, 0.78);
+    background-color: var(--scrim);
 }
 
+/*
+ * A card with an icon tile in the dialog's action color and the title beside it, then the message and two
+ * pills of the same width, all to the left, lifted off what is behind it by a soft shadow.
+ */
 .dialog {
-    width: 720px;
-    padding: 44px 48px 36px 48px;
+    width: 560px;
+    padding: 40px;
+    background-color: var(--focus);
+    border-radius: var(--radius-panel);
+    box-shadow: 0 40px 107px var(--shadow);
+}
+
+.dialog__head {
+    flex-direction: row;
     align-items: center;
-    background-color: var(--panel-solid);
-    border-width: 2px;
-    border-color: var(--line);
-    border-radius: 12px;
+}
+
+.dialog__tile {
+    width: 69px;
+    height: 69px;
+    flex-shrink: 0;
+    margin-right: 24px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--action-tint);
+    border-radius: var(--radius-tile);
+}
+
+.dialog__icon {
+    width: 32px;
+    height: 32px;
+    --icon-color: var(--action);
 }
 
 .dialog__title {
-    font-size: 40px;
-    letter-spacing: 6px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 35px;
+    -unity-font-definition: var(--font-bold);
+    white-space: normal;
 }
 
 .dialog__message {
-    margin: 18px 0 30px 0;
-    font-size: 24px;
+    margin: 24px 0 35px 0;
+    padding: 0;
+    font-size: 20px;
     white-space: normal;
-    -unity-text-align: middle-center;
     color: var(--text-dim);
 }
 
 .dialog__buttons {
     flex-direction: row;
+    margin: 0 -8px;
 }
 
 .dialog__button {
-    width: 250px;
-    height: 72px;
-    margin: 0 14px;
-    font-size: 26px;
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 8px;
 }
 
 .fade {
@@ -363,7 +614,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: var(--void);
+    background-color: var(--background);
     opacity: 0;
     transition-duration: 0.35s;
 }

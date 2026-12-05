@@ -51,6 +51,7 @@ namespace Squadra.EditorTools
             SquadraAssetBuilder.EnsureVolumeProfile();
             AssetDatabase.SaveAssets();
             SquadraMenuBuilder.EnsurePanel(); // before the scene opens: opening it drops assets created just now
+            GameFontAsset.Ensure();
 
             bool exists = File.Exists(ScenePath);
             var scene = exists
@@ -111,6 +112,9 @@ namespace Squadra.EditorTools
             if (pause == null) pause = SquadraSceneBuilder.BuildPause(run);
             else Wire(pause, "game", run);
             Wire(run, "pauseMenu", pause);
+
+            // The scene's text, the worlds' and the templates' included, is in the game's font.
+            GameFontAsset.Apply(GameFontAsset.Ensure());
 
             if (!exists || scene.isDirty) EditorSceneManager.SaveScene(scene, ScenePath);
             SquadraMenuBuilder.ArrangeBuild();

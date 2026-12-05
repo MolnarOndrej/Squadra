@@ -8,8 +8,8 @@ namespace Squadra.Pause
     /// </summary>
     public readonly struct QuitPrompt
     {
-        public const string MenuTitle = "QUIT TO MENU?";
-        public const string DesktopTitle = "QUIT TO DESKTOP?";
+        public const string MenuTitle = "Quit to Menu?";
+        public const string DesktopTitle = "Quit to Desktop?";
         public const string MenuDestination = "You will return to the mission map.";
         public const string DesktopDestination = "The game will close.";
         public const string ProgressLost = "Current mission progress will be lost.";

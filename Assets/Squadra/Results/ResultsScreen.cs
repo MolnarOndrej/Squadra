@@ -26,7 +26,7 @@ namespace Squadra
 
         // Indexed by ResultsHeading.
         static readonly string[] HeadingClasses = { "results--victory", "results--defeat", "results--complete" };
-        static readonly string[] HeadingTexts = { "VICTORY", "DEFEAT", "CAMPAIGN COMPLETE!" };
+        static readonly string[] HeadingTexts = { "Victory", "Defeat", "Campaign Complete!" };
 
         /// <summary>
         /// Seconds the results are on screen before they accept input, so that a click or key press
@@ -235,7 +235,7 @@ namespace Squadra
             who.Add(name);
             if (player.IsHuman)
             {
-                var you = new Label("YOU");
+                var you = new Label("You");
                 you.AddToClassList("results__you");
                 who.Add(you);
             }

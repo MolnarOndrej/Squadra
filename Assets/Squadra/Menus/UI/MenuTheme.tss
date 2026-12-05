@@ -1,4 +1,6 @@
 @import url("BaseTheme.tss");
+@import url("MenuLook.uss");
+@import url("Switch.uss");
 
 /*
  * How large a menu's controls are. A dropdown's field and the list it opens read the same values, so the
@@ -13,16 +15,17 @@
 /* The open list of a dropdown is attached to the panel, outside the menu's own tree, so its look is set here. */
 
 .unity-base-dropdown__container-outer {
-    background-color: #0A0E22;
-    border-width: 2px;
-    border-color: #FFD166;
-    border-radius: 6px;
+    background-color: var(--panel-solid);
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-field);
 }
 
 .unity-base-dropdown__container-inner {
-    background-color: #0A0E22;
+    background-color: var(--panel-solid);
     border-width: 0;
-    padding: 6px 0;
+    border-radius: var(--radius-field);
+    padding: 6px;
 }
 
 .unity-base-dropdown__item {
@@ -31,18 +34,19 @@
     padding: 0 14px;
     align-items: center;
     background-color: rgba(0, 0, 0, 0);
+    border-radius: 10px;
 }
 
 .unity-base-dropdown__item:hover,
 .unity-base-dropdown__item:focus,
 .unity-base-dropdown__item:checked {
-    background-color: rgba(255, 209, 102, 0.16);
+    background-color: var(--focus);
 }
 
 .unity-base-dropdown__label {
     font-size: var(--control-font-size);
     -unity-text-align: middle-left;
-    color: #E6ECFF;
+    color: var(--text);
 }
 
 .unity-base-dropdown__checkmark {
@@ -51,5 +55,5 @@
     align-self: center;
     margin-top: 0;
     margin-bottom: 0;
-    -unity-background-image-tint-color: #FFD166;
+    -unity-background-image-tint-color: var(--accent);
 }

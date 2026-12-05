@@ -15,7 +15,7 @@
             </ui:VisualElement>
 
             <ui:Instance template="SidePanel" picking-mode="Ignore" class="side-panel-frame">
-                <ui:Label text="WORLD" class="side-panel__heading side-panel__heading--first" />
+                <ui:Label text="World" class="side-panel__heading side-panel__heading--first" />
                 <ui:Label name="noWorldLabel" text="Click a world to edit it." class="side-panel__note" />
                 <ui:VisualElement name="worldSection">
                     <ui:Label name="worldStateLabel" class="side-panel__note" />
@@ -33,16 +33,16 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="side-panel__row">
                         <ui:Label text="Produces Darts" class="side-panel__label" />
-                        <ui:Toggle name="productionToggle" class="side-panel__toggle" />
+                        <ui:Toggle name="productionToggle" class="switch" />
                     </ui:VisualElement>
                     <ui:Label name="productionNote" class="side-panel__note" />
                     <ui:Label name="worldProblemLabel" class="side-panel__problem" />
                 </ui:VisualElement>
 
-                <ui:Label text="PLAYERS" class="side-panel__heading" />
+                <ui:Label text="Players" class="side-panel__heading" />
                 <ui:VisualElement name="playerRows" />
 
-                <ui:Label text="TUNING" class="side-panel__heading" />
+                <ui:Label text="Tuning" class="side-panel__heading" />
                 <ui:Label text="For this run only. Default follows the game." class="side-panel__note" />
                 <ui:VisualElement name="tuningRows" />
 

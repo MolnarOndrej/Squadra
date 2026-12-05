@@ -52,6 +52,7 @@ namespace Squadra
             toggleButton.clicked += () => SetExpanded(!expanded);
 
             ShareStyleWithDropdowns(root);
+            root.AddManipulator(new DisabledPress());
             navigationTree = root.panel?.visualTree;
             navigationTree?.RegisterCallback<NavigationMoveEvent>(KeepArrowsForCamera, TrickleDown.TrickleDown);
         }
