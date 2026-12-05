@@ -268,12 +268,14 @@ namespace Squadra
 
         // ------------------------------------------------------------------ volume
 
-        // A drag is heard while it moves and saved once, on release. Keyboard steps save as they happen.
+        // A drag or hold is heard while it moves and saved when it ends. Single key presses save at once.
         Slider BindVolume(VisualElement screen, string name, System.Action<float> apply, float minimumTickLevel = 1f)
         {
             var slider = screen.Q<Slider>(name + "Slider");
             var readout = screen.Q<Label>(name + "Value");
             bool dragging = false;
+            bool changedByRepeat = false;
+            var keys = new SliderKeyNavigation(slider, SaveRepeatedChanges);
 
             slider.RegisterValueChangedCallback(change =>
             {
@@ -281,13 +283,25 @@ namespace Squadra
                 apply(volume);
                 sounds.SliderTick(Mathf.Lerp(minimumTickLevel, 1f, volume));
                 readout.text = Mathf.RoundToInt(change.newValue) + "%";
-                if (!dragging) GameSettings.Save();
+                if (keys.IsReplaying) changedByRepeat = true;
+                else if (!dragging)
+                {
+                    changedByRepeat = false;
+                    GameSettings.Save();
+                }
             });
             slider.RegisterCallback<PointerDownEvent>(_ => dragging = true, TrickleDown.TrickleDown);
             slider.RegisterCallback<PointerCaptureOutEvent>(_ => Release(), TrickleDown.TrickleDown);
             slider.RegisterCallback<PointerUpEvent>(_ => Release(), TrickleDown.TrickleDown);
             slider.userData = readout;
             return slider;
+
+            void SaveRepeatedChanges()
+            {
+                if (!changedByRepeat) return;
+                changedByRepeat = false;
+                GameSettings.Save();
+            }
 
             void Release()
             {
