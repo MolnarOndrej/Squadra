@@ -76,6 +76,11 @@ What Unity does that a driving tool could absorb but does not yet.
   Rare. Seen 2026-12-04.
 - **A theme's `@import` of a style sheet that is new in the same refresh can resolve to nothing.** `MenuTheme.tss` imported the new `MenuLook.uss`, the import was stored as null with no error, and every color the menus took from it came out as black and transparent, so the menus went invisible. A forced reimport of the importing sheet (`AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate)`) fixed it. After adding a sheet a theme imports, check the theme's `imports` (reflection on `StyleSheet`) or play and look.
   Rare. Seen 2026-12.
+- **A forced reimport of a UXML in Play Mode rebuilds its document's tree,** and what the scene's scripts registered on the old tree in `Start` is gone: the menu draws but its buttons, navigation and `DisabledPress` no longer answer. Style sheets reimport in Play Mode without that. Restart Play Mode after reimporting a layout.
+  Check: in MainMenu play mode, `AssetDatabase.ImportAsset("Assets/Squadra/MainMenu/UI/MainMenu.uxml", ImportAssetOptions.ForceUpdate)`, then press Multi Player; no `disabled-press` class on it = still true. Seen 2026-12-05.
+
+- **Real mouse clicks through desktop control** (the computer-use tools) reach UI Toolkit, since they bring the editor to the front, with three catches. The editor's window is filed under Unity Hub's app id (`UnityTechnologies.UnityHub_2vrhnee42bhxm!UnityHub`), so access has to be asked for that too, and opening "Unity" brings up the Hub's window over the editor. The first press after Play Mode starts arrives at panel position (0, 0) unless the pointer has moved over the Game view first. And a click presses and releases within one frame, so a press look never renders: hold the button with a mouse down, a wait of about 0.1 s and a mouse up. Seen 2026-12-05.
+
 - **Win32 error 1224** (file mapped by the importer) when overwriting an imported asset right after a reload: run the step again.
   Intermittent; not seen in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
 - **Keys queued with `InputSystem.QueueStateEvent`** do not reach the game while the editor is not in front.

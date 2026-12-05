@@ -228,9 +228,10 @@
 
 .mission:disabled {
     opacity: 1;
+    transition-duration: 0s;
 }
 
-/* A locked mission shows a press and does nothing (DisabledPress). */
+/* A locked mission shows a press and does nothing (DisabledPress), at once, as a disabled button does (Menu.uss). */
 .menu-root .mission.disabled-press:disabled {
     background-color: var(--accent-press);
 }

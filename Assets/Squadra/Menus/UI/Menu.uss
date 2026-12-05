@@ -185,6 +185,7 @@
     color: var(--text-disabled);
     border-color: rgba(0, 0, 0, 0);
     background-color: var(--control);
+    transition-duration: 0s;
 }
 
 .menu-button__tile {
@@ -263,7 +264,10 @@
 
 /*
  * Pressing a disabled button shows the press and does nothing, as the design's Multi Player does: its
- * background takes the press color and its icon shrinks, with no outline (DisabledPress marks it).
+ * background takes the press color and its icon shrinks, with no outline (DisabledPress marks it). A disabled
+ * control's background changes at once, without the fade (transition-duration 0 on :disabled): Unity fades the
+ * color and its opacity apart, so from the nearly clear rest color to the press color the button would light
+ * up grey on the way in and again on the way out, which reads as two blinks.
  */
 .menu-root .menu-button.disabled-press:disabled {
     background-color: var(--action-press);
@@ -314,6 +318,7 @@
 .menu-root .pill-button:disabled {
     opacity: 0.5;
     color: var(--text-dim);
+    transition-duration: 0s;
 }
 
 .menu-root .pill-button--filled,
