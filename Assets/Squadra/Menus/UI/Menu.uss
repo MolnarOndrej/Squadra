@@ -327,12 +327,15 @@
 
 /* ------------------------------------------------------------------ settings */
 
+/* Translucent with a faint edge, like the quick-play card and the mission cards, so the backdrop shows through. */
 .settings-panel {
     flex-grow: 1;
     width: 1040px;
     margin: 0;
     padding: 24px 40px 24px 40px;
-    background-color: var(--panel-solid);
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--panel-line);
     border-radius: var(--radius-panel);
 }
 
