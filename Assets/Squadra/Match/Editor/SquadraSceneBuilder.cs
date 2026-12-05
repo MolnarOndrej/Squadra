@@ -68,6 +68,7 @@ namespace Squadra.EditorTools
             VolumeProfile profile = SquadraAssetBuilder.EnsureVolumeProfile();
             AssetDatabase.SaveAssets();
             SquadraMenuBuilder.EnsurePanel(); // before the new scene: opening it drops assets created just now
+            GameFontAsset.Ensure();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -472,6 +473,8 @@ namespace Squadra.EditorTools
             tmp.rectTransform.sizeDelta = rectSize;
             tmp.rectTransform.pivot = pivot;
             tmp.text = text;
+            TMP_FontAsset font = GameFontAsset.Ensure();
+            if (font != null) tmp.font = font;
             tmp.fontSize = size;
             tmp.color = color;
             tmp.alignment = alignment;

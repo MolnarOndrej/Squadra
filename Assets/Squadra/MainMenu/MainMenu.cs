@@ -8,10 +8,10 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// Runs the menu scene: the main menu, the mission map, Settings and the confirmation dialog over
-    /// them. It moves between screens, keeps keyboard focus on something sensible, turns Escape into the
-    /// same action as the on-screen Back buttons, and loads a mission when the map launches one, or the
-    /// Sandbox scene when Sandbox is pressed.
+    /// Runs the menu scene: the main menu with its quick-play card, the mission map, Settings and the
+    /// confirmation dialog over them. It moves between screens, keeps keyboard focus on something sensible,
+    /// turns Escape into the same action as the on-screen Back buttons, and loads a mission when the map or
+    /// the card launches one, or the Sandbox scene when Sandbox is pressed.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour, IDialogHost
     {
@@ -40,6 +40,9 @@ namespace Squadra
         Button settingsButton;
         Button quitButton;
         Button mapBackButton;
+        Button lastColumnButton;
+        Button mapOpener;
+        QuickPlayCard quickPlay;
         MenuDialog dialog;
         SettingsScreen settings;
 
@@ -87,8 +90,8 @@ namespace Squadra
 
         public void AskToQuit()
         {
-            ShowDialog("QUIT SQUADRA?", _ => "Campaign progress is kept only while the game is running.",
-                QuitApplication, null);
+            ShowDialog("Quit Squadra?", _ => "Campaign progress is kept only while the game is running.",
+                QuitApplication, null, MenuIconKind.Power, ActionColor.Coral);
         }
 
         /// <summary>
@@ -159,9 +162,9 @@ namespace Squadra
         /// <paramref name="timeout"/> is set; running out of time cancels.
         /// </summary>
         public void ShowDialog(string title, Func<int, string> message, Action onConfirm, Action onCancel,
-            float timeout = 0f)
+            MenuIconKind icon, ActionColor color, float timeout = 0f)
         {
-            dialog.Show(title, message, onConfirm, onCancel, timeout);
+            dialog.Show(title, message, onConfirm, onCancel, timeout, icon, color);
         }
 
         void OnDialogOpened()
@@ -218,6 +221,7 @@ namespace Squadra
             // Returning to the main menu puts the focus back on the button that was used to leave it.
             Focusable focus = target != MenuScreen.Main ? DefaultFocus(target)
                 : previous == MenuScreen.Settings ? settingsButton
+                : previous == MenuScreen.Map && mapOpener != null ? mapOpener
                 : singlePlayerButton;
             MenuFocus.Soon(root, focus);
         }
@@ -254,6 +258,12 @@ namespace Squadra
             fade = root.Q("fade");
             screens = new[] { root.Q("mainScreen"), root.Q("mapScreen"), root.Q("settingsScreen") };
 
+            // Another wallpaper each time the menu opens, at launch and on the way back from a mission.
+            root.Q<MenuWallpaper>("wallpaper").ShowNext();
+
+            // The version set in the Player settings (Project Settings > Player > Version).
+            root.Q<Label>("versionLabel").text = "Version: " + Application.version;
+
             singlePlayerButton = root.Q<Button>("singlePlayerButton");
             sandboxButton = root.Q<Button>("sandboxButton");
             settingsButton = root.Q<Button>("settingsButton");
@@ -261,10 +271,19 @@ namespace Squadra
             mapBackButton = root.Q<Button>("mapBackButton");
             Button multiPlayerButton = root.Q<Button>("multiPlayerButton");
             multiPlayerButton.SetEnabled(false);
+            lastColumnButton = singlePlayerButton;
+            quickPlay = new QuickPlayCard(screens[(int)MenuScreen.Main], Launch, () =>
+            {
+                sounds.Select();
+                mapOpener = quickPlay.MapButton;
+                OpenMap();
+            });
+            quickPlay.Refresh(map.Catalog);
 
             singlePlayerButton.clicked += () =>
             {
                 sounds.Select();
+                mapOpener = singlePlayerButton;
                 OpenMap();
             };
             sandboxButton.clicked += OpenSandbox;
@@ -285,14 +304,30 @@ namespace Squadra
             navigation = new MenuNavigation(sounds);
             navigation.Attach(root, menuRoot);
             navigation.SetKeyboard(false);
-            navigation.AddLine(MenuAxis.Column, true, singlePlayerButton, sandboxButton, multiPlayerButton, settingsButton,
-                quitButton);
+            DeclareMainLayout(multiPlayerButton);
             navigation.AddLine(MenuAxis.Row, true, dialog.CancelButton, dialog.ConfirmButton);
             map.Bind(screens[(int)MenuScreen.Map], sounds, navigation, Launch);
             settings = new SettingsScreen(screens[(int)MenuScreen.Settings], this, sounds, navigation);
 
             Show(CampaignSession.ConsumeMapRequest() ? MenuScreen.Map : MenuScreen.Main);
             root.schedule.Execute(() => fade.RemoveFromClassList(FadeClass)).StartingIn(50);
+        }
+
+        // Up and Down walk the column of buttons, wrapping around. With the quick-play card shown, the
+        // column and the card's two buttons form a row: Right from the column goes to Play mission, Left from
+        // Play mission back to the column button that last had the focus. Without the card, Left and Right
+        // stay put, as Up and Down do on the card.
+        void DeclareMainLayout(Button multiPlayerButton)
+        {
+            VisualElement column = singlePlayerButton.parent;
+            navigation.AddLine(MenuAxis.Column, true, singlePlayerButton, sandboxButton, multiPlayerButton, settingsButton,
+                quitButton);
+            navigation.AddLine(MenuAxis.Row, false, column, quickPlay.PlayButton, quickPlay.MapButton);
+            navigation.AddGroup(column, () => lastColumnButton);
+            column.RegisterCallback<FocusInEvent>(focus =>
+            {
+                if (focus.target is Button button) lastColumnButton = button;
+            });
         }
 
         void Update()

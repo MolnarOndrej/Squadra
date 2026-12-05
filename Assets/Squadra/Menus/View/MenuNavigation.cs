@@ -69,8 +69,9 @@ namespace Squadra
 
         /// <summary>
         /// Listens to the pointer and navigation events of <paramref name="eventRoot"/> and everything in
-        /// it. <paramref name="modeRoot"/> carries the mode's style classes; they are only written by the
-        /// next <see cref="SetKeyboard"/>, so a tree that was built anew starts out as its layout has it.
+        /// it, and shows a press on its disabled controls (<see cref="DisabledPress"/>). <paramref name="modeRoot"/>
+        /// carries the mode's style classes; they are only written by the next <see cref="SetKeyboard"/>, so a
+        /// tree that was built anew starts out as its layout has it.
         /// Attaching to a new tree forgets the lines of the old one; the mode carries over.
         /// </summary>
         public void Attach(VisualElement eventRoot, VisualElement modeRoot)
@@ -85,6 +86,7 @@ namespace Squadra
             root.RegisterCallback<PointerDownEvent>(OnPointerPressed, TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationMoveEvent>(OnNavigationMove, TrickleDown.TrickleDown);
             root.RegisterCallback<NavigationMoveEvent>(OnNavigated);
+            root.AddManipulator(new DisabledPress());
         }
 
         /// <summary>

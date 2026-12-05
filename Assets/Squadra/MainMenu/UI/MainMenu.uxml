@@ -2,37 +2,62 @@
     <ui:Template name="Settings" src="../../Settings/UI/Settings.uxml" />
     <ui:Template name="Dialog" src="../../Menus/UI/Dialog.uxml" />
     <ui:Style src="../../Menus/UI/Menu.uss" />
+    <ui:Style src="../../Menus/UI/MenuWallpaper.uss" />
     <ui:Style src="MainMenu.uss" />
     <ui:VisualElement name="menuRoot" class="menu-root menu-root--pointer">
+        <Squadra.MenuWallpaper name="wallpaper" />
 
-        <ui:VisualElement name="mainScreen" class="screen">
-            <ui:Label name="title" text="SQUADRA" class="title" />
-            <ui:VisualElement class="title-rule" />
-            <ui:VisualElement class="main-buttons">
-                <ui:Button name="singlePlayerButton" text="SINGLE PLAYER" class="menu-button" />
-                <ui:Button name="sandboxButton" text="SANDBOX" class="menu-button" />
-                <ui:Button name="multiPlayerButton" text="MULTI PLAYER" enabled="false" class="menu-button" />
-                <ui:Button name="settingsButton" text="SETTINGS" class="menu-button" />
-                <ui:Button name="quitButton" text="QUIT" class="menu-button" />
+        <ui:VisualElement name="mainScreen" class="screen main-screen">
+            <ui:VisualElement class="main-column">
+                <ui:Label name="logo" text="SQUADRA" picking-mode="Ignore" class="logo" />
+                <ui:Label name="versionLabel" text="Version" class="version" />
+                <ui:VisualElement class="main-buttons">
+                    <Squadra.MenuButton name="singlePlayerButton" icon="Launch" caption="Single Player" class="action--blue" />
+                    <Squadra.MenuButton name="sandboxButton" icon="Sandbox" caption="Sandbox" class="action--teal" />
+                    <Squadra.MenuButton name="multiPlayerButton" icon="Players" caption="Multi Player" tag="Soon" enabled="false" class="action--violet" />
+                    <Squadra.MenuButton name="settingsButton" icon="Settings" caption="Settings" class="action--gold" />
+                    <Squadra.MenuButton name="quitButton" icon="Power" caption="Quit" class="action--coral" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="quickPlaySide" picking-mode="Ignore" class="main-side">
+                <ui:VisualElement name="quickPlayCard" class="quick-card hidden">
+                    <Squadra.QuickPlayMap name="quickPlayMap" class="quick-map" />
+                    <ui:Label name="quickPlayPlace" text="Campaign" class="quick-card__place" />
+                    <ui:Label name="quickPlayName" class="quick-card__name" />
+                    <ui:VisualElement class="quick-card__buttons">
+                        <ui:Button name="playMissionButton" text="Play mission" class="pill-button pill-button--filled quick-card__button" />
+                        <ui:Button name="missionMapButton" text="Mission map" class="pill-button quick-card__button" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <ui:VisualElement name="mapScreen" class="screen hidden">
-            <ui:Label text="CAMPAIGN" class="screen-title" />
-            <ui:Label text="Choose a mission" class="screen-subtitle" />
-            <ui:VisualElement class="map-body">
-                <ui:Button name="previousPageButton" class="page-arrow">
+        <ui:VisualElement name="mapScreen" class="screen screen--page hidden">
+            <ui:VisualElement class="screen-top">
+                <ui:VisualElement class="screen-head">
+                    <Squadra.BackButton name="mapBackButton" />
+                    <ui:Label text="Campaign" class="screen-title" />
+                </ui:VisualElement>
+                <ui:Label text="Choose a mission" class="screen-subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="screen-body map-body">
+                <ui:Button name="previousPageButton" class="page-arrow page-arrow--previous">
                     <Squadra.MenuIcon kind="Previous" class="page-arrow__icon" />
                 </ui:Button>
-                <ui:VisualElement name="missionSlots" class="mission-slots" />
-                <ui:Button name="nextPageButton" class="page-arrow">
+                <ui:VisualElement class="map-missions">
+                    <ui:VisualElement name="missionSlots" class="mission-slots" />
+                    <ui:VisualElement name="campaignProgress" class="campaign-progress">
+                        <ui:VisualElement name="campaignProgressBar" class="campaign-progress__bar" />
+                        <ui:Label name="campaignProgressLabel" class="campaign-progress__label" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Button name="nextPageButton" class="page-arrow page-arrow--next">
                     <Squadra.MenuIcon kind="Next" class="page-arrow__icon" />
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button name="mapBackButton" text="BACK" class="menu-button back-button" />
         </ui:VisualElement>
 
-        <ui:Instance template="Settings" name="settingsScreen" class="screen hidden" />
+        <ui:Instance template="Settings" name="settingsScreen" class="screen screen--page hidden" />
 
         <ui:Instance template="Dialog" name="dialog" class="modal hidden" />
 

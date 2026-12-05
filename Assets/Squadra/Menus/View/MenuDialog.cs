@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// The confirmation dialog shared by the main menu and the pause menu: a title, a message, Cancel
-    /// and Confirm. It keeps its own deadline on the real clock, so a countdown runs on while the game
+    /// The confirmation dialog shared by the main menu and the pause menu: an icon tile, a title, a message,
+    /// Cancel and Confirm. The tile and Confirm take the color of the action the dialog asks about. It keeps its own deadline on the real clock, so a countdown runs on while the game
     /// is paused or another application is in front. The host decides what happens to the screen
     /// underneath and where the focus goes afterwards.
     /// </summary>
@@ -14,7 +14,14 @@ namespace Squadra
     {
         const string HiddenClass = "hidden";
 
+        static readonly string[] ColorClasses =
+        {
+            "action--blue", "action--teal", "action--violet", "action--gold", "action--coral",
+        };
+
         readonly VisualElement element;
+        readonly VisualElement card;
+        readonly MenuIcon icon;
         readonly MenuAudio sounds;
         readonly Label title;
         readonly Label message;
@@ -40,6 +47,8 @@ namespace Squadra
             Opened = onOpened;
             Closed = onClosed;
 
+            card = element.Q("dialogCard");
+            icon = element.Q<MenuIcon>("dialogIcon");
             title = element.Q<Label>("dialogTitle");
             message = element.Q<Label>("dialogMessage");
             cancelButton = element.Q<Button>("dialogCancelButton");
@@ -60,7 +69,8 @@ namespace Squadra
         public Button ConfirmButton => confirmButton;
 
         /// <summary>Opens the dialog, cancelling one that is already open. See <see cref="IDialogHost"/>.</summary>
-        public void Show(string heading, Func<int, string> body, Action onConfirm, Action onCancel, float timeout)
+        public void Show(string heading, Func<int, string> body, Action onConfirm, Action onCancel, float timeout,
+            MenuIconKind kind, ActionColor color)
         {
             if (IsOpen) Cancel(false);
 
@@ -72,6 +82,9 @@ namespace Squadra
             secondsShown = Mathf.CeilToInt(timeout);
             opener = element.focusController?.focusedElement;
 
+            icon.Kind = kind;
+            for (int i = 0; i < ColorClasses.Length; i++)
+                card.EnableInClassList(ColorClasses[i], i == (int)color);
             title.text = heading;
             message.text = body(secondsShown);
             element.RemoveFromClassList(HiddenClass);

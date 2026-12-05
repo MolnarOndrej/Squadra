@@ -1,0 +1,155 @@
+/*
+ * The look of every Squadra screen on the menu's panel: the main menu, the mission map, Settings, dialogs,
+ * the pause menu, the results panel and the side panel of the Sandbox and the Showcase. Its font, named
+ * colors, corner radii and the screens' left edge are set here once (the Frontier colors of the menu look
+ * specification). The menu theme (MenuTheme.tss) loads this sheet, so they reach every document on the panel
+ * and the list a dropdown opens outside them. Stylesheets read colors, radii and fonts only through these names, so changing one
+ * here changes every screen. UI Toolkit cannot mix colors, so a tint the look needs is a name of its own.
+ * Sizes are for the 1920 x 1080 panel.
+ *
+ * The interface blends translucent colors in linear color space, where a browser blends them in sRGB, so
+ * a design's faint tint comes out several times brighter here. Each translucent name keeps the design's
+ * opacity with its color darkened so that over the background (#070918) it gives exactly what the design
+ * shows; the design's value is in the comment beside it. A tint over one known color is opaque instead.
+ */
+
+:root {
+    /* Sora (Visuals/Fonts, SIL Open Font License), as the battlefield's text. Bold text takes the bold file. */
+    -unity-font-definition: var(--font-regular);
+    --font-regular: url("../../Visuals/Fonts/Sora-Regular.ttf");
+    --font-semibold: url("../../Visuals/Fonts/Sora-SemiBold.ttf");
+    --font-bold: url("../../Visuals/Fonts/Sora-Bold.ttf");
+
+    /* Frontier */
+    --background: #070918;
+    --panel: rgba(19, 24, 52, 0.62);              /* rgba(20, 26, 56, 0.62) */
+    --panel-solid: #121733;
+    --panel-line: rgba(81, 86, 117, 0.12);        /* rgba(183, 192, 222, 0.12) */
+    --outline: rgba(113, 119, 148, 0.35);         /* rgba(183, 192, 222, 0.35): an outlined pill */
+    --control: rgba(83, 86, 112, 0.035);          /* rgba(255, 255, 255, 0.035): a control at rest */
+    --chip: rgba(89, 92, 117, 0.06);              /* rgba(255, 255, 255, 0.06): a tag, a disabled tile */
+    --track: #0A0E24;
+    --slider-rest: #333955;                       /* rgba(183, 192, 222, 0.2) over the panel: a slider past its handle */
+    --focus: #151B3C;
+    --text: #E9EEFF;
+    --text-dim: #A9B3D6;
+    --text-faint: #8C96B8;
+    --text-disabled: #545A70;                     /* rgba(160, 170, 200, 0.5) */
+    --ink: #0B0F24;
+    --accent: #5AA9FF;
+    --accent-line: #457EC4;                       /* the accent at 70 % over the focus color */
+    --accent-tint: rgba(51, 84, 135, 0.16);       /* rgba(90, 169, 255, 0.16) */
+    --accent-halo: rgba(48, 75, 123, 0.09);       /* rgba(90, 169, 255, 0.09) */
+    --accent-press: #192B4B;                      /* the accent at 18 % over the ink */
+    --accent-ring: #2B4A7A;                       /* the accent at 35 % over the panel: a focus ring, the next mission's step */
+    /*
+     * What dims the screen behind a dialog or the pause menu: the background color over anything at all, so
+     * its opacity is solved instead of its color. Linear blending lets a bright pixel through about twice as
+     * bright as the design's 72 % did; at 92 % bright and dark pixels come out as the design shows them.
+     */
+    --scrim: rgba(7, 9, 24, 0.92);                /* rgba(7, 9, 24, 0.72) */
+    --shadow: rgba(0, 0, 0, 0.5);
+    --white: #FFFFFF;
+
+    /*
+     * The actions' colors, each with the outline of its focus (70 % over the focus color), the tint behind
+     * its icon (16 %), the halo around its focus (9 %) and the background of a press (18 % over the ink).
+     * Blue is the accent.
+     */
+    --blue: #5AA9FF;
+    --blue-line: #457EC4;
+    --blue-tint: rgba(51, 84, 135, 0.16);
+    --blue-halo: rgba(48, 75, 123, 0.09);
+    --blue-press: #192B4B;
+    --teal: #5EE6C1;
+    --teal-line: #48A999;
+    --teal-tint: rgba(53, 106, 111, 0.16);
+    --teal-halo: rgba(49, 92, 103, 0.09);
+    --teal-press: #1A3640;
+    --violet: #A592FF;
+    --violet-line: #7A6EC4;
+    --violet-tint: rgba(80, 75, 135, 0.16);
+    --violet-halo: rgba(71, 68, 123, 0.09);
+    --violet-press: #27274B;
+    --gold: #FFD166;
+    --gold-line: #B99A59;
+    --gold-tint: rgba(113, 99, 72, 0.16);
+    --gold-halo: rgba(96, 86, 69, 0.09);
+    --gold-press: #373230;
+    --coral: #FF6B5A;
+    --coral-line: #B95351;
+    --coral-tint: rgba(113, 60, 66, 0.16);
+    --coral-halo: rgba(96, 55, 64, 0.09);
+    --coral-press: #37202E;
+
+    /* Results: a win in gold, a loss in coral, the human player's row lifted a little. */
+    --victory-glow: rgba(255, 209, 102, 0.4);
+    --defeat-glow: rgba(255, 107, 90, 0.4);
+    --human-row: rgba(60, 76, 150, 0.3);
+
+    /*
+     * Corners: menu buttons, panels and cards, icon tiles, fields. A pill is fully rounded: its radius is
+     * half its height, set where the pill is, since UI Toolkit draws a larger radius as an ellipse.
+     */
+    --radius-button: 29px;
+    --radius-panel: 40px;
+    --radius-tile: 20px;
+    --radius-field: 16px;
+
+    /*
+     * Where the menus' content starts from the left edge: the main menu's logo and buttons, and the back
+     * button and title of every page. The wallpapers keep this side quiet for them.
+     */
+    --screen-edge: 100px;
+
+    --action: var(--accent);
+    --action-line: var(--accent-line);
+    --action-tint: var(--accent-tint);
+    --action-halo: var(--accent-halo);
+    --action-press: var(--accent-press);
+}
+
+/*
+ * The color a control shows its focus in (--action, with --action-line, -tint, -halo and -press):
+ * the accent, set on :root above, unless a class here names one of the actions' colors.
+ */
+
+.action--blue {
+    --action: var(--blue);
+    --action-line: var(--blue-line);
+    --action-tint: var(--blue-tint);
+    --action-halo: var(--blue-halo);
+    --action-press: var(--blue-press);
+}
+
+.action--teal {
+    --action: var(--teal);
+    --action-line: var(--teal-line);
+    --action-tint: var(--teal-tint);
+    --action-halo: var(--teal-halo);
+    --action-press: var(--teal-press);
+}
+
+.action--violet {
+    --action: var(--violet);
+    --action-line: var(--violet-line);
+    --action-tint: var(--violet-tint);
+    --action-halo: var(--violet-halo);
+    --action-press: var(--violet-press);
+}
+
+.action--gold {
+    --action: var(--gold);
+    --action-line: var(--gold-line);
+    --action-tint: var(--gold-tint);
+    --action-halo: var(--gold-halo);
+    --action-press: var(--gold-press);
+}
+
+.action--coral {
+    --action: var(--coral);
+    --action-line: var(--coral-line);
+    --action-tint: var(--coral-tint);
+    --action-halo: var(--coral-halo);
+    --action-press: var(--coral-press);
+}
