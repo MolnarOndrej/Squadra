@@ -9,15 +9,14 @@ using UnityEngine.UIElements;
 namespace Squadra.EditorTools
 {
     /// <summary>
-    /// Assembles the main menu scene from code: camera, the menu's quiet space backdrop, the menu's UI document
-    /// (which also draws the planet edge in front of the backdrop), the mission map and the interface cues. Run
-    /// it again from <c>Squadra &gt; Rebuild Main Menu Scene</c>; it overwrites the scene and puts it first in
-    /// the build, followed by the mission scene and the Sandbox scene.
-    /// The layout and look live in <c>Assets/Squadra/MainMenu/UI</c>, the mission list in the catalog asset and
-    /// the backdrop's material in <c>Visuals/Materials/MenuSpace.mat</c>; those are created when missing and
-    /// otherwise left alone. The post-processing profile is shared with the mission scene, so build that one
-    /// first. The panel settings and the
-    /// catalog are shared the other way: the mission scene's results screen uses both.
+    /// Assembles the main menu scene from code: camera, the menu's UI document (which also draws the wallpaper
+    /// behind its screens), the mission map and the interface cues. Run it again from
+    /// <c>Squadra &gt; Rebuild Main Menu Scene</c>; it overwrites the scene and puts it first in the build,
+    /// followed by the mission scene and the Sandbox scene.
+    /// The layout and look live in <c>Assets/Squadra/MainMenu/UI</c> and the mission list in the catalog asset,
+    /// which is created when missing and otherwise left alone. The post-processing profile is shared with the
+    /// mission scene, so build that one first. The panel settings and the catalog are shared the other way: the
+    /// mission scene's results screen uses both.
     /// </summary>
     public static class SquadraMenuBuilder
     {
@@ -29,13 +28,9 @@ namespace Squadra.EditorTools
         const string CampaignFolder = ProjectFolders.Root + "/Campaign";
         const string CatalogPath = CampaignFolder + "/Missions.asset";
 
-        // The interface itself is drawn over the backdrop by its panel.
-        const int OrderBackdrop = -100;
-
         [MenuItem("Squadra/Rebuild Main Menu Scene")]
         public static void Build()
         {
-            Material space = SquadraAssetBuilder.EnsureMenuSpace();
             var profile = Load<VolumeProfile>(SquadraAssetBuilder.SettingsFolder + "/SpaceVolume.asset");
             var layout = Load<VisualTreeAsset>(LayoutPath);
             var theme = Load<ThemeStyleSheet>(ThemePath);
@@ -66,13 +61,8 @@ namespace Squadra.EditorTools
                 return;
             }
 
-            CameraRig rig = SquadraSceneBuilder.BuildCamera();
+            SquadraSceneBuilder.BuildCamera();
             SquadraSceneBuilder.BuildVolume(profile);
-
-            MeshRenderer backdropQuad = Shapes.CreateQuad("Space Backdrop", null, space, OrderBackdrop);
-            var backdrop = backdropQuad.gameObject.AddComponent<Backdrop>();
-            SceneWiring.Wire(backdrop, "rig", rig);
-            SceneWiring.Relayout(backdrop);
 
             MenuAudio sounds = SquadraSoundBuilder.AddMenuAudio(new GameObject("Menu Sounds"));
 

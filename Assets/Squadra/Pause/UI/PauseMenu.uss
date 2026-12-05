@@ -72,6 +72,20 @@
     transition-property: none;
 }
 
+/*
+ * A page, such as Settings, sits on the menus' wallpaper as it does in the main menu, so it looks the same from
+ * either; the wallpaper fades in over the dimmed battlefield with the page and stays behind its dialogs.
+ */
+.pause-wallpaper {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.pause-wallpaper--on {
+    opacity: 1;
+}
+
 .pause-screen {
     justify-content: center;
 }

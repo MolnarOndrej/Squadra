@@ -120,16 +120,6 @@ namespace Squadra.EditorTools
             return mesh;
         }
 
-        /// <summary>
-        /// The main menu's quiet space backdrop, created with its first look when it is missing. It is kept out
-        /// of the backdrops folder, whose materials the missions choose from.
-        /// </summary>
-        public static Material EnsureMenuSpace()
-        {
-            Directory.CreateDirectory(MaterialFolder);
-            return EnsureMaterial(MaterialFolder, "MenuSpace", "Squadra/Space", FirstMenuSpaceLook);
-        }
-
         static Material EnsureMaterial(string folder, string name, string shaderName, System.Action<Material> firstLook)
         {
             string path = folder + "/" + name + ".mat";
@@ -163,24 +153,6 @@ namespace Squadra.EditorTools
             space.SetVector("_SunOffset", SunOffset);
             space.SetFloat("_SunStrength", 0.7f);
             space.SetFloat("_Drift", 0.012f);
-        }
-
-        // The main menu's space: the menus' background with a faint indigo haze and sparse stars, and no sun,
-        // so the logo, the quick-play card and the planet edge stand out against it.
-        static void FirstMenuSpaceLook(Material space)
-        {
-            space.SetColor("_VoidColor", Palette.MenuBackground);
-            space.SetColor("_NebulaA", Palette.NebulaIndigo);
-            space.SetColor("_NebulaB", Palette.NebulaIndigo);
-            space.SetColor("_NebulaC", Palette.NebulaIndigo);
-            space.SetFloat("_NebulaStrength", 0.3f);
-            space.SetFloat("_NebulaScale", 0.11f);
-            space.SetColor("_StarColor", Palette.Starlight);
-            space.SetColor("_StarWarm", Palette.Sunlight);
-            space.SetFloat("_StarDensity", 0.3f);
-            space.SetFloat("_StarBrightness", 1f);
-            space.SetFloat("_SunStrength", 0f);
-            space.SetFloat("_Drift", 0.006f);
         }
 
         // Thalassa: Blue's ocean homeworld. Seas, green continents, ice caps, cloud bands, city lights.

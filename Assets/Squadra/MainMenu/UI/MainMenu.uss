@@ -5,42 +5,6 @@
  * of MenuLook.uss.
  */
 
-/* ------------------------------------------------------------------ planet edge */
-
-/*
- * Behind every screen, in the bottom-right corner: the grey planet edge image tinted with the accent, and its
- * formation of Darts (PlanetEdge). The image is drawn for this box; PlanetEdge holds where its planet is.
- */
-.planet-edge {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 960px;
-    height: 480px;
-    background-image: url("../../Visuals/Textures/MenuPlanetEdge.png");
-    -unity-background-image-tint-color: var(--accent);
-}
-
-/* The formation turns about its leader's center, which PlanetEdge moves along the rim. */
-.planet-edge__formation {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 0;
-    height: 0;
-    transform-origin: 0 0;
-}
-
-/* A Dart 21 pixels long, its center on its place in the formation; the element's bottom half is its trail. */
-.planet-edge__dart {
-    position: absolute;
-    left: -7.5px;
-    top: -10.5px;
-    width: 15px;
-    height: 42px;
-    --icon-color: var(--accent-light);
-}
-
 /* ------------------------------------------------------------------ main screen */
 
 /* The logo and the column of buttons on the left, the quick-play card on the right. */
@@ -52,7 +16,8 @@
 
 .main-column {
     width: 760px;
-    padding: 120px 0 0 150px;
+    padding: 120px 0 0 0;
+    padding-left: var(--screen-edge);
 }
 
 .main-side {

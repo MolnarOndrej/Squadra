@@ -14,7 +14,8 @@ namespace Squadra
     /// (<see cref="IPausableRun"/>: the mission's game controller or the sandbox run) to freeze and
     /// release itself, for the text of a quit confirmation and to carry out a confirmed restart or quit;
     /// <see cref="PauseFlow"/> decides where each press leads. The menu's scrim dims the battlefield and
-    /// its controls in all scenes that use this menu.
+    /// its controls in all scenes that use this menu; Settings sits on the menus' wallpaper, as it does in
+    /// the main menu.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour, IDialogHost
     {
@@ -23,6 +24,7 @@ namespace Squadra
         const string FadeClass = "fade--on";
         const string ScrimOnClass = "pause-scrim--on";
         const string ScrimInstantClass = "pause-scrim--instant";
+        const string WallpaperOnClass = "pause-wallpaper--on";
         const string PopupClass = "unity-base-dropdown";
         const long LeaveFadeMilliseconds = 350;
 
@@ -40,6 +42,7 @@ namespace Squadra
         VisualElement settingsScreen;
         VisualElement fade;
         VisualElement scrim;
+        VisualElement wallpaper;
         VisualElement toolbar;
         Label heading;
         MenuTooltip tooltips;
@@ -323,6 +326,9 @@ namespace Squadra
             root.EnableInClassList(HiddenClass, !open);
             ShowScreen(menuScreen, screens && flow.Screen == PauseScreen.Menu);
             ShowScreen(settingsScreen, screens && flow.Screen == PauseScreen.Settings);
+
+            // A page keeps the wallpaper behind it while one of its dialogs is open.
+            wallpaper.EnableInClassList(WallpaperOnClass, open && !flow.Leaving && flow.Screen == PauseScreen.Settings);
         }
 
         void RefreshToolbar()
@@ -403,6 +409,7 @@ namespace Squadra
             root = pauseRoot;
             menuScreen = root.Q("pauseScreen");
             settingsScreen = root.Q("settingsScreen");
+            wallpaper = root.Q("pauseWallpaper");
             fade = root.Q("pauseFade");
             heading = root.Q<Label>("pauseHeading");
             // Draw above the battlefield controls and listen across all documents on the same panel.

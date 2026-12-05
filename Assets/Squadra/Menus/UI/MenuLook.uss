@@ -1,9 +1,9 @@
 /*
  * The look of every Squadra screen on the menu's panel: the main menu, the mission map, Settings, dialogs,
  * the pause menu, the results panel and the side panel of the Sandbox and the Showcase. Its font, named
- * colors and corner radii are set here once (the Frontier colors of the menu look specification). The menu
- * theme (MenuTheme.tss) loads this sheet, so they reach every document on the panel and the list a dropdown
- * opens outside them. Stylesheets read colors, radii and fonts only through these names, so changing one
+ * colors, corner radii and the screens' left edge are set here once (the Frontier colors of the menu look
+ * specification). The menu theme (MenuTheme.tss) loads this sheet, so they reach every document on the panel
+ * and the list a dropdown opens outside them. Stylesheets read colors, radii and fonts only through these names, so changing one
  * here changes every screen. UI Toolkit cannot mix colors, so a tint the look needs is a name of its own.
  * Sizes are for the 1920 x 1080 panel.
  *
@@ -42,8 +42,6 @@
     --accent-halo: rgba(48, 75, 123, 0.09);       /* rgba(90, 169, 255, 0.09) */
     --accent-press: #192B4B;                      /* the accent at 18 % over the ink */
     --accent-ring: #2B4A7A;                       /* the accent at 35 % over the panel: a focus ring, the next mission's step */
-    /* The Darts flying along the planet edge, a lighter accent. */
-    --accent-light: #8CC8FF;
     /*
      * What dims the screen behind a dialog or the pause menu: the background color over anything at all, so
      * its opacity is solved instead of its color. Linear blending lets a bright pixel through about twice as
@@ -97,6 +95,12 @@
     --radius-panel: 40px;
     --radius-tile: 20px;
     --radius-field: 16px;
+
+    /*
+     * Where the menus' content starts from the left edge: the main menu's logo and buttons, and the back
+     * button and title of every page. The wallpapers keep this side quiet for them.
+     */
+    --screen-edge: 100px;
 
     --action: var(--accent);
     --action-line: var(--accent-line);

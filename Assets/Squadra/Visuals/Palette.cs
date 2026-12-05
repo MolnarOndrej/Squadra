@@ -39,7 +39,6 @@ namespace Squadra
         public static readonly Color Accent = Hex(0xFFD166);      // selection, orders, victory
         public static readonly Color Text = Hex(0xE9EEFF);       // the menus' --text and --text-dim (MenuLook.uss)
         public static readonly Color TextDim = Hex(0xA9B3D6);
-        public static readonly Color MenuBackground = Hex(0x070918); // the menus' --background
 
         static readonly Dictionary<Faction, Color> recolored = new Dictionary<Faction, Color>();
 

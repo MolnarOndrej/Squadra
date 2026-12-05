@@ -2,9 +2,10 @@
     <ui:Template name="Settings" src="../../Settings/UI/Settings.uxml" />
     <ui:Template name="Dialog" src="../../Menus/UI/Dialog.uxml" />
     <ui:Style src="../../Menus/UI/Menu.uss" />
+    <ui:Style src="../../Menus/UI/MenuWallpaper.uss" />
     <ui:Style src="MainMenu.uss" />
     <ui:VisualElement name="menuRoot" class="menu-root menu-root--pointer">
-        <Squadra.PlanetEdge name="planetEdge" />
+        <Squadra.MenuWallpaper name="wallpaper" />
 
         <ui:VisualElement name="mainScreen" class="screen main-screen">
             <ui:VisualElement class="main-column">

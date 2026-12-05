@@ -46,7 +46,7 @@
 
 /*
  * A screen reached from a menu, such as the mission map or Settings, from the main menu or the pause menu
- * alike. Every one is laid out the same, to the left from the main menu's edge:
+ * alike. Every one is laid out the same, from the left edge the main menu's column starts at (--screen-edge):
  *
  *   screen-top      a block of fixed height, so the body starts at the same place with a caption or without
  *     screen-head   the back button and the title on one line, the title centered on the button
@@ -57,7 +57,8 @@
  */
 .screen--page {
     align-items: stretch;
-    padding: 64px 150px 64px 150px;
+    padding: 64px 150px;
+    padding-left: var(--screen-edge);
 }
 
 .screen-top {

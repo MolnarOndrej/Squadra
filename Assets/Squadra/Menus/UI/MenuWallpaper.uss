@@ -1,0 +1,44 @@
+/*
+ * The wallpaper behind the menus' screens (MenuWallpaper). It covers the whole panel, scaled to fill it, and is
+ * kept against the right edge: on a wider or narrower screen the crop takes the left side, where the menu
+ * sits over the picture's quiet part. The pictures are 1920 x 1080 and keep their subject on the right.
+ */
+
+.menu-wallpaper {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--background);
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position-x: right;
+    background-position-y: center;
+}
+
+/* One class per wallpaper; MenuWallpaper lists the same names. */
+
+.menu-wallpaper--commander {
+    background-image: url("../../Visuals/Textures/Wallpapers/Commander.png");
+}
+
+.menu-wallpaper--fleet {
+    background-image: url("../../Visuals/Textures/Wallpapers/Fleet.png");
+}
+
+.menu-wallpaper--orbital-station {
+    background-image: url("../../Visuals/Textures/Wallpapers/OrbitalStation.png");
+}
+
+.menu-wallpaper--lunar-base {
+    background-image: url("../../Visuals/Textures/Wallpapers/LunarBase.png");
+}
+
+.menu-wallpaper--hangar {
+    background-image: url("../../Visuals/Textures/Wallpapers/Hangar.png");
+}
+
+.menu-wallpaper--war-room {
+    background-image: url("../../Visuals/Textures/Wallpapers/WarRoom.png");
+}
