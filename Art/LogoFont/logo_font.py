@@ -1,10 +1,9 @@
 """Builds the font the main menu's logo is set in: Sora Bold with its A drawn as the Dart.
 
-    python Art/LogoFont/logo_font.py [--left UNITS] [--right UNITS] [--kern PAIR=UNITS ...] [--output FONT]
+    python Art/LogoFont/logo_font.py [--width FRACTION] [--left UNITS] [--right UNITS] [--kern PAIR=UNITS ...] [--output FONT]
 
-The font holds only the logo's letters, S, Q, U, D and R as Sora Bold draws them and A as the Dart of the
-menu's icons (MenuIcon.TraceDart): a narrow arrowhead pointing up, as tall as the capitals, its feet on the
-baseline and its tail notch between them. So the logo is plain text, SQUADRA, and the Dart is spaced by its
+The font holds only the logo's letters, S, Q, U, D and R as Sora Bold draws them and A as the Dart: an
+arrowhead pointing up, as tall as the capitals, its feet on the baseline and its tail notch between them. So the logo is plain text, SQUADRA, and the Dart is spaced by its
 side bearings and the kerning pairs below as any letter is. Sora's own kerning is dropped, since it was made
 for its A. The default output is Assets/Squadra/Visuals/Fonts/SquadraLogo-Bold.ttf. Needs fontTools.
 
@@ -26,9 +25,12 @@ DEFAULT_OUTPUT = ROOT / "Assets/Squadra/Visuals/Fonts/SquadraLogo-Bold.ttf"
 
 LETTERS = "SQUADR"
 
-# The Dart in MenuIcon.TraceDart's terms: points as fractions of its height, from its center, y pointing down.
-DART = [(0.0, -0.5), (0.34, 0.5), (0.0, 0.3), (-0.34, 0.5)]
-DART_WIDTH = 0.68
+# The Dart's outline from its center, y pointing down: the tip, the right foot, the notch, the left foot, across
+# as fractions of its width and up and down as fractions of its height.
+DART = [(0.0, -0.5), (0.5, 0.5), (0.0, 0.3), (-0.5, 0.5)]
+
+# The Dart's width as a fraction of its height, chosen by eye beside the broad round capitals.
+WIDTH = 0.80
 
 # The gaps beside the Dart in font units (1000 to the em), left and right, and the pairs kerned around it,
 # chosen by eye on sheets of variants at the logo's size. The Dart's sides are steeper than Sora's A, so it
@@ -40,7 +42,7 @@ RIGHT = 63
 KERNING = {"RA": 40}
 
 
-def build(left, right, kerning, output):
+def build(width_fraction, left, right, kerning, output):
     font = TTFont(SOURCE)
 
     options = subset.Options()
@@ -54,12 +56,12 @@ def build(left, right, kerning, output):
 
     cap = font["OS/2"].sCapHeight
     glyph_name = font.getBestCmap()[ord("A")]
-    width = DART_WIDTH * cap
+    width = width_fraction * cap
     center_x = left + width / 2.0
     center_y = cap / 2.0
 
     pen = TTGlyphPen(None)
-    points = [(round(center_x + x * cap), round(center_y - y * cap)) for x, y in DART]
+    points = [(round(center_x + x * width), round(center_y - y * cap)) for x, y in DART]
     # TrueType fills contours drawn clockwise; this order is.
     pen.moveTo(points[0])
     for point in points[1:]:
@@ -100,6 +102,7 @@ def rename(font):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--width", type=float, default=WIDTH)
     parser.add_argument("--left", type=int, default=LEFT)
     parser.add_argument("--right", type=int, default=RIGHT)
     parser.add_argument("--kern", action="append", default=None, metavar="PAIR=UNITS")
@@ -107,7 +110,7 @@ def main():
     args = parser.parse_args()
     kerning = KERNING if args.kern is None else {
         pair: int(units) for pair, units in (item.split("=") for item in args.kern if item)}
-    print(f"wrote {build(args.left, args.right, kerning, args.output)}")
+    print(f"wrote {build(args.width, args.left, args.right, kerning, args.output)}")
 
 
 if __name__ == "__main__":
