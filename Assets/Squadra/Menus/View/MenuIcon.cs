@@ -226,20 +226,5 @@ namespace Squadra
                     break;
             }
         }
-
-        /// <summary>
-        /// Traces the outline of a Dart seen from above, pointing up, centered on <paramref name="center"/> and
-        /// <paramref name="height"/> tall: a narrow arrowhead with the tail notch at its foot. The caller fills it.
-        /// </summary>
-        public static void TraceDart(Painter2D painter, Vector2 center, float height)
-        {
-            Vector2 At(float x, float y) => center + new Vector2(x, y) * height;
-
-            painter.MoveTo(At(0f, -0.5f));
-            painter.LineTo(At(0.34f, 0.5f));
-            painter.LineTo(At(0f, 0.3f));
-            painter.LineTo(At(-0.34f, 0.5f));
-            painter.ClosePath();
-        }
     }
 }

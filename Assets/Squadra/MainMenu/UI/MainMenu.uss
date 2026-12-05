@@ -27,38 +27,15 @@
 }
 
 /*
- * SQUADRA with both A's as Darts in the text color (MenuLogo). A slot is a capital letter's height, lifted off
- * the bottom of the row by the letters' descender so that the Dart's foot stands on their baseline. The
- * slots' margins give the Darts the gaps Sora Bold leaves around its own A: about 10 pixels after U, 11 before
- * D and 4 after R, measured in a capture of the menu at 1920 x 1080.
+ * SQUADRA in the Squadra Logo font (Visuals/Fonts, built by Art/LogoFont/logo_font.py): Sora Bold's letters with
+ * the A drawn as the Dart, so both Darts are spaced by the font as any letter is.
  */
 .logo {
-    flex-direction: row;
-    align-items: flex-end;
-    margin-bottom: 14px;
-}
-
-.logo__letters {
-    margin: 0;
+    margin: 0 0 14px 0;
     padding: 0;
     font-size: 112px;
-    -unity-font-definition: var(--font-bold);
+    -unity-font-definition: url("../../Visuals/Fonts/SquadraLogo-Bold.ttf");
     color: var(--text);
-}
-
-.logo__slot {
-    width: 57px;
-    height: 83px;
-    margin-bottom: 32px;
-    --icon-color: var(--text);
-}
-
-.logo__slot--first {
-    margin: 0 2px 32px 2px;
-}
-
-.logo__slot--last {
-    margin: 0 0 32px 0;
 }
 
 /* The game's version, small under the logo (MainMenu fills it in from the Player settings). */

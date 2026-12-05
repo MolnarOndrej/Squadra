@@ -9,7 +9,7 @@
 
         <ui:VisualElement name="mainScreen" class="screen main-screen">
             <ui:VisualElement class="main-column">
-                <Squadra.MenuLogo name="logo" class="logo" />
+                <ui:Label name="logo" text="SQUADRA" picking-mode="Ignore" class="logo" />
                 <ui:Label name="versionLabel" text="Version" class="version" />
                 <ui:VisualElement class="main-buttons">
                     <Squadra.MenuButton name="singlePlayerButton" icon="Launch" caption="Single Player" class="action--blue" />
