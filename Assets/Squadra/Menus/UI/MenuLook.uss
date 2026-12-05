@@ -44,7 +44,12 @@
     --accent-ring: #2B4A7A;                       /* the accent at 35 % over the panel: a focus ring, the next mission's step */
     /* The Darts flying along the planet edge, a lighter accent. */
     --accent-light: #8CC8FF;
-    --scrim: rgba(7, 9, 24, 0.72);
+    /*
+     * What dims the screen behind a dialog or the pause menu: the background color over anything at all, so
+     * its opacity is solved instead of its color. Linear blending lets a bright pixel through about twice as
+     * bright as the design's 72 % did; at 92 % bright and dark pixels come out as the design shows them.
+     */
+    --scrim: rgba(7, 9, 24, 0.92);                /* rgba(7, 9, 24, 0.72) */
     --shadow: rgba(0, 0, 0, 0.5);
     --white: #FFFFFF;
 
