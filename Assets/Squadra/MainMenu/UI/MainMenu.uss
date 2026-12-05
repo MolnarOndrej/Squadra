@@ -27,10 +27,9 @@
 }
 
 /*
- * SQUADRA with both A's as Darts (MenuLogo). A slot is a capital letter's height, lifted off the bottom of
- * the row by the letters' descender so that the Dart's foot stands on their baseline. The Dart element is
- * twice the slot's height, the Dart in its top half and its trail below, and turns about the Dart's center.
- * The slots' margins are the gaps beside the Darts, set by eye.
+ * SQUADRA with both A's as Darts in the text color (MenuLogo). A slot is a capital letter's height, lifted off
+ * the bottom of the row by the letters' descender so that the Dart's foot stands on their baseline. The
+ * slots' margins are the gaps beside the Darts, set by eye.
  */
 .logo {
     flex-direction: row;
@@ -50,6 +49,7 @@
     width: 58px;
     height: 85px;
     margin-bottom: 30px;
+    --icon-color: var(--text);
 }
 
 .logo__slot--first {
@@ -58,23 +58,6 @@
 
 .logo__slot--last {
     margin: 0 0 30px 10px;
-}
-
-.logo__dart {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 200%;
-    transform-origin: 50% 25%;
-}
-
-.logo__dart--first {
-    --icon-color: var(--text);
-}
-
-.logo__dart--last {
-    --icon-color: var(--accent);
 }
 
 /* The game's version, small under the logo (MainMenu fills it in from the Player settings). */
