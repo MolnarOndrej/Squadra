@@ -230,6 +230,11 @@
     opacity: 1;
 }
 
+/* A locked mission shows a press and does nothing (DisabledPress). */
+.menu-root .mission.disabled-press:disabled {
+    background-color: var(--accent-press);
+}
+
 .mission--empty {
     visibility: hidden;
 }

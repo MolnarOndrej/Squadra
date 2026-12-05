@@ -261,6 +261,18 @@
     --icon-color: var(--text-disabled);
 }
 
+/*
+ * Pressing a disabled button shows the press and does nothing, as the design's Multi Player does: its
+ * background takes the press color and its icon shrinks, with no outline (DisabledPress marks it).
+ */
+.menu-root .menu-button.disabled-press:disabled {
+    background-color: var(--action-press);
+}
+
+.menu-root .menu-button.disabled-press:disabled > .menu-button__tile > .menu-button__icon {
+    scale: 0.86;
+}
+
 /* ------------------------------------------------------------------ pills */
 
 /* A button in a row of buttons, fully rounded: outlined, or filled in its action's color. */
@@ -324,6 +336,11 @@
     color: var(--text-disabled);
     background-color: var(--chip);
     border-color: rgba(0, 0, 0, 0);
+}
+
+/* A disabled pill shows a press too (DisabledPress), outlined or filled. */
+.menu-root .pill-button.disabled-press:disabled {
+    background-color: var(--action-press);
 }
 
 /* ------------------------------------------------------------------ settings */

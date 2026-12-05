@@ -289,6 +289,15 @@
     opacity: 0.6;
 }
 
+/* Pressed, it shows the press and does nothing (DisabledPress); the one that is on stays lit. */
+.side-panel__button.disabled-press:disabled {
+    background-color: var(--accent-press);
+}
+
+.side-panel__button--on.disabled-press:disabled {
+    background-color: var(--accent);
+}
+
 /* A slider: a thin track filled in the accent up to a white handle with an accent ring. */
 .side-panel__slider {
     flex-grow: 1;
