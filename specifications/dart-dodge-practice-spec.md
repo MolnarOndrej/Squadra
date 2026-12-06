@@ -41,11 +41,13 @@ Each projectile has a readable approach lane and an indicated dodge. Aim side th
 
 ### Hoops, outcomes and progression
 
+Orbs are a reward in every practice mini-game. Each practice defines how players earn them. An Orb grants bonus XP for the stat being trained and counts toward that practice's Orb challenges. Earning one plays a collection sound and briefly animates the Orb flying to the practice's counter.
+
 - **Timing.** Each hoop marks a short visible stretch of its lane just before a projectile can reach the Dart. A fresh press that starts the indicated manoeuvre qualifies anywhere from the projectile center's entry into that stretch through its exit, including the edges. Award the Orb only once the projectile clears the Dart safely.
 - **Safe dodge.** Every projectile that clears the Dart grants base dodge XP and adds one to the streak. A qualifying hoop dodge also grants one Orb. Award each projectile's outcome once.
 - **Hit.** A projectile that hits the Dart grants no XP or Orb. It resets the streak and the next approach returns to the starting pace. The run continues and previously earned progress is kept.
 - **Pickup.** Occasionally an incoming Orb takes a projectile's place. Give it a distinct shape and visual treatment. It travels to the Dart's neutral position and is caught by being centered as it reaches the Dart. Catching it grants one Orb. It has no hit outcome, and catching or missing it leaves the streak alone.
-- **Progression.** Each Orb immediately adds bonus dodge XP and one credit to the Dodge Practice Orb challenge, regardless of how it was earned. Total dodge XP advances the Dodge level at tunable thresholds. Show the current streak, level and progress to the next level, and a counter for Orbs earned this session alongside the challenge target.
+- **Progression.** A hoop dodge and a caught pickup each grant the same bonus dodge XP and one challenge credit immediately. Total dodge XP advances the Dodge level at tunable thresholds. Show the current streak, level and progress to the next level, and a counter for Orbs earned in Dodge Practice this session alongside the challenge target.
 - **Orb feedback.** As soon as an Orb is earned, play a short sound and animate the Orb flying to the on-screen counter. The animation starts at the hoop for a timed dodge and at the Dart for a caught pickup. The displayed count increases when the Orb arrives. Choose the sound during implementation. Give safe dodges and hits their own distinct feedback.
 
 ### Runs, difficulty and tuning
