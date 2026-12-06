@@ -21,6 +21,7 @@ The first playable is a standalone practice scene with session-only progression.
 7. As a player, I want to see my streak, Dodge level, and challenge progress, so that I can tell what each response earned.
 8. As the author, I want to adjust the manoeuvres, timing, pace, and rewards without changing code, so that I can iterate on the drill before finalizing the Dart's look.
 9. As a player, I want to hear and see each Orb being collected, so that I know it counted without looking away from the Dart.
+10. As a player, I want to pause practice with Squadra's shared menu, so that I can take a break, adjust settings, or leave the drill.
 
 ## Implementation Decisions
 
@@ -53,30 +54,38 @@ Orbs are a reward in every practice mini-game. Each practice defines how players
 
 ### Runs, difficulty and tuning
 
-- The first playable is entered through its own Unity scene. Entering practice or restarting begins a fresh run with the Dart centered, zero Orbs, zero streak, base projectile speed, and the starting launch gap. Ending a run clears its incoming objects and reward animations. Dodge XP, levels and challenge progress carry across runs in the current play session and reset when the game closes or Editor Play Mode ends.
+- The first playable is entered through its own Unity scene. Every entry begins a fresh run with the Dart centered, zero Orbs, zero streak, base projectile speed, and the starting launch gap. Ending a run clears its incoming objects and reward animations. Dodge XP, levels and challenge progress carry across runs in the current play session and reset when the game closes or Editor Play Mode ends.
 - As the streak rises, newly spawned projectiles start at higher speeds and the gaps between launches shorten. Each projectile keeps the speed it was given at spawn. Set a maximum speed and a minimum gap. Several objects can be in flight, with at most one requiring a response at any given time. Give the player time to recognize its cue and complete a timely manoeuvre, even at the speed cap. After a successful response there must be time to return to neutral and start the next required move. A pickup also has to be reachable from the previous successful response.
 - Make the pulse travel, duration and return, projectile paths and cue lead time, hoop placement and timing window, starting and capped pace, streak ramp, pickup chance, XP awards, level thresholds, and challenge target tunable in the Editor. Tune the starting values by playing the drill. Every difficulty setting offered by the drill must preserve a reachable safe dodge and a reachable Orb timing window.
 
+### Pause menu
+
+- Escape or the shared pause button opens the pause menu with **Resume**, **Settings**, **Quit to Menu**, and **Quit to Desktop**. Dodge Practice omits Restart. A hit resets the streak and the pace for new spawns during the current run. To begin a fresh run, leave practice and enter it again.
+- Pause freezes manoeuvres, projectiles, spawn timing, and Orb animations. Directional input is reserved for menu navigation while paused. Resume continues from the same moment in the run. Use the shared Settings, keyboard navigation, and quit confirmations. Confirming Quit to Menu ends the run and opens the main menu. Quit to Desktop follows the shared exit behavior.
+
 ### Shared parts and their users
 
-None. Dodge Practice owns its camera, manoeuvres, timing, and session progression. A placeholder Dart can be supplied within the practice scene. This drill uses direct arcade manoeuvres for its close-up movement. The flight rules and future battlefield dodge presentation are covered separately. [Dart flight](dart-flight-spec.md)
+- **Pause menu.** `Pause` owns `PauseMenu`, its UXML and USS, and the `IPausableRun` contract. The mission's `GameController` and `SandboxRun` are the current users. Their builders use `SquadraSceneBuilder.BuildPause`, and the Mission and Sandbox scenes reference the shared document and component. Sandbox's panel also imports the pause stylesheet for toolbar clearance. Each run declares whether it offers Restart. The shared menu uses that availability for the visible controls, navigation, and activation. Mission and Sandbox continue to offer Restart. Dodge Practice uses the same document and pause flow with the four actions above.
+- **Dart movement.** Dodge Practice owns its camera, manoeuvres, timing, and session progression. A placeholder Dart can be supplied within the practice scene. This drill uses direct arcade manoeuvres for its close-up movement. The flight rules and future battlefield dodge presentation are covered separately. [Dart flight](dart-flight-spec.md)
 
 ### Order of work
 
-1. Establish the drill's rules and their Edit Mode tests for pulses, projectile outcomes, timing, and the difficulty ramp.
-2. Play the four manoeuvres and hoop timing in the standalone scene with a placeholder Dart. Tune the camera, silhouettes, and starting pace before relying on model details.
-3. Add incoming Orbs, session progression, the challenge display, and Orb feedback, with tests for both ways of earning an Orb. Play through the pace ramp, a hit, and a fresh run. Document how to open the drill in `README.md` when implemented.
+1. Let a run declare whether it offers Restart through the shared pause menu. Verify the Mission and Sandbox menus still offer the same actions before adding the drill.
+2. Establish the drill's rules and their Edit Mode tests for pulses, projectile outcomes, timing, and the difficulty ramp.
+3. Play the four manoeuvres and hoop timing in the standalone scene with a placeholder Dart. Tune the camera, silhouettes, and starting pace before relying on model details.
+4. Add incoming Orbs, session progression, the challenge display, and Orb feedback, with tests for both ways of earning an Orb. Wire the shared pause menu into the scene. Play through the pace ramp, a hit, pause and resume, and re-entry. Document how to open the drill in `README.md` when implemented.
 
 ## Testing Decisions
 
 - **Edit Mode** in `DodgePractice/Tests`, through the public practice rules. Follow the match rule tests for timed outcomes. Verify both key sets, a quick tap, a sustained hold, release and re-press, and overlapping inputs. Check that the Dart returns to neutral on schedule and that changing the time-step size preserves outcomes.
 - Cover safe dodges before, within, and after the hoop window. Check both edges, off-center projectile passage through the hoop, the wrong input, and a qualifying press followed by a hit. Confirm a regular safe dodge adds one to the streak and a qualifying hoop dodge adds two and grants one Orb in the same outcome. Confirm exactly one outcome per projectile and exactly one bonus per Orb.
-- Check that catching a pickup grants the same XP and challenge credit as a hoop dodge, missing it leaves progression unchanged, and both outcomes preserve the streak. Verify XP thresholds, hit recovery, and a fresh session. Restart and re-enter practice after earning Orbs and raising the streak. Check that the run begins with zero Orbs, zero streak, base speed, and the starting launch gap each time.
+- Check that catching a pickup grants the same XP and challenge credit as a hoop dodge, missing it leaves progression unchanged, and both outcomes preserve the streak. Verify XP thresholds, hit recovery, and a fresh session. Leave and re-enter practice after earning Orbs and raising the streak. Check that the run begins with zero Orbs, zero streak, base speed, and the starting launch gap each time.
 - Resolve a hit with a faster projectile still in flight. Check that it continues at the same speed, can still be dodged for an Orb, and leaves enough time to respond to the next projectile, which spawns at base speed.
 - Exercise all four lanes from the easiest pace to the cap, including repeat lanes, direction changes, and pickups after the latest valid dodge. Check that the available response time covers cue, movement, and return and that the caps hold through long streaks.
 - **Play** `DodgePractice/Scenes/DodgePractice.unity` with the placeholder. Check that all four hoops are visible before the first spawn, between spawns, during manoeuvres, and while an Orb approaches. Check warning readability, hoop entry and exit, wing and hull clearance, pickup recognition, and outcome feedback at both extremes of the pace range. Try the drill in a wide Game view and a narrower one. Have a first-time player describe what earned an Orb and what caused a hit without coaching.
 - Try all four manoeuvres. Check that a sound plays once as each pulse begins and that holding a key or pressing a direction during an active pulse produces no extra sound.
 - Earn an Orb each way. Check that the sound plays once when the Orb is earned, the Orb flies from the hoop or Dart to the counter, and the displayed count goes up by one on arrival. For a qualifying hoop dodge, check that the streak increases by two as soon as the Orb is earned. Leave practice mid-animation and return in the same session. Check that the run's Orb counter starts at zero while the Orb's XP and challenge credit are already recorded. Check that a safe dodge without an Orb, a hit, and a missed pickup each leave the Orb counter and feedback idle.
+- Open pause in Dodge Practice with a manoeuvre, a projectile, or an Orb animation in progress. Check that the four actions are visible and reachable by keyboard, input stays in the menu, and resume continues from the frozen state. Exercise Settings and the quit confirmations. In `Match/Scenes/Mission.unity` and `Sandbox/Scenes/Sandbox.unity`, check that Restart is still reachable and restarts the run after confirmation.
 
 ## Out of Scope
 
