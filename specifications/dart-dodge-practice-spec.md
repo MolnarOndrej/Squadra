@@ -15,7 +15,7 @@ The first playable is a standalone practice scene with session-only progression.
 1. As a player, I want to see the Dart up close and read where each projectile is coming from, so that I can choose a manoeuvre quickly.
 2. As a player, I want to tap a direction with WASD or the arrow keys, so that I can dodge and be ready for the next threat without having to steer back to center.
 3. As a player, I want a safe early or late dodge to earn experience, so that I can improve while learning the hoop timing.
-4. As a player, I want the hoop to show when a dodge can earn an Orb, so that I can aim for the bonus and advance a practice challenge.
+4. As a player, I want to see every lane's hoop throughout the run, so that I know where to time a dodge for an Orb as soon as a projectile appears.
 5. As a player, I want incoming Orbs to be easy to recognize, so that I know when to stay centered and catch one.
 6. As a player, I want a streak to make practice faster and a hit to ease the pace, so that I can keep practicing at a pace I can handle.
 7. As a player, I want to see my streak, Dodge level, and challenge progress, so that I can tell what each response earned.
@@ -25,7 +25,7 @@ The first playable is a standalone practice scene with session-only progression.
 
 ### Camera and manoeuvres
 
-The fixed third-person camera looks from behind and slightly above the Dart. The Dart starts centered and level. The camera holds its framing and horizon through every manoeuvre. Projectiles and incoming Orbs can approach from the left, right, top, or bottom of the view. Their travel paths and hoops stay readable around the Dart's silhouette.
+The fixed third-person camera looks from behind and slightly above the Dart. The Dart starts centered and level. The camera holds its framing and horizon through every manoeuvre. Projectiles and incoming Orbs can approach from the left, right, top, or bottom of the view. Each of the four lanes has a fixed hoop. All four hoops stay visible and readable around the Dart throughout the run, including between spawns and while an Orb approaches.
 
 | Keys | Manoeuvre |
 | --- | --- |
@@ -40,7 +40,7 @@ Each projectile has a readable approach lane and an indicated dodge. Aim side th
 
 ### Hoops, outcomes and progression
 
-- **Timing.** The active hoop marks a short visible stretch of the projectile's path just before it can reach the Dart. A fresh press that starts the indicated manoeuvre qualifies anywhere from the projectile center's entry into that stretch through its exit, including the edges. Award the Orb only once the projectile clears the Dart safely.
+- **Timing.** Each hoop marks a short visible stretch of its lane just before a projectile can reach the Dart. A fresh press that starts the indicated manoeuvre qualifies anywhere from the projectile center's entry into that stretch through its exit, including the edges. Award the Orb only once the projectile clears the Dart safely.
 - **Safe dodge.** Every projectile that clears the Dart grants base dodge XP and adds one to the streak. A qualifying hoop dodge also grants one Orb. Award each projectile's outcome once.
 - **Hit.** A projectile that hits the Dart grants no XP or Orb. It resets the streak and the next approach returns to the starting pace. The run continues and previously earned progress is kept.
 - **Pickup.** Occasionally an incoming Orb takes a projectile's place. Give it a distinct shape and visual treatment. It travels to the Dart's neutral position and is caught by being centered as it reaches the Dart. Catching it grants one Orb. It has no hit outcome, and catching or missing it leaves the streak alone.
@@ -68,7 +68,7 @@ None. Dodge Practice owns its camera, manoeuvres, timing, and session progressio
 - Cover safe dodges before, within, and after the hoop window. Check both edges, off-center projectile passage through the hoop, the wrong input, and a qualifying press followed by a hit. Confirm exactly one outcome per projectile and exactly one bonus per Orb.
 - Check that catching a pickup grants the same XP and challenge credit as a hoop dodge, missing it leaves progression unchanged, and both outcomes preserve the streak. Verify XP thresholds, hit recovery, a fresh run within the session, and a fresh session.
 - Exercise all four lanes from the easiest pace to the cap, including repeat lanes, direction changes, and pickups after the latest valid dodge. Check that the available response time covers cue, movement, and return and that the caps hold through long streaks.
-- **Play** `DodgePractice/Scenes/DodgePractice.unity` with the placeholder. Check framing, warning readability, hoop entry and exit, wing and hull clearance, pickup recognition, and outcome feedback at both extremes of the pace range. Try the drill in a wide Game view and a narrower one. Have a first-time player describe what earned an Orb and what caused a hit without coaching.
+- **Play** `DodgePractice/Scenes/DodgePractice.unity` with the placeholder. Check that all four hoops are visible before the first spawn, between spawns, during manoeuvres, and while an Orb approaches. Check warning readability, hoop entry and exit, wing and hull clearance, pickup recognition, and outcome feedback at both extremes of the pace range. Try the drill in a wide Game view and a narrower one. Have a first-time player describe what earned an Orb and what caused a hit without coaching.
 
 ## Out of Scope
 
