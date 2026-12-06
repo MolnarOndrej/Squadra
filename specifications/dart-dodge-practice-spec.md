@@ -35,7 +35,7 @@ The fixed third-person camera looks from behind and slightly above the Dart. The
 | A or ← | Roll left in place, raising the right wing by 90°. |
 | D or → | Roll right in place, raising the left wing by 90°. |
 
-A fresh press starts a short pulse from neutral. The Dart moves quickly into the manoeuvre and returns automatically to neutral whether the key is held or released. Each direction must be released before it can be pressed again. The two keys for a direction behave as aliases. Only one manoeuvre can run at a time, and presses made during it expire. A held key never repeats a manoeuvre.
+A fresh press starts a short pulse from neutral. Play a sound once at the start of each manoeuvre. The Dart moves quickly into the manoeuvre and returns automatically to neutral whether the key is held or released. Each direction must be released before it can be pressed again. The two keys for a direction behave as aliases. Only one manoeuvre can run at a time, and presses made during it expire. A held key never repeats a manoeuvre.
 
 Each projectile has a readable approach lane and an indicated dodge. Aim side threats so rolling the threatened wing out of the path can clear them. Aim the other threats so lifting or lowering the Dart gives it clearance. A projectile that clears the Dart counts as a safe dodge. The indicated input matters for the Orb bonus. The drill can use a placeholder with an obvious nose and wings, and its layout must let the author judge the neutral silhouette, both rolls, and the space the two vertical moves need.
 
@@ -48,7 +48,8 @@ Orbs are a reward in every practice mini-game. Each practice defines how players
 - **Hit.** A projectile that hits the Dart grants no XP or Orb. It resets the streak and the next approach returns to the starting pace. The run continues and previously earned progress is kept.
 - **Pickup.** Occasionally an incoming Orb takes a projectile's place. Give it a distinct shape and visual treatment. It travels to the Dart's neutral position and is caught by being centered as it reaches the Dart. Catching it grants one Orb. It has no hit outcome, and catching or missing it leaves the streak alone.
 - **Progression.** A hoop dodge and a caught pickup each grant the same bonus dodge XP and one challenge credit immediately. Total dodge XP advances the Dodge level at tunable thresholds. Show the current streak, level and progress to the next level, and a counter for Orbs earned in Dodge Practice this session alongside the challenge target.
-- **Orb feedback.** As soon as an Orb is earned, play a short sound and animate the Orb flying to the on-screen counter. The animation starts at the hoop for a timed dodge and at the Dart for a caught pickup. The displayed count increases when the Orb arrives. Choose the sound during implementation. Give safe dodges and hits their own distinct feedback.
+- **Orb feedback.** As soon as an Orb is earned, play a short sound and animate the Orb flying to the on-screen counter. The animation starts at the hoop for a timed dodge and at the Dart for a caught pickup. The displayed count increases when the Orb arrives. Give safe dodges and hits their own distinct feedback.
+- **Placeholder audio.** The first playable can use placeholder sounds for manoeuvres and Orb collection. The final sound choices are open.
 
 ### Runs, difficulty and tuning
 
@@ -73,6 +74,7 @@ None. Dodge Practice owns its camera, manoeuvres, timing, and session progressio
 - Check that catching a pickup grants the same XP and challenge credit as a hoop dodge, missing it leaves progression unchanged, and both outcomes preserve the streak. Verify XP thresholds, hit recovery, a fresh run within the session, and a fresh session.
 - Exercise all four lanes from the easiest pace to the cap, including repeat lanes, direction changes, and pickups after the latest valid dodge. Check that the available response time covers cue, movement, and return and that the caps hold through long streaks.
 - **Play** `DodgePractice/Scenes/DodgePractice.unity` with the placeholder. Check that all four hoops are visible before the first spawn, between spawns, during manoeuvres, and while an Orb approaches. Check warning readability, hoop entry and exit, wing and hull clearance, pickup recognition, and outcome feedback at both extremes of the pace range. Try the drill in a wide Game view and a narrower one. Have a first-time player describe what earned an Orb and what caused a hit without coaching.
+- Try all four manoeuvres. Check that a sound plays once as each pulse begins and that holding a key or pressing a direction during an active pulse produces no extra sound.
 - Earn an Orb each way. Check that the sound plays once, the Orb flies from the hoop or Dart to the counter, and the counter goes up by one on arrival. Check that a safe dodge without an Orb, a hit, and a missed pickup each leave the Orb counter and feedback idle.
 
 ## Out of Scope
