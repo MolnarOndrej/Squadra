@@ -20,6 +20,7 @@ The first playable is a standalone practice scene with session-only progression.
 6. As a player, I want a streak to make practice faster and a hit to ease the pace, so that I can keep practicing at a pace I can handle.
 7. As a player, I want to see my streak, Dodge level, and challenge progress, so that I can tell what each response earned.
 8. As the author, I want to adjust the manoeuvres, timing, pace, and rewards without changing code, so that I can iterate on the drill before finalizing the Dart's look.
+9. As a player, I want to hear and see each Orb being collected, so that I know it counted without looking away from the Dart.
 
 ## Implementation Decisions
 
@@ -44,7 +45,8 @@ Each projectile has a readable approach lane and an indicated dodge. Aim side th
 - **Safe dodge.** Every projectile that clears the Dart grants base dodge XP and adds one to the streak. A qualifying hoop dodge also grants one Orb. Award each projectile's outcome once.
 - **Hit.** A projectile that hits the Dart grants no XP or Orb. It resets the streak and the next approach returns to the starting pace. The run continues and previously earned progress is kept.
 - **Pickup.** Occasionally an incoming Orb takes a projectile's place. Give it a distinct shape and visual treatment. It travels to the Dart's neutral position and is caught by being centered as it reaches the Dart. Catching it grants one Orb. It has no hit outcome, and catching or missing it leaves the streak alone.
-- **Progression.** Each Orb immediately adds bonus dodge XP and one credit to the Dodge Practice Orb challenge, regardless of how it was earned. Total dodge XP advances the Dodge level at tunable thresholds. Show the current streak, level and progress to the next level, and challenge progress. Give immediate, distinct feedback for a safe dodge, an Orb, and a hit.
+- **Progression.** Each Orb immediately adds bonus dodge XP and one credit to the Dodge Practice Orb challenge, regardless of how it was earned. Total dodge XP advances the Dodge level at tunable thresholds. Show the current streak, level and progress to the next level, and a counter for Orbs earned this session alongside the challenge target.
+- **Orb feedback.** As soon as an Orb is earned, play a short sound and animate the Orb flying to the on-screen counter. The animation starts at the hoop for a timed dodge and at the Dart for a caught pickup. The displayed count increases when the Orb arrives. Choose the sound during implementation. Give safe dodges and hits their own distinct feedback.
 
 ### Runs, difficulty and tuning
 
@@ -60,7 +62,7 @@ None. Dodge Practice owns its camera, manoeuvres, timing, and session progressio
 
 1. Establish the drill's rules and their Edit Mode tests for pulses, projectile outcomes, timing, and the difficulty ramp.
 2. Play the four manoeuvres and hoop timing in the standalone scene with a placeholder Dart. Tune the camera, silhouettes, and starting pace before relying on model details.
-3. Add incoming Orbs, session progression, and the challenge display, with tests for both ways of earning an Orb. Play through the pace ramp, a hit, and a fresh run. Document how to open the drill in `README.md` when implemented.
+3. Add incoming Orbs, session progression, the challenge display, and Orb feedback, with tests for both ways of earning an Orb. Play through the pace ramp, a hit, and a fresh run. Document how to open the drill in `README.md` when implemented.
 
 ## Testing Decisions
 
@@ -69,6 +71,7 @@ None. Dodge Practice owns its camera, manoeuvres, timing, and session progressio
 - Check that catching a pickup grants the same XP and challenge credit as a hoop dodge, missing it leaves progression unchanged, and both outcomes preserve the streak. Verify XP thresholds, hit recovery, a fresh run within the session, and a fresh session.
 - Exercise all four lanes from the easiest pace to the cap, including repeat lanes, direction changes, and pickups after the latest valid dodge. Check that the available response time covers cue, movement, and return and that the caps hold through long streaks.
 - **Play** `DodgePractice/Scenes/DodgePractice.unity` with the placeholder. Check that all four hoops are visible before the first spawn, between spawns, during manoeuvres, and while an Orb approaches. Check warning readability, hoop entry and exit, wing and hull clearance, pickup recognition, and outcome feedback at both extremes of the pace range. Try the drill in a wide Game view and a narrower one. Have a first-time player describe what earned an Orb and what caused a hit without coaching.
+- Earn an Orb each way. Check that the sound plays once, the Orb flies from the hoop or Dart to the counter, and the counter goes up by one on arrival. Check that a safe dodge without an Orb, a hit, and a missed pickup each leave the Orb counter and feedback idle.
 
 ## Out of Scope
 
