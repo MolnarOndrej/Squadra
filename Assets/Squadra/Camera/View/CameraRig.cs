@@ -138,13 +138,20 @@ namespace Squadra
         /// </summary>
         public Vector2 Drift { get; set; }
 
-        /// <summary>Puts the camera where the lens says, with the current shake and drift. Called after the lens moved.</summary>
+        /// <summary>
+        /// How much more than its view the camera shows, around the view's middle, that a scene sets and the view and
+        /// the backdrop ignore: Dodge Practice widens its backdrop with its own view's kicks. 1, and so nothing,
+        /// everywhere else.
+        /// </summary>
+        public float Zoom { get; set; } = 1f;
+
+        /// <summary>Puts the camera where the lens says, with the current shake, drift and zoom. Called after the lens moved.</summary>
         public void Apply()
         {
             Camera camera = Camera;
             Rect view = View;
             camera.orthographic = true;
-            camera.orthographicSize = view.height * 0.5f;
+            camera.orthographicSize = view.height * 0.5f * Zoom;
 
             Vector2 center = view.center + shakeOffset + Drift;
             transform.position = new Vector3(center.x, center.y, -10f);
