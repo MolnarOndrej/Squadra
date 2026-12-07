@@ -848,9 +848,6 @@ MonoBehaviour:
   lightIntensity: 1.6
   burstSeconds: 0.35
   shieldRadius: 0.55
-  timingRadius: 0.5
-  timingStartRadius: 1.6
-  timingFadeSeconds: 0.15
   streakSeconds: 0.55
   streakWidening: 3
   laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
