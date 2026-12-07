@@ -848,6 +848,9 @@ MonoBehaviour:
   lightIntensity: 1.6
   burstSeconds: 0.35
   shieldRadius: 0.55
+  timingRadius: 0.5
+  timingStartRadius: 1.6
+  timingFadeSeconds: 0.15
   streakSeconds: 0.55
   streakWidening: 3
   laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
@@ -1277,6 +1280,21 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d8e2996a9044f184496d047616670997, type: 3}
     volume: 0.55
     pitchJitter: 0.08
+  hum:
+    clips:
+    - {fileID: 8300000, guid: bc019617640163b4d92384386786ef3c, type: 3}
+    volume: 0.22
+    pitchJitter: 0
+  humLowPitch: 0.75
+  humHighPitch: 1.6
+  ping:
+    clips:
+    - {fileID: 8300000, guid: e6dc8c18faab4eb489bfa32408aaba37, type: 3}
+    volume: 0.5
+    pitchJitter: 0
+  laneWidth: 0.8
+  manoeuvreLean: 0.3
+  sweepSeconds: 0.3
 --- !u!4 &1769044413
 Transform:
   m_ObjectHideFlags: 0

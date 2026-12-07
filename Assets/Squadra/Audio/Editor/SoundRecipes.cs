@@ -233,6 +233,48 @@ namespace Squadra.EditorTools
             return Finish(OutputPeak, Reverb(mix, 1.8, 0.86, 0.25, 0.4));
         }
 
+        // ------------------------------------------------------------------ dodge practice
+
+        /// <summary>The length of the timing hum's loop. Every partial and the tremolo repeat a whole number of times in it.</summary>
+        public const double DodgeHumSeconds = 1.0;
+
+        /// <summary>
+        /// The timing hum of Dodge Practice: a buzzing A3 with a slow beat and tremolo, made only of sines that each
+        /// repeat a whole number of times in the loop, so it loops without a seam. It is played higher as a last
+        /// call nears, so it has no pitch movement of its own, and it has no fades, which would click at the seam.
+        /// </summary>
+        public static float[][] DodgeHum()
+        {
+            const double A3 = 220.0;
+            const double Beat = 2.0;    // a slightly sharp copy beats this many times a second
+            const double Tremolo = 6.0; // and the level wavers this many times a second
+            float[] mix = Buffer(DodgeHumSeconds);
+            for (int k = 1; k <= 7; k++)
+            {
+                double gain = 1.0 / Math.Pow(k, 1.3);
+                Osc(mix, SynthWave.Sine, 0, DodgeHumSeconds, t => A3 * k, t => gain);
+                Osc(mix, SynthWave.Sine, 0, DodgeHumSeconds, t => A3 * k + Beat, t => 0.5 * gain);
+            }
+
+            Shape(mix, t => 0.85 + 0.15 * Math.Sin(2 * Math.PI * Tremolo * t));
+            Normalize(mix, OutputPeak * 0.8);
+            return new[] { mix };
+        }
+
+        /// <summary>
+        /// Dodge Practice's last-call ping: a short, bright chime on E6 with a click on its front, so its moment is
+        /// exact. One take on purpose, so the timing always sounds the same.
+        /// </summary>
+        public static float[][] DodgePing()
+        {
+            const double E6 = 1318.51;
+            float[] mix = Buffer(0.6);
+            Bell(mix, 0, E6, 0.6, 0.11);
+            Bell(mix, 0, E6 * 2, 0.18, 0.05);
+            Osc(mix, SynthWave.Sine, 0, 0.03, t => Sweep(5200, 2600, t / 0.03), t => 0.35 * Pluck(t, 0.0005, 0.006));
+            return Finish(OutputPeak, mix);
+        }
+
         // ------------------------------------------------------------------ match result
 
         /// <summary>Victory: a short brass fanfare rising through C major to a held high note.</summary>
