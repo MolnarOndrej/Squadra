@@ -1,0 +1,217 @@
+using System.Collections.Generic;
+using Squadra.DodgePractice;
+using Squadra.Pause;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+
+namespace Squadra
+{
+    /// <summary>
+    /// Plays the Dodge Practice scene: a fresh <see cref="DodgeRun"/> on every entry, on the session's progress
+    /// (<see cref="DodgeSession"/>), drawn by the <see cref="DodgeStage"/>, shown on the <see cref="DodgeHud"/> and
+    /// heard through <see cref="DodgeSounds"/>. WASD and the arrow keys go to the run as presses and releases; the
+    /// run decides what they do.
+    ///
+    /// The drill keeps its own pace: it runs on real time whatever the Game Speed in Settings, and never starts the
+    /// game clock's run. The Pause Menu button and Escape open the shared <see cref="PauseMenu"/>, without Restart:
+    /// to begin a fresh run, leave practice and enter it again. Paused, manoeuvres, threats, launches, Orb
+    /// flights and sounds stand still, the music plays at half its level and the arrow keys belong to the menu;
+    /// Resume carries on from the same moment. Quit to Menu ends the run and opens the main menu; what the run
+    /// earned toward the Dodge level and the challenge stays with the session.
+    ///
+    /// A last-call dodge slows the whole drill for a moment, its threats, moves and effects alike, and lets it
+    /// speed back up: the near miss is seen, and the run's own clock keeps every rule as it is.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
+    {
+        static readonly Key[] KeyOf =
+        {
+            Key.W, Key.A, Key.S, Key.D, Key.UpArrow, Key.LeftArrow, Key.DownArrow, Key.RightArrow,
+        };
+
+        [SerializeField] DodgePracticeTuning tuning;
+        [SerializeField] DodgeStage stage;
+        [SerializeField] DodgeEffects effects;
+        [SerializeField] DodgeScenery scenery;
+        [SerializeField] DodgeHud hud;
+        [SerializeField] DodgeSounds sounds;
+        [SerializeField] PauseMenu pauseMenu;
+        [Tooltip("Seeds the launches: the same seed gives the same lanes and Orbs. 0 draws a new seed for every run.")]
+        [SerializeField] int seed;
+        [Tooltip("How fast the drill runs at the slowest of a last-call dodge's slow motion; 1 leaves it out.")]
+        [SerializeField, Range(0.05f, 1f)] float lastCallSlowdown = 0.3f;
+        [Tooltip("Real seconds a last-call dodge's slow motion lasts, easing back to full speed.")]
+        [SerializeField] float lastCallSlowSeconds = 0.45f;
+
+        DodgeRun run;
+        bool menuOpen;
+        bool running;
+        bool leaving;
+        float slowLeft;
+
+        /// <summary>The run being played.</summary>
+        public DodgeRun Run => run;
+
+        public DodgeStage Stage => stage;
+
+        public DodgeHud Hud => hud;
+
+        public DodgeSounds Sounds => sounds;
+
+        /// <summary>True while the pause menu holds the run.</summary>
+        public bool MenuOpen => menuOpen;
+
+        /// <summary>False once the run is on its way out: there is nothing left to pause.</summary>
+        public bool CanPause => running && !leaving;
+
+        bool IPausableRun.OffersRestart => false;
+
+        bool IPausableRun.HasResultsBackdrop => false;
+
+        void Awake()
+        {
+            if (tuning == null || stage == null || hud == null || sounds == null)
+            {
+                Debug.LogError("Squadra: Dodge Practice is missing its tuning, stage, display or sounds. "
+                    + "Run Squadra > Build Dodge Practice Scene.", this);
+                enabled = false;
+                return;
+            }
+
+            DodgeTuning rules = tuning.ToRules();
+            IReadOnlyList<string> problems = rules.Problems();
+            foreach (string problem in problems)
+                Debug.LogWarning("Squadra: Dodge Practice's tuning: " + problem, tuning);
+
+            int launchSeed = seed != 0 ? seed : Random.Range(1, int.MaxValue);
+            run = new DodgeRun(rules, DodgeSession.Progress, new RandomLaunches(launchSeed));
+            stage.Build(rules);
+            if (scenery != null) scenery.Build(stage.View);
+            run.ManoeuvreStarted += OnManoeuvre;
+            run.Launched += stage.Launch;
+            run.Resolved += OnResolved;
+            hud.Bind(run, stage);
+            if (pauseMenu == null)
+                Debug.LogError("Squadra: Dodge Practice has no pause menu. Run Squadra > Build Dodge Practice Scene.", this);
+
+            MusicPlayer.PlayMission(epicMusic: false);
+            running = true;
+        }
+
+        void OnManoeuvre(DodgeManoeuvre manoeuvre)
+        {
+            sounds.Manoeuvre();
+            stage.Manoeuvre(manoeuvre);
+        }
+
+        void OnResolved(DodgeOutcome outcome)
+        {
+            stage.Resolve(outcome);
+            hud.Show(outcome);
+            if (outcome.EarnedOrb) sounds.OrbEarned();
+            if (outcome.Result == DodgeResult.Hit) sounds.Hit();
+            else if (outcome.Result == DodgeResult.Dodged) sounds.Dodged();
+            else if (outcome.Result == DodgeResult.LastCallDodged)
+            {
+                sounds.NearMiss();
+                slowLeft = lastCallSlowSeconds;
+            }
+        }
+
+        void Update()
+        {
+            ReadKeys();
+
+            // Under the pause menu the drill's time stands still and nothing it shows moves.
+            float realTime = menuOpen ? 0f : Time.unscaledDeltaTime;
+            float rate = menuOpen ? 0f : SlowMotion();
+            slowLeft = Mathf.Max(0f, slowLeft - realTime);
+            float deltaTime = realTime * rate;
+            run.Advance(deltaTime);
+            stage.Show(run);
+            if (effects != null) effects.SetRate(rate);
+            if (scenery != null) scenery.Advance(deltaTime);
+            hud.Tick(realTime);
+        }
+
+        // How fast the drill runs now: slowed after a last-call dodge, easing back to full speed.
+        float SlowMotion()
+        {
+            if (slowLeft <= 0f || lastCallSlowSeconds <= 0f) return 1f;
+
+            float through = 1f - slowLeft / lastCallSlowSeconds;
+            return Mathf.Lerp(lastCallSlowdown, 1f, through * through);
+        }
+
+        // A press reaches the run at the start of the frame after it happened. Under the pause menu the keys are the
+        // menu's: a key that goes down there is only held, and must come up before it can start a manoeuvre.
+        void ReadKeys()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return;
+
+            for (int i = 0; i < KeyOf.Length; i++)
+            {
+                var key = (DodgeKey)i;
+                KeyControl control = keyboard[KeyOf[i]];
+                if (control.wasPressedThisFrame)
+                {
+                    if (menuOpen || !CanPause) run.Hold(key);
+                    else run.Press(key);
+                }
+
+                if (control.wasReleasedThisFrame) run.Release(key);
+            }
+        }
+
+        void OnDestroy()
+        {
+            // However the scene goes, the music carries on at its own level.
+            if (menuOpen) MusicPlayer.SetPaused(false);
+            menuOpen = false;
+            running = false;
+        }
+
+        // ------------------------------------------------------------------ the pause menu
+
+        bool IPausableRun.SetPaused(bool value)
+        {
+            if (value == menuOpen) return false;
+            if (value && !CanPause) return false;
+
+            menuOpen = value;
+            MusicPlayer.SetPaused(value);
+            sounds.SetPaused(value);
+            return true;
+        }
+
+        // Never offered: practice starts over by leaving it and entering again.
+        void IPausableRun.Restart()
+        {
+        }
+
+        public QuitPrompt QuitPromptFor(QuitDestination destination)
+        {
+            return QuitPrompt.ForPractice(destination);
+        }
+
+        /// <summary>Ends the run and opens the main menu. What it earned is already the session's.</summary>
+        public void BackToMenu()
+        {
+            if (leaving) return;
+
+            leaving = true;
+            MusicPlayer.SetPaused(false);
+            MainMenu.Open();
+        }
+
+        /// <summary>Closes the game from practice.</summary>
+        public void QuitToDesktop()
+        {
+            leaving = true;
+            MainMenu.QuitApplication();
+        }
+    }
+}

@@ -41,6 +41,39 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void A_run_offers_every_action_unless_it_says_otherwise()
+        {
+            var flow = new PauseFlow();
+
+            CollectionAssert.AreEqual(PauseFlow.Actions, flow.Offered);
+            Assert.IsTrue(flow.Offers(PauseAction.Restart));
+        }
+
+        [Test]
+        public void A_run_without_Restart_offers_the_other_four_actions_in_order()
+        {
+            var flow = new PauseFlow(offersRestart: false);
+
+            CollectionAssert.AreEqual(
+                new[] { PauseAction.Resume, PauseAction.Settings, PauseAction.QuitToMenu, PauseAction.QuitToDesktop },
+                flow.Offered);
+            Assert.IsFalse(flow.Offers(PauseAction.Restart));
+            Assert.IsTrue(flow.Offers(PauseFlow.InitialFocus), "the focus opens on an action that is offered");
+        }
+
+        [Test]
+        public void A_run_without_Restart_pauses_and_quits_like_any_other()
+        {
+            var flow = new PauseFlow(offersRestart: false);
+
+            Assert.AreEqual(EscapeStep.Open, Escape(flow));
+            Assert.IsTrue(flow.OpenSettings());
+            Assert.AreEqual(EscapeStep.LeaveSettings, Escape(flow));
+            Assert.IsTrue(flow.ConfirmQuit(QuitDestination.Menu));
+            Assert.IsTrue(flow.Leaving);
+        }
+
+        [Test]
         public void Escape_opens_the_pause_menu_on_its_root_screen()
         {
             var flow = new PauseFlow();
@@ -307,6 +340,39 @@ namespace Squadra.Tests
             StringAssert.Contains(QuitPrompt.DesktopDestination, prompt.Message);
             StringAssert.Contains(QuitPrompt.SandboxDiscarded, prompt.Message);
             StringAssert.Contains(QuitPrompt.SessionOnly, prompt.Message);
+        }
+
+        [Test]
+        public void Quitting_practice_to_the_menu_leads_to_the_main_menu_and_keeps_its_progress()
+        {
+            QuitPrompt prompt = QuitPrompt.ForPractice(QuitDestination.Menu);
+
+            Assert.AreEqual(QuitPrompt.MenuTitle, prompt.Title);
+            StringAssert.Contains(QuitPrompt.SandboxMenuDestination, prompt.Message);
+            StringAssert.Contains(QuitPrompt.PracticeRunEnds, prompt.Message);
+            StringAssert.Contains(QuitPrompt.PracticeProgressKept, prompt.Message);
+            StringAssert.DoesNotContain(QuitPrompt.MenuDestination, prompt.Message, "practice does not lead to the mission map");
+        }
+
+        [Test]
+        public void Quitting_practice_to_the_desktop_says_its_progress_lasts_only_for_the_session()
+        {
+            QuitPrompt prompt = QuitPrompt.ForPractice(QuitDestination.Desktop);
+
+            Assert.AreEqual(QuitPrompt.DesktopTitle, prompt.Title);
+            StringAssert.Contains(QuitPrompt.DesktopDestination, prompt.Message);
+            StringAssert.Contains(QuitPrompt.PracticeSessionOnly, prompt.Message);
+            StringAssert.DoesNotContain(QuitPrompt.PracticeProgressKept, prompt.Message);
+        }
+
+        [Test]
+        public void Practice_never_speaks_of_mission_progress_victories_or_the_campaign([Values] QuitDestination destination)
+        {
+            QuitPrompt prompt = QuitPrompt.ForPractice(destination);
+
+            StringAssert.DoesNotContain(QuitPrompt.ProgressLost, prompt.Message);
+            StringAssert.DoesNotContain(QuitPrompt.VictoryKept, prompt.Message);
+            StringAssert.DoesNotContain(QuitPrompt.SessionOnly, prompt.Message);
         }
 
         [Test]

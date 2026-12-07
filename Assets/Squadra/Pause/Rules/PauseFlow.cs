@@ -6,17 +6,39 @@ namespace Squadra.Pause
     /// <summary>
     /// The navigation rules of the pause menu: which screen is showing, what Escape does next and
     /// whether a quit has been confirmed. The mission stays paused for as long as the menu is open,
-    /// whatever screen or dialog is in front. It decides nothing about the match itself.
+    /// whatever screen or dialog is in front. It decides nothing about the match itself. A run says whether
+    /// its menu offers Restart; every other action is always offered.
     /// </summary>
     public sealed class PauseFlow
     {
         static readonly PauseAction[] Order = (PauseAction[])Enum.GetValues(typeof(PauseAction));
 
-        /// <summary>The root menu's actions from top to bottom.</summary>
+        readonly PauseAction[] offered;
+
+        /// <param name="offersRestart">False for a run that cannot start over from the pause menu.</param>
+        public PauseFlow(bool offersRestart = true)
+        {
+            var actions = new List<PauseAction>(Order.Length);
+            foreach (PauseAction action in Order)
+                if (offersRestart || action != PauseAction.Restart)
+                    actions.Add(action);
+            offered = actions.ToArray();
+        }
+
+        /// <summary>Every root menu action there is, from top to bottom.</summary>
         public static IReadOnlyList<PauseAction> Actions => Order;
 
         /// <summary>The action that has the keyboard focus when the pause menu opens.</summary>
         public const PauseAction InitialFocus = PauseAction.Resume;
+
+        /// <summary>The root menu's actions this run offers, from top to bottom: shown, reachable and usable.</summary>
+        public IReadOnlyList<PauseAction> Offered => offered;
+
+        /// <summary>True when the root menu shows <paramref name="action"/> and lets it be used.</summary>
+        public bool Offers(PauseAction action)
+        {
+            return Array.IndexOf(offered, action) >= 0;
+        }
 
         public PauseScreen Screen { get; private set; }
 

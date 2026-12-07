@@ -437,7 +437,7 @@ namespace Squadra.EditorTools
             return profile;
         }
 
-        static T Add<T>(VolumeProfile profile) where T : VolumeComponent
+        internal static T Add<T>(VolumeProfile profile) where T : VolumeComponent
         {
             T component = profile.Add<T>(false);
             component.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;

@@ -105,6 +105,8 @@ namespace Squadra
         /// </summary>
         public bool CanPause => !leaving && (results == null || !results.Leaving);
 
+        bool IPausableRun.OffersRestart => true;
+
         bool IPausableRun.HasResultsBackdrop => hud != null && hud.ResultVisible;
 
         /// <summary>How the mission stands, for a quit confirmation: still being played, won or lost.</summary>

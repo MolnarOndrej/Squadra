@@ -30,7 +30,7 @@ Squadra is a Unity 6 real-time space strategy game. `README.md` describes what t
 - **Serialized fields:** renaming a `[SerializeField]` needs `[FormerlySerializedAs]`, and the builders set fields by name via `SceneWiring`: update them too.
 - **UI Toolkit:** rename element names and USS classes in `.uxml`, `.uss` and C# queries together.
 - **Path strings:** a move must update UXML `Style`/`Template` `src` (relative), builder path constants, `ProjectSettings/EditorBuildSettings.asset` and mission catalog scene paths.
-- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild. `SquadraShowcaseBuilder` does the same for the Showcase scene and its list of models: its lights, the list's entries and the values tuned in the scene must survive a rebuild.
+- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild. `SquadraShowcaseBuilder` does the same for the Showcase scene and its list of models: its lights, the list's entries and the values tuned in the scene must survive a rebuild. `SquadraDodgePracticeBuilder` does the same for the Dodge Practice scene: its lights and the values tuned in the scene must survive a rebuild.
 - **Don't commit** changes to `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` or unrelated scene reserialization from play mode or saves.
 
 ## Architecture
@@ -47,6 +47,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.Sandbox` | `Sandbox/Rules` | Sandbox starting setup and session commands; references `Squadra.Simulation` |
 | `Squadra.Viewpoint` | `Camera/Rules` | How the camera fits, zooms and moves; not `Squadra.Camera`, which would hide `UnityEngine.Camera` in `namespace Squadra` |
 | `Squadra.Visuals` | `Visuals/Rules` | How a Dart's motion becomes its engine state and bank |
+| `Squadra.DodgePractice` | `DodgePractice/Rules` | The Dodge Practice drill: moves, lanes, hits, pace, outcomes, session progress |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
 | `Squadra.MissionEditing` | `MissionEditor/Editing` | References `Squadra.Missions` only |
 | `Assembly-CSharp` (ns `Squadra`) | everything else | Unity, UI Toolkit, audio, `PlayerPrefs`, OS dialogs |

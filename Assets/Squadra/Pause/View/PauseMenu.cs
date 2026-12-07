@@ -8,10 +8,11 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// The pause menu of a mission or a sandbox run: Paused above Resume, Restart, Settings, Quit to Menu
-    /// and Quit to Desktop, the shared Settings screen, and the confirmation dialog. The Pause Menu button
+    /// The pause menu of a mission, a sandbox run or Dodge Practice: Paused above Resume, Restart (for a run
+    /// that offers it), Settings, Quit to Menu and Quit to Desktop, the shared Settings screen, and the
+    /// confirmation dialog. The Pause Menu button
     /// and Escape open it even over a result. Escape backs out of it one step at a time. It asks the run
-    /// (<see cref="IPausableRun"/>: the mission's game controller or the sandbox run) to freeze and
+    /// (<see cref="IPausableRun"/>: the mission's game controller, the sandbox run or the practice run) to freeze and
     /// release itself, for the text of a quit confirmation and to carry out a confirmed restart or quit;
     /// <see cref="PauseFlow"/> decides where each press leads. The menu's scrim dims the battlefield and
     /// its controls in all scenes that use this menu; Settings sits on the menus' wallpaper, as it does in
@@ -30,10 +31,11 @@ namespace Squadra
 
         [SerializeField] UIDocument document;
         [SerializeField] MenuAudio sounds;
-        [Tooltip("The run this menu pauses: the mission's game controller or the sandbox run.")]
+        [Tooltip("The run this menu pauses: the mission's game controller, the sandbox run or the practice run.")]
         [SerializeField] MonoBehaviour game;
 
-        readonly PauseFlow flow = new PauseFlow();
+        // Replaced in Start by one that knows whether the run offers Restart.
+        PauseFlow flow = new PauseFlow();
 
         IPausableRun run;
 
@@ -169,6 +171,7 @@ namespace Squadra
         public bool Activate(PauseAction action)
         {
             if (root == null || flow.Leaving || DialogOpen || flow.Screen != PauseScreen.Menu) return false;
+            if (!flow.Offers(action)) return false;
 
             switch (action)
             {
@@ -390,7 +393,7 @@ namespace Squadra
             if (pauseRoot == null || scrim == null || openButton == null || sounds == null || run == null)
             {
                 Debug.LogError("Squadra: the pause menu needs its document, its sounds and the run it pauses "
-                    + "(the game controller or the sandbox run).", this);
+                    + "(the game controller, the sandbox run or the practice run).", this);
                 return;
             }
 
@@ -413,12 +416,18 @@ namespace Squadra
             tooltips = new MenuTooltip(toolbar.parent, tree.panel?.visualTree);
             openButton.clicked += OpenFromButton;
 
+            // An action the run does not offer is not shown, reached or used.
+            flow = new PauseFlow(run.OffersRestart);
             buttons = new Button[PauseFlow.Actions.Count];
-            for (int i = 0; i < buttons.Length; i++)
+            var offered = new Button[flow.Offered.Count];
+            for (int i = 0, shown = 0; i < buttons.Length; i++)
             {
                 PauseAction action = PauseFlow.Actions[i];
                 buttons[i] = root.Q<Button>(ButtonName(action));
                 buttons[i].clicked += () => Activate(action);
+                bool offers = flow.Offers(action);
+                buttons[i].EnableInClassList(HiddenClass, !offers);
+                if (offers) offered[shown++] = buttons[i];
             }
 
             root.Q<Button>("settingsBackButton").clicked += Back;
@@ -429,7 +438,7 @@ namespace Squadra
             navigation = new MenuNavigation(sounds);
             navigation.Attach(root, root);
             navigation.SetKeyboard(false);
-            navigation.AddLine(MenuAxis.Column, true, buttons);
+            navigation.AddLine(MenuAxis.Column, true, offered);
             navigation.AddLine(MenuAxis.Row, true, dialog.CancelButton, dialog.ConfirmButton);
             settings = new SettingsScreen(settingsScreen, this, sounds, navigation);
             Refresh();

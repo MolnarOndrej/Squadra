@@ -28,7 +28,7 @@ namespace Squadra.EditorTools
         internal const string ModelsPath = ProjectFolders.Root + "/Showcase/Models.asset";
 
         const string PanelLayoutPath = ProjectFolders.Root + "/Showcase/UI/Showcase.uxml";
-        const string ReflectionsPath = ProjectFolders.Root + "/Showcase/Lighting/StudioReflections.hdr";
+        internal const string ReflectionsPath = ProjectFolders.Root + "/Showcase/Lighting/StudioReflections.hdr";
         const string PipelinePath = "Assets/Settings/UniversalRP.asset";
         const string RendererPath = "Assets/Settings/UniversalRenderer.asset";
         const string TagManagerPath = "ProjectSettings/TagManager.asset";
@@ -147,8 +147,8 @@ namespace Squadra.EditorTools
         }
 
         // A Universal renderer beside the game's 2D renderer in the pipeline's list, made when missing. The
-        // game's cameras keep the 2D renderer, the list's default.
-        static int EnsureRenderer()
+        // game's cameras keep the 2D renderer, the list's default. Dodge Practice draws its close-up Dart with it too.
+        internal static int EnsureRenderer()
         {
             var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
             if (pipeline == null) throw new System.InvalidOperationException("The render pipeline asset " + PipelinePath + " is missing.");
