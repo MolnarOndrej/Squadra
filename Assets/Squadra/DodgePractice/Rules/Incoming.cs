@@ -57,9 +57,6 @@ namespace Squadra.DodgePractice
         /// <summary>True once it has reached the Dart and its outcome is decided.</summary>
         public bool Resolved { get; internal set; }
 
-        // True once the run has announced that its last call opened; never set for an Orb.
-        internal bool LastCallAnnounced { get; set; }
-
         /// <summary>True when it passes through <paramref name="spot"/>; never for an Orb.</summary>
         public bool Covers(DodgeSpot spot)
         {

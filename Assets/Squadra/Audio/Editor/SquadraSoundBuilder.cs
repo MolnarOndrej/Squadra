@@ -29,8 +29,6 @@ namespace Squadra.EditorTools
         public const string Capture = "Capture";
         public const string Victory = "Victory";
         public const string Defeat = "Defeat";
-        public const string DodgeHum = "DodgeHum";
-        public const string DodgePing = "DodgePing";
 
         public static bool HasSounds => File.Exists(ClipPath(Victory));
 
@@ -65,8 +63,6 @@ namespace Squadra.EditorTools
             written += Write(TakeName(Capture, 0), SoundRecipes.Capture()); // a single take by design
             written += Write(Victory, SoundRecipes.Victory());
             written += Write(Defeat, SoundRecipes.Defeat());
-            written += Write(TakeName(DodgeHum, 0), SoundRecipes.DodgeHum()); // a single loop
-            written += Write(TakeName(DodgePing, 0), SoundRecipes.DodgePing()); // a single take by design
 
             Directory.CreateDirectory(SoundtrackFolder);
             written += Write(MenuThemePath, SoundSynth.EncodeWav(SoundRecipes.MenuTheme(), SoundRecipes.MenuThemeRate));
@@ -74,15 +70,9 @@ namespace Squadra.EditorTools
             AssetDatabase.Refresh();
 
             foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SfxFolder }))
-            {
-                // A loop stays uncompressed: Vorbis can leave a gap or a click where it starts over.
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                bool loop = Path.GetFileName(path).StartsWith(DodgeHum + "_");
-                Configure(path, AudioClipLoadType.DecompressOnLoad, 0.8f,
-                    loop ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis);
-            }
+                Configure(AssetDatabase.GUIDToAssetPath(guid), AudioClipLoadType.DecompressOnLoad, 0.8f);
             foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SoundtrackFolder }))
-                Configure(AssetDatabase.GUIDToAssetPath(guid), AudioClipLoadType.Streaming, 0.6f, AudioCompressionFormat.Vorbis);
+                Configure(AssetDatabase.GUIDToAssetPath(guid), AudioClipLoadType.Streaming, 0.6f);
 
             Debug.Log("Squadra: rebuilt sound effects in " + SfxFolder + " (" + written + " files changed)");
         }
@@ -197,20 +187,20 @@ namespace Squadra.EditorTools
             return true;
         }
 
-        static void Configure(string path, AudioClipLoadType loadType, float quality, AudioCompressionFormat format)
+        static void Configure(string path, AudioClipLoadType loadType, float quality)
         {
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             if (importer == null) return;
 
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
             bool streaming = loadType == AudioClipLoadType.Streaming;
-            if (settings.loadType == loadType && settings.compressionFormat == format
+            if (settings.loadType == loadType && settings.compressionFormat == AudioCompressionFormat.Vorbis
                 && Mathf.Approximately(settings.quality, quality) && settings.preloadAudioData == !streaming
                 && importer.loadInBackground == streaming && !importer.forceToMono)
                 return;
 
             settings.loadType = loadType;
-            settings.compressionFormat = format;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
             settings.quality = quality;
             settings.preloadAudioData = !streaming;
             importer.defaultSampleSettings = settings;

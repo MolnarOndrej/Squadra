@@ -22,8 +22,8 @@ namespace Squadra.DodgePractice
     /// before could have returned the Dart to the middle.
     ///
     /// Time only moves through <see cref="Advance"/> and <see cref="AdvanceTo"/>, and every event is taken at its
-    /// own moment, so one large step gives the same outcomes as many small ones. Within one moment, a waiting press
-    /// starts first, then last calls open, then outcomes come, then launches. Experience and challenge credit go to the session's <see cref="DodgeProgress"/>; the
+    /// own moment, so one large step gives the same outcomes as many small ones. Within one moment, outcomes come
+    /// before launches. Experience and challenge credit go to the session's <see cref="DodgeProgress"/>; the
     /// streak and the run's Orbs belong to the run.
     /// </summary>
     public sealed class DodgeRun
@@ -95,26 +95,6 @@ namespace Squadra.DodgePractice
         /// <summary>True while a press waits for the pulse under way to be cut short.</summary>
         public bool PressWaiting => hasWaiting;
 
-        /// <summary>
-        /// The threat that asks for the next response: of the threats whose last call has not yet ended, the one that
-        /// reaches the Dart first. The pace lets only one ask at a time. Null when none does; never an Orb.
-        /// </summary>
-        public Incoming Awaiting
-        {
-            get
-            {
-                Incoming awaiting = null;
-                foreach (Incoming incoming in inFlight)
-                {
-                    if (incoming.IsThreat && Time <= incoming.LastCallCloses
-                        && (awaiting == null || incoming.CrossingTime < awaiting.CrossingTime))
-                        awaiting = incoming;
-                }
-
-                return awaiting;
-            }
-        }
-
         /// <summary>Raised when a fresh press starts a pulse, at once or after waiting.</summary>
         public event Action<DodgeManoeuvre> ManoeuvreStarted;
 
@@ -126,9 +106,6 @@ namespace Squadra.DodgePractice
 
         /// <summary>Raised when a bolt, a salvo or an Orb appears.</summary>
         public event Action<Incoming> Launched;
-
-        /// <summary>Raised once for each threat, at the moment its last call opens; never for an Orb.</summary>
-        public event Action<Incoming> LastCallOpened;
 
         /// <summary>Raised once for each bolt, salvo or Orb, when it reaches the Dart, after the run has counted it.</summary>
         public event Action<DodgeOutcome> Resolved;
@@ -247,10 +224,9 @@ namespace Squadra.DodgePractice
         }
 
         /// <summary>
-        /// Lets time pass up to <paramref name="time"/>, taking every waiting press, last call, launch and outcome
-        /// due by then at its own moment, those due right now included. A time already past changes nothing. Within
-        /// one moment a waiting press starts its pulse first, as its key went down earlier, then last calls open,
-        /// so a pulse starting right then counts in them.
+        /// Lets time pass up to <paramref name="time"/>, taking every waiting press, launch and outcome due by then
+        /// at its own moment, those due right now included. A time already past changes nothing. Within one
+        /// moment a waiting press starts its pulse first, as its key went down earlier.
         /// </summary>
         public void AdvanceTo(double time)
         {
@@ -260,22 +236,15 @@ namespace Squadra.DodgePractice
             {
                 Incoming next = EarliestCrossing();
                 double crossing = next != null ? next.CrossingTime : double.PositiveInfinity;
-                Incoming calling = EarliestUnannounced();
-                double opening = calling != null ? calling.LastCallOpens : double.PositiveInfinity;
                 double start = hasWaiting ? FreeAt : double.PositiveInfinity;
-                double moment = Math.Min(Math.Min(start, opening), Math.Min(crossing, nextLaunch));
+                double moment = Math.Min(start, Math.Min(crossing, nextLaunch));
                 if (moment > time) break;
 
                 Time = Math.Max(Time, moment);
-                if (start <= opening && start <= crossing && start <= nextLaunch)
+                if (start <= crossing && start <= nextLaunch)
                 {
                     hasWaiting = false;
                     StartPulse(waiting);
-                }
-                else if (opening <= crossing && opening <= nextLaunch)
-                {
-                    calling.LastCallAnnounced = true;
-                    LastCallOpened?.Invoke(calling);
                 }
                 else if (crossing <= nextLaunch) Resolve(next);
                 else Launch();
@@ -290,19 +259,6 @@ namespace Squadra.DodgePractice
             foreach (Incoming incoming in inFlight)
                 if (earliest == null || incoming.CrossingTime < earliest.CrossingTime)
                     earliest = incoming;
-            return earliest;
-        }
-
-        Incoming EarliestUnannounced()
-        {
-            Incoming earliest = null;
-            foreach (Incoming incoming in inFlight)
-            {
-                if (incoming.IsThreat && !incoming.LastCallAnnounced
-                    && (earliest == null || incoming.LastCallOpens < earliest.LastCallOpens))
-                    earliest = incoming;
-            }
-
             return earliest;
         }
 

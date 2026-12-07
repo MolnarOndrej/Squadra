@@ -5,9 +5,8 @@ namespace Squadra
 {
     /// <summary>
     /// Dodge Practice's sounds: one as each manoeuvre begins, a soft tick for a press that starts none, one when
-    /// an Orb is earned, and one each for a safe dodge, a last-call near miss and a hit. The threat that awaits a
-    /// response hums, higher as its last call nears, and a ping marks the moment its last call opens. The scene's
-    /// placeholders are takes of the battlefield's effects and a generated hum and ping. While practice is paused
+    /// an Orb is earned, and one each for a safe dodge, a last-call near miss and a hit. The scene's placeholders
+    /// are takes of the battlefield's effects. While practice is paused
     /// every sound holds where it is and none starts; levels follow the Sound Effects setting as it is now.
     ///
     /// Sounds are placed by lane: a threat from the left is heard on the left and one from the right on the right,
@@ -35,14 +34,6 @@ namespace Squadra
         [SerializeField, Range(0.3f, 2f)] float nearMissPitch = 0.6f;
         [Tooltip("Played when a threat hits the Dart.")]
         [SerializeField] SoundCue hit = new SoundCue(0.55f, 0.08f);
-        [Tooltip("Looped while the threat that awaits a response comes, until its last call opens.")]
-        [SerializeField] SoundCue hum = new SoundCue(0.22f, 0f);
-        [Tooltip("Pitch of the hum as its threat appears.")]
-        [SerializeField, Range(0.3f, 2f)] float humLowPitch = 0.75f;
-        [Tooltip("Pitch of the hum just before its threat's last call opens.")]
-        [SerializeField, Range(0.5f, 3f)] float humHighPitch = 1.6f;
-        [Tooltip("Played as the last call of the threat that awaits a response opens.")]
-        [SerializeField] SoundCue ping = new SoundCue(0.5f, 0f);
 
         [Header("Stereo")]
         [Tooltip("How far to the side a sound from a side lane is heard: 0 in the middle, 1 all the way.")]
@@ -58,8 +49,6 @@ namespace Squadra
         float[] sweepTo;
         float[] sweepTime;
         int nextVoice;
-        AudioSource humVoice;
-        float humGain;
         bool paused;
 
         /// <summary>How many manoeuvre sounds have started, for checks.</summary>
@@ -70,12 +59,6 @@ namespace Squadra
 
         /// <summary>How many dropped-press ticks have started, for checks.</summary>
         public int DroppedCount { get; private set; }
-
-        /// <summary>How many last-call pings have started, for checks.</summary>
-        public int PingCount { get; private set; }
-
-        /// <summary>True while the hum plays, for checks.</summary>
-        public bool Humming => humVoice != null && humVoice.isPlaying;
 
         public void Manoeuvre(DodgeManoeuvre move)
         {
@@ -102,42 +85,6 @@ namespace Squadra
 
         public void Hit(DodgeLane lane) => Play(hit, 1f, 0.5f * PanOf(lane), 0.5f * PanOf(lane));
 
-        public void Ping(DodgeLane lane)
-        {
-            PingCount++;
-            Play(ping, 1f, PanOf(lane), PanOf(lane));
-        }
-
-        /// <summary>
-        /// Hums for a threat from <paramref name="lane"/>, <paramref name="progress"/> of the way from its launch to
-        /// its last call: higher and louder as it nears. Starts the hum if it is not playing.
-        /// </summary>
-        public void Hum(DodgeLane lane, float progress)
-        {
-            if (paused || humVoice == null) return;
-
-            if (!humVoice.isPlaying)
-            {
-                AudioClip clip = hum.Next();
-                if (clip == null) return;
-
-                humVoice.clip = clip;
-                humVoice.Play();
-            }
-
-            progress = Mathf.Clamp01(progress);
-            humGain = volume * hum.Volume * Mathf.Lerp(0.5f, 1f, progress);
-            humVoice.volume = humGain * GameSettings.SfxVolume;
-            humVoice.pitch = Mathf.Lerp(humLowPitch, humHighPitch, progress * progress);
-            humVoice.panStereo = PanOf(lane);
-        }
-
-        /// <summary>Stops the hum: nothing awaits a response, or its last call has opened.</summary>
-        public void StopHum()
-        {
-            if (humVoice != null && humVoice.isPlaying) humVoice.Stop();
-        }
-
         float PanOf(DodgeLane lane)
         {
             switch (lane)
@@ -159,9 +106,6 @@ namespace Squadra
                 if (value) voice.Pause();
                 else voice.UnPause();
             }
-
-            if (value) humVoice.Pause();
-            else humVoice.UnPause();
         }
 
         void Awake()
@@ -173,8 +117,6 @@ namespace Squadra
             sweepTime = new float[VoiceCount];
             for (int i = 0; i < voices.Length; i++)
                 voices[i] = AddVoice();
-            humVoice = AddVoice();
-            humVoice.loop = true;
         }
 
         AudioSource AddVoice()
@@ -199,8 +141,6 @@ namespace Squadra
                 float t = sweepSeconds > 0f ? Mathf.Clamp01(sweepTime[i] / sweepSeconds) : 1f;
                 voices[i].panStereo = Mathf.Lerp(sweepFrom[i], sweepTo[i], Mathf.SmoothStep(0f, 1f, t));
             }
-
-            humVoice.volume = humGain * sfx;
         }
 
         // Plays a take, its place in the stereo field sweeping from one pan to the other.

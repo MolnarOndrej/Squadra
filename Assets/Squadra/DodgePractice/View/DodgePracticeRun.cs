@@ -98,7 +98,6 @@ namespace Squadra
             run.PressDropped += OnPressDropped;
             run.Launched += stage.Launch;
             run.Resolved += OnResolved;
-            run.LastCallOpened += OnLastCallOpened;
             hud.Bind(run, stage);
             if (pauseMenu == null)
                 Debug.LogError("Squadra: Dodge Practice has no pause menu. Run Squadra > Build Dodge Practice Scene.", this);
@@ -116,11 +115,6 @@ namespace Squadra
         void OnPressDropped(DodgeManoeuvre manoeuvre)
         {
             sounds.Dropped();
-        }
-
-        void OnLastCallOpened(Incoming incoming)
-        {
-            sounds.Ping(incoming.Lane);
         }
 
         void OnResolved(DodgeOutcome outcome)
@@ -153,24 +147,9 @@ namespace Squadra
             float deltaTime = realTime * rate;
             run.Advance(deltaTime);
             stage.Show(run);
-            Hum();
             if (effects != null) effects.SetRate(rate);
             if (scenery != null) scenery.Advance(deltaTime);
             hud.Tick(deltaTime);
-        }
-
-        // The threat that awaits a response hums until its last call opens, where the ping takes over.
-        void Hum()
-        {
-            Incoming awaiting = run.Awaiting;
-            if (awaiting == null || run.Time >= awaiting.LastCallOpens)
-            {
-                sounds.StopHum();
-                return;
-            }
-
-            double span = awaiting.LastCallOpens - awaiting.LaunchTime;
-            sounds.Hum(awaiting.Lane, span > 0d ? (float)((run.Time - awaiting.LaunchTime) / span) : 1f);
         }
 
         // How fast the drill runs now: slowed after a last-call dodge, easing back to full speed.

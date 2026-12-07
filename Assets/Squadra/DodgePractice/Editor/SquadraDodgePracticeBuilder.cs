@@ -349,8 +349,6 @@ namespace Squadra.EditorTools
             WireCue(sounds, "hit", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.DartDestroyed));
             AudioClip tick = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_slider_tick.wav");
             WireCue(sounds, "dropped", tick != null ? new[] { tick } : System.Array.Empty<AudioClip>());
-            WireCue(sounds, "hum", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.DodgeHum));
-            WireCue(sounds, "ping", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.DodgePing));
         }
 
         static void WireCue(Object target, string field, AudioClip[] takes)

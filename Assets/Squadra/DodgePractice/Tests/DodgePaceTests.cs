@@ -7,9 +7,8 @@ namespace Squadra.Tests
 {
     /// <summary>
     /// The pace: faster and closer launches as the streak rises, up to the caps; hit recovery; room to respond to
-    /// each launch after the latest valid response to the one before, Orbs included; which threat awaits the next
-    /// response and when each last call is announced; and the same outcomes and announcements whatever the size of
-    /// the time steps.
+    /// each launch after the latest valid response to the one before, Orbs included; and the same outcomes
+    /// whatever the size of the time steps.
     /// </summary>
     public class DodgePaceTests
     {
@@ -189,71 +188,6 @@ namespace Squadra.Tests
             }
         }
 
-        // ------------------------------------------------------------ the next response
-
-        [Test]
-        public void Each_threat_announces_its_last_call_once_as_it_opens_and_an_Orb_never()
-        {
-            var driver = new DodgeDriver(new DodgeTuning(), AllLanes);
-            while (driver.Run.Time < 40d)
-                driver.Run.Advance(1d / 60d);
-
-            var announced = new HashSet<int>();
-            for (int i = 0; i < driver.LastCalls.Count; i++)
-            {
-                Incoming incoming = driver.LastCalls[i];
-                Assert.IsTrue(incoming.IsThreat, "launch " + incoming.Id + " is an Orb");
-                Assert.IsTrue(announced.Add(incoming.Id), "launch " + incoming.Id + " was announced twice");
-                Assert.AreEqual(incoming.LastCallOpens, driver.LastCallTimes[i], 1e-9);
-            }
-
-            foreach (Incoming incoming in driver.Launches)
-                if (incoming.IsThreat && incoming.LastCallOpens <= driver.Run.Time)
-                    Assert.IsTrue(announced.Contains(incoming.Id), "launch " + incoming.Id + " was never announced");
-        }
-
-        [Test]
-        public void The_threat_that_reaches_the_Dart_first_awaits_a_response_until_its_last_call_ends()
-        {
-            var driver = new DodgeDriver(new DodgeTuning(), AllLanes);
-            Assert.IsNull(driver.Run.Awaiting, "nothing awaits before the first launch");
-
-            var seen = new List<Incoming>();
-            while (driver.Run.Time < 40d)
-            {
-                driver.Run.Advance(1d / 60d);
-                Incoming awaiting = driver.Run.Awaiting;
-                if (awaiting == null) continue;
-
-                Assert.IsTrue(awaiting.IsThreat, "launch " + awaiting.Id + " is an Orb");
-                Assert.LessOrEqual(driver.Run.Time, awaiting.LastCallCloses + 1e-9);
-                foreach (Incoming other in driver.Run.InFlight)
-                    if (other.IsThreat && other != awaiting && driver.Run.Time <= other.LastCallCloses)
-                        Assert.Less(awaiting.CrossingTime, other.CrossingTime);
-                if (seen.Count == 0 || seen[seen.Count - 1] != awaiting) seen.Add(awaiting);
-            }
-
-            var threats = new List<Incoming>();
-            foreach (Incoming incoming in driver.Launches)
-                if (incoming.IsThreat && incoming.LastCallCloses <= driver.Run.Time)
-                    threats.Add(incoming);
-            CollectionAssert.AreEqual(threats, seen.GetRange(0, threats.Count),
-                "each threat awaits in turn, in the order they reach the Dart");
-        }
-
-        [Test]
-        public void A_threat_awaits_through_its_last_call_and_no_longer()
-        {
-            DodgeDriver driver = new DodgeDriver(new DodgeTuning(), ScriptedLaunches.Bolt(DodgeLane.Left));
-            Incoming bolt = driver.Next();
-
-            Assert.AreSame(bolt, driver.Run.Awaiting, "it awaits from its launch");
-            driver.Run.AdvanceTo(bolt.LastCallCloses);
-            Assert.AreSame(bolt, driver.Run.Awaiting, "it awaits through the end of its last call");
-            driver.Run.AdvanceTo(bolt.LastCallCloses + 0.001);
-            Assert.AreNotSame(bolt, driver.Run.Awaiting, "it no longer awaits once its last call has ended");
-        }
-
         // ------------------------------------------------------------ time steps
 
         [Test]
@@ -265,7 +199,7 @@ namespace Squadra.Tests
             Assert.AreEqual(reference, Record(5d));
         }
 
-        // Presses at fixed moments, reached in steps of the given size; every outcome and last call as text. The one at 3.7 waits
+        // Presses at fixed moments, reached in steps of the given size; every outcome as text. The one at 3.7 waits
         // for the pulse pressed at 3.3 to be free and starts its own then.
         static string Record(double step)
         {
@@ -289,9 +223,6 @@ namespace Squadra.Tests
             foreach (DodgeOutcome outcome in driver.Outcomes)
                 text.Append(outcome.Incoming.Id).Append(' ').Append(outcome.Result).Append(' ').Append(outcome.Xp)
                     .Append(' ').Append(outcome.Streak).Append(' ').Append(outcome.Incoming.CrossingTime.ToString("R"))
-                    .Append('\n');
-            for (int i = 0; i < driver.LastCalls.Count; i++)
-                text.Append("call ").Append(driver.LastCalls[i].Id).Append(' ').Append(driver.LastCallTimes[i].ToString("R"))
                     .Append('\n');
             text.Append(driver.Run.Orbs).Append(' ').Append(driver.Run.Progress.Xp);
             return text.ToString();
