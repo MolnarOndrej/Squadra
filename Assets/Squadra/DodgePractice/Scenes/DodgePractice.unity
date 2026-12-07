@@ -817,7 +817,7 @@ MonoBehaviour:
   dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
   view: {fileID: 383947559}
   boltMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
-  orbMaterial: {fileID: 2100000, guid: 2c9983c717e99824eb52a31ce5fb22ab, type: 2}
+  orbMaterial: {fileID: 2100000, guid: ae9b0565e16baca448a9686f19e5c79b, type: 2}
   laserMaterial: {fileID: 2100000, guid: f5d2234f96d9ac5469b50dc6442e74e9, type: 2}
   glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
   effects: {fileID: 1088746733}
@@ -857,7 +857,7 @@ MonoBehaviour:
   boltRadius: 0.022
   boltLength: 0.24
   barThickness: 1.3
-  orbRadius: 0.09
+  orbRadius: 0.065
   tailSeconds: 0.2
   tailWidth: 1.6
   lightRange: 1.6

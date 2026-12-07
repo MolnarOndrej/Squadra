@@ -28,7 +28,7 @@ namespace Squadra
     /// holds its framing whatever the Dart does.
     ///
     /// A bolt is a white-hot core with a fading tail behind it and a light that glints on the hull as it passes;
-    /// an Orb carries a golden light. A hit flashes a shield ring round the Dart, throws sparks and shakes the camera;
+    /// an Orb, a small cut amber crystal (<see cref="OrbModel"/>), carries a golden light. A hit flashes a shield ring round the Dart, throws sparks and shakes the camera;
     /// a last-call dodge turns the dodged threat's lasers into a golden streak and bursts an Orb out of the near
     /// miss. Each move puffs thruster gas away from where the Dart goes and opens up its engine. The camera trails
     /// a little of the Dart's move, a moment late, and keeps its heading.
@@ -52,7 +52,6 @@ namespace Squadra
         const int RingSides = 8;
         const float CatchSeconds = 0.15f;
         const float SameLine = 0.001f;
-        static readonly Quaternion OrbRingTilt = Quaternion.Euler(65f, 0f, 0f);
         static readonly Quaternion AlongZ = Quaternion.Euler(90f, 0f, 0f);
         static readonly DodgeLane[] Lanes = { DodgeLane.Left, DodgeLane.Right, DodgeLane.Front, DodgeLane.Below };
         static readonly DodgeSpot[] SpotOrder = { DodgeSpot.Center, DodgeSpot.Up, DodgeSpot.Down, DodgeSpot.Left, DodgeSpot.Right };
@@ -78,7 +77,7 @@ namespace Squadra
             public Transform Burst;
             public Renderer BurstRenderer;
             public Transform Orb;
-            public Transform OrbRing;
+            public OrbModel OrbModel;
             public Light Glow;
             public Incoming Incoming;
             public DodgeResult Result;
@@ -88,6 +87,7 @@ namespace Squadra
         [SerializeField] GameObject dartModel;
         [SerializeField] Camera view;
         [SerializeField] Material boltMaterial;
+        [Tooltip("The Orb's cut crystal (Squadra/OrbCrystal).")]
         [SerializeField] Material orbMaterial;
         [SerializeField] Material laserMaterial;
         [Tooltip("An additive material, tinted by vertex color: the bolts' tails and the shield ring.")]
@@ -174,7 +174,8 @@ namespace Squadra
         [SerializeField] float boltLength = 0.24f;
         [Tooltip("How much thicker than a bolt a bar is.")]
         [SerializeField] float barThickness = 1.3f;
-        [SerializeField] float orbRadius = 0.09f;
+        [Tooltip("How far round its girdle an Orb's crystal reaches from its middle, the Dart being 1 long.")]
+        [SerializeField] float orbRadius = 0.065f;
         [Tooltip("How long a bolt's tail is, in seconds of its flight.")]
         [SerializeField] float tailSeconds = 0.2f;
         [Tooltip("How wide a bolt's tail starts, against the bolt.")]
@@ -295,10 +296,10 @@ namespace Squadra
             block = new MaterialPropertyBlock();
 
             BuildDart();
-            Mesh ring = BuildRingMesh(0.08f);
             Mesh tail = BuildTailMesh();
+            Mesh crystal = OrbModel.BuildCrystal();
             for (int i = 0; i < slots.Length; i++)
-                slots[i] = BuildSlot(i, ring, tail);
+                slots[i] = BuildSlot(i, tail, crystal);
 
             shieldRenderer = Part("Shield", transform, BuildRingMesh(0.04f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             shield = shieldRenderer.transform;
@@ -618,12 +619,13 @@ namespace Squadra
                 float t = (float)((now - incoming.CrossingTime) / CatchSeconds);
                 slot.Root.localPosition = pivot.localPosition;
                 slot.Orb.localScale = Vector3.one * Mathf.Max(0f, 1f - t);
+                slot.OrbModel.Show(now, transform.rotation);
                 done = t >= 1f;
             }
             else if (!incoming.IsThreat)
             {
                 slot.Orb.localScale = Vector3.one * fade;
-                slot.OrbRing.localRotation = Quaternion.Euler(0f, 0f, (float)(now * 140d % 360d)) * OrbRingTilt;
+                slot.OrbModel.Show(now, transform.rotation);
             }
             else
             {
@@ -876,7 +878,7 @@ namespace Squadra
             if (modelClock != null) modelClock.TakeClock();
         }
 
-        Slot BuildSlot(int index, Mesh ring, Mesh tail)
+        Slot BuildSlot(int index, Mesh tail, Mesh crystal)
         {
             var root = new GameObject("Incoming " + index).transform;
             root.SetParent(transform, false);
@@ -907,11 +909,8 @@ namespace Squadra
             glow.intensity = 0f;
             slot.Glow = glow;
 
-            var orb = new GameObject("Orb").transform;
-            orb.SetParent(root, false);
-            Part("Core", orb, sphere, orbMaterial, Vector3.zero, Quaternion.identity, Vector3.one * orbRadius * 2f);
-            slot.OrbRing = Part("Ring", orb, ring, orbMaterial, Vector3.zero, Quaternion.identity, Vector3.one * orbRadius * 1.9f).transform;
-            slot.Orb = orb;
+            slot.OrbModel = new OrbModel(root, crystal, orbMaterial, orbRadius);
+            slot.Orb = slot.OrbModel.Root;
 
             // The lasers and the burst stay put on the stage, not with the threat flying on.
             Mesh cylinder = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");

@@ -36,6 +36,7 @@ namespace Squadra.EditorTools
         const string UnlitShader = "Universal Render Pipeline/Unlit";
         const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
         const string LitShader = "Universal Render Pipeline/Lit";
+        const string CrystalShader = "Squadra/OrbCrystal";
 
         // Far beyond the backdrop camera's far plane, so neither camera draws what the other shows.
         static readonly Vector3 StagePosition = new Vector3(0f, 0f, 100f);
@@ -55,10 +56,10 @@ namespace Squadra.EditorTools
             int rendererIndex = SquadraShowcaseBuilder.EnsureRenderer();
             EnsureTuning();
             EnsureMaterial("Bolt", Color.white);
-            EnsureMaterial("Orb", new Color(2.6f, 1.9f, 0.6f));
             EnsureMaterial("Laser", Color.white);
             EnsureGlowMaterial("Glow");
             EnsureLitMaterial("Rock", new Color(0.3f, 0.27f, 0.25f), 0.15f);
+            EnsureShaderMaterial("OrbCrystal", CrystalShader);
             EnsureLook();
             DartLookAsset.Ensure();
             AssetDatabase.SaveAssets();
@@ -107,7 +108,7 @@ namespace Squadra.EditorTools
             Wire(stage, "view", view);
             Wire(stage, "dartModel", dart);
             Wire(stage, "boltMaterial", LoadMaterial("Bolt"));
-            Wire(stage, "orbMaterial", LoadMaterial("Orb"));
+            Wire(stage, "orbMaterial", LoadMaterial("OrbCrystal"));
             Wire(stage, "laserMaterial", LoadMaterial("Laser"));
             Wire(stage, "glowMaterial", LoadMaterial("Glow"));
 
@@ -199,6 +200,15 @@ namespace Squadra.EditorTools
             material.SetColor("_BaseColor", color);
             material.SetFloat("_Smoothness", smoothness);
             AssetDatabase.CreateAsset(material, path);
+        }
+
+        // A material on one of the practice's own shaders, with the shader's defaults.
+        static void EnsureShaderMaterial(string name, string shader)
+        {
+            string path = MaterialFolder + "/" + name + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+
+            AssetDatabase.CreateAsset(new Material(Shader.Find(shader)) { name = name }, path);
         }
 
         // The practice's own post-processing over the game's: a deeper vignette that draws the eye to the Dart.
