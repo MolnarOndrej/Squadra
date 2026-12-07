@@ -35,8 +35,6 @@ namespace Squadra
         [SerializeField] float flashSeconds = 0.3f;
         [Tooltip("Seconds the counter pulses as an Orb arrives.")]
         [SerializeField] float pulseSeconds = 0.2f;
-        [Tooltip("From this streak on, the lane hints stay hidden; a hit brings them back.")]
-        [SerializeField] int hintsUntilStreak = 20;
         [Tooltip("Seconds the controls show when practice starts.")]
         [SerializeField] float controlsAtStart = 5f;
         [Tooltip("Seconds the controls show after a hit.")]
@@ -323,7 +321,7 @@ namespace Squadra
         // escape it. From a long enough streak on, they all stay hidden.
         void PlaceHints()
         {
-            bool helping = run.Streak < hintsUntilStreak;
+            bool helping = run.ShowsHelp;
             for (int lane = 0; lane < hints.Length; lane++)
             {
                 VisualElement hint = hints[lane];

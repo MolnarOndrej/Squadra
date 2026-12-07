@@ -36,3 +36,4 @@ MonoBehaviour:
   orbXp: 25
   levelThresholds: 64000000fa000000c2010000bc020000e8030000780500006c070000c4090000800c0000a00f0000i
   challengeTarget: 10
+  helpUntilStreak: 20

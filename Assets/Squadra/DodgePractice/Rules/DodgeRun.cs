@@ -74,6 +74,9 @@ namespace Squadra.DodgePractice
         /// <summary>The Dodge level of the session's experience.</summary>
         public DodgeLevel Level => progress.LevelWith(tuning);
 
+        /// <summary>True while the help for learning shows: below the streak that hides it.</summary>
+        public bool ShowsHelp => Streak < tuning.HelpUntilStreak;
+
         /// <summary>The speed the next threat would be launched at now: the base speed for the first after a hit.</summary>
         public double NextSpeed => paceReset ? tuning.BaseSpeed : tuning.SpeedAt(Streak);
 

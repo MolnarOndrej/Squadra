@@ -911,7 +911,6 @@ MonoBehaviour:
   feedbackSeconds: 0.9
   flashSeconds: 0.3
   pulseSeconds: 0.2
-  hintsUntilStreak: 20
   controlsAtStart: 5
   controlsAfterHit: 2.5
 --- !u!114 &1235223118

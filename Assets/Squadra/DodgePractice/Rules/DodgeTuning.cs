@@ -121,6 +121,12 @@ namespace Squadra.DodgePractice
         /// <summary>The Orbs the practice challenge asks for.</summary>
         public int ChallengeTarget { get; set; } = 10;
 
+        /// <summary>
+        /// The streak from which the help for learning, the key hints beside the lanes, stays hidden; a hit,
+        /// which resets the streak, brings it back.
+        /// </summary>
+        public int HelpUntilStreak { get; set; } = 20;
+
         // ------------------------------------------------------------------ derived
 
         /// <summary>Seconds from a press until the Dart is back in the middle.</summary>
@@ -276,6 +282,7 @@ namespace Squadra.DodgePractice
                 problems.Add("Catch tolerance must be from 0 up to, not including, the reach amount.");
             if (DodgeXp < 0 || OrbXp < 0) problems.Add("Experience awards cannot be negative.");
             if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
+            if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");
 
             IReadOnlyList<int> thresholds = LevelThresholds;
             if (thresholds == null) problems.Add("The level thresholds are missing.");

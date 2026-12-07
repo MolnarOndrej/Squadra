@@ -343,6 +343,27 @@ namespace Squadra.Tests
             Assert.AreEqual(3, driver.Finish(second).Streak);
         }
 
+        [Test]
+        public void The_help_hides_from_its_streak_and_a_hit_brings_it_back()
+        {
+            var tuning = new DodgeTuning { HelpUntilStreak = 3 };
+            DodgeDriver driver = Driver(tuning, ScriptedLaunches.Bolt(DodgeLane.Left), ScriptedLaunches.Bolt(DodgeLane.Right),
+                ScriptedLaunches.Bolt(DodgeLane.Below));
+            Assert.IsTrue(driver.Run.ShowsHelp);
+
+            driver.Play(1, incoming => incoming.LastCallOpens - Moment);
+            driver.Play(1, incoming => incoming.LastCallOpens - Moment);
+            Assert.AreEqual(2, driver.Run.Streak);
+            Assert.IsTrue(driver.Run.ShowsHelp, "below the streak that hides it");
+
+            driver.Play(1, incoming => incoming.LastCallOpens - Moment);
+            Assert.IsFalse(driver.Run.ShowsHelp, "hidden from the streak on");
+
+            driver.Play(1, incoming => double.NaN);
+            Assert.AreEqual(DodgeResult.Hit, driver.LastOutcome.Result);
+            Assert.IsTrue(driver.Run.ShowsHelp, "a hit brings it back");
+        }
+
         // ------------------------------------------------------------ incoming Orbs
 
         [Test]

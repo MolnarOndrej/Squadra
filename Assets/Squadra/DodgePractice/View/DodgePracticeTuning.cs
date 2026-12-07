@@ -70,6 +70,10 @@ namespace Squadra
         [Tooltip("The Orbs the practice challenge asks for.")]
         [SerializeField] int challengeTarget = 10;
 
+        [Header("Help")]
+        [Tooltip("From this streak on, the key hints beside the lanes stay hidden; a hit brings them back.")]
+        [SerializeField] int helpUntilStreak = 20;
+
         /// <summary>The rules' tuning, as the asset holds it now.</summary>
         public DodgeTuning ToRules()
         {
@@ -99,6 +103,7 @@ namespace Squadra
                 OrbXp = orbXp,
                 LevelThresholds = levelThresholds != null ? (int[])levelThresholds.Clone() : null,
                 ChallengeTarget = challengeTarget,
+                HelpUntilStreak = helpUntilStreak,
             };
         }
     }
