@@ -742,6 +742,9 @@ MonoBehaviour:
   effects: {fileID: 1088746733}
   planetMaterial: {fileID: 2100000, guid: 9026599d843343a4a5880f622130a5d8, type: 2}
   rockMaterial: {fileID: 2100000, guid: f0ddb007c5d74a344b59ddb840f09d4f, type: 2}
+  backdrop: {fileID: 1952456016}
+  paceEaseSeconds: 0.3
+  backdropDrift: 0.25
   planetPosition: {x: 26.8, y: -12.4, z: 41.4}
   planetRadius: 2.1
   starPosition: {x: -12, y: -12, z: 48}
@@ -756,6 +759,10 @@ MonoBehaviour:
   rockBottom: 5
   rockClear: 1.2
   rockRange: {x: 16, y: -6}
+  largeRockCount: 5
+  largeRockSize: {x: 0.3, y: 0.8}
+  largeRockShade: 0.55
+  largeRockRange: {x: 24, y: -6}
 --- !u!114 &1088746733
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -790,6 +797,11 @@ MonoBehaviour:
   dustSpread: {x: 14, y: 9}
   dustAhead: 14
   dustColor: {r: 0.7, g: 0.8, b: 1.1, a: 1}
+  dustThickening: 0.6
+  nearDustPerSecond: 14
+  nearDustSize: 0.045
+  nearDustSpeedUp: 1.4
+  nearDustColor: {r: 0.55, g: 0.65, b: 0.9, a: 1}
 --- !u!114 &1088746734
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -836,6 +848,10 @@ MonoBehaviour:
   laserPast: 0.25
   hintDistance: 1.6
   hintOffset: 0.9
+  laneClear: 0.5
+  hintClear: 1
+  frameAcross: {x: 2.4, y: 7}
+  frameUpDown: {x: -3.5, y: 2.2}
   laserWidth: 0.012
   lastCallWidening: 2
   boltRadius: 0.022

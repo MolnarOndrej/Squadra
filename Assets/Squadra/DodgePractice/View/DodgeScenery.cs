@@ -13,14 +13,22 @@ namespace Squadra
     /// the bloom spreads, with a lens flare of its own: a warm glow round it, and no ghosts, which would cross the
     /// middle of the view where the Dart flies and pass for something there. Only the star flares, so no bright
     /// bolt casts a flare that could be taken for a threat. The rocks keep to a band below the Dart, clear of the lanes, so nothing
-    /// they do reads as a threat; each comes back ahead once it has passed the camera. Everything is made when the
-    /// run starts; moving the rocks allocates nothing.
+    /// they do reads as a threat; each comes back ahead once it has passed the camera. A few large dark rocks sweep
+    /// past round the frame's edges, above and below the lanes, where the stage leaves room, so none crosses a
+    /// lane's line or a hint; they carry no warm color and give off no light, so none can pass for a threat or an Orb.
+    ///
+    /// The world flies past at its pace: 1 at the drill's base speed, more as the drill speeds up. It follows the
+    /// speed new threats are launched at, easing toward it, so after a hit it slows over about a second rather than
+    /// stopping short. The far backdrop shifts very slightly with the Dart's moves, through its camera's drift, so
+    /// the Dart is seen to move against something distant. Everything is made when the run starts; moving the rocks
+    /// allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgeScenery : MonoBehaviour
     {
         const int RockShapes = 3;
         static readonly int BodyRadiusId = Shader.PropertyToID("_BodyRadius");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [Tooltip("Lends its glowing dot to the star.")]
         [SerializeField] DodgeEffects effects;
@@ -28,6 +36,15 @@ namespace Squadra
         [SerializeField] Material planetMaterial;
         [Tooltip("A lit material for the rocks.")]
         [SerializeField] Material rockMaterial;
+
+        [Tooltip("The backdrop's camera, drifted with the Dart's moves for parallax.")]
+        [SerializeField] CameraRig backdrop;
+
+        [Header("Pace")]
+        [Tooltip("Seconds the world's pace takes to catch up with the drill's: about three times this to settle.")]
+        [SerializeField] float paceEaseSeconds = 0.3f;
+        [Tooltip("How far the backdrop drifts, in its own units, for each unit the Dart moves.")]
+        [SerializeField] float backdropDrift = 0.25f;
 
         [Header("Planet")]
         [Tooltip("Where the planet stands, from the Dart: in the top-right corner of the view, clear of the lanes, "
@@ -57,12 +74,33 @@ namespace Squadra
         [Tooltip("Where the rocks come from ahead, and where they go behind the camera.")]
         [SerializeField] Vector2 rockRange = new Vector2(16f, -6f);
 
+        [Header("Large rocks")]
+        [SerializeField] int largeRockCount = 5;
+        [SerializeField] Vector2 largeRockSize = new Vector2(0.3f, 0.8f);
+        [Tooltip("How much darker than the small rocks the large ones are, so they stay in the background.")]
+        [SerializeField, Range(0f, 1f)] float largeRockShade = 0.55f;
+        [Tooltip("Where the large rocks come from ahead, and where they go behind the camera.")]
+        [SerializeField] Vector2 largeRockRange = new Vector2(24f, -6f);
+
+        DodgeStage stage;
         Transform[] rocks;
         Vector3[] spins;
+        Transform[] largeRocks;
+        Vector3[] largeSpins;
+        float pace = 1f;
+        float paceSpeed;
 
-        /// <summary>Makes the planet, the star and the rocks, the glows turned to <paramref name="view"/>.</summary>
-        public void Build(Camera view)
+        /// <summary>The world's pace now: 1 at the drill's base speed.</summary>
+        public float Pace => pace;
+
+        /// <summary>
+        /// Makes the planet, the star and the rocks round <paramref name="room"/>, the glows turned to its view,
+        /// the large rocks where it leaves room.
+        /// </summary>
+        public void Build(DodgeStage room)
         {
+            stage = room;
+            Camera view = room != null ? room.View : null;
             if (effects == null || planetMaterial == null || rockMaterial == null)
             {
                 Debug.LogError("Squadra: Dodge Practice's scenery is missing its effects or materials. "
@@ -77,22 +115,50 @@ namespace Squadra
             GameObject star = Glow("Star", quad, starPosition, starSize, starColor, eye);
             AddFlare(star);
             BuildRocks();
+            BuildLargeRocks();
         }
 
-        /// <summary>Moves the rocks on by <paramref name="deltaTime"/> seconds of the drill.</summary>
-        public void Advance(float deltaTime)
+        /// <summary>
+        /// Moves the world on by <paramref name="deltaTime"/> seconds of the drill, its pace easing toward
+        /// <paramref name="drillPace"/>, the drill's speed over its base, and drifts the backdrop with the Dart.
+        /// </summary>
+        public void Advance(float deltaTime, float drillPace)
         {
             if (rocks == null) return;
 
+            if (deltaTime > 0f)
+                pace = Mathf.SmoothDamp(pace, drillPace, ref paceSpeed, paceEaseSeconds, Mathf.Infinity, deltaTime);
+            float travel = flightSpeed * pace * deltaTime;
             for (int i = 0; i < rocks.Length; i++)
             {
                 Transform rock = rocks[i];
                 Vector3 position = rock.localPosition;
-                position.z -= flightSpeed * deltaTime;
+                position.z -= travel;
                 if (position.z < rockRange.y) position = RockPlace(rockRange.x);
                 rock.localPosition = position;
                 rock.localRotation *= Quaternion.Euler(spins[i] * deltaTime);
             }
+
+            for (int i = 0; i < largeRocks.Length; i++)
+            {
+                Transform rock = largeRocks[i];
+                Vector3 position = rock.localPosition;
+                position.z -= travel;
+                if (position.z < largeRockRange.y) position = LargeRockPlace(rock.localScale.x, largeRockRange.x);
+                rock.localPosition = position;
+                rock.localRotation *= Quaternion.Euler(largeSpins[i] * deltaTime);
+            }
+
+            if (backdrop != null && stage != null)
+            {
+                Vector3 dart = stage.DartOffset;
+                backdrop.Drift = new Vector2(dart.x, dart.y) * backdropDrift;
+            }
+        }
+
+        void OnDisable()
+        {
+            if (backdrop != null) backdrop.Drift = Vector2.zero;
         }
 
         // ------------------------------------------------------------------ building
@@ -177,6 +243,45 @@ namespace Squadra
                 rocks[i] = go.transform;
                 spins[i] = Random.onUnitSphere * Random.Range(20f, 70f);
             }
+        }
+
+        // Large, dark and slow to turn, spread along their range, each its own shape and size.
+        void BuildLargeRocks()
+        {
+            var shapes = new Mesh[RockShapes];
+            for (int i = 0; i < shapes.Length; i++)
+                shapes[i] = RockShape(i + RockShapes);
+
+            var block = new MaterialPropertyBlock();
+            Color shade = rockMaterial.HasProperty(BaseColorId) ? rockMaterial.GetColor(BaseColorId) : Color.gray;
+            block.SetColor(BaseColorId, shade * largeRockShade);
+
+            largeRocks = new Transform[Mathf.Max(0, largeRockCount)];
+            largeSpins = new Vector3[largeRocks.Length];
+            for (int i = 0; i < largeRocks.Length; i++)
+            {
+                var go = new GameObject("Large Rock " + i);
+                go.transform.SetParent(transform, false);
+                float size = Random.Range(largeRockSize.x, largeRockSize.y);
+                go.transform.localScale = Vector3.one * size;
+                go.transform.localPosition = LargeRockPlace(size,
+                    Mathf.Lerp(largeRockRange.x, largeRockRange.y, (i + 0.5f) / largeRocks.Length));
+                go.transform.localRotation = Random.rotationUniform;
+                go.AddComponent<MeshFilter>().sharedMesh = shapes[i % shapes.Length];
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = rockMaterial;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.SetPropertyBlock(block);
+                largeRocks[i] = go.transform;
+                largeSpins[i] = Random.onUnitSphere * Random.Range(6f, 20f);
+            }
+        }
+
+        // Where the stage leaves room for a rock <paramref name="size"/> across, at <paramref name="ahead"/>.
+        Vector3 LargeRockPlace(float size, float ahead)
+        {
+            Vector2 across = stage != null ? stage.ClearPoint(size * 0.6f) : new Vector2(rockSpread, 0f);
+            return new Vector3(across.x, across.y, ahead);
         }
 
         // Somewhere in the band below the Dart, off the lane from below, at <paramref name="ahead"/>.

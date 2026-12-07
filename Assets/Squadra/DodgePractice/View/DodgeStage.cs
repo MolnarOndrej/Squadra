@@ -54,6 +54,7 @@ namespace Squadra
         const float SameLine = 0.001f;
         static readonly Quaternion OrbRingTilt = Quaternion.Euler(65f, 0f, 0f);
         static readonly Quaternion AlongZ = Quaternion.Euler(90f, 0f, 0f);
+        static readonly DodgeLane[] Lanes = { DodgeLane.Left, DodgeLane.Right, DodgeLane.Front, DodgeLane.Below };
         static readonly DodgeSpot[] SpotOrder = { DodgeSpot.Center, DodgeSpot.Up, DodgeSpot.Down, DodgeSpot.Left, DodgeSpot.Right };
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -155,6 +156,16 @@ namespace Squadra
         [Tooltip("How far a lane's key hint stands off its lane: above the side lanes, right of the others.")]
         [SerializeField] float hintOffset = 0.9f;
 
+        [Header("Scenery's room")]
+        [Tooltip("How far clear of a lane's lines, past the spots the Dart can be in, anything passing by keeps.")]
+        [SerializeField] float laneClear = 0.5f;
+        [Tooltip("How far clear of a key hint anything passing by keeps.")]
+        [SerializeField] float hintClear = 1f;
+        [Tooltip("How far out to either side of the Dart the frame's edges run, from the inner edge to the outer.")]
+        [SerializeField] Vector2 frameAcross = new Vector2(2.4f, 7f);
+        [Tooltip("How far below and above the Dart the frame's edges run.")]
+        [SerializeField] Vector2 frameUpDown = new Vector2(-3.5f, 2.2f);
+
         [Header("Look")]
         [SerializeField] float laserWidth = 0.012f;
         [Tooltip("How much wider a laser grows through its threat's last call.")]
@@ -223,6 +234,48 @@ namespace Squadra
         /// <summary>The Dart's middle as it stands now, in the world.</summary>
         public Vector3 DartPoint => pivot != null ? pivot.position : transform.position;
 
+        /// <summary>Where the Dart is drawn now, from the stage's middle, in the stage's space.</summary>
+        public Vector3 DartOffset => pivot != null ? pivot.localPosition : Vector3.zero;
+
+        /// <summary>
+        /// Somewhere across the view, in the stage's space, that something <paramref name="radius"/> wide flying
+        /// straight past along the lanes from ahead never crosses a lane's line, a key hint or the Dart: out at the
+        /// frame's sides, from below the lanes to above them, never on the rows the side lanes fly along nor, below
+        /// the Dart, the columns the lane from below rises up. Random each time; allocates nothing.
+        /// </summary>
+        public Vector2 ClearPoint(float radius)
+        {
+            float row = (tuning != null ? (float)tuning.LiftTravel : 0.5f) + laneClear + radius;
+            float column = (tuning != null ? (float)tuning.SlideTravel : 0.55f) + laneClear + radius;
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                var point = new Vector2(
+                    Random.Range(frameAcross.x, frameAcross.y) * (Random.value < 0.5f ? -1f : 1f),
+                    Random.Range(frameUpDown.x, frameUpDown.y));
+                if (Mathf.Abs(point.y) < row) continue;
+                if (point.y < 0f && Mathf.Abs(point.x) < column) continue;
+                if (NearHint(point, radius)) continue;
+                return point;
+            }
+
+            // Out at the top of the frame's far side, where nothing is.
+            return new Vector2(frameAcross.y, frameUpDown.y);
+        }
+
+        // Within reach of a hint standing beside a lane that crosses the Dart's plane.
+        bool NearHint(Vector2 point, float radius)
+        {
+            for (int i = 0; i < Lanes.Length; i++)
+            {
+                if (Lanes[i] == DodgeLane.Front) continue; // its hint stands ahead, on the row of the side lanes
+                Vector3 hint = Direction(Lanes[i]) * hintDistance + Outward(Lanes[i]) * hintOffset;
+                if ((new Vector2(hint.x, hint.y) - point).sqrMagnitude < (hintClear + radius) * (hintClear + radius))
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Beside a lane, in the world, clear of what comes down it: above the lanes from the sides, to the right of
         /// the lanes ahead and below.
@@ -249,7 +302,7 @@ namespace Squadra
             shieldRenderer = Part("Shield", transform, BuildRingMesh(0.04f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             shield = shieldRenderer.transform;
             shield.gameObject.SetActive(false);
-            if (effects != null) effects.Build();
+            if (effects != null) effects.Build(this);
             PlaceCamera(0f);
         }
 

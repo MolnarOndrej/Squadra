@@ -93,7 +93,7 @@ namespace Squadra
             int launchSeed = seed != 0 ? seed : Random.Range(1, int.MaxValue);
             run = new DodgeRun(rules, DodgeSession.Progress, new RandomLaunches(launchSeed));
             stage.Build(rules);
-            if (scenery != null) scenery.Build(stage.View);
+            if (scenery != null) scenery.Build(stage);
             run.ManoeuvreStarted += OnManoeuvre;
             run.PressDropped += OnPressDropped;
             run.Launched += stage.Launch;
@@ -147,8 +147,15 @@ namespace Squadra
             float deltaTime = realTime * rate;
             run.Advance(deltaTime);
             stage.Show(run);
-            if (effects != null) effects.SetRate(rate);
-            if (scenery != null) scenery.Advance(deltaTime);
+            // The world flies past at the pace new threats are launched at.
+            float pace = 1f;
+            if (scenery != null)
+            {
+                scenery.Advance(deltaTime, (float)(run.NextSpeed / run.Tuning.BaseSpeed));
+                pace = scenery.Pace;
+            }
+
+            if (effects != null) effects.Flow(deltaTime, rate, pace);
             hud.Tick(deltaTime);
         }
 

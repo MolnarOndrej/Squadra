@@ -121,6 +121,7 @@ namespace Squadra.EditorTools
             Wire(scenery, "effects", effects);
             Wire(scenery, "planetMaterial", AssetDatabase.LoadAssetAtPath<Material>(PlanetPath));
             Wire(scenery, "rockMaterial", LoadMaterial("Rock"));
+            Wire(scenery, "backdrop", rig);
 
             if (Object.FindAnyObjectByType<Light>() == null) BuildLights();
             if (Object.FindAnyObjectByType<ReflectionProbe>() == null) BuildReflections();

@@ -8,6 +8,10 @@ namespace Squadra
     /// Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
     /// from a texture made here.
     ///
+    /// The dust comes in two layers: far specks filling the view, and fewer, larger, faster ones passing close round
+    /// the frame's edges where the stage leaves room, so they never cross a lane's line or a hint. Both stream past
+    /// at the world's pace: faster, thicker and with longer streaks as the drill speeds up.
+    ///
     /// The systems run at the drill's own rate, set every frame: still under the pause menu, slowed with the drill
     /// after a last-call dodge. Everything is made when the run starts; emitting allocates nothing.
     /// </summary>
@@ -52,16 +56,33 @@ namespace Squadra
         [Tooltip("How far ahead of the Dart the dust comes from.")]
         [SerializeField] float dustAhead = 14f;
         [SerializeField, ColorUsage(false, true)] Color dustColor = new Color(0.7f, 0.8f, 1.1f);
+        [Tooltip("How much thicker the dust gets for each step of the world's pace above the base: 0 keeps it as it is.")]
+        [SerializeField, Range(0f, 2f)] float dustThickening = 0.6f;
+
+        [Header("Near dust")]
+        [SerializeField] float nearDustPerSecond = 14f;
+        [SerializeField] float nearDustSize = 0.045f;
+        [Tooltip("How much faster than the far dust the near dust passes.")]
+        [SerializeField] float nearDustSpeedUp = 1.4f;
+        [SerializeField, ColorUsage(false, true)] Color nearDustColor = new Color(0.55f, 0.65f, 0.9f);
 
         ParticleSystem puffs;
         ParticleSystem sparks;
         ParticleSystem motes;
         ParticleSystem dust;
+        ParticleSystem nearDust;
+        ParticleSystemRenderer dustRenderer;
+        ParticleSystemRenderer nearDustRenderer;
+        DodgeStage stage;
         Texture2D dot;
+        float dustStreak;
+        float nearDustStreak;
+        float nearDue;
 
-        /// <summary>Makes the effects; the dust starts already streaming.</summary>
-        public void Build()
+        /// <summary>Makes the effects; the dust starts already streaming, the near dust where <paramref name="room"/> leaves room.</summary>
+        public void Build(DodgeStage room)
         {
+            stage = room;
             if (glowMaterial == null)
             {
                 Debug.LogError("Squadra: Dodge Practice's effects have no glow material. Run Squadra > Build Dodge Practice Scene.", this);
@@ -74,6 +95,13 @@ namespace Squadra
             sparks = Burst("Hit Sparks", sparkColor, sparkCount * 2, true, 0.6f);
             motes = Burst("Orb Burst", moteColor, moteCount * 2, false, 0.4f);
             dust = Dust();
+            dustRenderer = dust.GetComponent<ParticleSystemRenderer>();
+            dustStreak = dustRenderer.velocityScale;
+            nearDust = NearDust();
+            nearDustRenderer = nearDust.GetComponent<ParticleSystemRenderer>();
+            nearDustStreak = nearDustRenderer.velocityScale;
+            for (int i = 0; i < nearDust.main.maxParticles / 2; i++)
+                EmitNearDust(Random.Range(-4f, dustAhead));
         }
 
         /// <summary>A copy of the glow material showing a soft round dot in <paramref name="color"/>.</summary>
@@ -85,15 +113,53 @@ namespace Squadra
             return material;
         }
 
-        /// <summary>Runs every effect at <paramref name="rate"/> times real time: 0 holds them still.</summary>
-        public void SetRate(float rate)
+        /// <summary>
+        /// Runs every effect at <paramref name="rate"/> times real time, 0 holding them still, and streams the dust
+        /// at the world's <paramref name="pace"/>, 1 at the base, through <paramref name="deltaTime"/> seconds of
+        /// the drill.
+        /// </summary>
+        public void Flow(float deltaTime, float rate, float pace)
         {
             if (dust == null) return;
 
             SetRate(puffs, rate);
             SetRate(sparks, rate);
             SetRate(motes, rate);
-            SetRate(dust, rate);
+
+            // Faster dust is the same dust moving on faster: its own clock runs at the pace, and it comes out
+            // as much more often, so it stays as thick, then thicker by the thickening.
+            float thickness = Thickness(pace);
+            SetRate(dust, rate * pace);
+            ParticleSystem.EmissionModule emission = dust.emission;
+            emission.rateOverTimeMultiplier = dustPerSecond * thickness;
+            dustRenderer.velocityScale = dustStreak * pace;
+
+            SetRate(nearDust, rate * pace);
+            nearDustRenderer.velocityScale = nearDustStreak * pace;
+            nearDue += nearDustPerSecond * thickness * pace * deltaTime;
+            for (; nearDue >= 1f; nearDue -= 1f)
+                EmitNearDust(dustAhead);
+        }
+
+        float Thickness(float pace)
+        {
+            return 1f + dustThickening * Mathf.Max(0f, pace - 1f);
+        }
+
+        // A near speck at <paramref name="ahead"/>, out where the stage leaves room, flying straight past.
+        void EmitNearDust(float ahead)
+        {
+            Vector2 across = stage != null ? stage.ClearPoint(nearDustSize) : new Vector2(dustSpread.x * 0.5f, 0f);
+            float speed = flightSpeed * nearDustSpeedUp;
+            var emit = new ParticleSystem.EmitParams
+            {
+                position = new Vector3(across.x, across.y, ahead),
+                velocity = new Vector3(0f, 0f, -speed),
+                startSize = nearDustSize * Random.Range(0.6f, 1.4f),
+                startLifetime = (ahead + 8f) / speed,
+                startColor = new Color(1f, 1f, 1f, Random.Range(0.3f, 0.8f)),
+            };
+            nearDust.Emit(emit, 1);
         }
 
         /// <summary>Thruster gas puffed out from <paramref name="at"/>, blown <paramref name="away"/>.</summary>
@@ -198,7 +264,8 @@ namespace Squadra
             main.startSpeed = flightSpeed;
             main.startSize = new ParticleSystem.MinMaxCurve(dustSize * 0.5f, dustSize * 1.4f);
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.25f), Color.white);
-            main.maxParticles = Mathf.CeilToInt(dustPerSecond * seconds) + 16;
+            // Room for the dust as thick as the cap's pace, twice the base, makes it.
+            main.maxParticles = Mathf.CeilToInt(dustPerSecond * Thickness(2f) * seconds) + 16;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
 
             ParticleSystem.EmissionModule emission = system.emission;
@@ -210,6 +277,22 @@ namespace Squadra
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(dustSpread.x, dustSpread.y, 0.5f);
 
+            system.Play();
+            return system;
+        }
+
+        // The near dust: specks emitted one by one where the stage leaves room, so nothing streams on its own.
+        ParticleSystem NearDust()
+        {
+            ParticleSystem system = NewSystem("Near Dust", nearDustColor, true);
+            float seconds = (dustAhead + 8f) / Mathf.Max(0.1f, flightSpeed * nearDustSpeedUp);
+            ParticleSystem.MainModule main = system.main;
+            main.loop = true;
+            main.duration = seconds;
+            main.maxParticles = Mathf.CeilToInt(nearDustPerSecond * Thickness(2f) * seconds) + 8;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            ParticleSystem.EmissionModule emission = system.emission;
+            emission.enabled = false;
             system.Play();
             return system;
         }
