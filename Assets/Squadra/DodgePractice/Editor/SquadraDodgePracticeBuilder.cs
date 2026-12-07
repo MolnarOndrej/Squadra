@@ -336,7 +336,8 @@ namespace Squadra.EditorTools
 
         // Placeholders from the battlefield's effects: a departure's sweep as each manoeuvre begins, a capture's
         // chime for an Orb, a shot's whiz for a safe dodge, played low as a near miss's whoosh, and an explosion for
-        // a hit; and the menus' slider tick for a dropped press.
+        // a hit; and the menus' slider tick for a dropped press. Only a sound without takes gets them: takes the
+        // author chose in the scene stay.
         static void WireSounds(DodgeSounds sounds)
         {
             if (!SquadraSoundBuilder.HasSounds) SquadraSoundBuilder.Build();
@@ -352,10 +353,11 @@ namespace Squadra.EditorTools
 
         static void WireCue(Object target, string field, AudioClip[] takes)
         {
-            if (takes.Length == 0) Debug.LogWarning("Squadra: no takes found for Dodge Practice's " + field + " sound");
-
             var serialized = new SerializedObject(target);
             SerializedProperty clips = Property(serialized, field).FindPropertyRelative("clips");
+            if (clips.arraySize > 0) return;
+
+            if (takes.Length == 0) Debug.LogWarning("Squadra: no takes found for Dodge Practice's " + field + " sound");
             clips.arraySize = takes.Length;
             for (int i = 0; i < takes.Length; i++)
                 clips.GetArrayElementAtIndex(i).objectReferenceValue = takes[i];

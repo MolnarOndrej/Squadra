@@ -20,8 +20,9 @@ namespace Squadra
     /// Resume carries on from the same moment. Quit to Menu ends the run and opens the main menu; what the run
     /// earned toward the Dodge level and the challenge stays with the session.
     ///
-    /// A last-call dodge slows the whole drill for a moment, its threats, moves and effects alike, and lets it
-    /// speed back up: the near miss is seen. A hit stops it dead for an instant, so the impact lands. Either way
+    /// A last-call dodge slows the whole drill for a moment, its threats, moves, effects and the display's
+    /// animations alike, the earned Orb's flight to the counter included, and lets it speed back up: the near
+    /// miss is seen. A hit stops it dead for an instant, so the impact lands. Either way
     /// the run's own clock keeps every rule as it is; only real time is stretched.
     /// </summary>
     [DisallowMultipleComponent]
@@ -148,7 +149,7 @@ namespace Squadra
             stage.Show(run);
             if (effects != null) effects.SetRate(rate);
             if (scenery != null) scenery.Advance(deltaTime);
-            hud.Tick(realTime);
+            hud.Tick(deltaTime);
         }
 
         // How fast the drill runs now: slowed after a last-call dodge, easing back to full speed.
