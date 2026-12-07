@@ -745,8 +745,8 @@ MonoBehaviour:
   backdrop: {fileID: 1952456016}
   paceEaseSeconds: 0.3
   backdropDrift: 0.25
-  planetPosition: {x: 26.8, y: -12.4, z: 41.4}
-  planetRadius: 2.1
+  planetPosition: {x: 32, y: -12.1, z: 41.6}
+  planetRadius: 7
   starPosition: {x: -12, y: -12, z: 48}
   starSize: 2.6
   starColor: {r: 9, g: 7, b: 5, a: 1}

@@ -4,11 +4,12 @@ using UnityEngine.Rendering;
 namespace Squadra
 {
     /// <summary>
-    /// What Dodge Practice's Dart flies past, around the stage: a distant planet and a bright
+    /// What Dodge Practice's Dart flies past, around the stage: a large distant planet and a bright
     /// star, and rocks tumbling by below the lanes. It sets the scene and decides nothing.
     ///
-    /// The planet is one of the game's own worlds, its globe drawn on a quad turned to the eye, small in the top-right
-    /// corner, clear of the lanes, the hints and the pause button. It keeps its material's own light from the upper
+    /// The planet is one of the game's own worlds, its globe drawn on a quad turned to the eye, large in the top-right
+    /// corner and running a little past the frame's edges, clear of the lanes and the hints; the pause button may
+    /// stand over it, drawn on top as the display is. It keeps its material's own light from the upper
     /// left, as it looks in the game, which the star up and to its left accounts for. The star is a glowing dot
     /// the bloom spreads, with a lens flare of its own: a warm glow round it, and no ghosts, which would cross the
     /// middle of the view where the Dart flies and pass for something there. Only the star flares, so no bright
@@ -19,7 +20,8 @@ namespace Squadra
     ///
     /// The world flies past at its pace: 1 at the drill's base speed, more as the drill speeds up. It follows the
     /// speed new threats are launched at, easing toward it, so after a hit it slows over about a second rather than
-    /// stopping short. The far backdrop shifts very slightly with the Dart's moves, through its camera's drift, so
+    /// stopping short. The distant layer, the backdrop with the planet and the star, shifts very slightly with the
+    /// Dart's moves and widens with the view's kicks as one, so nothing distant slides against anything else, and
     /// the Dart is seen to move against something distant. Everything is made when the run starts; moving the rocks
     /// allocates nothing.
     /// </summary>
@@ -47,10 +49,10 @@ namespace Squadra
         [SerializeField] float backdropDrift = 0.25f;
 
         [Header("Planet")]
-        [Tooltip("Where the planet stands, from the Dart: in the top-right corner of the view, clear of the lanes, "
-            + "the hints and the pause button.")]
-        [SerializeField] Vector3 planetPosition = new Vector3(26.8f, -12.4f, 41.4f);
-        [SerializeField] float planetRadius = 2.1f;
+        [Tooltip("Where the planet stands, from the Dart: filling the top-right corner of the view, clear of the lanes "
+            + "and the hints; the pause button may stand over it.")]
+        [SerializeField] Vector3 planetPosition = new Vector3(32f, -12.1f, 41.6f);
+        [SerializeField] float planetRadius = 7f;
 
         [Header("Star")]
         [SerializeField] Vector3 starPosition = new Vector3(-12f, -12f, 48f);
@@ -83,12 +85,15 @@ namespace Squadra
         [SerializeField] Vector2 largeRockRange = new Vector2(24f, -6f);
 
         DodgeStage stage;
+        Transform planet;
+        Transform star;
         Transform[] rocks;
         Vector3[] spins;
         Transform[] largeRocks;
         Vector3[] largeSpins;
         float pace = 1f;
         float paceSpeed;
+        float restTan;
 
         /// <summary>The world's pace now: 1 at the drill's base speed.</summary>
         public float Pace => pace;
@@ -101,6 +106,7 @@ namespace Squadra
         {
             stage = room;
             Camera view = room != null ? room.View : null;
+            if (view != null) restTan = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
             if (effects == null || planetMaterial == null || rockMaterial == null)
             {
                 Debug.LogError("Squadra: Dodge Practice's scenery is missing its effects or materials. "
@@ -111,9 +117,10 @@ namespace Squadra
 
             Vector3 eye = view != null ? transform.InverseTransformPoint(view.transform.position) : Vector3.zero;
             Mesh quad = BuildQuad();
-            BuildPlanet(quad, eye);
-            GameObject star = Glow("Star", quad, starPosition, starSize, starColor, eye);
-            AddFlare(star);
+            planet = BuildPlanet(quad, eye);
+            GameObject glow = Glow("Star", quad, starPosition, starSize, starColor, eye);
+            AddFlare(glow);
+            star = glow.transform;
             BuildRocks();
             BuildLargeRocks();
         }
@@ -152,31 +159,62 @@ namespace Squadra
             if (backdrop != null && stage != null)
             {
                 Vector3 dart = stage.DartOffset;
-                backdrop.Drift = new Vector2(dart.x, dart.y) * backdropDrift;
+                Vector2 drift = new Vector2(dart.x, dart.y) * backdropDrift;
+                backdrop.Drift = drift;
+
+                // The backdrop widens as the drill's view does with each kick, as one lens would.
+                Camera view = stage.View;
+                float zoom = view != null && restTan > 0f ? Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad) / restTan : 1f;
+                backdrop.Zoom = zoom;
+
+                // The backdrop slides by the drift's share of what it shows; the planet and the star slide as far
+                // on screen, so the distant layer moves as one.
+                float height = backdrop.View.height * zoom;
+                Vector2 share = height > 0f ? drift / height : Vector2.zero;
+                ShiftFar(planet, planetPosition, share);
+                ShiftFar(star, starPosition, share);
             }
+        }
+
+        // Puts something distant at <paramref name="home"/>, slid the other way to the backdrop's drift by
+        // <paramref name="share"/> of the view's height, as far as the backdrop slides on screen.
+        void ShiftFar(Transform far, Vector3 home, Vector2 share)
+        {
+            Camera view = stage.View;
+            if (far == null || view == null) return;
+
+            Transform eye = view.transform;
+            Vector3 at = transform.TransformPoint(home);
+            float depth = Vector3.Dot(at - eye.position, eye.forward);
+            float height = 2f * depth * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            far.position = at - (eye.right * share.x + eye.up * share.y) * height;
         }
 
         void OnDisable()
         {
-            if (backdrop != null) backdrop.Drift = Vector2.zero;
+            if (backdrop == null) return;
+
+            backdrop.Drift = Vector2.zero;
+            backdrop.Zoom = 1f;
         }
 
         // ------------------------------------------------------------------ building
 
         // The globe fills the material's body radius of its quad, so the quad is sized to give it the planet's.
-        void BuildPlanet(Mesh quad, Vector3 eye)
+        Transform BuildPlanet(Mesh quad, Vector3 eye)
         {
-            var planet = new GameObject("Planet");
-            planet.transform.SetParent(transform, false);
-            planet.transform.SetLocalPositionAndRotation(planetPosition, Quaternion.LookRotation(planetPosition - eye, Vector3.up));
+            var globe = new GameObject("Planet");
+            globe.transform.SetParent(transform, false);
+            globe.transform.SetLocalPositionAndRotation(planetPosition, Quaternion.LookRotation(planetPosition - eye, Vector3.up));
             float body = planetMaterial.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, planetMaterial.GetFloat(BodyRadiusId)) : 1f;
-            planet.transform.localScale = Vector3.one * (planetRadius * 2f / body);
+            globe.transform.localScale = Vector3.one * (planetRadius * 2f / body);
 
-            planet.AddComponent<MeshFilter>().sharedMesh = quad;
-            var renderer = planet.AddComponent<MeshRenderer>();
+            globe.AddComponent<MeshFilter>().sharedMesh = quad;
+            var renderer = globe.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = planetMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            return globe.transform;
         }
 
         // The star's flare, drawn by the post-processing: a warm glow on the star.
