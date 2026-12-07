@@ -199,11 +199,12 @@ namespace Squadra.Tests
             Assert.AreEqual(reference, Record(5d));
         }
 
-        // Presses at fixed moments, reached in steps of the given size; every outcome as text.
+        // Presses at fixed moments, reached in steps of the given size; every outcome as text. The one at 3.7 waits
+        // for the pulse pressed at 3.3 to be free and starts its own then.
         static string Record(double step)
         {
             var driver = new DodgeDriver(new DodgeTuning(), AllLanes);
-            double[] presses = { 3.3, 5.5, 7.1, 8.6, 9.3, 11.0, 12.45, 13.2, 14.9, 16.05, 18.0, 19.7 };
+            double[] presses = { 3.3, 3.7, 5.5, 7.1, 8.6, 9.3, 11.0, 12.45, 13.2, 14.9, 16.05, 18.0, 19.7 };
             DodgeKey[] keys = { DodgeKey.D, DodgeKey.A, DodgeKey.Down, DodgeKey.W, DodgeKey.Right, DodgeKey.S };
 
             for (int i = 0; i < presses.Length; i++)

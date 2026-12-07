@@ -33,6 +33,13 @@ namespace Squadra
     /// miss. Each move puffs thruster gas away from where the Dart goes and opens up its engine. The camera trails
     /// a little of the Dart's move, a moment late, and keeps its heading.
     ///
+    /// The Dart flies its moves rather than sliding: it leans into how fast it is moving, its nose pitching up as
+    /// it lifts and down as it lowers and turning toward a roll's slide, and on coming back to the middle it
+    /// passes it by a little and settles. The camera's view widens a touch as each move starts, and more for a
+    /// last-call dodge. A hit lights the hull white, knocks the Dart back along the bolt's way and lets it wobble
+    /// back into place. All of this is drawn only: the spot the Dart is in is the rules', and the lean, the settle
+    /// and the knock come and go around it.
+    ///
     /// The stage stands far beyond the backdrop camera's far plane, so neither camera draws what the other one
     /// shows. Everything is made when the run starts; nothing is made or found per frame.
     /// </summary>
@@ -101,6 +108,39 @@ namespace Squadra
         [SerializeField] float shakeDistance = 0.05f;
         [Tooltip("Seconds a hit's shake takes to die away.")]
         [SerializeField] float shakeSeconds = 0.35f;
+        [Tooltip("Degrees the view widens as a move starts.")]
+        [SerializeField] float moveKick = 2.5f;
+        [Tooltip("Degrees the view widens for a last-call dodge.")]
+        [SerializeField] float lastCallKick = 6f;
+        [Tooltip("Seconds the view takes to widen and come back.")]
+        [SerializeField] float kickSeconds = 0.35f;
+
+        [Header("Flight")]
+        [Tooltip("Degrees the Dart leans for each Dart length per second it moves: its nose up or down as it lifts or "
+            + "lowers, and toward a roll's slide.")]
+        [SerializeField] float leanPerSpeed = 3f;
+        [Tooltip("The most the nose pitches up or down.")]
+        [SerializeField] float leanPitch = 14f;
+        [Tooltip("The most the nose turns toward a roll's slide.")]
+        [SerializeField] float leanYaw = 8f;
+        [Tooltip("Roughly how many seconds the lean takes to follow the move.")]
+        [SerializeField] float leanLag = 0.05f;
+        [Tooltip("How far past the middle the Dart swings on its way back, as a share of the move's travel.")]
+        [SerializeField, Range(0f, 0.3f)] float settleOvershoot = 0.07f;
+        [Tooltip("Degrees a roll swings past level on its way back.")]
+        [SerializeField] float settleRoll = 10f;
+        [Tooltip("Seconds the Dart takes to settle in the middle.")]
+        [SerializeField] float settleSeconds = 0.4f;
+        [Tooltip("How far a hit knocks the Dart along the bolt's way.")]
+        [SerializeField] float knockDistance = 0.18f;
+        [Tooltip("Degrees the Dart wobbles after a hit.")]
+        [SerializeField] float knockRoll = 18f;
+        [Tooltip("Seconds the Dart takes to come back from a hit.")]
+        [SerializeField] float knockSeconds = 0.5f;
+        [Tooltip("How bright the white light on the hull flashes as it is hit.")]
+        [SerializeField] float hullFlash = 5f;
+        [Tooltip("Seconds the hull's flash lasts.")]
+        [SerializeField] float hullFlashSeconds = 0.15f;
 
         [Header("Lanes")]
         [Tooltip("How many times its own speed a shot or a missed Orb flies on at once past the Dart, to clear the view.")]
@@ -161,10 +201,21 @@ namespace Squadra
         Renderer shieldRenderer;
         IEngineControl engine;
         bool engineOpen;
+        Light flash;
         Vector3 cameraFollow;
         double now;
         double lastShown = double.NaN;
         double hitAt = double.NegativeInfinity;
+        Vector3 lastMove;
+        float lastRoll;
+        Vector2 lean;
+        bool wasMoving;
+        double settleAt = double.NegativeInfinity;
+        Vector3 settleFrom;
+        float settleRollFrom;
+        double kickAt = double.NegativeInfinity;
+        float kickSize;
+        Vector3 knockAlong;
 
         /// <summary>The camera the drill is seen through.</summary>
         public Camera View => view;
@@ -319,8 +370,10 @@ namespace Squadra
                     slot.BurstRenderer.SetPropertyBlock(block);
                     slot.Burst.gameObject.SetActive(true);
 
-                    // The shield ring flashes round the Dart, turned to the camera so it reads as a ring.
+                    // The shield ring flashes round the Dart, turned to the camera so it reads as a ring, and the
+                    // Dart is knocked back along the bolt's way.
                     hitAt = outcome.Incoming.CrossingTime;
+                    knockAlong = -Direction(outcome.Incoming.Lane);
                     if (view != null) shield.rotation = view.transform.rotation;
                     shield.gameObject.SetActive(true);
                     if (effects != null) effects.Sparks(DartPoint, along);
@@ -329,6 +382,8 @@ namespace Squadra
                 {
                     effects.OrbBurst(DartPoint, along);
                 }
+
+                if (outcome.Result == DodgeResult.LastCallDodged) Kick(outcome.Incoming.CrossingTime, lastCallKick);
 
                 return;
             }
@@ -342,9 +397,7 @@ namespace Squadra
             now = run.Time;
             float deltaTime = double.IsNaN(lastShown) ? 0f : (float)(now - lastShown);
             lastShown = now;
-            DartPose pose = run.Pose;
-            pivot.localPosition = new Vector3((float)pose.Slide, (float)pose.Lift, 0f);
-            pivot.localRotation = Quaternion.Euler(0f, 0f, (float)pose.Roll);
+            ShowDart(run.Pose, deltaTime);
 
             // The engine opens up through each move and settles back to cruising after it.
             bool open = run.PulseActive;
@@ -358,12 +411,97 @@ namespace Squadra
             PlaceCamera(deltaTime);
         }
 
-        /// <summary>A manoeuvre begins: thruster gas puffs out on the side the Dart moves away from.</summary>
+        /// <summary>
+        /// A manoeuvre begins: thruster gas puffs out on the side the Dart moves away from, and the view widens a
+        /// touch.
+        /// </summary>
         public void Manoeuvre(DodgeManoeuvre manoeuvre)
         {
-            if (effects == null || pivot == null) return;
+            if (pivot == null) return;
 
-            effects.Puff(DartPoint, transform.TransformDirection(-Heading(manoeuvre)));
+            Kick(now, moveKick);
+            if (effects != null) effects.Puff(DartPoint, transform.TransformDirection(-Heading(manoeuvre)));
+        }
+
+        void Kick(double at, float size)
+        {
+            // A kick still widening the view more than this one keeps going.
+            if (KickAt(at) >= size) return;
+
+            kickAt = at;
+            kickSize = size;
+        }
+
+        // How many degrees the view is widened at a moment: quickly out, eased back.
+        float KickAt(double at)
+        {
+            float t = (float)(at - kickAt);
+            if (t < 0f || t >= kickSeconds || kickSize <= 0f) return 0f;
+
+            const float Out = 0.05f;
+            if (t < Out) return kickSize * t / Out;
+            float back = 1f - (t - Out) / Mathf.Max(0.001f, kickSeconds - Out);
+            return kickSize * back * back;
+        }
+
+        // The Dart where the rules have it, leaning into its move, settling after it and knocked by a hit.
+        void ShowDart(DartPose pose, float deltaTime)
+        {
+            var move = new Vector3((float)pose.Slide, (float)pose.Lift, 0f);
+            float roll = (float)pose.Roll;
+
+            // The lean follows how fast the Dart moves, a moment late; it holds still while the drill does.
+            if (deltaTime > 0f)
+            {
+                Vector3 velocity = (move - lastMove) / deltaTime;
+                var target = new Vector2(Mathf.Clamp(velocity.y * leanPerSpeed, -leanPitch, leanPitch),
+                    Mathf.Clamp(velocity.x * leanPerSpeed, -leanYaw, leanYaw));
+                lean = Vector2.Lerp(lean, target, leanLag > 0f ? 1f - Mathf.Exp(-deltaTime / leanLag) : 1f);
+            }
+
+            // Back in the middle, the Dart swings past it the way it came and settles.
+            bool moving = !pose.IsNeutral;
+            if (wasMoving && !moving)
+            {
+                settleAt = now;
+                settleFrom = new Vector3(Mathf.Sign(lastMove.x) * (float)tuning.SlideTravel * (Mathf.Abs(lastMove.x) > 1e-5f ? 1f : 0f),
+                    Mathf.Sign(lastMove.y) * (float)tuning.LiftTravel * (Mathf.Abs(lastMove.y) > 1e-5f ? 1f : 0f), 0f);
+                settleRollFrom = Mathf.Abs(lastRoll) > 1e-3f ? Mathf.Sign(lastRoll) : 0f;
+            }
+
+            wasMoving = moving;
+            lastMove = move;
+            lastRoll = roll;
+
+            float settle = Swing((float)((now - settleAt) / settleSeconds));
+            move += settleFrom * (settleOvershoot * settle);
+            roll += settleRollFrom * settleRoll * settle;
+
+            // A hit pushes the Dart along the bolt's way at once and lets it wobble back.
+            float knock = (float)((now - hitAt) / knockSeconds);
+            if (knock >= 0f && knock < 1f)
+            {
+                float left = (1f - knock) * (1f - knock);
+                move += knockAlong * (knockDistance * Mathf.Sin(knock * Mathf.PI * 3f) * left);
+                float side = knockAlong.x != 0f ? -Mathf.Sign(knockAlong.x) : 1f;
+                roll += side * knockRoll * Mathf.Sin(knock * Mathf.PI * 4f) * left;
+            }
+
+            pivot.localPosition = move;
+            pivot.localRotation = Quaternion.Euler(-lean.x, lean.y, roll);
+
+            if (flash == null) return;
+            float lit = (float)((now - hitAt) / hullFlashSeconds);
+            bool on = lit >= 0f && lit < 1f;
+            if (flash.enabled != on) flash.enabled = on;
+            if (on) flash.intensity = hullFlash * (1f - lit) * (1f - lit);
+        }
+
+        // A swing past the middle and back, dying away over t from 0 to 1: first the way past, then a little back.
+        static float Swing(float t)
+        {
+            if (t < 0f || t >= 1f) return 0f;
+            return -Mathf.Sin(t * Mathf.PI * 2f) * (1f - t) * (1f - t);
         }
 
         static Vector3 Heading(DodgeManoeuvre manoeuvre)
@@ -564,7 +702,7 @@ namespace Squadra
 
             view.transform.SetPositionAndRotation(transform.TransformPoint(cameraOffset + cameraFollow + shake),
                 Quaternion.LookRotation(transform.TransformDirection(lookAt - cameraOffset), transform.up));
-            view.fieldOfView = fieldOfView;
+            view.fieldOfView = fieldOfView + KickAt(now);
         }
 
         // ------------------------------------------------------------------ lanes and spots
@@ -657,6 +795,16 @@ namespace Squadra
                 Debug.LogError("Squadra: Dodge Practice has no Dart model. Run Squadra > Build Dodge Practice Scene.", this);
                 return;
             }
+
+            // A white light just above the hull flashes it as a hit lands.
+            flash = new GameObject("Hull Flash").AddComponent<Light>();
+            flash.transform.SetParent(pivot, false);
+            flash.transform.localPosition = new Vector3(0f, 0.35f, -0.1f);
+            flash.type = LightType.Point;
+            flash.range = 1.2f;
+            flash.color = Color.white;
+            flash.shadows = LightShadows.None;
+            flash.enabled = false;
 
             // The close-up model lies as the battlefield lays it: nose along +X, top toward -Z, left wing along +Y.
             GameObject model = Instantiate(dartModel, pivot);

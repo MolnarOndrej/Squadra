@@ -23,6 +23,7 @@ namespace Squadra.Tests
             Run.Resolved += outcome => Outcomes.Add(outcome);
             Run.Launched += incoming => Launches.Add(incoming);
             Run.ManoeuvreStarted += manoeuvre => Manoeuvres.Add(manoeuvre);
+            Run.PressDropped += manoeuvre => Dropped.Add(manoeuvre);
         }
 
         public DodgeRun Run { get; }
@@ -34,6 +35,8 @@ namespace Squadra.Tests
         public List<Incoming> Launches { get; } = new List<Incoming>();
 
         public List<DodgeManoeuvre> Manoeuvres { get; } = new List<DodgeManoeuvre>();
+
+        public List<DodgeManoeuvre> Dropped { get; } = new List<DodgeManoeuvre>();
 
         public DodgeOutcome LastOutcome => Outcomes[Outcomes.Count - 1];
 

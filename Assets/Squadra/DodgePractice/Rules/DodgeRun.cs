@@ -6,8 +6,11 @@ namespace Squadra.DodgePractice
     /// <summary>
     /// One run of dodge practice: an endless drill that keeps the Dart in the middle while bolts, salvos and, now
     /// and then, Orbs approach along four lanes. A fresh press of a direction starts a pulse: the Dart moves to
-    /// the manoeuvre's spot and back to the middle on its own, whether the key is held or not. One pulse runs at a
-    /// time; a press during one expires, and a held key never repeats it.
+    /// the manoeuvre's spot and back to the middle on its own, whether the key is held or not, and a held key
+    /// never repeats it. One pulse counts at a time. A new one can start once the one under way is back below the
+    /// reach amount, where it already counts as centered, and cuts the rest of its return short; a press a little
+    /// earlier than that waits for that moment and starts its pulse then, the latest such press replacing any
+    /// earlier one; a press earlier still is dropped.
     ///
     /// Each launch's outcome is decided the moment it reaches the Dart, against the spot the Dart is at then: a
     /// threat that covers that spot hits, one that leaves it open misses. A bolt can be escaped more than one way,
@@ -33,6 +36,10 @@ namespace Squadra.DodgePractice
 
         DodgeManoeuvre pulse;
         double pulseStart;
+        DodgeManoeuvre cut;
+        double cutStart;
+        DodgeManoeuvre waiting;
+        bool hasWaiting;
         double nextLaunch;
         double lastLaunch;
         double freeFrom;
@@ -79,11 +86,20 @@ namespace Squadra.DodgePractice
         /// <summary>The Dart's pose now.</summary>
         public DartPose Pose => PoseAt(Time);
 
-        /// <summary>True while a pulse is under way: a press now would expire.</summary>
+        /// <summary>True while a pulse is under way.</summary>
         public bool PulseActive => PulseActiveAt(Time);
 
-        /// <summary>Raised when a fresh press starts a pulse.</summary>
+        /// <summary>True while a press waits for the pulse under way to be cut short.</summary>
+        public bool PressWaiting => hasWaiting;
+
+        /// <summary>Raised when a fresh press starts a pulse, at once or after waiting.</summary>
         public event Action<DodgeManoeuvre> ManoeuvreStarted;
+
+        /// <summary>
+        /// Raised when a fresh press will never start its pulse: made too early in the pulse under way to wait for
+        /// it, or replaced while waiting by a later press.
+        /// </summary>
+        public event Action<DodgeManoeuvre> PressDropped;
 
         /// <summary>Raised when a bolt, a salvo or an Orb appears.</summary>
         public event Action<Incoming> Launched;
@@ -100,9 +116,11 @@ namespace Squadra.DodgePractice
         }
 
         /// <summary>
-        /// A key goes down now. It starts a pulse only when it is a fresh press of its direction (neither key of
-        /// the direction already held) and no pulse is under way; otherwise the press expires. A pulse started
-        /// in a threat's last call, toward a spot it leaves open, qualifies it for an Orb.
+        /// A key goes down now. Only a fresh press of its direction (neither key of the direction already held)
+        /// does anything. It starts a pulse at once when none is under way or the one under way is free to be cut
+        /// short; it waits when that moment is no more than the press buffer away, replacing any press already
+        /// waiting; otherwise it is dropped. A pulse that starts in a threat's last call, toward a spot it leaves
+        /// open, qualifies it for an Orb, however long its press waited.
         /// </summary>
         public void Press(DodgeKey key)
         {
@@ -111,8 +129,33 @@ namespace Squadra.DodgePractice
 
             bool fresh = !DirectionHeld(manoeuvre);
             held[(int)key] = true;
-            if (!fresh || PulseActiveAt(Time)) return;
+            if (!fresh) return;
 
+            if (!PulseActiveAt(Time) || Time >= FreeAt)
+            {
+                StartPulse(manoeuvre);
+                return;
+            }
+
+            if (FreeAt - Time <= tuning.PressBufferSeconds)
+            {
+                if (hasWaiting) PressDropped?.Invoke(waiting);
+                waiting = manoeuvre;
+                hasWaiting = true;
+                return;
+            }
+
+            PressDropped?.Invoke(manoeuvre);
+        }
+
+        // When the pulse under way can be cut short.
+        double FreeAt => pulseStart + tuning.FreeAfterSeconds;
+
+        // The pulse starts now; the return of one under way goes on only as what is left of it.
+        void StartPulse(DodgeManoeuvre manoeuvre)
+        {
+            cut = PulseActiveAt(Time) ? pulse : DodgeManoeuvre.None;
+            cutStart = pulseStart;
             pulse = manoeuvre;
             pulseStart = Time;
             foreach (Incoming incoming in inFlight)
@@ -150,13 +193,18 @@ namespace Squadra.DodgePractice
         // ------------------------------------------------------------------ pose
 
         /// <summary>
-        /// The Dart's pose at <paramref name="time"/>, from the latest pulse started by then; the middle once it
-        /// has ended.
+        /// The Dart's pose at <paramref name="time"/>, from the latest pulse started by then, the middle once it
+        /// has ended, with what is left of a return it cut short.
         /// </summary>
         public DartPose PoseAt(double time)
         {
-            if (!PulseActiveAt(time)) return DartPose.Neutral;
-            return tuning.PoseOf(pulse, tuning.PulseAmount(time - pulseStart));
+            DartPose pose = PulseActiveAt(time) ? tuning.PoseOf(pulse, tuning.PulseAmount(time - pulseStart)) : DartPose.Neutral;
+            double left = cut != DodgeManoeuvre.None && time >= pulseStart ? tuning.PulseAmount(time - cutStart) : 0d;
+            if (left <= 0d) return pose;
+
+            DartPose rest = tuning.PoseOf(cut, left);
+            return new DartPose(pose.Manoeuvre, pose.Amount, pose.Lift + rest.Lift, pose.Slide + rest.Slide,
+                pose.Roll + rest.Roll, left);
         }
 
         bool PulseActiveAt(double time)
@@ -173,8 +221,9 @@ namespace Squadra.DodgePractice
         }
 
         /// <summary>
-        /// Lets time pass up to <paramref name="time"/>, taking every launch and outcome due by then at its own
-        /// moment, those due right now included. A time already past changes nothing.
+        /// Lets time pass up to <paramref name="time"/>, taking every waiting press, launch and outcome due by then
+        /// at its own moment, those due right now included. A time already past changes nothing. Within one
+        /// moment a waiting press starts its pulse first, as its key went down earlier.
         /// </summary>
         public void AdvanceTo(double time)
         {
@@ -184,11 +233,17 @@ namespace Squadra.DodgePractice
             {
                 Incoming next = EarliestCrossing();
                 double crossing = next != null ? next.CrossingTime : double.PositiveInfinity;
-                double moment = Math.Min(crossing, nextLaunch);
+                double start = hasWaiting ? FreeAt : double.PositiveInfinity;
+                double moment = Math.Min(start, Math.Min(crossing, nextLaunch));
                 if (moment > time) break;
 
                 Time = Math.Max(Time, moment);
-                if (crossing <= nextLaunch) Resolve(next);
+                if (start <= crossing && start <= nextLaunch)
+                {
+                    hasWaiting = false;
+                    StartPulse(waiting);
+                }
+                else if (crossing <= nextLaunch) Resolve(next);
                 else Launch();
             }
 
@@ -251,7 +306,8 @@ namespace Squadra.DodgePractice
             int xp = 0;
             if (incoming.Kind == IncomingKind.Orb)
             {
-                result = pose.Amount <= tuning.CatchTolerance ? DodgeResult.Caught : DodgeResult.Missed;
+                // Caught only by a Dart truly centered: what is left of a cut return counts too.
+                result = Math.Max(pose.Amount, pose.Trailing) <= tuning.CatchTolerance ? DodgeResult.Caught : DodgeResult.Missed;
                 if (result == DodgeResult.Caught) xp = EarnOrb();
             }
             else if (incoming.Covers(tuning.SpotOf(pose)))

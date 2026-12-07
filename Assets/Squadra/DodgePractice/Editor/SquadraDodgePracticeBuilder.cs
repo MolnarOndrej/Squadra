@@ -336,7 +336,7 @@ namespace Squadra.EditorTools
 
         // Placeholders from the battlefield's effects: a departure's sweep as each manoeuvre begins, a capture's
         // chime for an Orb, a shot's whiz for a safe dodge, played low as a near miss's whoosh, and an explosion for
-        // a hit.
+        // a hit; and the menus' slider tick for a dropped press.
         static void WireSounds(DodgeSounds sounds)
         {
             if (!SquadraSoundBuilder.HasSounds) SquadraSoundBuilder.Build();
@@ -346,6 +346,8 @@ namespace Squadra.EditorTools
             WireCue(sounds, "dodge", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.Shot));
             WireCue(sounds, "nearMiss", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.Shot));
             WireCue(sounds, "hit", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.DartDestroyed));
+            AudioClip tick = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_slider_tick.wav");
+            WireCue(sounds, "dropped", tick != null ? new[] { tick } : System.Array.Empty<AudioClip>());
         }
 
         static void WireCue(Object target, string field, AudioClip[] takes)

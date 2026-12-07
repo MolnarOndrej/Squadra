@@ -296,6 +296,27 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void A_waiting_press_is_judged_for_the_last_call_when_its_move_starts()
+        {
+            DodgeDriver driver = Driver(ScriptedLaunches.Bolt(DodgeLane.Front));
+            DodgeTuning tuning = driver.Tuning;
+            Incoming incoming = driver.Next();
+
+            // A lift that is free to be cut just inside the last call, and a roll pressed just before it opens.
+            double free = incoming.LastCallOpens + 0.01d;
+            driver.Tap(DodgeKey.W, free - tuning.FreeAfterSeconds);
+            driver.Tap(DodgeKey.D, incoming.LastCallOpens - 0.04d);
+            Assert.IsTrue(driver.Run.PressWaiting);
+            Assert.IsFalse(incoming.Qualified, "the key went down before the last call");
+
+            DodgeOutcome outcome = driver.Finish(incoming);
+            CollectionAssert.AreEqual(new[] { DodgeManoeuvre.Lift, DodgeManoeuvre.RollRight }, driver.Manoeuvres);
+            Assert.IsTrue(incoming.Qualified, "the roll started in the last call");
+            Assert.AreEqual(DodgeResult.LastCallDodged, outcome.Result);
+            Assert.IsTrue(outcome.EarnedOrb);
+        }
+
+        [Test]
         public void The_Dart_counts_as_at_its_spot_from_the_reach_amount()
         {
             var tuning = new DodgeTuning();
@@ -392,6 +413,23 @@ namespace Squadra.Tests
 
             Assert.That(driver.Run.PoseAt(orb.CrossingTime).Amount, Is.LessThanOrEqualTo(tuning.CatchTolerance));
             Assert.AreEqual(DodgeResult.Caught, driver.Finish(orb).Result);
+        }
+
+        [Test]
+        public void What_is_left_of_a_cut_return_keeps_an_Orb_from_being_caught()
+        {
+            DodgeDriver driver = Driver(ScriptedLaunches.Orb(DodgeLane.Front));
+            DodgeTuning tuning = driver.Tuning;
+            Incoming orb = driver.Next();
+
+            // A lift free to be cut just before the Orb arrives, cut by a roll that has barely begun.
+            driver.Tap(DodgeKey.W, orb.CrossingTime - tuning.FreeAfterSeconds - Moment / 10d);
+            driver.Tap(DodgeKey.A, orb.CrossingTime - Moment / 10d);
+
+            DartPose pose = driver.Run.PoseAt(orb.CrossingTime);
+            Assert.That(pose.Amount, Is.LessThanOrEqualTo(tuning.CatchTolerance), "the roll has barely begun");
+            Assert.That(pose.Trailing, Is.GreaterThan(tuning.CatchTolerance), "the lift is still half there");
+            Assert.AreEqual(DodgeResult.Missed, driver.Finish(orb).Result);
         }
 
         // ------------------------------------------------------------ once each

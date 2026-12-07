@@ -816,6 +816,21 @@ MonoBehaviour:
   followLag: 0.12
   shakeDistance: 0.05
   shakeSeconds: 0.35
+  moveKick: 2.5
+  lastCallKick: 6
+  kickSeconds: 0.35
+  leanPerSpeed: 3
+  leanPitch: 14
+  leanYaw: 8
+  leanLag: 0.05
+  settleOvershoot: 0.07
+  settleRoll: 10
+  settleSeconds: 0.4
+  knockDistance: 0.18
+  knockRoll: 18
+  knockSeconds: 0.5
+  hullFlash: 5
+  hullFlashSeconds: 0.15
   flyOnSpeedUp: 2.5
   flyOnDistance: 14
   laserPast: 0.25
@@ -1171,6 +1186,7 @@ MonoBehaviour:
   seed: 0
   lastCallSlowdown: 0.3
   lastCallSlowSeconds: 0.45
+  hitStopSeconds: 0.07
 --- !u!4 &1675923574
 Transform:
   m_ObjectHideFlags: 0
@@ -1224,6 +1240,11 @@ MonoBehaviour:
     volume: 0.35
     pitchJitter: 0.06
   manoeuvrePitch: 1.6
+  dropped:
+    clips:
+    - {fileID: 8300000, guid: 317a882a9b714bd2a3663a6e2d29a88c, type: 3}
+    volume: 0.3
+    pitchJitter: 0.05
   orb:
     clips:
     - {fileID: 8300000, guid: 1b6d1672049a6524b9939b1ba72d7c63, type: 3}

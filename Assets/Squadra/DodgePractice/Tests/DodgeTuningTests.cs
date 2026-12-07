@@ -26,22 +26,24 @@ namespace Squadra.Tests
         [Test]
         public void A_pulse_that_comes_back_before_the_last_call_could_be_answered_is_reported()
         {
-            // No hold and a quick return: a press as the last call opens has the Dart back in the middle too soon.
-            Assert.IsNotEmpty(new DodgeTuning { HoldSeconds = 0d, ReturnSeconds = 0.01d }.Problems());
+            // No hold and a quick return: a press as the last call opens, 0.18 s before the threat arrives, has the
+            // Dart back in the middle too soon.
+            Assert.IsNotEmpty(new DodgeTuning { HoldSeconds = 0d, ReturnSeconds = 0.01d, LastCallSeconds = 0.15d }.Problems());
         }
 
         [Test]
         public void The_last_call_shrinks_in_proportion_to_the_speed()
         {
-            // 0.12 s at the base pace and 0.06 s at the cap with the starting values, ending 0.075 s before the
-            // threat arrives: halfway through the rise.
+            // 0.12 s at the base pace and 0.06 s at the cap with the starting values, ending about 0.031 s before
+            // the threat arrives: as the fast start of the rise has taken the Dart halfway.
             var tuning = new DodgeTuning();
             Incoming incoming = new DodgeDriver(tuning, ScriptedLaunches.Bolt(DodgeLane.Front)).Next();
             Assert.AreEqual(tuning.LastCallSecondsAt(incoming.Speed), incoming.LastCallCloses - incoming.LastCallOpens, 1e-9);
 
             Assert.AreEqual(0.12d, tuning.LastCallSecondsAt(tuning.BaseSpeed), 1e-9);
             Assert.AreEqual(0.06d, tuning.LastCallSecondsAt(tuning.MaxSpeed), 1e-9);
-            Assert.AreEqual(0.075d, tuning.LatestEscapeLead, 1e-9);
+            Assert.AreEqual(0.15d * (1d - System.Math.Pow(0.5d, 1d / 3d)), tuning.LatestEscapeLead, 1e-9);
+            Assert.AreEqual(tuning.ReachAmount, tuning.PulseAmount(tuning.LatestEscapeLead), 1e-9);
         }
 
         [TestCase(nameof(DodgeTuning.MaxSpeed))]
@@ -52,6 +54,7 @@ namespace Squadra.Tests
         [TestCase(nameof(DodgeTuning.CatchTolerance))]
         [TestCase(nameof(DodgeTuning.BarChance))]
         [TestCase(nameof(DodgeTuning.LevelThresholds))]
+        [TestCase(nameof(DodgeTuning.PressBufferSeconds))]
         public void Values_out_of_range_are_reported(string value)
         {
             var tuning = new DodgeTuning();
@@ -64,6 +67,7 @@ namespace Squadra.Tests
                 case nameof(DodgeTuning.SalvoChance): tuning.SalvoChance = -0.1d; break;
                 case nameof(DodgeTuning.CatchTolerance): tuning.CatchTolerance = tuning.ReachAmount; break;
                 case nameof(DodgeTuning.BarChance): tuning.BarChance = 1.1d; break;
+                case nameof(DodgeTuning.PressBufferSeconds): tuning.PressBufferSeconds = -0.1d; break;
                 default: tuning.LevelThresholds = new[] { 100, 100 }; break;
             }
 
@@ -80,6 +84,29 @@ namespace Squadra.Tests
             Assert.AreEqual(1d, tuning.PulseAmount(tuning.RiseSeconds + tuning.HoldSeconds));
             Assert.AreEqual(0d, tuning.PulseAmount(tuning.PulseSeconds));
             Assert.AreEqual(0d, tuning.PulseAmount(tuning.PulseSeconds + 1d));
+        }
+
+        [Test]
+        public void The_pulse_leaves_at_once_and_eases_into_its_spot()
+        {
+            var tuning = new DodgeTuning();
+            double tenth = tuning.RiseSeconds * 0.1d;
+
+            Assert.That(tuning.PulseAmount(tenth), Is.GreaterThan(0.25d), "a quarter of the way after a tenth of the rise");
+            double early = tuning.PulseAmount(tenth) - tuning.PulseAmount(0d);
+            double late = tuning.PulseAmount(tuning.RiseSeconds) - tuning.PulseAmount(tuning.RiseSeconds - tenth);
+            Assert.That(early, Is.GreaterThan(late * 10d), "fastest at the start, slowest into the spot");
+        }
+
+        [Test]
+        public void A_pulse_is_free_to_be_cut_short_once_it_is_back_below_the_reach_amount()
+        {
+            var tuning = new DodgeTuning();
+
+            Assert.That(tuning.FreeAfterSeconds, Is.GreaterThan(tuning.RiseSeconds + tuning.HoldSeconds));
+            Assert.That(tuning.FreeAfterSeconds, Is.LessThan(tuning.PulseSeconds));
+            Assert.AreEqual(tuning.ReachAmount, tuning.PulseAmount(tuning.FreeAfterSeconds), 1e-9);
+            Assert.That(tuning.PulseAmount(tuning.FreeAfterSeconds - 0.01d), Is.GreaterThan(tuning.ReachAmount));
         }
 
         [Test]

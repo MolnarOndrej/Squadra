@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Dodge Practice's sounds: one as each manoeuvre begins, one when an Orb is earned, and one each for a safe
-    /// dodge, a last-call near miss and a hit. The scene's placeholders are takes of the battlefield's effects. While practice is paused
+    /// Dodge Practice's sounds: one as each manoeuvre begins, a soft tick for a press that starts none, one when
+    /// an Orb is earned, and one each for a safe dodge, a last-call near miss and a hit. The scene's placeholders are takes of the battlefield's effects. While practice is paused
     /// every sound holds where it is and none starts; levels follow the Sound Effects setting as it is now.
     /// </summary>
     public sealed class DodgeSounds : MonoBehaviour
@@ -16,6 +16,8 @@ namespace Squadra
         [SerializeField] SoundCue manoeuvre = new SoundCue(0.35f, 0.06f);
         [Tooltip("Pitch of the manoeuvre sound: its takes are longer sweeps, played faster.")]
         [SerializeField, Range(0.5f, 3f)] float manoeuvrePitch = 1.6f;
+        [Tooltip("Played when a press is dropped: too early in a move to wait for it, or replaced while waiting.")]
+        [SerializeField] SoundCue dropped = new SoundCue(0.3f, 0.05f);
         [Tooltip("Played once when an Orb is earned.")]
         [SerializeField] SoundCue orb = new SoundCue(0.7f, 0f);
         [Tooltip("Played when a threat misses the Dart.")]
@@ -38,10 +40,19 @@ namespace Squadra
         /// <summary>How many Orb sounds have started, for checks.</summary>
         public int OrbCount { get; private set; }
 
+        /// <summary>How many dropped-press ticks have started, for checks.</summary>
+        public int DroppedCount { get; private set; }
+
         public void Manoeuvre()
         {
             ManoeuvreCount++;
             Play(manoeuvre, manoeuvrePitch);
+        }
+
+        public void Dropped()
+        {
+            DroppedCount++;
+            Play(dropped, 1f);
         }
 
         public void OrbEarned()

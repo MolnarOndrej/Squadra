@@ -16,7 +16,7 @@ namespace Squadra.EditorTools
     {
         public const string SfxFolder = "Assets/Squadra/Audio/Sfx";
         const string SoundtrackFolder = "Assets/Squadra/Audio/Music/Resources/Soundtracks";
-        const string UiFolder = "Assets/Squadra/Audio/UI";
+        public const string UiFolder = "Assets/Squadra/Audio/UI";
 
         /// <summary>Recordings the recipes use as raw material. Nothing in the scene plays them directly.</summary>
         public const string SourceFolder = "Assets/Squadra/Audio/Sources";

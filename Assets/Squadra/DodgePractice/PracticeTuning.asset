@@ -18,6 +18,7 @@ MonoBehaviour:
   holdSeconds: 0.2
   returnSeconds: 0.25
   reachAmount: 0.5
+  pressBufferSeconds: 0.12
   cueLeadSeconds: 1.2
   lastCallSeconds: 0.12
   baseSpeed: 5

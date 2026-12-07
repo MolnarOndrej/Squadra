@@ -21,7 +21,8 @@ namespace Squadra
     /// earned toward the Dodge level and the challenge stays with the session.
     ///
     /// A last-call dodge slows the whole drill for a moment, its threats, moves and effects alike, and lets it
-    /// speed back up: the near miss is seen, and the run's own clock keeps every rule as it is.
+    /// speed back up: the near miss is seen. A hit stops it dead for an instant, so the impact lands. Either way
+    /// the run's own clock keeps every rule as it is; only real time is stretched.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
@@ -44,12 +45,15 @@ namespace Squadra
         [SerializeField, Range(0.05f, 1f)] float lastCallSlowdown = 0.3f;
         [Tooltip("Real seconds a last-call dodge's slow motion lasts, easing back to full speed.")]
         [SerializeField] float lastCallSlowSeconds = 0.45f;
+        [Tooltip("Real seconds the drill stands still as a hit lands; 0 leaves it out.")]
+        [SerializeField] float hitStopSeconds = 0.07f;
 
         DodgeRun run;
         bool menuOpen;
         bool running;
         bool leaving;
         float slowLeft;
+        float stopLeft;
 
         /// <summary>The run being played.</summary>
         public DodgeRun Run => run;
@@ -90,6 +94,7 @@ namespace Squadra
             stage.Build(rules);
             if (scenery != null) scenery.Build(stage.View);
             run.ManoeuvreStarted += OnManoeuvre;
+            run.PressDropped += OnPressDropped;
             run.Launched += stage.Launch;
             run.Resolved += OnResolved;
             hud.Bind(run, stage);
@@ -106,12 +111,21 @@ namespace Squadra
             stage.Manoeuvre(manoeuvre);
         }
 
+        void OnPressDropped(DodgeManoeuvre manoeuvre)
+        {
+            sounds.Dropped();
+        }
+
         void OnResolved(DodgeOutcome outcome)
         {
             stage.Resolve(outcome);
             hud.Show(outcome);
             if (outcome.EarnedOrb) sounds.OrbEarned();
-            if (outcome.Result == DodgeResult.Hit) sounds.Hit();
+            if (outcome.Result == DodgeResult.Hit)
+            {
+                sounds.Hit();
+                stopLeft = hitStopSeconds;
+            }
             else if (outcome.Result == DodgeResult.Dodged) sounds.Dodged();
             else if (outcome.Result == DodgeResult.LastCallDodged)
             {
@@ -126,7 +140,8 @@ namespace Squadra
 
             // Under the pause menu the drill's time stands still and nothing it shows moves.
             float realTime = menuOpen ? 0f : Time.unscaledDeltaTime;
-            float rate = menuOpen ? 0f : SlowMotion();
+            float rate = menuOpen || stopLeft > 0f ? 0f : SlowMotion();
+            stopLeft = Mathf.Max(0f, stopLeft - realTime);
             slowLeft = Mathf.Max(0f, slowLeft - realTime);
             float deltaTime = realTime * rate;
             run.Advance(deltaTime);

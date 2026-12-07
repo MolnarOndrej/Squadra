@@ -25,6 +25,9 @@ namespace Squadra
         [SerializeField] float returnSeconds = 0.25f;
         [Tooltip("How far into a manoeuvre, from 0 to 1, the Dart has to be to count as at its spot.")]
         [SerializeField, Range(0.05f, 1f)] float reachAmount = 0.5f;
+        [Tooltip("Seconds before a new move can start in which a press waits for it instead of being dropped. A new "
+            + "move can start once the Dart is back past the reach amount on its way to the middle.")]
+        [SerializeField] float pressBufferSeconds = 0.12f;
 
         [Header("Cue and last call")]
         [Tooltip("Seconds from a threat's appearance to the opening of its last call: the time to read its cue.")]
@@ -78,6 +81,7 @@ namespace Squadra
                 HoldSeconds = holdSeconds,
                 ReturnSeconds = returnSeconds,
                 ReachAmount = reachAmount,
+                PressBufferSeconds = pressBufferSeconds,
                 CueLeadSeconds = cueLeadSeconds,
                 LastCallSeconds = lastCallSeconds,
                 BaseSpeed = baseSpeed,

@@ -46,6 +46,11 @@ namespace Squadra.DodgePractice
         /// <summary>Seconds it takes the Dart to come back to the middle, level.</summary>
         public double ReturnSeconds { get; set; } = 0.25d;
 
+        /// <summary>
+        /// Seconds before a new move can start in which a press waits for it, rather than being dropped.
+        /// </summary>
+        public double PressBufferSeconds { get; set; } = 0.12d;
+
         /// <summary>How far into a manoeuvre, from 0 to 1, the Dart has to be to count as at its spot.</summary>
         public double ReachAmount { get; set; } = 0.5d;
 
@@ -125,7 +130,13 @@ namespace Squadra.DodgePractice
         /// Seconds before a threat arrives at which a move started then just reaches its spot as it arrives: the
         /// end of the last call. Any later and the move is too late.
         /// </summary>
-        public double LatestEscapeLead => RiseSeconds * EaseInverse(Math.Min(1d, Math.Max(0d, ReachAmount)));
+        public double LatestEscapeLead => RiseSeconds * RiseInverse(Math.Min(1d, Math.Max(0d, ReachAmount)));
+
+        /// <summary>
+        /// Seconds from the start of a pulse until a new one can cut it short: once it is back below
+        /// <see cref="ReachAmount"/> on its way to the middle, where it already counts as centered.
+        /// </summary>
+        public double FreeAfterSeconds => RiseSeconds + HoldSeconds + ReturnSeconds * EaseInverse(1d - Math.Min(1d, Math.Max(0d, ReachAmount)));
 
         /// <summary>How long the last call lasts for a threat at <paramref name="speed"/>.</summary>
         public double LastCallSecondsAt(double speed)
@@ -159,12 +170,13 @@ namespace Squadra.DodgePractice
 
         /// <summary>
         /// How far into its manoeuvre a pulse has taken the Dart <paramref name="elapsed"/> seconds after it began:
-        /// easing out to 1, holding, and easing back to 0, where it stays.
+        /// leaving at once at full speed and easing into 1, holding, and easing back to 0, where it stays. The
+        /// rise starts fast so a press is seen to move the Dart at once.
         /// </summary>
         public double PulseAmount(double elapsed)
         {
             if (elapsed <= 0d) return 0d;
-            if (elapsed < RiseSeconds) return Ease(elapsed / RiseSeconds);
+            if (elapsed < RiseSeconds) return Rise(elapsed / RiseSeconds);
 
             double back = elapsed - RiseSeconds - HoldSeconds;
             if (back <= 0d) return 1d;
@@ -195,6 +207,19 @@ namespace Squadra.DodgePractice
         public DodgeSpot SpotOf(DartPose pose)
         {
             return pose.Amount >= ReachAmount - ReachSlack ? DodgeControls.SpotOf(pose.Manoeuvre) : DodgeSpot.Center;
+        }
+
+        // Out at full speed, easing into the spot.
+        static double Rise(double t)
+        {
+            double left = 1d - t;
+            return 1d - left * left * left;
+        }
+
+        // The t from 0 to 1 at which Rise(t) is y.
+        static double RiseInverse(double y)
+        {
+            return 1d - Math.Pow(1d - y, 1d / 3d);
         }
 
         static double Ease(double t)
@@ -233,6 +258,7 @@ namespace Squadra.DodgePractice
             Positive(RiseSeconds, "Rise", problems);
             NotNegative(HoldSeconds, "Hold", problems);
             Positive(ReturnSeconds, "Return", problems);
+            NotNegative(PressBufferSeconds, "Press buffer", problems);
             if (!(ReachAmount > 0d && ReachAmount <= 1d)) problems.Add("Reach amount must be above 0 and at most 1.");
             Positive(CueLeadSeconds, "Cue lead", problems);
             Positive(LastCallSeconds, "Last call", problems);
