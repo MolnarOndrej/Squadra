@@ -133,15 +133,16 @@ namespace Squadra
         }
 
         /// <summary>
-        /// A steady shift of the camera off its view, in map units, that a scene sets and the view and the backdrop
-        /// ignore, so the backdrop slides by it: Dodge Practice's parallax. Zero, and so nothing, everywhere else.
+        /// A steady shift of the camera off its view, in map units, that a scene sets and the view ignores, so the
+        /// backdrop, drawn where it lies in the world, slides by it: Dodge Practice's parallax. The backdrop's quad
+        /// follows it, so it still covers what the camera shows. Zero, and so nothing, everywhere else.
         /// </summary>
         public Vector2 Drift { get; set; }
 
         /// <summary>
-        /// How much more than its view the camera shows, around the view's middle, that a scene sets and the view and
-        /// the backdrop ignore: Dodge Practice widens its backdrop with its own view's kicks. 1, and so nothing,
-        /// everywhere else.
+        /// How much more than its view the camera shows, around the view's middle, that a scene sets and the view
+        /// ignores: Dodge Practice widens its backdrop with its own view's kicks. The backdrop's quad grows with it,
+        /// so it still covers what the camera shows. 1, and so nothing, everywhere else.
         /// </summary>
         public float Zoom { get; set; } = 1f;
 
