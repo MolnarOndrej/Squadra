@@ -12,10 +12,13 @@ namespace Squadra
     ///
     /// The paint, the charge and the glows are set per renderer and material slot, so the shared materials never
     /// change. The engine eases from one state's look to the next, and the body eases toward a new bank, both on
-    /// real time in Play Mode (the Showcase's flight runs on it too); in Edit Mode they show at once.
+    /// real time in Play Mode (the Showcase's flight runs on it too), or on the owner's clock once it takes it, as a
+    /// drill does that pauses and slows: then the plumes flicker and the puffs fire on that clock too. In Edit Mode
+    /// they show at once.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints
+    public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints,
+        IClockControl
     {
         static readonly int PaintColorId = Shader.PropertyToID("_PaintColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -23,6 +26,8 @@ namespace Squadra
         static readonly int FlickerId = Shader.PropertyToID("_Flicker");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
         static readonly int EdgeColorId = Shader.PropertyToID("_EdgeColor");
+        static readonly int OwnClockId = Shader.PropertyToID("_OwnClock");
+        static readonly int ClockId = Shader.PropertyToID("_Clock");
 
         // A plume shorter than this, in Dart lengths, is not drawn at all.
         const float ShortestPlume = 0.004f;
@@ -73,6 +78,8 @@ namespace Squadra
         float bank;
         float shownBank;
         float charge;
+        bool clockTaken;
+        float clock;
 
         // The engine as shown now, easing toward the state's look.
         float plumeLength;
@@ -219,12 +226,27 @@ namespace Squadra
             Roll(bank);
         }
 
+        public void TakeClock()
+        {
+            clockTaken = true;
+        }
+
+        public void Advance(float deltaTime)
+        {
+            if (!ready || !clockTaken) return;
+
+            clock += deltaTime;
+            Step(deltaTime);
+        }
+
         void Update()
         {
-            if (!ready) return;
-
             // On real time, as the Showcase's flight and camera are, whatever game speed the settings hold.
-            float deltaTime = Time.unscaledDeltaTime;
+            if (ready && !clockTaken) Step(Time.unscaledDeltaTime);
+        }
+
+        void Step(float deltaTime)
+        {
             if (!Mathf.Approximately(shownBank, bank))
             {
                 float bankStep = 1f - Mathf.Exp(-3f * deltaTime / Mathf.Max(look.BankEaseSeconds, 0.0001f));
@@ -235,8 +257,9 @@ namespace Squadra
             DrawEngine(Now());
         }
 
-        static float Now()
+        float Now()
         {
+            if (clockTaken) return clock;
             return Application.isPlaying ? Time.unscaledTime : 0f;
         }
 
@@ -432,6 +455,9 @@ namespace Squadra
             block.SetFloat(FlickerId, flicker);
             block.SetFloat(SeedId, plume.Seed);
             block.SetVector(EdgeColorId, edge);
+            // The flicker runs on the shader's own time unless the owner has taken the clock.
+            block.SetFloat(OwnClockId, clockTaken ? 1f : 0f);
+            block.SetFloat(ClockId, clock);
             target.SetPropertyBlock(block);
         }
     }

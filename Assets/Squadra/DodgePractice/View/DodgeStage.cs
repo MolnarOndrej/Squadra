@@ -211,6 +211,7 @@ namespace Squadra
         Transform shield;
         Renderer shieldRenderer;
         IEngineControl engine;
+        IClockControl modelClock;
         bool engineOpen;
         Light flash;
         Vector3 cameraFollow;
@@ -456,6 +457,7 @@ namespace Squadra
             bool open = run.PulseActive;
             if (engine != null && open != engineOpen) engine.Engine = open ? EngineState.Pushing : EngineState.Cruising;
             engineOpen = open;
+            if (modelClock != null) modelClock.Advance(deltaTime);
 
             for (int i = 0; i < slots.Length; i++)
                 if (slots[i].Incoming != null)
@@ -869,6 +871,9 @@ namespace Squadra
             if (engine != null) engine.Engine = EngineState.Cruising;
             IBankControl bank = model.GetComponentInChildren<IBankControl>();
             if (bank != null) bank.Bank = 0f;
+            // The engine's easing, flicker and puffs keep the drill's time, pausing and slowing with it.
+            modelClock = model.GetComponentInChildren<IClockControl>();
+            if (modelClock != null) modelClock.TakeClock();
         }
 
         Slot BuildSlot(int index, Mesh ring, Mesh tail)
