@@ -119,10 +119,10 @@ namespace Squadra
         [SerializeField] float laserWidth = 0.012f;
         [Tooltip("How much wider a laser grows through its threat's last call.")]
         [SerializeField] float lastCallWidening = 2f;
-        [SerializeField] float boltRadius = 0.045f;
-        [SerializeField] float boltLength = 0.45f;
+        [SerializeField] float boltRadius = 0.022f;
+        [SerializeField] float boltLength = 0.24f;
         [Tooltip("How much thicker than a bolt a bar is.")]
-        [SerializeField] float barThickness = 1.5f;
+        [SerializeField] float barThickness = 1.3f;
         [SerializeField] float orbRadius = 0.09f;
         [Tooltip("How long a bolt's tail is, in seconds of its flight.")]
         [SerializeField] float tailSeconds = 0.2f;
@@ -145,8 +145,8 @@ namespace Squadra
         [SerializeField, ColorUsage(false, true)] Color laserCue = new Color(1.6f, 0.08f, 0.06f);
         [Tooltip("A laser through its threat's last call.")]
         [SerializeField, ColorUsage(false, true)] Color laserLastCall = new Color(5f, 0.6f, 0.4f);
-        [SerializeField, ColorUsage(false, true)] Color boltColor = new Color(3.4f, 2f, 0.8f);
-        [SerializeField, ColorUsage(false, true)] Color tailColor = new Color(3f, 0.55f, 0.12f);
+        [SerializeField, ColorUsage(false, true)] Color boltColor = new Color(1.8f, 1.05f, 0.4f);
+        [SerializeField, ColorUsage(false, true)] Color tailColor = new Color(1.8f, 0.32f, 0.07f);
         [SerializeField] Color boltLight = new Color(1f, 0.5f, 0.2f);
         [SerializeField] Color orbLight = new Color(1f, 0.78f, 0.3f);
         [SerializeField, ColorUsage(false, true)] Color hitColor = new Color(6f, 1.4f, 0.6f);
@@ -238,18 +238,19 @@ namespace Squadra
                     slot.BoltRenderers[b].SetPropertyBlock(block);
                 }
 
+                // A bar has no tails: behind it they would stretch it into a tall column on screen.
                 block.SetColor(BaseColorId, tailColor);
                 Vector3 middle = Vector3.zero;
                 for (int b = 0; b < MaxBolts; b++)
                 {
-                    bool shown = b < slot.BoltCount;
+                    if (b < slot.BoltCount) middle += toRoot * slot.Lines[b];
+                    bool shown = b < slot.BoltCount && !slot.IsBar;
                     slot.Tails[b].gameObject.SetActive(shown);
                     if (!shown) continue;
 
                     slot.Tails[b].localPosition = toRoot * slot.Lines[b];
                     slot.Tails[b].localScale = TailScale(incoming, 1f);
                     slot.TailRenderers[b].SetPropertyBlock(block);
-                    middle += slot.Tails[b].localPosition;
                 }
 
                 // One light for the threat, among its shots; an Orb's is golden.
@@ -401,14 +402,17 @@ namespace Squadra
 
             // Past the Dart, whatever flies on speeds up and keeps going until it is well off screen, shrinking
             // away over the last of the way.
-            // A shot from below rises toward the camera above the Dart, so it is gone before it gets near.
+            // A shot from ahead or from below flies on toward the camera behind and above the Dart, so it is gone
+            // before it gets near, where it would fill the view.
             float boost = 1f;
             float fade = 1f;
             if (distance < 0f)
             {
                 boost = flyOnSpeedUp;
                 distance *= flyOnSpeedUp;
-                float reach = incoming.Lane == DodgeLane.Below ? Mathf.Min(flyOnDistance, cameraOffset.y * 0.75f) : flyOnDistance;
+                float reach = incoming.Lane == DodgeLane.Below ? Mathf.Min(flyOnDistance, cameraOffset.y * 0.75f)
+                    : incoming.Lane == DodgeLane.Front ? Mathf.Min(flyOnDistance, -cameraOffset.z * 0.75f)
+                    : flyOnDistance;
                 float shrink = Mathf.Max(0.01f, reach * 0.3f);
                 fade = Mathf.Clamp01((reach + distance) / shrink);
             }

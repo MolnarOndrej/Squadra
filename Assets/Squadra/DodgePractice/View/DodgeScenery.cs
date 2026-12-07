@@ -4,11 +4,12 @@ using UnityEngine.Rendering;
 namespace Squadra
 {
     /// <summary>
-    /// What Dodge Practice's Dart flies past, around the stage: a distant planet lit from the side by a bright
+    /// What Dodge Practice's Dart flies past, around the stage: a distant planet and a bright
     /// star, and rocks tumbling by below the lanes. It sets the scene and decides nothing.
     ///
-    /// The planet is one of the game's own worlds, its globe drawn on a quad turned to the eye and lit from where the
-    /// star stands, so it shows a lit side and a night side whatever lights the Dart. The star is a glowing dot
+    /// The planet is one of the game's own worlds, its globe drawn on a quad turned to the eye, small in the top-right
+    /// corner, clear of the lanes, the hints and the pause button. It keeps its material's own light from the upper
+    /// left, as it looks in the game, which the star up and to its left accounts for. The star is a glowing dot
     /// the bloom spreads, with a lens flare of its own: a warm glow round it, and no ghosts, which would cross the
     /// middle of the view where the Dart flies and pass for something there. Only the star flares, so no bright
     /// bolt casts a flare that could be taken for a threat. The rocks keep to a band below the Dart, clear of the lanes, so nothing
@@ -20,7 +21,6 @@ namespace Squadra
     {
         const int RockShapes = 3;
         static readonly int BodyRadiusId = Shader.PropertyToID("_BodyRadius");
-        static readonly int LightDirId = Shader.PropertyToID("_LightDir");
 
         [Tooltip("Lends its glowing dot to the star.")]
         [SerializeField] DodgeEffects effects;
@@ -30,9 +30,10 @@ namespace Squadra
         [SerializeField] Material rockMaterial;
 
         [Header("Planet")]
-        [Tooltip("Where the planet stands, from the Dart: off to the right, clear of the lanes and the pause button.")]
-        [SerializeField] Vector3 planetPosition = new Vector3(25f, -20f, 42f);
-        [SerializeField] float planetRadius = 3f;
+        [Tooltip("Where the planet stands, from the Dart: in the top-right corner of the view, clear of the lanes, "
+            + "the hints and the pause button.")]
+        [SerializeField] Vector3 planetPosition = new Vector3(26.8f, -12.4f, 41.4f);
+        [SerializeField] float planetRadius = 2.1f;
 
         [Header("Star")]
         [SerializeField] Vector3 starPosition = new Vector3(-12f, -12f, 48f);
@@ -97,24 +98,17 @@ namespace Squadra
         // ------------------------------------------------------------------ building
 
         // The globe fills the material's body radius of its quad, so the quad is sized to give it the planet's.
-        // The material is a copy, lit from the star as the planet sees it in the quad's own frame: x right and
-        // y up as the eye sees it, z toward the eye.
         void BuildPlanet(Mesh quad, Vector3 eye)
         {
             var planet = new GameObject("Planet");
             planet.transform.SetParent(transform, false);
             planet.transform.SetLocalPositionAndRotation(planetPosition, Quaternion.LookRotation(planetPosition - eye, Vector3.up));
-            var material = new Material(planetMaterial) { name = "Dodge Planet" };
-            float body = material.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, material.GetFloat(BodyRadiusId)) : 1f;
+            float body = planetMaterial.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, planetMaterial.GetFloat(BodyRadiusId)) : 1f;
             planet.transform.localScale = Vector3.one * (planetRadius * 2f / body);
-
-            Vector3 towardStar = planet.transform.InverseTransformDirection(
-                transform.TransformDirection((starPosition - planetPosition).normalized));
-            material.SetVector(LightDirId, new Vector4(towardStar.x, towardStar.y, -towardStar.z, 0f));
 
             planet.AddComponent<MeshFilter>().sharedMesh = quad;
             var renderer = planet.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            renderer.sharedMaterial = planetMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
         }
