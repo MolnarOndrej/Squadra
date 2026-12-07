@@ -33,6 +33,11 @@ namespace Squadra
     /// miss. Each move puffs thruster gas away from where the Dart goes and opens up its engine. The camera trails
     /// a little of the Dart's move, a moment late, and keeps its heading.
     ///
+    /// A timing ring in the lasers' red, turned to the camera, rounds the Dart while a threat awaits a response:
+    /// it appears wide with that threat, shrinks onto the Dart's outline exactly as its last call opens, burns
+    /// through the last call and goes out as it ends. It follows the run's help, hidden from a long enough streak
+    /// on, and since it runs on the run's time it slows and stops with the drill.
+    ///
     /// The Dart flies its moves rather than sliding: it leans into how fast it is moving, its nose pitching up as
     /// it lifts and down as it lowers and turning toward a roll's slide, and on coming back to the middle it
     /// passes it by a little and settles. The camera's view widens a touch as each move starts, and more for a
@@ -175,6 +180,14 @@ namespace Squadra
         [SerializeField] float burstSeconds = 0.35f;
         [Tooltip("How far around the Dart a hit's shield ring spreads.")]
         [SerializeField] float shieldRadius = 0.55f;
+        [Tooltip("How far around the Dart the timing ring closes as a last call opens: the Dart's outline.")]
+        [SerializeField] float timingRadius = 0.5f;
+        [Tooltip("How far around the Dart the timing ring appears with its threat.")]
+        [SerializeField] float timingStartRadius = 1.6f;
+        [Tooltip("Seconds the timing ring takes to fade in as its threat appears.")]
+        [SerializeField] float timingFadeSeconds = 0.15f;
+        [Tooltip("How bright the timing ring is while it closes, against the lasers' own colors, so it stays below their flare.")]
+        [SerializeField, Range(0f, 1f)] float timingClosing = 0.55f;
         [Tooltip("Seconds a last-call dodge's golden streak takes to fade.")]
         [SerializeField] float streakSeconds = 0.55f;
         [Tooltip("How much wider than a laser the golden streak starts.")]
@@ -199,6 +212,8 @@ namespace Squadra
         Transform pivot;
         Transform shield;
         Renderer shieldRenderer;
+        Transform timing;
+        Renderer timingRenderer;
         IEngineControl engine;
         bool engineOpen;
         Light flash;
@@ -249,6 +264,9 @@ namespace Squadra
             shieldRenderer = Part("Shield", transform, BuildRingMesh(0.04f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             shield = shieldRenderer.transform;
             shield.gameObject.SetActive(false);
+            timingRenderer = Part("Timing Ring", transform, BuildRingMesh(0.018f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
+            timing = timingRenderer.transform;
+            timing.gameObject.SetActive(false);
             if (effects != null) effects.Build();
             PlaceCamera(0f);
         }
@@ -408,6 +426,7 @@ namespace Squadra
                 if (slots[i].Incoming != null)
                     ShowSlot(slots[i]);
             ShowShield();
+            ShowTiming(run.ShowsHelp ? run.Awaiting : null);
             PlaceCamera(deltaTime);
         }
 
@@ -531,6 +550,37 @@ namespace Squadra
             shield.localScale = Vector3.one * (shieldRadius * (0.45f + 0.55f * Mathf.Sqrt(t)));
             block.SetColor(BaseColorId, shieldColor * (1f - t));
             shieldRenderer.SetPropertyBlock(block);
+        }
+
+        // The timing ring closes in step with the threat that awaits a response, so it is on the Dart's outline
+        // just as the last call opens, then burns as the lasers flare and dims toward the call's end.
+        void ShowTiming(Incoming awaiting)
+        {
+            bool shown = awaiting != null && view != null;
+            if (timing.gameObject.activeSelf != shown) timing.gameObject.SetActive(shown);
+            if (!shown) return;
+
+            float radius;
+            Color color;
+            if (now < awaiting.LastCallOpens)
+            {
+                float t = Mathf.Clamp01((float)((now - awaiting.LaunchTime) / (awaiting.LastCallOpens - awaiting.LaunchTime)));
+                float fade = Mathf.Clamp01((float)((now - awaiting.LaunchTime) / Mathf.Max(0.001f, timingFadeSeconds)));
+                radius = Mathf.Lerp(timingStartRadius, timingRadius, t);
+                color = Color.Lerp(laserFaint, laserCue, t) * (fade * timingClosing);
+            }
+            else
+            {
+                float u = Mathf.Clamp01((float)((now - awaiting.LastCallOpens) / System.Math.Max(0.001d, awaiting.LastCallCloses - awaiting.LastCallOpens)));
+                radius = timingRadius;
+                color = laserLastCall * (1f - 0.7f * u);
+            }
+
+            timing.localPosition = pivot.localPosition;
+            timing.rotation = view.transform.rotation;
+            timing.localScale = Vector3.one * radius;
+            block.SetColor(BaseColorId, color);
+            timingRenderer.SetPropertyBlock(block);
         }
 
         void ShowSlot(Slot slot)
