@@ -24,6 +24,11 @@ namespace Squadra.Tests
             Run.Launched += incoming => Launches.Add(incoming);
             Run.ManoeuvreStarted += manoeuvre => Manoeuvres.Add(manoeuvre);
             Run.PressDropped += manoeuvre => Dropped.Add(manoeuvre);
+            Run.LastCallOpened += incoming =>
+            {
+                LastCalls.Add(incoming);
+                LastCallTimes.Add(Run.Time);
+            };
         }
 
         public DodgeRun Run { get; }
@@ -37,6 +42,11 @@ namespace Squadra.Tests
         public List<DodgeManoeuvre> Manoeuvres { get; } = new List<DodgeManoeuvre>();
 
         public List<DodgeManoeuvre> Dropped { get; } = new List<DodgeManoeuvre>();
+
+        /// <summary>The threats whose last call was announced, in order, with the run's time at each in <see cref="LastCallTimes"/>.</summary>
+        public List<Incoming> LastCalls { get; } = new List<Incoming>();
+
+        public List<double> LastCallTimes { get; } = new List<double>();
 
         public DodgeOutcome LastOutcome => Outcomes[Outcomes.Count - 1];
 
