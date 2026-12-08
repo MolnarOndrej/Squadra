@@ -325,7 +325,7 @@ namespace Squadra.DodgePractice
             else
             {
                 xp = tuning.DodgeXp;
-                progress.AddXp(xp);
+                progress.AddXp(xp, tuning);
                 if (incoming.Qualified)
                 {
                     result = DodgeResult.LastCallDodged;
@@ -345,7 +345,7 @@ namespace Squadra.DodgePractice
         int EarnOrb()
         {
             Orbs++;
-            progress.AddXp(tuning.OrbXp);
+            progress.AddXp(tuning.OrbXp, tuning);
             progress.AddChallengeCredit();
             return tuning.OrbXp;
         }

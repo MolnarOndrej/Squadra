@@ -65,8 +65,9 @@ namespace Squadra
         [SerializeField] int dodgeXp = 10;
         [Tooltip("The bonus dodge experience every Orb brings.")]
         [SerializeField] int orbXp = 25;
-        [Tooltip("The total dodge experience that reaches each level after the first, ascending.")]
-        [SerializeField] int[] levelThresholds = { 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000 };
+        [Tooltip("The dodge experience each level takes to reach the next, from the first; the level after the last "
+            + "of them is the last.")]
+        [SerializeField] int[] xpPerLevel = { 100, 150, 200, 250, 300, 400, 500, 600, 700, 800 };
         [Tooltip("The Orbs the practice challenge asks for.")]
         [SerializeField] int challengeTarget = 10;
 
@@ -101,7 +102,7 @@ namespace Squadra
                 CatchTolerance = catchTolerance,
                 DodgeXp = dodgeXp,
                 OrbXp = orbXp,
-                LevelThresholds = levelThresholds != null ? (int[])levelThresholds.Clone() : null,
+                XpPerLevel = xpPerLevel != null ? (int[])xpPerLevel.Clone() : null,
                 ChallengeTarget = challengeTarget,
                 HelpUntilStreak = helpUntilStreak,
             };

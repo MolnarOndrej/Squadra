@@ -301,7 +301,7 @@ namespace Squadra
                 shownXp = progress.Xp;
                 DodgeLevel level = run.Level;
                 levelLabel.text = "Dodge level " + level.Number;
-                xpLabel.text = level.IsLast ? shownXp + " XP" : level.XpIntoLevel + " / " + level.XpForLevel + " XP";
+                xpLabel.text = level.IsLast ? shownXp + " XP" : level.CurrentXp + " / " + level.XpNeededToNextLevel + " XP";
                 xpFill.style.width = Length.Percent((float)(level.Progress * 100d));
             }
 

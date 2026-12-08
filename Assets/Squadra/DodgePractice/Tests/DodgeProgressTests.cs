@@ -4,35 +4,46 @@ using Squadra.DodgePractice;
 namespace Squadra.Tests
 {
     /// <summary>
-    /// Session progression: experience levels at their thresholds, a fresh session, and leaving and re-entering
-    /// practice, which starts a fresh run while the session keeps what earlier runs earned.
+    /// Session progression: a level going up once the experience it takes is earned, a fresh session, and leaving
+    /// and re-entering practice, which starts a fresh run while the session keeps what earlier runs earned.
     /// </summary>
     public class DodgeProgressTests
     {
-        static readonly int[] Thresholds = { 100, 250, 450 };
-
         [TestCase(0, 1, 0, 100)]
-        [TestCase(99, 1, 99, 100)]
-        [TestCase(100, 2, 0, 150)]
-        [TestCase(260, 3, 10, 200)]
-        [TestCase(450, 4, 0, 0)]
-        [TestCase(5000, 4, 4550, 0)]
-        public void Experience_reaches_a_level_at_each_threshold(int xp, int level, int into, int span)
+        [TestCase(2, 1, 80, 100)]
+        [TestCase(3, 2, 20, 150)]
+        [TestCase(6, 2, 140, 150)]
+        [TestCase(7, 3, 30, 0)]
+        [TestCase(10, 3, 150, 0)]
+        public void A_level_goes_up_once_its_experience_is_reached_and_carries_the_rest(int orbs, int level, int current,
+            int needed)
         {
-            DodgeLevel reached = DodgeLevel.Of(xp, Thresholds);
+            DodgeDriver driver = CatchOrbs(orbs, 40, 100, 150);
 
+            DodgeLevel reached = driver.Run.Level;
             Assert.AreEqual(level, reached.Number);
-            Assert.AreEqual(into, reached.XpIntoLevel);
-            Assert.AreEqual(span, reached.XpForLevel);
-            Assert.AreEqual(span == 0, reached.IsLast);
+            Assert.AreEqual(current, reached.CurrentXp);
+            Assert.AreEqual(needed, reached.XpNeededToNextLevel);
+            Assert.AreEqual(needed == 0, reached.IsLast);
+            Assert.AreEqual(orbs * 40, driver.Run.Progress.Xp);
+        }
+
+        [Test]
+        public void One_award_can_go_up_several_levels()
+        {
+            DodgeLevel reached = CatchOrbs(1, 300, 100, 150, 200).Run.Level;
+
+            Assert.AreEqual(3, reached.Number);
+            Assert.AreEqual(50, reached.CurrentXp);
+            Assert.AreEqual(200, reached.XpNeededToNextLevel);
         }
 
         [Test]
         public void Progress_toward_the_next_level_runs_from_zero_to_one()
         {
-            Assert.AreEqual(0d, DodgeLevel.Of(100, Thresholds).Progress);
-            Assert.AreEqual(0.5d, DodgeLevel.Of(175, Thresholds).Progress, 1e-9);
-            Assert.AreEqual(1d, DodgeLevel.Of(999, Thresholds).Progress);
+            Assert.AreEqual(0.75d, CatchOrbs(1, 75, 100, 150).Run.Level.Progress, 1e-9);
+            Assert.AreEqual(50d / 150d, CatchOrbs(2, 75, 100, 150).Run.Level.Progress, 1e-9);
+            Assert.AreEqual(1d, CatchOrbs(4, 75, 100, 150).Run.Level.Progress);
         }
 
         [Test]
@@ -42,13 +53,15 @@ namespace Squadra.Tests
 
             Assert.AreEqual(0, progress.Xp);
             Assert.AreEqual(0, progress.ChallengeCredits);
+            Assert.AreEqual(1, progress.Level);
+            Assert.AreEqual(0, progress.CurrentXp);
             Assert.AreEqual(1, progress.LevelWith(new DodgeTuning()).Number);
         }
 
         [Test]
         public void Dodge_experience_advances_the_level_during_a_run()
         {
-            var tuning = new DodgeTuning { LevelThresholds = new[] { 30, 1000 } };
+            var tuning = new DodgeTuning { XpPerLevel = new[] { 30, 970 } };
             var driver = new DodgeDriver(tuning, ScriptedLaunches.Bolt(DodgeLane.Front));
 
             driver.Play(1, incoming => incoming.LastCallOpens);
@@ -98,6 +111,16 @@ namespace Squadra.Tests
             Assert.IsTrue(outcome.EarnedOrb);
             Assert.AreEqual(1, progress.ChallengeCredits);
             Assert.AreEqual(driver.Tuning.OrbXp, progress.Xp);
+        }
+
+        // A run that catches <orbs> Orbs, each worth <orbXp>, with <perLevel> the experience each level takes.
+        static DodgeDriver CatchOrbs(int orbs, int orbXp, params int[] perLevel)
+        {
+            var tuning = new DodgeTuning { OrbXp = orbXp, XpPerLevel = perLevel };
+            var driver = new DodgeDriver(tuning, ScriptedLaunches.Orb(DodgeLane.Front));
+            driver.Play(orbs, _ => double.NaN);
+            Assert.AreEqual(orbs, driver.Run.Progress.ChallengeCredits, "every Orb was caught");
+            return driver;
         }
     }
 }

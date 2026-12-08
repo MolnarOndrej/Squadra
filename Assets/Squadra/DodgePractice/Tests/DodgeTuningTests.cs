@@ -53,7 +53,7 @@ namespace Squadra.Tests
         [TestCase(nameof(DodgeTuning.SalvoChance))]
         [TestCase(nameof(DodgeTuning.CatchTolerance))]
         [TestCase(nameof(DodgeTuning.BarChance))]
-        [TestCase(nameof(DodgeTuning.LevelThresholds))]
+        [TestCase(nameof(DodgeTuning.XpPerLevel))]
         [TestCase(nameof(DodgeTuning.PressBufferSeconds))]
         [TestCase(nameof(DodgeTuning.HelpUntilStreak))]
         public void Values_out_of_range_are_reported(string value)
@@ -70,7 +70,7 @@ namespace Squadra.Tests
                 case nameof(DodgeTuning.BarChance): tuning.BarChance = 1.1d; break;
                 case nameof(DodgeTuning.PressBufferSeconds): tuning.PressBufferSeconds = -0.1d; break;
                 case nameof(DodgeTuning.HelpUntilStreak): tuning.HelpUntilStreak = -1; break;
-                default: tuning.LevelThresholds = new[] { 100, 100 }; break;
+                default: tuning.XpPerLevel = new[] { 100, 0 }; break;
             }
 
             Assert.IsNotEmpty(tuning.Problems());

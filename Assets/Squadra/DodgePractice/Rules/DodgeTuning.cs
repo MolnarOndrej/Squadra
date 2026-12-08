@@ -115,8 +115,11 @@ namespace Squadra.DodgePractice
         /// <summary>The bonus dodge experience every Orb brings.</summary>
         public int OrbXp { get; set; } = 25;
 
-        /// <summary>The total dodge experience that reaches each level after the first, ascending.</summary>
-        public IReadOnlyList<int> LevelThresholds { get; set; } = new[] { 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000 };
+        /// <summary>
+        /// The dodge experience each level takes to reach the next, from the first; the level after the last of them
+        /// is the last.
+        /// </summary>
+        public IReadOnlyList<int> XpPerLevel { get; set; } = new[] { 100, 150, 200, 250, 300, 400, 500, 600, 700, 800 };
 
         /// <summary>The Orbs the practice challenge asks for.</summary>
         public int ChallengeTarget { get; set; } = 10;
@@ -284,13 +287,13 @@ namespace Squadra.DodgePractice
             if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
             if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");
 
-            IReadOnlyList<int> thresholds = LevelThresholds;
-            if (thresholds == null) problems.Add("The level thresholds are missing.");
+            IReadOnlyList<int> perLevel = XpPerLevel;
+            if (perLevel == null) problems.Add("The experience per level is missing.");
             else
-                for (int i = 0; i < thresholds.Count; i++)
-                    if (thresholds[i] <= (i == 0 ? 0 : thresholds[i - 1]))
+                for (int i = 0; i < perLevel.Count; i++)
+                    if (perLevel[i] <= 0)
                     {
-                        problems.Add("Level thresholds must be above zero and rise from one level to the next.");
+                        problems.Add("Every level must take some experience to reach the next.");
                         break;
                     }
         }
