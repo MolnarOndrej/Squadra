@@ -343,15 +343,17 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Quitting_practice_to_the_menu_leads_to_the_main_menu_and_keeps_its_progress()
+        public void Quitting_practice_to_the_menu_asks_nothing()
         {
-            QuitPrompt prompt = QuitPrompt.ForPractice(QuitDestination.Menu);
+            Assert.IsFalse(QuitPrompt.ForPractice(QuitDestination.Menu).Asks);
+        }
 
-            Assert.AreEqual(QuitPrompt.MenuTitle, prompt.Title);
-            StringAssert.Contains(QuitPrompt.SandboxMenuDestination, prompt.Message);
-            StringAssert.Contains(QuitPrompt.PracticeRunEnds, prompt.Message);
-            StringAssert.Contains(QuitPrompt.PracticeProgressKept, prompt.Message);
-            StringAssert.DoesNotContain(QuitPrompt.MenuDestination, prompt.Message, "practice does not lead to the mission map");
+        [Test]
+        public void Every_other_quit_asks_first([Values] QuitDestination destination, [Values] MissionStanding standing)
+        {
+            Assert.IsTrue(QuitPrompt.For(destination, standing).Asks);
+            Assert.IsTrue(QuitPrompt.ForSandbox(destination).Asks);
+            Assert.IsTrue(QuitPrompt.ForPractice(QuitDestination.Desktop).Asks);
         }
 
         [Test]
@@ -362,13 +364,12 @@ namespace Squadra.Tests
             Assert.AreEqual(QuitPrompt.DesktopTitle, prompt.Title);
             StringAssert.Contains(QuitPrompt.DesktopDestination, prompt.Message);
             StringAssert.Contains(QuitPrompt.PracticeSessionOnly, prompt.Message);
-            StringAssert.DoesNotContain(QuitPrompt.PracticeProgressKept, prompt.Message);
         }
 
         [Test]
-        public void Practice_never_speaks_of_mission_progress_victories_or_the_campaign([Values] QuitDestination destination)
+        public void Practice_never_speaks_of_mission_progress_victories_or_the_campaign()
         {
-            QuitPrompt prompt = QuitPrompt.ForPractice(destination);
+            QuitPrompt prompt = QuitPrompt.ForPractice(QuitDestination.Desktop);
 
             StringAssert.DoesNotContain(QuitPrompt.ProgressLost, prompt.Message);
             StringAssert.DoesNotContain(QuitPrompt.VictoryKept, prompt.Message);

@@ -13,7 +13,7 @@ namespace Squadra
     /// confirmation dialog. The Pause Menu button
     /// and Escape open it even over a result. Escape backs out of it one step at a time. It asks the run
     /// (<see cref="IPausableRun"/>: the mission's game controller, the sandbox run or the practice run) to freeze and
-    /// release itself, for the text of a quit confirmation and to carry out a confirmed restart or quit;
+    /// release itself, for the text of a quit confirmation, or none, and to carry out a confirmed restart or quit;
     /// <see cref="PauseFlow"/> decides where each press leads. The menu's scrim dims the battlefield and
     /// its controls in all scenes that use this menu; Settings sits on the menus' wallpaper, as it does in
     /// the main menu.
@@ -265,6 +265,14 @@ namespace Squadra
         void AskToQuit(QuitDestination destination)
         {
             QuitPrompt prompt = run.QuitPromptFor(destination);
+            if (!prompt.Asks)
+            {
+                // Under the selection cue a confirmation would have played.
+                sounds.Select();
+                Quit(destination);
+                return;
+            }
+
             // Each question keeps the icon and color of the button that asked it.
             bool desktop = destination == QuitDestination.Desktop;
             ShowDialog(prompt.Title, _ => prompt.Message, () => Quit(destination), null,

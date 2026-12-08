@@ -4,8 +4,9 @@ namespace Squadra.Pause
     /// The text of a quit confirmation: where the player is going and what leaving costs. Only an
     /// unfinished mission warns about lost mission progress; a result that is already on screen is
     /// never described as being thrown away. Leaving a sandbox run always throws the run away, and its
-    /// Quit to Menu leads to the main menu rather than the mission map. Leaving Dodge Practice ends the run,
-    /// while the experience and challenge progress it earned stay for the rest of the session.
+    /// Quit to Menu leads to the main menu rather than the mission map. Leaving Dodge Practice for the menu asks
+    /// nothing (<see cref="None"/>): leaving whenever they like is what a player practising wants, and the
+    /// experience and challenge progress the run earned stay for the rest of the session anyway.
     /// </summary>
     public readonly struct QuitPrompt
     {
@@ -17,8 +18,6 @@ namespace Squadra.Pause
         public const string VictoryKept = "Your victory is already recorded.";
         public const string SandboxMenuDestination = "You will return to the main menu.";
         public const string SandboxDiscarded = "This sandbox run will be discarded.";
-        public const string PracticeRunEnds = "This practice run will end.";
-        public const string PracticeProgressKept = "Your Dodge experience and challenge progress are kept.";
 
         /// <summary>Practice progress is never saved, so closing the game ends it.</summary>
         public const string PracticeSessionOnly = "Practice progress is kept only while the game is running.";
@@ -26,8 +25,14 @@ namespace Squadra.Pause
         /// <summary>Campaign progress is never saved, so closing the game always ends the campaign.</summary>
         public const string SessionOnly = "Campaign progress is kept only while the game is running.";
 
+        /// <summary>No confirmation: the quit goes ahead at once.</summary>
+        public static readonly QuitPrompt None = default;
+
         public readonly string Title;
         public readonly string Message;
+
+        /// <summary>True when the quit is confirmed first; false for <see cref="None"/>.</summary>
+        public bool Asks => Title != null;
 
         QuitPrompt(string title, string message)
         {
@@ -59,13 +64,15 @@ namespace Squadra.Pause
             return new QuitPrompt(MenuTitle, SandboxMenuDestination + " " + SandboxDiscarded);
         }
 
-        /// <summary>The confirmation for leaving Dodge Practice, which leads to the main menu.</summary>
+        /// <summary>
+        /// The confirmation for leaving Dodge Practice: none for the main menu, and for the desktop a reminder that
+        /// practice progress lasts only while the game runs.
+        /// </summary>
         public static QuitPrompt ForPractice(QuitDestination destination)
         {
-            if (destination == QuitDestination.Desktop)
-                return new QuitPrompt(DesktopTitle, DesktopDestination + " " + PracticeSessionOnly);
+            if (destination == QuitDestination.Menu) return None;
 
-            return new QuitPrompt(MenuTitle, SandboxMenuDestination + " " + PracticeRunEnds + " " + PracticeProgressKept);
+            return new QuitPrompt(DesktopTitle, DesktopDestination + " " + PracticeSessionOnly);
         }
     }
 }

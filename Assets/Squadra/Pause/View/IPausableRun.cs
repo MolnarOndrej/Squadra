@@ -30,7 +30,10 @@ namespace Squadra
         /// <summary>Starts the current run again from its starting setup. Only asked of a run that offers it.</summary>
         void Restart();
 
-        /// <summary>The text of the confirmation for a quit to <paramref name="destination"/>.</summary>
+        /// <summary>
+        /// The text of the confirmation for a quit to <paramref name="destination"/>, or
+        /// <see cref="QuitPrompt.None"/> for a quit that goes ahead without asking.
+        /// </summary>
         QuitPrompt QuitPromptFor(QuitDestination destination);
 
         /// <summary>Leaves the run for the menu, paused or not.</summary>
