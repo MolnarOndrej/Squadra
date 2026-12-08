@@ -21,8 +21,7 @@ namespace Squadra.DodgePractice
         /// <summary>The experience <see cref="Level"/> takes to reach the next with <paramref name="tuning"/>; 0 at the last.</summary>
         public int XpNeededToNextLevel(DodgeTuning tuning)
         {
-            IReadOnlyList<int> perLevel = tuning.XpPerLevel;
-            return perLevel != null && Level <= perLevel.Count ? perLevel[Level - 1] : 0;
+            return IsAtLastLevel(tuning) ? 0 : tuning.XpPerLevel[Level - 1];
         }
 
         /// <summary>The Dodge level as it stands, with the experience it takes to the next with <paramref name="tuning"/>.</summary>
@@ -39,13 +38,22 @@ namespace Squadra.DodgePractice
         {
             CurrentXp += xp;
 
-            int needed = XpNeededToNextLevel(tuning);
-            while (needed > 0 && CurrentXp >= needed)
+            // A loop, not a single check: one award can be worth more than the level it lands in takes, and then
+            // it passes that level and carries on into the next. With today's tuning no award is that big, but
+            // nothing in the tuning forbids it. The last level has no next one to reach, so experience earned
+            // there only adds up; reaching it partway through an award stops the loop too.
+            while (!IsAtLastLevel(tuning) && CurrentXp >= XpNeededToNextLevel(tuning))
             {
-                CurrentXp -= needed;
+                CurrentXp -= XpNeededToNextLevel(tuning);
                 Level++;
-                needed = XpNeededToNextLevel(tuning);
             }
+        }
+
+        // The tuning lists what each level takes to reach the next, so the level after its last entry is the top.
+        bool IsAtLastLevel(DodgeTuning tuning)
+        {
+            IReadOnlyList<int> perLevel = tuning.XpPerLevel;
+            return perLevel == null || Level > perLevel.Count;
         }
 
         internal void AddChallengeCredit()
