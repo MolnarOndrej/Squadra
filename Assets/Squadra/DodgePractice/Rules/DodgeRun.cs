@@ -72,7 +72,7 @@ namespace Squadra.DodgePractice
         public int Orbs { get; private set; }
 
         /// <summary>The Dodge level of the session's experience.</summary>
-        public DodgeLevel Level => progress.LevelWith(tuning);
+        public DodgeLevel Level => progress.CurrentLevel;
 
         /// <summary>True while the help for learning shows: below the streak that hides it.</summary>
         public bool ShowsHelp => Streak < tuning.HelpUntilStreak;
@@ -325,7 +325,7 @@ namespace Squadra.DodgePractice
             else
             {
                 xp = tuning.DodgeXp;
-                progress.AddXp(xp, tuning);
+                progress.AddXp(xp);
                 if (incoming.Qualified)
                 {
                     result = DodgeResult.LastCallDodged;
@@ -345,7 +345,7 @@ namespace Squadra.DodgePractice
         int EarnOrb()
         {
             Orbs++;
-            progress.AddXp(tuning.OrbXp, tuning);
+            progress.AddXp(tuning.OrbXp);
             progress.AddChallengeCredit();
             return tuning.OrbXp;
         }

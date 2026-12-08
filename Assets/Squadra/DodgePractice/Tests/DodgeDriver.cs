@@ -13,7 +13,7 @@ namespace Squadra.Tests
         readonly HashSet<int> handled = new HashSet<int>();
 
         public DodgeDriver(DodgeTuning tuning, params DodgeLaunch[] script)
-            : this(tuning, new DodgeProgress(), script)
+            : this(tuning, new DodgeProgress(tuning.XpPerLevel), script)
         {
         }
 

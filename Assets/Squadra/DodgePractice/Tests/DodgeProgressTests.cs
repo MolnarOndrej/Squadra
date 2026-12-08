@@ -49,12 +49,12 @@ namespace Squadra.Tests
         [Test]
         public void A_fresh_session_has_no_experience_no_challenge_credit_and_the_first_level()
         {
-            var progress = new DodgeProgress();
+            var progress = new DodgeProgress(new DodgeTuning().XpPerLevel);
 
             Assert.AreEqual(0, progress.ChallengeCredits);
             Assert.AreEqual(1, progress.Level);
             Assert.AreEqual(0, progress.CurrentXp);
-            Assert.AreEqual(1, progress.LevelWith(new DodgeTuning()).Number);
+            Assert.AreEqual(1, progress.CurrentLevel.Number);
         }
 
         [Test]
@@ -72,8 +72,8 @@ namespace Squadra.Tests
         [Test]
         public void Re_entering_practice_starts_a_fresh_run_and_keeps_the_sessions_progress()
         {
-            var progress = new DodgeProgress();
             var tuning = new DodgeTuning();
+            var progress = new DodgeProgress(tuning.XpPerLevel);
             DodgeLaunch[] script = { ScriptedLaunches.Salvo(DodgeLane.Left, DodgeSpot.Up), ScriptedLaunches.Orb(DodgeLane.Right) };
             var first = new DodgeDriver(tuning, progress, script);
             first.Play(12, incoming => incoming.LastCallOpens);
@@ -101,10 +101,28 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void The_levels_stay_as_they_were_when_the_progress_was_made()
+        {
+            int[] perLevel = { 100, 150 };
+            var tuning = new DodgeTuning { OrbXp = 40, XpPerLevel = perLevel };
+            var progress = new DodgeProgress(tuning.XpPerLevel);
+            perLevel[0] = 1000;
+            tuning.XpPerLevel = new[] { 1000 };
+            var driver = new DodgeDriver(tuning, progress, ScriptedLaunches.Orb(DodgeLane.Front));
+
+            driver.Play(3, _ => double.NaN);
+
+            Assert.AreEqual(2, progress.Level);
+            Assert.AreEqual(20, progress.CurrentXp);
+            Assert.AreEqual(150, progress.XpNeededToNextLevel);
+        }
+
+        [Test]
         public void An_Orb_earned_just_before_leaving_is_already_recorded()
         {
-            var progress = new DodgeProgress();
-            var driver = new DodgeDriver(new DodgeTuning(), progress, ScriptedLaunches.Orb(DodgeLane.Below));
+            var tuning = new DodgeTuning();
+            var progress = new DodgeProgress(tuning.XpPerLevel);
+            var driver = new DodgeDriver(tuning, progress, ScriptedLaunches.Orb(DodgeLane.Below));
 
             DodgeOutcome outcome = driver.Finish(driver.Next());
 

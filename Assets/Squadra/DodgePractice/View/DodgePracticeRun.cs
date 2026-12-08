@@ -91,7 +91,7 @@ namespace Squadra
                 Debug.LogWarning("Squadra: Dodge Practice's tuning: " + problem, tuning);
 
             int launchSeed = seed != 0 ? seed : Random.Range(1, int.MaxValue);
-            run = new DodgeRun(rules, DodgeSession.Progress, new RandomLaunches(launchSeed));
+            run = new DodgeRun(rules, DodgeSession.ProgressWith(rules.XpPerLevel), new RandomLaunches(launchSeed));
             stage.Build(rules);
             if (scenery != null) scenery.Build(stage);
             run.ManoeuvreStarted += OnManoeuvre;
