@@ -9,9 +9,6 @@ namespace Squadra.DodgePractice
     /// </summary>
     public sealed class DodgeProgress
     {
-        /// <summary>The total dodge experience.</summary>
-        public int Xp { get; private set; }
-
         /// <summary>The Dodge level, from 1.</summary>
         public int Level { get; private set; } = 1;
 
@@ -40,7 +37,6 @@ namespace Squadra.DodgePractice
         /// </summary>
         internal void AddXp(int xp, DodgeTuning tuning)
         {
-            Xp += xp;
             CurrentXp += xp;
 
             int needed = XpNeededToNextLevel(tuning);

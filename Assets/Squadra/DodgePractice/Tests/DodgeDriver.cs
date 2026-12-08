@@ -40,6 +40,22 @@ namespace Squadra.Tests
 
         public DodgeOutcome LastOutcome => Outcomes[Outcomes.Count - 1];
 
+        /// <summary>
+        /// All the experience the run's progress has taken in: what each level it has passed took, and what it has
+        /// earned into the level it is on. The progress keeps only the last, so the tests that add up awards count it
+        /// here.
+        /// </summary>
+        public int XpEarned
+        {
+            get
+            {
+                DodgeProgress progress = Run.Progress;
+                int earned = progress.CurrentXp;
+                for (int level = 1; level < progress.Level; level++) earned += Tuning.XpPerLevel[level - 1];
+                return earned;
+            }
+        }
+
         /// <summary>The next threat or Orb not yet handed out, the one asking for attention first, once launched.</summary>
         public Incoming Next()
         {

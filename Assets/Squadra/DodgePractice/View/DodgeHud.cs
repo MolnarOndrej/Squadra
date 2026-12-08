@@ -77,6 +77,7 @@ namespace Squadra
         VisualElement controls;
         int shownStreak = -1;
         int shownOrbs = -1;
+        int shownLevel = -1;
         int shownXp = -1;
         int shownCredits = -1;
         float feedbackAge = float.PositiveInfinity;
@@ -296,12 +297,13 @@ namespace Squadra
             }
 
             DodgeProgress progress = run.Progress;
-            if (progress.Xp != shownXp)
+            if (progress.Level != shownLevel || progress.CurrentXp != shownXp)
             {
-                shownXp = progress.Xp;
+                shownLevel = progress.Level;
+                shownXp = progress.CurrentXp;
                 DodgeLevel level = run.Level;
                 levelLabel.text = "Dodge level " + level.Number;
-                xpLabel.text = level.IsLast ? shownXp + " XP" : level.CurrentXp + " / " + level.XpNeededToNextLevel + " XP";
+                xpLabel.text = level.IsLast ? level.CurrentXp + " XP" : level.CurrentXp + " / " + level.XpNeededToNextLevel + " XP";
                 xpFill.style.width = Length.Percent((float)(level.Progress * 100d));
             }
 

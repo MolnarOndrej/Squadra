@@ -166,7 +166,7 @@ namespace Squadra.Tests
             Assert.AreEqual(DodgeResult.Hit, outcome.Result);
             Assert.AreEqual(0, outcome.Xp);
             Assert.IsFalse(outcome.EarnedOrb);
-            Assert.AreEqual(0, driver.Run.Progress.Xp);
+            Assert.AreEqual(0, driver.XpEarned);
             Assert.AreEqual(0, driver.Run.Orbs);
             Assert.AreEqual(0, driver.Run.Streak);
         }
@@ -186,7 +186,7 @@ namespace Squadra.Tests
             Assert.AreEqual(2, driver.Run.Streak);
             Assert.AreEqual(1, driver.Run.Orbs);
             Assert.AreEqual(driver.Tuning.DodgeXp + driver.Tuning.OrbXp, outcome.Xp);
-            Assert.AreEqual(outcome.Xp, driver.Run.Progress.Xp);
+            Assert.AreEqual(outcome.Xp, driver.XpEarned);
             Assert.AreEqual(1, driver.Run.Progress.ChallengeCredits);
         }
 
@@ -202,7 +202,7 @@ namespace Squadra.Tests
             Assert.AreEqual(DodgeResult.Dodged, outcome.Result);
             Assert.AreEqual(1, driver.Run.Streak);
             Assert.AreEqual(0, driver.Run.Orbs);
-            Assert.AreEqual(driver.Tuning.DodgeXp, driver.Run.Progress.Xp);
+            Assert.AreEqual(driver.Tuning.DodgeXp, driver.XpEarned);
             Assert.AreEqual(0, driver.Run.Progress.ChallengeCredits);
         }
 
@@ -272,7 +272,7 @@ namespace Squadra.Tests
             Assert.IsFalse(incoming.Qualified);
             Assert.AreEqual(DodgeResult.Hit, outcome.Result);
             Assert.AreEqual(0, driver.Run.Streak);
-            Assert.AreEqual(0, driver.Run.Progress.Xp);
+            Assert.AreEqual(0, driver.XpEarned);
         }
 
         [Test]
@@ -291,7 +291,7 @@ namespace Squadra.Tests
             Assert.AreEqual(DodgeResult.Hit, outcome.Result);
             Assert.IsFalse(outcome.EarnedOrb);
             Assert.AreEqual(0, driver.Run.Orbs);
-            Assert.AreEqual(0, driver.Run.Progress.Xp);
+            Assert.AreEqual(0, driver.XpEarned);
             Assert.AreEqual(0, driver.Run.Progress.ChallengeCredits);
         }
 
@@ -386,14 +386,14 @@ namespace Squadra.Tests
             Incoming bolt = driver.Next();
             driver.Tap(DodgeKey.S, bolt.LastCallOpens);
             DodgeOutcome lastCall = driver.Finish(bolt);
-            int xpBefore = driver.Run.Progress.Xp;
+            int xpBefore = driver.XpEarned;
 
             DodgeOutcome caught = driver.Finish(driver.Next());
 
             Assert.AreEqual(DodgeResult.Caught, caught.Result);
             Assert.IsTrue(caught.EarnedOrb);
             Assert.AreEqual(lastCall.Xp - driver.Tuning.DodgeXp, caught.Xp, "the Orb's bonus, as a last-call dodge's Orb brings");
-            Assert.AreEqual(xpBefore + driver.Tuning.OrbXp, driver.Run.Progress.Xp);
+            Assert.AreEqual(xpBefore + driver.Tuning.OrbXp, driver.XpEarned);
             Assert.AreEqual(2, driver.Run.Progress.ChallengeCredits);
             Assert.AreEqual(2, driver.Run.Orbs);
             Assert.AreEqual(2, caught.Streak, "catching leaves the streak alone");
@@ -406,7 +406,7 @@ namespace Squadra.Tests
             Incoming bolt = driver.Next();
             driver.Tap(DodgeKey.S, bolt.LastCallOpens);
             driver.Finish(bolt);
-            int xp = driver.Run.Progress.Xp;
+            int xp = driver.XpEarned;
             int credits = driver.Run.Progress.ChallengeCredits;
 
             Incoming orb = driver.Next();
@@ -416,7 +416,7 @@ namespace Squadra.Tests
             Assert.AreEqual(DodgeResult.Missed, missed.Result);
             Assert.IsFalse(missed.EarnedOrb);
             Assert.AreEqual(0, missed.Xp);
-            Assert.AreEqual(xp, driver.Run.Progress.Xp);
+            Assert.AreEqual(xp, driver.XpEarned);
             Assert.AreEqual(credits, driver.Run.Progress.ChallengeCredits);
             Assert.AreEqual(1, driver.Run.Orbs);
             Assert.AreEqual(2, driver.Run.Streak, "missing leaves the streak alone");
@@ -490,7 +490,7 @@ namespace Squadra.Tests
             Assert.That(orbs, Is.GreaterThan(0));
             Assert.AreEqual(orbs, driver.Run.Orbs);
             Assert.AreEqual(orbs, driver.Run.Progress.ChallengeCredits);
-            Assert.AreEqual(driver.Run.Progress.Xp, Sum(driver.Outcomes));
+            Assert.AreEqual(driver.XpEarned, Sum(driver.Outcomes));
         }
 
         static int Sum(List<DodgeOutcome> outcomes)

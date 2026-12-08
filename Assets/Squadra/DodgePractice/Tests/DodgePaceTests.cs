@@ -130,7 +130,7 @@ namespace Squadra.Tests
             Incoming latest = driver.Launches[driver.Launches.Count - 1];
             Assert.That(driver.Run.NextLaunch, Is.GreaterThanOrEqualTo(latest.LaunchTime + tuning.StartGap - 1e-9),
                 "the launch gap returns to its starting value");
-            Assert.That(driver.Run.Progress.Xp, Is.GreaterThan(0), "earned progress is kept");
+            Assert.That(driver.XpEarned, Is.GreaterThan(0), "earned progress is kept");
         }
 
         [Test]
@@ -224,7 +224,7 @@ namespace Squadra.Tests
                 text.Append(outcome.Incoming.Id).Append(' ').Append(outcome.Result).Append(' ').Append(outcome.Xp)
                     .Append(' ').Append(outcome.Streak).Append(' ').Append(outcome.Incoming.CrossingTime.ToString("R"))
                     .Append('\n');
-            text.Append(driver.Run.Orbs).Append(' ').Append(driver.Run.Progress.Xp);
+            text.Append(driver.Run.Orbs).Append(' ').Append(driver.XpEarned);
             return text.ToString();
         }
     }

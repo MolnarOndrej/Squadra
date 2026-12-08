@@ -25,7 +25,7 @@ namespace Squadra.Tests
             Assert.AreEqual(current, reached.CurrentXp);
             Assert.AreEqual(needed, reached.XpNeededToNextLevel);
             Assert.AreEqual(needed == 0, reached.IsLast);
-            Assert.AreEqual(orbs * 40, driver.Run.Progress.Xp);
+            Assert.AreEqual(orbs * 40, driver.XpEarned);
         }
 
         [Test]
@@ -51,7 +51,6 @@ namespace Squadra.Tests
         {
             var progress = new DodgeProgress();
 
-            Assert.AreEqual(0, progress.Xp);
             Assert.AreEqual(0, progress.ChallengeCredits);
             Assert.AreEqual(1, progress.Level);
             Assert.AreEqual(0, progress.CurrentXp);
@@ -66,7 +65,7 @@ namespace Squadra.Tests
 
             driver.Play(1, incoming => incoming.LastCallOpens);
 
-            Assert.AreEqual(tuning.DodgeXp + tuning.OrbXp, driver.Run.Progress.Xp);
+            Assert.AreEqual(tuning.DodgeXp + tuning.OrbXp, driver.XpEarned);
             Assert.AreEqual(2, driver.Run.Level.Number);
         }
 
@@ -81,7 +80,8 @@ namespace Squadra.Tests
             Assert.That(first.Run.Orbs, Is.GreaterThan(0));
             Assert.That(first.Run.Streak, Is.GreaterThan(0));
             Assert.That(first.Run.NextSpeed, Is.GreaterThan(tuning.BaseSpeed));
-            int xp = progress.Xp;
+            int level = progress.Level;
+            int currentXp = progress.CurrentXp;
             int credits = progress.ChallengeCredits;
 
             for (int entry = 0; entry < 2; entry++)
@@ -94,7 +94,8 @@ namespace Squadra.Tests
                 Assert.AreEqual(tuning.StartGap, again.Run.NextLaunch);
                 Assert.IsTrue(again.Run.Pose.IsNeutral);
                 CollectionAssert.IsEmpty(again.Run.InFlight);
-                Assert.AreEqual(xp, again.Run.Progress.Xp);
+                Assert.AreEqual(level, again.Run.Progress.Level);
+                Assert.AreEqual(currentXp, again.Run.Progress.CurrentXp);
                 Assert.AreEqual(credits, again.Run.Progress.ChallengeCredits);
             }
         }
@@ -110,7 +111,7 @@ namespace Squadra.Tests
             // Whatever is still showing it, leaving now keeps it: the session has it already.
             Assert.IsTrue(outcome.EarnedOrb);
             Assert.AreEqual(1, progress.ChallengeCredits);
-            Assert.AreEqual(driver.Tuning.OrbXp, progress.Xp);
+            Assert.AreEqual(driver.Tuning.OrbXp, driver.XpEarned);
         }
 
         // A run that catches <orbs> Orbs, each worth <orbXp>, with <perLevel> the experience each level takes.
