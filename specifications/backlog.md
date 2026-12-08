@@ -108,6 +108,12 @@ Keep the campaign's progress when the game closes: which missions are won and wh
 
 Why: campaign progress lasts one session today (the [main menu specification](main-menu-spec.md) left saving out of scope), and the author plans to add saving. The [menu look](menu-look-spec.md)'s quick-play card is for a returning player and the campaign moods color the menus by progress, so both pay off only once progress outlasts a launch. Open questions for its specification: where it is saved and in what format (next to the preferences or a file of its own); what happens to a saved mission id that the catalog no longer has, and to progress when missions are added or reordered; one profile or several save slots; a way to reset the campaign; and whether Dart progression's upgrades are saved with it.
 
+## Saved practice progress
+
+Keep Dodge Practice's progress when the game closes, in a file: the dodge experience, and with it the Dodge level, and the Orbs toward the challenge, saved before the player quits to the menu or the desktop, so a new launch carries on from them.
+
+Why: practice progress lasts one session today, like the campaign's. The author plans to save it to a file, so practice's Quit to Desktop already says only that the game will close and never warns that practice progress will be lost. Open questions for its specification: whether it shares a file with saved campaign progress, saving the totals and working the level out from them so a retuned level still lands right, and a way to reset it.
+
 ## Campaign moods
 
 Recolor the menus as the campaign goes on, from cool blue to red for the hardest, last missions. A mission's place in the campaign, from 0 for the first to 1 for the last, picks one of four moods in steps of a quarter: Frontier (the [menu look](menu-look-spec.md)'s blue), Dusk (violet and indigo), Ember (warm peach and coral, a glowing planet edge) and Red Giant (near-black and crimson, a large red star). The last mission is always Red Giant, however many missions there are. The main menu takes the mood of the next mission to play, and each card on the mission map takes its own mission's mood, so the map runs from blue to red. Sandbox and Settings stay Frontier. In Red Giant the backdrop is red but the focus stays a hot orange-gold, so red keeps meaning the enemy and the focus stays readable.

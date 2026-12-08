@@ -357,13 +357,12 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Quitting_practice_to_the_desktop_says_its_progress_lasts_only_for_the_session()
+        public void Quitting_practice_to_the_desktop_only_says_the_game_will_close()
         {
             QuitPrompt prompt = QuitPrompt.ForPractice(QuitDestination.Desktop);
 
             Assert.AreEqual(QuitPrompt.DesktopTitle, prompt.Title);
-            StringAssert.Contains(QuitPrompt.DesktopDestination, prompt.Message);
-            StringAssert.Contains(QuitPrompt.PracticeSessionOnly, prompt.Message);
+            Assert.AreEqual(QuitPrompt.DesktopDestination, prompt.Message);
         }
 
         [Test]
