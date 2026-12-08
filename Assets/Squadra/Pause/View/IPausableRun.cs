@@ -3,14 +3,20 @@ using Squadra.Pause;
 namespace Squadra
 {
     /// <summary>
-    /// What the <see cref="PauseMenu"/> controls: a mission's <see cref="GameController"/> or a
-    /// <see cref="SandboxRun"/>. The menu handles navigation and confirmation; the run handles
-    /// freezing, restarting and leaving.
+    /// What the <see cref="PauseMenu"/> controls: a mission's <see cref="GameController"/>, a
+    /// <see cref="SandboxRun"/> or a <see cref="DodgePracticeRun"/>. The menu handles navigation and
+    /// confirmation; the run handles freezing, restarting and leaving.
     /// </summary>
     public interface IPausableRun
     {
         /// <summary>False once the run is on its way out: there is nothing left to pause.</summary>
         bool CanPause { get; }
+
+        /// <summary>
+        /// True when the pause menu offers Restart. Read once, when the menu starts: a run offers it for
+        /// as long as it lasts, or never.
+        /// </summary>
+        bool OffersRestart { get; }
 
         /// <summary>True when the pause scrim takes over from an active results backdrop.</summary>
         bool HasResultsBackdrop { get; }
@@ -21,10 +27,13 @@ namespace Squadra
         /// </summary>
         bool SetPaused(bool value);
 
-        /// <summary>Starts the current run again from its starting setup.</summary>
+        /// <summary>Starts the current run again from its starting setup. Only asked of a run that offers it.</summary>
         void Restart();
 
-        /// <summary>The text of the confirmation for a quit to <paramref name="destination"/>.</summary>
+        /// <summary>
+        /// The text of the confirmation for a quit to <paramref name="destination"/>, or
+        /// <see cref="QuitPrompt.None"/> for a quit that goes ahead without asking.
+        /// </summary>
         QuitPrompt QuitPromptFor(QuitDestination destination);
 
         /// <summary>Leaves the run for the menu, paused or not.</summary>

@@ -2,7 +2,8 @@
 // it. Its mesh runs from the root (v = 0) to the tip (v = 1); the Dart look stretches it to what an engine state
 // asks for and sets per renderer how bright it burns (_Intensity, high enough for the game's bloom), how much it
 // flickers (_Flicker), a seed so two plumes never flicker together (_Seed) and the owner's color hinted at its
-// edge (_EdgeColor, linear).
+// edge (_EdgeColor, linear). It flickers on the shader's time unless the model's owner has taken its clock
+// (_OwnClock), as a drill that pauses and slows does: then on that clock's seconds (_Clock).
 Shader "Squadra/DartPlume"
 {
     Properties
@@ -16,6 +17,8 @@ Shader "Squadra/DartPlume"
         [PerRendererData] _Intensity ("Brightness", Float) = 0
         [PerRendererData] _Flicker ("Flicker", Range(0, 1)) = 0
         [PerRendererData] _Seed ("Seed", Float) = 0
+        [PerRendererData] _OwnClock ("On the owner's clock", Float) = 0
+        [PerRendererData] _Clock ("The owner's clock, in seconds", Float) = 0
     }
 
     SubShader
@@ -52,6 +55,8 @@ Shader "Squadra/DartPlume"
             float _Intensity;
             float _Flicker;
             float _Seed;
+            float _OwnClock;
+            float _Clock;
 
             struct Attributes
             {
@@ -93,7 +98,8 @@ Shader "Squadra/DartPlume"
                 float fade = pow(saturate(1.0 - along), _Falloff);
 
                 // Flicker: brightness waves running down the plume, and the whole plume breathing unevenly.
-                float t = _Time.y * _FlickerSpeed + _Seed * 17.0;
+                float time = _OwnClock > 0.5 ? _Clock : _Time.y;
+                float t = time * _FlickerSpeed + _Seed * 17.0;
                 float waves = sin(along * 26.0 - t) * 0.5 + sin(along * 11.0 - t * 0.63 + 1.7) * 0.5;
                 float breath = sin(t * 0.41 + _Seed) * 0.6 + sin(t * 0.97 + _Seed * 3.1) * 0.4;
                 float flicker = 1.0 + _Flicker * (0.28 * waves + 0.22 * breath);

@@ -74,6 +74,8 @@ namespace Squadra
         /// <summary>False once the run is on its way out: there is nothing left to pause.</summary>
         public bool CanPause => running && !leaving;
 
+        bool IPausableRun.OffersRestart => true;
+
         bool IPausableRun.HasResultsBackdrop => false;
 
         /// <summary>The index of the world the panel edits, or -1.</summary>

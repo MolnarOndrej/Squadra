@@ -1,0 +1,368 @@
+/*
+ * Dodge Practice's heads-up display, laid out for the 1920 x 1080 panel the menus use. Colors, radii and fonts
+ * come from the names in Menus/UI/MenuLook.uss, which the menu theme loads. The pause menu's button sits in the
+ * top-right corner, so the card stays on the left.
+ */
+
+.dodge-hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.dodge-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* A hit: the edges of the screen flash coral. */
+.dodge-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 28px;
+    border-color: rgba(255, 107, 90, 0.55);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.dodge-flash--on {
+    opacity: 1;
+    transition-duration: 0s;
+}
+
+/* ------------------------------------------------------------------ the card */
+
+.dodge-card {
+    position: absolute;
+    left: 36px;
+    top: 28px;
+    width: 360px;
+    padding: 18px 22px 20px 22px;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: var(--radius-tile);
+}
+
+.dodge-card__title {
+    margin: 0 0 12px 0;
+    padding: 0;
+    font-size: 15px;
+    color: var(--text-faint);
+    -unity-font-definition: var(--font-semibold);
+    letter-spacing: 1.5px;
+}
+
+.dodge-stats {
+    flex-direction: row;
+    margin-bottom: 14px;
+}
+
+.dodge-stat {
+    flex-grow: 1;
+}
+
+.dodge-stat__label {
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    color: var(--text-dim);
+}
+
+.dodge-stat__value {
+    margin: 0;
+    padding: 0;
+    font-size: 44px;
+    color: var(--text);
+    -unity-font-definition: var(--font-bold);
+}
+
+.dodge-orbs {
+    flex-direction: row;
+    align-items: center;
+    transition-property: scale;
+    transition-duration: 0.12s;
+}
+
+.dodge-orbs--pulse {
+    scale: 1.18 1.18;
+}
+
+/* An Orb: a gold disc with a bright core, on the counter and in flight. */
+.dodge-orb {
+    width: 26px;
+    height: 26px;
+    margin-right: 10px;
+    border-radius: 13px;
+    border-width: 3px;
+    border-color: var(--gold);
+    background-color: #FFF1C2;
+}
+
+.dodge-orb--flying {
+    position: absolute;
+    margin: 0;
+    translate: -50% -50%;
+}
+
+.dodge-meter {
+    margin-top: 10px;
+}
+
+.dodge-meter__row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.dodge-meter__name {
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    color: var(--text);
+    -unity-font-definition: var(--font-semibold);
+}
+
+.dodge-meter__value {
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    color: var(--text-dim);
+}
+
+.dodge-meter__track {
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--track);
+    overflow: hidden;
+}
+
+.dodge-meter__fill {
+    width: 0;
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--accent);
+}
+
+.dodge-meter--challenge .dodge-meter__fill {
+    background-color: var(--gold);
+}
+
+.dodge-meter--complete .dodge-meter__value {
+    color: var(--gold);
+}
+
+/* ------------------------------------------------------------------ outcomes */
+
+.dodge-feedback {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 150px;
+    margin: 0;
+    padding: 0;
+    font-size: 34px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: var(--font-bold);
+    color: var(--text);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.3s;
+}
+
+.dodge-feedback--on {
+    opacity: 1;
+    transition-duration: 0s;
+}
+
+.dodge-feedback--dodge {
+    color: var(--teal);
+}
+
+.dodge-feedback--orb {
+    color: var(--gold);
+}
+
+.dodge-feedback--hit {
+    color: var(--coral);
+}
+
+/* ------------------------------------------------------------------ controls */
+
+/* The controls as keys, WASD or the arrows, at the bottom: when practice starts and for a moment after a hit. */
+.dodge-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 32px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.4s;
+}
+
+.dodge-controls--on {
+    opacity: 1;
+    transition-duration: 0.15s;
+}
+
+.dodge-controls__or {
+    margin: 0 24px 12px 24px;
+    padding: 0;
+    font-size: 18px;
+    color: var(--text-dim);
+}
+
+.dodge-keys {
+    align-items: center;
+}
+
+.dodge-keys__row {
+    flex-direction: row;
+}
+
+.dodge-key {
+    width: 48px;
+    height: 48px;
+    margin: 3px;
+    padding: 0;
+    border-width: 2px;
+    border-bottom-width: 4px;
+    border-radius: 8px;
+    border-color: var(--outline);
+    background-color: var(--panel-solid);
+    color: var(--text);
+    font-size: 20px;
+    -unity-font-definition: var(--font-bold);
+    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+}
+
+/* An arrow key's arrow: a chevron, two edges of a small square turned to point its way. */
+.dodge-key__arrow {
+    width: 12px;
+    height: 12px;
+    border-left-width: 3px;
+    border-top-width: 3px;
+    border-color: var(--text);
+}
+
+.dodge-key__arrow--up {
+    rotate: 45deg;
+    translate: 0 3px;
+}
+
+.dodge-key__arrow--right {
+    rotate: 135deg;
+    translate: -3px 0;
+}
+
+.dodge-key__arrow--down {
+    rotate: 225deg;
+    translate: 0 -3px;
+}
+
+.dodge-key__arrow--left {
+    rotate: 315deg;
+    translate: 3px 0;
+}
+
+/* ------------------------------------------------------------------ lane hints */
+
+/* Beside each lane, while something comes down it: the keys that escape the threat, or the Orb's call. */
+.dodge-hint {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    translate: -50% -50%;
+    opacity: 0;
+}
+
+/* Each hint stands on the outer side of its point, clear of its lane: above the side lanes, right of the others. */
+.dodge-hint--left,
+.dodge-hint--right {
+    translate: -50% -100%;
+}
+
+.dodge-hint--front,
+.dodge-hint--below {
+    translate: 0 -50%;
+}
+
+.dodge-hint__key {
+    min-width: 40px;
+    height: 40px;
+    margin: 0 8px 0 0;
+    padding: 0 8px;
+    border-width: 2px;
+    border-radius: 8px;
+    border-color: var(--outline);
+    background-color: var(--panel-solid);
+    font-size: 20px;
+    color: var(--text);
+    -unity-text-align: middle-center;
+    -unity-font-definition: var(--font-bold);
+}
+
+.dodge-hint__move {
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    color: var(--text-dim);
+}
+
+.dodge-hint__orb {
+    display: none;
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    color: var(--gold);
+}
+
+.dodge-hint--cue {
+    opacity: 1;
+}
+
+.dodge-hint--cue .dodge-hint__key {
+    border-color: var(--coral);
+}
+
+.dodge-hint--window {
+    opacity: 1;
+    scale: 1.15 1.15;
+}
+
+.dodge-hint--window .dodge-hint__key {
+    border-color: var(--white);
+    background-color: var(--coral);
+    color: var(--ink);
+}
+
+.dodge-hint--window .dodge-hint__move {
+    color: var(--text);
+}
+
+.dodge-hint--orb {
+    opacity: 1;
+}
+
+.dodge-hint--orb .dodge-hint__key,
+.dodge-hint--orb .dodge-hint__move {
+    display: none;
+}
+
+.dodge-hint--orb .dodge-hint__orb {
+    display: flex;
+}

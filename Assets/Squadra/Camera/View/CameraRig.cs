@@ -132,15 +132,29 @@ namespace Squadra
             shake = Mathf.Min(Style.MaxShake, Mathf.Max(shake, amplitude * share));
         }
 
-        /// <summary>Puts the camera where the lens says, with the current shake. Called after the lens moved.</summary>
+        /// <summary>
+        /// A steady shift of the camera off its view, in map units, that a scene sets and the view ignores, so the
+        /// backdrop, drawn where it lies in the world, slides by it: Dodge Practice's parallax. The backdrop's quad
+        /// follows it, so it still covers what the camera shows. Zero, and so nothing, everywhere else.
+        /// </summary>
+        public Vector2 Drift { get; set; }
+
+        /// <summary>
+        /// How much more than its view the camera shows, around the view's middle, that a scene sets and the view
+        /// ignores: Dodge Practice widens its backdrop with its own view's kicks. The backdrop's quad grows with it,
+        /// so it still covers what the camera shows. 1, and so nothing, everywhere else.
+        /// </summary>
+        public float Zoom { get; set; } = 1f;
+
+        /// <summary>Puts the camera where the lens says, with the current shake, drift and zoom. Called after the lens moved.</summary>
         public void Apply()
         {
             Camera camera = Camera;
             Rect view = View;
             camera.orthographic = true;
-            camera.orthographicSize = view.height * 0.5f;
+            camera.orthographicSize = view.height * 0.5f * Zoom;
 
-            Vector2 center = view.center + shakeOffset;
+            Vector2 center = view.center + shakeOffset + Drift;
             transform.position = new Vector3(center.x, center.y, -10f);
         }
 

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ee5b5c5a1365344d8703afffa2b627c, type: 3}
+  m_Name: PracticeTuning
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgePracticeTuning
+  liftTravel: 0.5
+  slideTravel: 0.55
+  riseSeconds: 0.15
+  holdSeconds: 0.2
+  returnSeconds: 0.25
+  reachAmount: 0.5
+  pressBufferSeconds: 0.12
+  cueLeadSeconds: 1.2
+  lastCallSeconds: 0.12
+  baseSpeed: 5
+  maxSpeed: 10
+  speedPerStreak: 0.25
+  startGap: 2
+  minGap: 0.9
+  gapPerStreak: 0.05
+  responseMargin: 0.15
+  salvoChance: 0.35
+  barChance: 0.6
+  orbChance: 0.12
+  catchTolerance: 0.1
+  dodgeXp: 10
+  orbXp: 25
+  xpPerLevel: 6400000096000000c8000000fa0000002c01000090010000f401000058020000bc02000020030000i
+  challengeTarget: 10
+  helpUntilStreak: 20

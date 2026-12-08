@@ -1,0 +1,93 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="DodgeHud.uss" />
+    <ui:VisualElement name="dodgeHud" picking-mode="Ignore" class="dodge-hud">
+        <ui:VisualElement name="flash" picking-mode="Ignore" class="dodge-flash" />
+
+        <ui:VisualElement name="hints" picking-mode="Ignore" class="dodge-layer">
+            <ui:VisualElement name="hintLeft" picking-mode="Ignore" class="dodge-hint dodge-hint--left">
+                <ui:Label text="" class="dodge-hint__key" />
+                <ui:Label text="" class="dodge-hint__move" />
+                <ui:Label text="Stay centered" class="dodge-hint__orb" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hintRight" picking-mode="Ignore" class="dodge-hint dodge-hint--right">
+                <ui:Label text="" class="dodge-hint__key" />
+                <ui:Label text="" class="dodge-hint__move" />
+                <ui:Label text="Stay centered" class="dodge-hint__orb" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hintFront" picking-mode="Ignore" class="dodge-hint dodge-hint--front">
+                <ui:Label text="" class="dodge-hint__key" />
+                <ui:Label text="" class="dodge-hint__move" />
+                <ui:Label text="Stay centered" class="dodge-hint__orb" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hintBelow" picking-mode="Ignore" class="dodge-hint dodge-hint--below">
+                <ui:Label text="" class="dodge-hint__key" />
+                <ui:Label text="" class="dodge-hint__move" />
+                <ui:Label text="Stay centered" class="dodge-hint__orb" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="card" picking-mode="Ignore" class="dodge-card">
+            <ui:Label text="Dodge Practice" class="dodge-card__title" />
+            <ui:VisualElement picking-mode="Ignore" class="dodge-stats">
+                <ui:VisualElement picking-mode="Ignore" class="dodge-stat">
+                    <ui:Label text="Streak" class="dodge-stat__label" />
+                    <ui:Label name="streakValue" text="0" class="dodge-stat__value" />
+                </ui:VisualElement>
+                <ui:VisualElement picking-mode="Ignore" class="dodge-stat">
+                    <ui:Label text="Orbs" class="dodge-stat__label" />
+                    <ui:VisualElement name="orbCounter" picking-mode="Ignore" class="dodge-orbs">
+                        <ui:VisualElement name="orbIcon" picking-mode="Ignore" class="dodge-orb" />
+                        <ui:Label name="orbValue" text="0" class="dodge-stat__value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement picking-mode="Ignore" class="dodge-meter">
+                <ui:VisualElement picking-mode="Ignore" class="dodge-meter__row">
+                    <ui:Label name="levelLabel" text="Dodge level 1" class="dodge-meter__name" />
+                    <ui:Label name="xpLabel" text="0 / 100 XP" class="dodge-meter__value" />
+                </ui:VisualElement>
+                <ui:VisualElement picking-mode="Ignore" class="dodge-meter__track">
+                    <ui:VisualElement name="xpFill" picking-mode="Ignore" class="dodge-meter__fill" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="challengeMeter" picking-mode="Ignore" class="dodge-meter dodge-meter--challenge">
+                <ui:VisualElement picking-mode="Ignore" class="dodge-meter__row">
+                    <ui:Label text="Orb challenge" class="dodge-meter__name" />
+                    <ui:Label name="challengeLabel" text="0 / 10" class="dodge-meter__value" />
+                </ui:VisualElement>
+                <ui:VisualElement picking-mode="Ignore" class="dodge-meter__track">
+                    <ui:VisualElement name="challengeFill" picking-mode="Ignore" class="dodge-meter__fill" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Label name="feedback" text="" class="dodge-feedback" />
+        <ui:VisualElement name="controls" picking-mode="Ignore" class="dodge-controls">
+            <ui:VisualElement picking-mode="Ignore" class="dodge-keys">
+                <ui:VisualElement picking-mode="Ignore" class="dodge-keys__row">
+                    <ui:Label text="W" class="dodge-key" />
+                </ui:VisualElement>
+                <ui:VisualElement picking-mode="Ignore" class="dodge-keys__row">
+                    <ui:Label text="A" class="dodge-key" />
+                    <ui:Label text="S" class="dodge-key" />
+                    <ui:Label text="D" class="dodge-key" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="or" class="dodge-controls__or" />
+            <ui:VisualElement picking-mode="Ignore" class="dodge-keys">
+                <ui:VisualElement picking-mode="Ignore" class="dodge-keys__row">
+                    <ui:VisualElement picking-mode="Ignore" class="dodge-key"><ui:VisualElement picking-mode="Ignore" class="dodge-key__arrow dodge-key__arrow--up" /></ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement picking-mode="Ignore" class="dodge-keys__row">
+                    <ui:VisualElement picking-mode="Ignore" class="dodge-key"><ui:VisualElement picking-mode="Ignore" class="dodge-key__arrow dodge-key__arrow--left" /></ui:VisualElement>
+                    <ui:VisualElement picking-mode="Ignore" class="dodge-key"><ui:VisualElement picking-mode="Ignore" class="dodge-key__arrow dodge-key__arrow--down" /></ui:VisualElement>
+                    <ui:VisualElement picking-mode="Ignore" class="dodge-key"><ui:VisualElement picking-mode="Ignore" class="dodge-key__arrow dodge-key__arrow--right" /></ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="flights" picking-mode="Ignore" class="dodge-layer" />
+    </ui:VisualElement>
+</ui:UXML>

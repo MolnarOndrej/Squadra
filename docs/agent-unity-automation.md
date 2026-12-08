@@ -86,6 +86,7 @@ Presentation code has no tests. Evidence that a change preserved behavior: an ev
 
 - **Rebuild Mission Scene can log a missing camera style while creating the camera.** The log comes from CameraRig.OnEnable on component creation. Check the saved camera rig for its style after the builder finishes wiring it.
 - **Save the open scene before running a builder.** The Mission Editor and Sandbox builders ask to save a dirty scene, and that dialog blocks the eval.
+- **Starting a builder's scene over:** open an empty scene (`EditorSceneManager.NewScene`) before deleting the scene asset. A deleted scene that is still open stays loaded and dirty, so the builder's save prompt blocks the eval.
 - **Restoring a builder's scene** while it is open raises the editor's "modified externally" dialog: open an empty scene first (see [Modal dialogs](unity-tool-workarounds.md#modal-dialogs)).
 - **Moving assets with the editor open:** open an empty scene, `git mv` each file or folder together with its `.meta`, then `AssetDatabase.Refresh()`. Unity creates the `.meta` of new folders; remove emptied folders and their `.meta` yourself. What else a move must update is in AGENTS.md (Path strings).
 

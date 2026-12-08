@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Stretches the space backdrop quad so it always covers the camera view, and keeps the backdrop's sun
+    /// Stretches the space backdrop quad so it always covers what the camera shows, and keeps the backdrop's sun
     /// just outside the view's top-left corner, wherever the view is: a mission's map can lie anywhere,
     /// and a sun fixed in the world would end up behind one of its worlds or nowhere in sight. How far
     /// outside the corner is part of each backdrop material's look (its Sun Offset).
@@ -42,9 +42,14 @@ namespace Squadra
         {
             if (rig == null) return;
 
+            // The quad covers what the camera shows, which a scene may widen round the view and drift off it
+            // (Dodge Practice). The space is drawn where it lies in the world, so moving the quad moves nothing in
+            // it: the drift still slides the backdrop, and the sun keeps to the view.
             Rect view = rig.View;
-            transform.position = new Vector3(view.center.x, view.center.y, 0f);
-            transform.localScale = new Vector3(view.width + margin * 2f, view.height + margin * 2f, 1f);
+            Vector2 center = view.center + rig.Drift;
+            Vector2 shown = view.size * rig.Zoom;
+            transform.position = new Vector3(center.x, center.y, 0f);
+            transform.localScale = new Vector3(shown.x + margin * 2f, shown.y + margin * 2f, 1f);
             PlaceSun(view);
         }
 

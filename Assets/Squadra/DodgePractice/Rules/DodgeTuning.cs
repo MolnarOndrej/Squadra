@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Squadra.DodgePractice
+{
+    /// <summary>
+    /// Everything about the drill the author tunes: the pulse, the last call, the pace and its ramp, salvos and
+    /// incoming Orbs, and rewards. Distances are in Dart lengths, times in seconds and speeds in Dart lengths per
+    /// second, along a lane.
+    ///
+    /// A manoeuvre counts as having taken the Dart to its spot once it is <see cref="ReachAmount"/> of the way
+    /// there, so a move started later than <see cref="LatestEscapeLead"/> before a threat arrives is too late.
+    /// The last call is the moment just before that: <see cref="LastCallSeconds"/> long at base speed and
+    /// shorter in proportion for a faster threat. A threat appears its cue lead before its last call opens,
+    /// whatever its speed, so a faster one appears further away. <see cref="Problems"/> says what keeps a tuning
+    /// from guaranteeing that every escape started in the last call reaches its spot in time, at every pace it
+    /// offers.
+    /// </summary>
+    public sealed class DodgeTuning
+    {
+        /// <summary>How far a pulse rolls the Dart, in degrees: a wing raised edge-on.</summary>
+        public const double RollDegrees = 90d;
+
+        // Presses tried across each last call, both edges included, when checking a tuning.
+        const int WindowSamples = 12;
+
+        // How far short of the reach amount a move may be and still count as there: a press at the last call's
+        // very end reaches it exactly, which rounding can leave a hair short.
+        const double ReachSlack = 1e-9;
+
+        // ------------------------------------------------------------------ the pulse
+
+        /// <summary>How far Lift and Lower move the Dart from the middle.</summary>
+        public double LiftTravel { get; set; } = 0.5d;
+
+        /// <summary>How far the rolls slide the Dart to the side.</summary>
+        public double SlideTravel { get; set; } = 0.55d;
+
+        /// <summary>Seconds from a press to the full manoeuvre.</summary>
+        public double RiseSeconds { get; set; } = 0.15d;
+
+        /// <summary>Seconds the Dart stays fully moved.</summary>
+        public double HoldSeconds { get; set; } = 0.2d;
+
+        /// <summary>Seconds it takes the Dart to come back to the middle, level.</summary>
+        public double ReturnSeconds { get; set; } = 0.25d;
+
+        /// <summary>
+        /// Seconds before a new move can start in which a press waits for it, rather than being dropped.
+        /// </summary>
+        public double PressBufferSeconds { get; set; } = 0.12d;
+
+        /// <summary>How far into a manoeuvre, from 0 to 1, the Dart has to be to count as at its spot.</summary>
+        public double ReachAmount { get; set; } = 0.5d;
+
+        // ------------------------------------------------------------------ the cue and the last call
+
+        /// <summary>Seconds from a threat's appearance to the opening of its last call: the time to read its cue.</summary>
+        public double CueLeadSeconds { get; set; } = 1.2d;
+
+        /// <summary>
+        /// Seconds the last call lasts at base speed: the moment just before a threat arrives in which a move that
+        /// escapes it still reaches its spot in time and earns an Orb. A faster threat lets it pass sooner, so it
+        /// shrinks in proportion to the speed.
+        /// </summary>
+        public double LastCallSeconds { get; set; } = 0.12d;
+
+        // ------------------------------------------------------------------ the pace
+
+        /// <summary>The speed of a threat launched with no streak.</summary>
+        public double BaseSpeed { get; set; } = 5d;
+
+        /// <summary>The fastest a threat is ever launched.</summary>
+        public double MaxSpeed { get; set; } = 10d;
+
+        /// <summary>How much faster each point of streak launches threats.</summary>
+        public double SpeedPerStreak { get; set; } = 0.25d;
+
+        /// <summary>Seconds between launches with no streak, and before the first.</summary>
+        public double StartGap { get; set; } = 2d;
+
+        /// <summary>The shortest time ever planned between launches.</summary>
+        public double MinGap { get; set; } = 0.9d;
+
+        /// <summary>How much each point of streak shortens the time between launches.</summary>
+        public double GapPerStreak { get; set; } = 0.05d;
+
+        /// <summary>
+        /// Seconds left free after the latest valid response to one launch, beyond the Dart's return to the middle,
+        /// before the next asks for one.
+        /// </summary>
+        public double ResponseMargin { get; set; } = 0.15d;
+
+        // ------------------------------------------------------------------ salvos, Orbs and rewards
+
+        /// <summary>The chance that a threat is a salvo, with one way out, rather than a bolt, from 0 to 1.</summary>
+        public double SalvoChance { get; set; } = 0.35d;
+
+        /// <summary>
+        /// The chance that a threat from ahead that is not a salvo is a bar, escaped by a roll, rather than a
+        /// bolt, which any move escapes; from 0 to 1.
+        /// </summary>
+        public double BarChance { get; set; } = 0.6d;
+
+        /// <summary>The chance that a launch sends an Orb instead of a threat, from 0 to 1.</summary>
+        public double OrbChance { get; set; } = 0.12d;
+
+        /// <summary>How far into a manoeuvre the Dart may be and still count as centered for an incoming Orb.</summary>
+        public double CatchTolerance { get; set; } = 0.1d;
+
+        /// <summary>Dodge experience for every threat that misses the Dart.</summary>
+        public int DodgeXp { get; set; } = 10;
+
+        /// <summary>The bonus dodge experience every Orb brings.</summary>
+        public int OrbXp { get; set; } = 25;
+
+        /// <summary>
+        /// The dodge experience each level takes to reach the next, from the first; the level after the last of them
+        /// is the last.
+        /// </summary>
+        public IReadOnlyList<int> XpPerLevel { get; set; } = new[] { 100, 150, 200, 250, 300, 400, 500, 600, 700, 800 };
+
+        /// <summary>The Orbs the practice challenge asks for.</summary>
+        public int ChallengeTarget { get; set; } = 10;
+
+        /// <summary>
+        /// The streak from which the help for learning, the key hints beside the lanes, stays hidden; a hit,
+        /// which resets the streak, brings it back.
+        /// </summary>
+        public int HelpUntilStreak { get; set; } = 20;
+
+        // ------------------------------------------------------------------ derived
+
+        /// <summary>Seconds from a press until the Dart is back in the middle.</summary>
+        public double PulseSeconds => RiseSeconds + HoldSeconds + ReturnSeconds;
+
+        /// <summary>
+        /// Seconds before a threat arrives at which a move started then just reaches its spot as it arrives: the
+        /// end of the last call. Any later and the move is too late.
+        /// </summary>
+        public double LatestEscapeLead => RiseSeconds * RiseInverse(Math.Min(1d, Math.Max(0d, ReachAmount)));
+
+        /// <summary>
+        /// Seconds from the start of a pulse until a new one can cut it short: once it is back below
+        /// <see cref="ReachAmount"/> on its way to the middle, where it already counts as centered.
+        /// </summary>
+        public double FreeAfterSeconds => RiseSeconds + HoldSeconds + ReturnSeconds * EaseInverse(1d - Math.Min(1d, Math.Max(0d, ReachAmount)));
+
+        /// <summary>How long the last call lasts for a threat at <paramref name="speed"/>.</summary>
+        public double LastCallSecondsAt(double speed)
+        {
+            return LastCallSeconds * BaseSpeed / speed;
+        }
+
+        /// <summary>Seconds before a threat at <paramref name="speed"/> arrives that its last call opens.</summary>
+        public double LastCallLead(double speed)
+        {
+            return LatestEscapeLead + LastCallSecondsAt(speed);
+        }
+
+        /// <summary>The speed of a threat launched at <paramref name="streak"/>, up to the maximum.</summary>
+        public double SpeedAt(int streak)
+        {
+            return Math.Min(MaxSpeed, BaseSpeed + SpeedPerStreak * Math.Max(0, streak));
+        }
+
+        /// <summary>The time planned between launches at <paramref name="streak"/>, down to the minimum.</summary>
+        public double GapAt(int streak)
+        {
+            return Math.Max(MinGap, StartGap - GapPerStreak * Math.Max(0, streak));
+        }
+
+        /// <summary>How far before the Dart a threat at <paramref name="speed"/> appears.</summary>
+        public double SpawnDistance(double speed)
+        {
+            return speed * (CueLeadSeconds + LastCallLead(speed));
+        }
+
+        /// <summary>
+        /// How far into its manoeuvre a pulse has taken the Dart <paramref name="elapsed"/> seconds after it began:
+        /// leaving at once at full speed and easing into 1, holding, and easing back to 0, where it stays. The
+        /// rise starts fast so a press is seen to move the Dart at once.
+        /// </summary>
+        public double PulseAmount(double elapsed)
+        {
+            if (elapsed <= 0d) return 0d;
+            if (elapsed < RiseSeconds) return Rise(elapsed / RiseSeconds);
+
+            double back = elapsed - RiseSeconds - HoldSeconds;
+            if (back <= 0d) return 1d;
+            if (back >= ReturnSeconds) return 0d;
+            return 1d - Ease(back / ReturnSeconds);
+        }
+
+        /// <summary>The pose of a Dart <paramref name="amount"/> of the way into <paramref name="manoeuvre"/>.</summary>
+        public DartPose PoseOf(DodgeManoeuvre manoeuvre, double amount)
+        {
+            if (manoeuvre == DodgeManoeuvre.None || amount <= 0d) return DartPose.Neutral;
+
+            switch (manoeuvre)
+            {
+                case DodgeManoeuvre.Lift: return new DartPose(manoeuvre, amount, LiftTravel * amount, 0d, 0d);
+                case DodgeManoeuvre.Lower: return new DartPose(manoeuvre, amount, -LiftTravel * amount, 0d, 0d);
+                case DodgeManoeuvre.RollLeft:
+                    return new DartPose(manoeuvre, amount, 0d, -SlideTravel * amount, RollDegrees * amount);
+                default:
+                    return new DartPose(manoeuvre, amount, 0d, SlideTravel * amount, -RollDegrees * amount);
+            }
+        }
+
+        /// <summary>
+        /// The spot the Dart is at in <paramref name="pose"/>: its manoeuvre's spot once the manoeuvre is at least
+        /// <see cref="ReachAmount"/> of the way there, the middle before that.
+        /// </summary>
+        public DodgeSpot SpotOf(DartPose pose)
+        {
+            return pose.Amount >= ReachAmount - ReachSlack ? DodgeControls.SpotOf(pose.Manoeuvre) : DodgeSpot.Center;
+        }
+
+        // Out at full speed, easing into the spot.
+        static double Rise(double t)
+        {
+            double left = 1d - t;
+            return 1d - left * left * left;
+        }
+
+        // The t from 0 to 1 at which Rise(t) is y.
+        static double RiseInverse(double y)
+        {
+            return 1d - Math.Pow(1d - y, 1d / 3d);
+        }
+
+        static double Ease(double t)
+        {
+            return t * t * (3d - 2d * t);
+        }
+
+        // The t from 0 to 1 at which Ease(t) is y.
+        static double EaseInverse(double y)
+        {
+            return 0.5d - Math.Sin(Math.Asin(1d - 2d * y) / 3d);
+        }
+
+        // ------------------------------------------------------------------ checking
+
+        /// <summary>
+        /// What is wrong with this tuning, empty when nothing is: values out of range, and a pace, the base one or
+        /// the cap, at which a move pressed somewhere in a last call, edges included, would not have reached its
+        /// spot when the threat arrives.
+        /// </summary>
+        public IReadOnlyList<string> Problems()
+        {
+            var problems = new List<string>();
+            CheckRanges(problems);
+            if (problems.Count > 0) return problems;
+
+            CheckWindow(BaseSpeed, "the base pace", problems);
+            CheckWindow(MaxSpeed, "the cap", problems);
+            return problems;
+        }
+
+        void CheckRanges(List<string> problems)
+        {
+            Positive(LiftTravel, "Lift travel", problems);
+            Positive(SlideTravel, "Slide travel", problems);
+            Positive(RiseSeconds, "Rise", problems);
+            NotNegative(HoldSeconds, "Hold", problems);
+            Positive(ReturnSeconds, "Return", problems);
+            NotNegative(PressBufferSeconds, "Press buffer", problems);
+            if (!(ReachAmount > 0d && ReachAmount <= 1d)) problems.Add("Reach amount must be above 0 and at most 1.");
+            Positive(CueLeadSeconds, "Cue lead", problems);
+            Positive(LastCallSeconds, "Last call", problems);
+            Positive(BaseSpeed, "Base speed", problems);
+            if (!(MaxSpeed >= BaseSpeed)) problems.Add("Max speed must be at least the base speed.");
+            NotNegative(SpeedPerStreak, "Speed per streak", problems);
+            Positive(MinGap, "Min gap", problems);
+            if (!(StartGap >= MinGap)) problems.Add("Start gap must be at least the min gap.");
+            NotNegative(GapPerStreak, "Gap per streak", problems);
+            NotNegative(ResponseMargin, "Response margin", problems);
+            if (!(SalvoChance >= 0d && SalvoChance <= 1d)) problems.Add("Salvo chance must be between 0 and 1.");
+            if (!(BarChance >= 0d && BarChance <= 1d)) problems.Add("Bar chance must be between 0 and 1.");
+            if (!(OrbChance >= 0d && OrbChance <= 1d)) problems.Add("Orb chance must be between 0 and 1.");
+            if (!(CatchTolerance >= 0d && CatchTolerance < ReachAmount))
+                problems.Add("Catch tolerance must be from 0 up to, not including, the reach amount.");
+            if (DodgeXp < 0 || OrbXp < 0) problems.Add("Experience awards cannot be negative.");
+            if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
+            if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");
+
+            IReadOnlyList<int> perLevel = XpPerLevel;
+            if (perLevel == null) problems.Add("The experience per level is missing.");
+            else
+                for (int i = 0; i < perLevel.Count; i++)
+                    if (perLevel[i] <= 0)
+                    {
+                        problems.Add("Every level must take some experience to reach the next.");
+                        break;
+                    }
+        }
+
+        void CheckWindow(double speed, string pace, List<string> problems)
+        {
+            // A press as the last call opens is the earliest before the arrival, one as it ends the latest.
+            double earliest = LastCallLead(speed);
+            double latest = LatestEscapeLead;
+            for (int i = 0; i <= WindowSamples; i++)
+            {
+                double lead = earliest + (latest - earliest) * i / WindowSamples;
+                if (PulseAmount(lead) >= ReachAmount - ReachSlack) continue;
+
+                problems.Add("At " + pace + ", a move pressed " + lead.ToString("0.###", CultureInfo.InvariantCulture)
+                    + " s before a threat arrives is in its last call but does not reach its spot in time.");
+                return;
+            }
+        }
+
+        static void Positive(double value, string name, List<string> problems)
+        {
+            if (!(value > 0d) || double.IsInfinity(value)) problems.Add(name + " must be above zero.");
+        }
+
+        static void NotNegative(double value, string name, List<string> problems)
+        {
+            if (!(value >= 0d) || double.IsInfinity(value)) problems.Add(name + " cannot be negative.");
+        }
+    }
+}
