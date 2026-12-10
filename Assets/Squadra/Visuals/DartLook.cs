@@ -9,7 +9,7 @@ namespace Squadra
     /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
     /// on it), a slot for the battlefield model (filled in stage 3), the materials, the hull's paint for each
     /// owner's color, the engine's four states,
-    /// how far and how fast it banks, the guns' charge glow and how its positioning thrusters fire. Every look provides the same named mount
+    /// how far and how fast it banks, the guns' charge glow, how its positioning thrusters fire and the exhaust's particles. Every look provides the same named mount
     /// points (<see cref="MountNames"/>) and muzzle points (<see cref="MuzzleNames"/>), so effects and upgrades
     /// ask the look where a part sits or a gun fires from instead of guessing an offset per look.
     ///
@@ -75,6 +75,10 @@ namespace Squadra
 
         [Tooltip("The positioning thrusters' vanes underneath, as on top.")]
         [SerializeField] Material thrusterVanesUnder;
+
+        [Tooltip("The exhaust's particles, the thrusters' streaks and flashes and the engine's stream: an additive "
+            + "particle material, which each part tints.")]
+        [SerializeField] Material exhaust;
 
         [Header("Paint")]
         [Tooltip("The hull's paint for each player's palette color. Any other color is deepened by PaintShade, "
@@ -188,6 +192,96 @@ namespace Squadra
         [Min(0f)]
         [SerializeField] float vaneGlowAtFull = 3f;
 
+        [Header("Exhaust")]
+        [Tooltip("Hot streaks a positioning thruster's jet throws out a second while it fires at full; fewer as it "
+            + "fires less.")]
+        [Min(0f)]
+        [SerializeField] float jetStreaksPerSecond = 900f;
+
+        [Tooltip("Hot streaks a jet throws out at once as it lights.")]
+        [Min(0)]
+        [SerializeField] int jetStreaksAtLighting = 12;
+
+        [Tooltip("How hard a jet must fire, from 0 to 1, to throw streaks: the faint tail of a burst throws none.")]
+        [Range(0f, 1f)]
+        [SerializeField] float jetStreaksFrom = 0.08f;
+
+        [Tooltip("How hard a jet must fire, from 0 to 1, to light: rising past it flashes the port and throws the "
+            + "lighting streaks.")]
+        [Range(0f, 1f)]
+        [SerializeField] float jetLightsAt = 0.15f;
+
+        [Tooltip("How fast a jet's streaks leave the port, slowest and fastest, in Dart lengths per second.")]
+        [SerializeField] Vector2 jetStreakSpeed = new Vector2(2.5f, 4.5f);
+
+        [Tooltip("How long a jet's streaks last, shortest and longest, in seconds.")]
+        [SerializeField] Vector2 jetStreakSeconds = new Vector2(0.04f, 0.08f);
+
+        [Tooltip("How thick a jet's streaks leave, thinnest and thickest, in Dart lengths; they thin out as they go.")]
+        [SerializeField] Vector2 jetStreakSize = new Vector2(0.009f, 0.014f);
+
+        [Tooltip("How far a jet's streaks spread from its axis, in degrees.")]
+        [Range(0f, 45f)]
+        [SerializeField] float jetSpread = 7f;
+
+        [Tooltip("How long a jet's streak is drawn for its speed: its speed times this many seconds.")]
+        [Min(0f)]
+        [SerializeField] float jetStreakStretch = 0.022f;
+
+        [Tooltip("How bright a jet's streaks burn: white-hot as they leave, turning to the owner's color.")]
+        [Min(0f)]
+        [SerializeField] float jetStreakBrightness = 2.2f;
+
+        [Tooltip("How much of the Dart's own motion a jet's streaks and flashes keep: the less, the more they trail.")]
+        [Range(0f, 1f)]
+        [SerializeField] float jetKeepsMotion = 0.5f;
+
+        [Tooltip("How fast a jet's streaks and flashes drift back along the Dart, in Dart lengths per second.")]
+        [Min(0f)]
+        [SerializeField] float jetDrift = 1.5f;
+
+        [Tooltip("How big the flash at a port is as its jet lights, in Dart lengths; it swells as it fades.")]
+        [Min(0f)]
+        [SerializeField] float flashSize = 0.055f;
+
+        [Tooltip("How long the flash at a port lasts, in seconds.")]
+        [Min(0.001f)]
+        [SerializeField] float flashSeconds = 0.06f;
+
+        [Tooltip("How bright the flash at a port burns.")]
+        [Min(0f)]
+        [SerializeField] float flashBrightness = 2.5f;
+
+        [Tooltip("Hot streaks the main engine throws out a second for each step of its plume's brightness.")]
+        [Min(0f)]
+        [SerializeField] float streamPerBrightness = 600f;
+
+        [Tooltip("How fast the engine's streaks leave the nozzle, slowest and fastest, in Dart lengths per second.")]
+        [SerializeField] Vector2 streamSpeed = new Vector2(6f, 9f);
+
+        [Tooltip("How long the engine's streaks last, shortest and longest, in seconds.")]
+        [SerializeField] Vector2 streamSeconds = new Vector2(0.07f, 0.13f);
+
+        [Tooltip("How thick the engine's streaks leave, thinnest and thickest, in Dart lengths; they thin out as they go.")]
+        [SerializeField] Vector2 streamSize = new Vector2(0.016f, 0.026f);
+
+        [Tooltip("How far the engine's streaks spread from its axis, in degrees.")]
+        [Range(0f, 45f)]
+        [SerializeField] float streamSpread = 5f;
+
+        [Tooltip("How long the engine's streak is drawn for its speed: its speed times this many seconds.")]
+        [Min(0f)]
+        [SerializeField] float streamStretch = 0.025f;
+
+        [Tooltip("How bright the engine's streaks burn: white-hot as they leave, turning to the owner's color.")]
+        [Min(0f)]
+        [SerializeField] float streamBrightness = 3.5f;
+
+        [Tooltip("How much of the Dart's own motion the engine's streaks keep: the less, the more the stream bends "
+            + "away behind a Dart that moves.")]
+        [Range(0f, 1f)]
+        [SerializeField] float streamKeepsMotion = 0.3f;
+
         public GameObject CloseUpModel => closeUpModel;
 
         public Mesh BattlefieldModel => battlefieldModel;
@@ -209,6 +303,8 @@ namespace Squadra
         public Material ThrusterVanesTop => thrusterVanesTop;
 
         public Material ThrusterVanesUnder => thrusterVanesUnder;
+
+        public Material Exhaust => exhaust;
 
         public float EngineEaseSeconds => engineEaseSeconds;
 
@@ -249,6 +345,52 @@ namespace Squadra
         public float VaneGlowAtRest => vaneGlowAtRest;
 
         public float VaneGlowAtFull => vaneGlowAtFull;
+
+        public float JetStreaksPerSecond => jetStreaksPerSecond;
+
+        public int JetStreaksAtLighting => jetStreaksAtLighting;
+
+        public float JetStreaksFrom => jetStreaksFrom;
+
+        public float JetLightsAt => jetLightsAt;
+
+        public Vector2 JetStreakSpeed => jetStreakSpeed;
+
+        public Vector2 JetStreakSeconds => jetStreakSeconds;
+
+        public Vector2 JetStreakSize => jetStreakSize;
+
+        public float JetSpread => jetSpread;
+
+        public float JetStreakStretch => jetStreakStretch;
+
+        public float JetStreakBrightness => jetStreakBrightness;
+
+        public float JetKeepsMotion => jetKeepsMotion;
+
+        public float JetDrift => jetDrift;
+
+        public float FlashSize => flashSize;
+
+        public float FlashSeconds => flashSeconds;
+
+        public float FlashBrightness => flashBrightness;
+
+        public float StreamPerBrightness => streamPerBrightness;
+
+        public Vector2 StreamSpeed => streamSpeed;
+
+        public Vector2 StreamSeconds => streamSeconds;
+
+        public Vector2 StreamSize => streamSize;
+
+        public float StreamSpread => streamSpread;
+
+        public float StreamStretch => streamStretch;
+
+        public float StreamBrightness => streamBrightness;
+
+        public float StreamKeepsMotion => streamKeepsMotion;
 
         /// <summary>
         /// The hull's paint for an owner shown in <paramref name="color"/>: the shade chosen for a player's
