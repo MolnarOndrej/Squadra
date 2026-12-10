@@ -570,7 +570,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 444171572}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.0150794, y: 0.98491365, z: 0.120016605, w: 0.12374875}
+  m_LocalRotation: {x: 0.0011648835, y: 0.9931824, z: -0.009961755, w: 0.116138354}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -745,9 +745,9 @@ MonoBehaviour:
   backdrop: {fileID: 1952456016}
   paceEaseSeconds: 0.3
   backdropDrift: 0.25
-  planetPosition: {x: 32, y: -12.1, z: 41.6}
+  planetPosition: {x: 32, y: 0.17, z: 45.8}
   planetRadius: 7
-  starPosition: {x: -12, y: -12, z: 48}
+  starPosition: {x: -12, y: 1.1, z: 51.5}
   starSize: 2.6
   starColor: {r: 9, g: 7, b: 5, a: 1}
   flareIntensity: 0.8
@@ -816,8 +816,8 @@ MonoBehaviour:
   laserMaterial: {fileID: 2100000, guid: f5d2234f96d9ac5469b50dc6442e74e9, type: 2}
   glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
   effects: {fileID: 1088746733}
-  cameraOffset: {x: 0, y: 2.6, z: -3.6}
-  lookAt: {x: 0, y: -0.5, z: 0.5}
+  cameraOffset: {x: 0, y: 0.85, z: -2.1}
+  lookAt: {x: 0, y: -0.15, z: 0.5}
   fieldOfView: 50
   follow: 0.2
   followLag: 0.12
@@ -841,8 +841,8 @@ MonoBehaviour:
   flyOnSpeedUp: 2.5
   flyOnDistance: 14
   laserPast: 0.25
-  hintDistance: 1.6
-  hintOffset: 0.9
+  hintDistance: 0.75
+  hintOffset: 0.65
   laneClear: 0.5
   hintClear: 1
   frameAcross: {x: 2.4, y: 7}

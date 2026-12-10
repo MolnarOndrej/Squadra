@@ -43,6 +43,7 @@ Simulated keys and pointer clicks do not reach the game while the editor is not 
 | Zoom, Home, the end-of-mission ease | `CameraRig.Lens.Zoom(steps)`, `.ShowWholeMap()`, `.Lock()` |
 | A Showcase preset, model or flight | `Showcase.ShowView(view)`, `.ShowModel(index)`, `.SetFlying(bool)`; the model's controls through `Showcase.Paint`, `.Engine`, `.Bank`, `.Charge`, and its points through `.Points` (the Dart's engine eases into a new state over about a third of a second: capture a moment later) |
 | The Showcase camera at an angle and zoom | `ShowcaseCamera.Show(view, height)`; its drag and wheel only with queued mouse input, as the battlefield camera's |
+| A move in Dodge Practice | `DodgePracticeRun.Run.Press(DodgeKey.W)`, then `.Release(DodgeKey.W)` the next frame; a threat's last call is `Incoming.LastCallOpens` to `LastCallCloses` in `Run.InFlight`, and `Incoming.EscapedBy(manoeuvre)` says which moves dodge it |
 
 - Menu hover cues are counted in `MenuAudio.HoverCount`; a synthetic pointer move can count twice.
 - **The Showcase:** `ShowView` keeps the model's paint, `ShowModel` resets it to the palette's blue. The wheel zooms in no closer than the model's closest view × 0.15 (for the Dart a view height of about 0.30): judge a close-up model's flaws there, since a capture nearer than that shows what the player can't see. A point of the Dart from `build_dart.py` at (x, y, z) is at (x, y, −z) in its hull's local space.
@@ -55,6 +56,7 @@ Separate tool calls take seconds each, too slow to catch a moment of a battle. F
 
 - The callback must ignore the match being torn down (`if (game.Match == first) return;`) and find `GameController` and `FleetLayer` again on every tick; otherwise its first step acts on the old match and logs a MissingReferenceException from `DartSwarm`.
 - `Time.timeScale` slows or speeds a match for such a run; set it back to 1. With a raised time scale and slow successive evals, match time runs far ahead between calls: condition on state, not on elapsed time.
+- **Dodge Practice runs on `Time.unscaledDeltaTime`,** which `Time.captureDeltaTime` does not fix, so it can't be stepped that way. For frame-exact or frozen captures, switch `DodgePracticeRun` off and do what its `Update` does from the callback: `Run.Advance`, `Stage.Show`, the scenery's `Advance`, the effects' `Flow` and `Hud.Tick` (the private `scenery` and `effects`, and for the hit-stop and the last call's slow motion `stopLeft`, `slowLeft` and `SlowMotion()`, by reflection), with a fixed step; switch it back on at the end. With a step of 0 the frame holds still, so camera fields or Dart look values can be swapped between captures of one moment.
 - For menus, a scheduled script (`root.schedule.Execute(...).StartingIn(t)`, 250 ms apart) that sends UI events and logs focus, `MenuAudio.HoverCount` and the mode per step does the same.
 
 ### Before-and-after dumps
