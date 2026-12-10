@@ -30,8 +30,13 @@ namespace Squadra
     /// A bolt is a white-hot core with a fading tail behind it and a light that glints on the hull as it passes;
     /// an Orb, a small cut amber crystal (<see cref="OrbModel"/>), carries a golden light. A hit flashes a shield ring round the Dart, throws sparks and shakes the camera;
     /// a last-call dodge turns the dodged threat's lasers into a golden streak and bursts an Orb out of the near
-    /// miss. Each move puffs thruster gas away from where the Dart goes and opens up its engine. The camera trails
-    /// a little of the Dart's move, a moment late, and keeps its heading.
+    /// miss. Each move opens up the Dart's engine. The camera trails a little of the Dart's move, a moment late, and
+    /// keeps its heading.
+    ///
+    /// The Dart's positioning thrusters fire for the motion drawn: the stage tells the model every frame how the
+    /// Dart's move, its lean, its swing past the middle and its settle change its motion, and the model fires a
+    /// burst away from each move as it starts and against it as the Dart slows. A hit's knock is the bolt's push,
+    /// not the Dart's, and fires nothing.
     ///
     /// The Dart flies its moves rather than sliding: it leans into how fast it is moving, its nose pitching up as
     /// it lifts and down as it lowers and turning toward a roll's slide, and on coming back to the middle it
@@ -213,6 +218,12 @@ namespace Squadra
         Renderer shieldRenderer;
         IEngineControl engine;
         IClockControl modelClock;
+        IThrusterControl thrusters;
+        bool flying;
+        Vector3 flownAt;
+        Quaternion flownTurn = Quaternion.identity;
+        Vector3 flownVelocity;
+        Vector3 flownSpin;
         bool engineOpen;
         Light flash;
         Vector3 cameraFollow;
@@ -467,16 +478,12 @@ namespace Squadra
             PlaceCamera(deltaTime);
         }
 
-        /// <summary>
-        /// A manoeuvre begins: thruster gas puffs out on the side the Dart moves away from, and the view widens a
-        /// touch.
-        /// </summary>
+        /// <summary>A manoeuvre begins: the view widens a touch.</summary>
         public void Manoeuvre(DodgeManoeuvre manoeuvre)
         {
             if (pivot == null) return;
 
             Kick(now, moveKick);
-            if (effects != null) effects.Puff(DartPoint, transform.TransformDirection(-Heading(manoeuvre)));
         }
 
         void Kick(double at, float size)
@@ -532,6 +539,7 @@ namespace Squadra
             float settle = Swing((float)((now - settleAt) / settleSeconds));
             move += settleFrom * (settleOvershoot * settle);
             roll += settleRollFrom * settleRoll * settle;
+            Fly(move, Quaternion.Euler(-lean.x, lean.y, roll), deltaTime);
 
             // A hit pushes the Dart along the bolt's way at once and lets it wobble back.
             float knock = (float)((now - hitAt) / knockSeconds);
@@ -553,23 +561,32 @@ namespace Squadra
             if (on) flash.intensity = hullFlash * (1f - lit) * (1f - lit);
         }
 
+        // Tells the model how the motion the Dart flies itself changed since the last frame, as the world sees it,
+        // so its thrusters fire for it. A still drill changes nothing.
+        void Fly(Vector3 at, Quaternion turn, float deltaTime)
+        {
+            if (thrusters == null || deltaTime <= 0f) return;
+
+            Vector3 velocity = (at - flownAt) / deltaTime;
+            (turn * Quaternion.Inverse(flownTurn)).ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            Vector3 spin = Mathf.Abs(angle) > 1e-4f ? axis * (angle / deltaTime) : Vector3.zero;
+            if (flying)
+                thrusters.ChangeMotion(transform.TransformVector(velocity - flownVelocity),
+                    transform.TransformDirection(spin - flownSpin));
+
+            flying = true;
+            flownAt = at;
+            flownTurn = turn;
+            flownVelocity = velocity;
+            flownSpin = spin;
+        }
+
         // A swing past the middle and back, dying away over t from 0 to 1: first the way past, then a little back.
         static float Swing(float t)
         {
             if (t < 0f || t >= 1f) return 0f;
             return -Mathf.Sin(t * Mathf.PI * 2f) * (1f - t) * (1f - t);
-        }
-
-        static Vector3 Heading(DodgeManoeuvre manoeuvre)
-        {
-            switch (manoeuvre)
-            {
-                case DodgeManoeuvre.Lift: return Vector3.up;
-                case DodgeManoeuvre.Lower: return Vector3.down;
-                case DodgeManoeuvre.RollLeft: return Vector3.left;
-                case DodgeManoeuvre.RollRight: return Vector3.right;
-                default: return Vector3.zero;
-            }
         }
 
         void ShowShield()
@@ -873,9 +890,11 @@ namespace Squadra
             if (engine != null) engine.Engine = EngineState.Cruising;
             IBankControl bank = model.GetComponentInChildren<IBankControl>();
             if (bank != null) bank.Bank = 0f;
-            // The engine's easing, flicker and puffs keep the drill's time, pausing and slowing with it.
+            // The engine's easing, flicker and puffs and the thrusters' bursts keep the drill's time, pausing and
+            // slowing with it.
             modelClock = model.GetComponentInChildren<IClockControl>();
             if (modelClock != null) modelClock.TakeClock();
+            thrusters = model.GetComponentInChildren<IThrusterControl>();
         }
 
         Slot BuildSlot(int index, Mesh tail, Mesh crystal)

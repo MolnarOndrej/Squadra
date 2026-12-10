@@ -92,7 +92,8 @@ BAKE_MARGIN = TEXTURE_SIZE * 6 // 2048
 # The Dart's materials
 
 PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLOW, SHIELD_NODE, MARKER, \
-    LABEL, LEADER = range(12)
+    LABEL, LEADER, THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER, THRUSTER_VANES_TOP, THRUSTER_VANES_UNDER = range(16)
+MATERIAL_COUNT = 16
 
 # The guns' charge glow has a color of its own: not an owner's, not the sensor eye's cyan, not the engine's
 # hot white. Per-Dart battles will give shots one look and the charge glow follows it; until then this
@@ -111,18 +112,25 @@ SURFACES = {
     EYE: (hex_linear(0x7FEFFF), 0.0, 0.3),
     ENGINE_GLOW: (hex_linear(0x1C1D22), 0.0, 0.4),
     CHARGE_GLOW: (hex_linear(0xB07848), 0.9, 0.35),
+    THRUSTER_GLOW_TOP: (hex_linear(0x1C1D22), 0.0, 0.4),
+    THRUSTER_GLOW_UNDER: (hex_linear(0x1C1D22), 0.0, 0.4),
+    THRUSTER_VANES_TOP: (hex_linear(0x5A6068), 0.65, 0.42),
+    THRUSTER_VANES_UNDER: (hex_linear(0x5A6068), 0.65, 0.42),
 }
 
 # The materials the export carries, by name; Unity puts the Dart look's own in their place. Every surface the
 # maps describe is one hull material; the glows and the plumes have their own, since they are set at runtime.
 HULL, EXPORT_EYE, EXPORT_ENGINE_GLOW, EXPORT_CHARGE_GLOW, PLUME = range(5)
+# The thrusters' glows come after them, each kept as its own material: a ring or vanes, on top or underneath.
+THRUSTER_GLOWS = (THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER, THRUSTER_VANES_TOP, THRUSTER_VANES_UNDER)
 EXPORT_SLOT = {PAINT: HULL, GUNMETAL: HULL, GRAPHITE: HULL, HEAT_RIM: HULL, NOZZLE_INSIDE: HULL,
                SHIELD_NODE: HULL, EYE: EXPORT_EYE, ENGINE_GLOW: EXPORT_ENGINE_GLOW,
                CHARGE_GLOW: EXPORT_CHARGE_GLOW}
+EXPORT_SLOT.update({glow: PLUME + 1 + i for i, glow in enumerate(THRUSTER_GLOWS)})
 
 
 def make_materials():
-    materials = [None] * 12
+    materials = [None] * MATERIAL_COUNT
     materials[PAINT] = make_material("DartPaint", hex_linear(0x3FA9FF), 0.0, 0.62)
     materials[GUNMETAL] = make_material("DartGunmetal", hex_linear(0x50565E), 0.5, 0.55)
     materials[GRAPHITE] = make_material("DartGraphite", hex_linear(0x2A2E34), 0.5, 0.6)
@@ -137,6 +145,15 @@ def make_materials():
     materials[MARKER] = make_material("ReviewMarker", (0, 0, 0), 0.0, 1.0, hex_linear(0xFFD166), 4.0)
     materials[LABEL] = make_material("ReviewLabel", (0, 0, 0), 0.0, 1.0, hex_linear(0xE6ECFF), 1.0)
     materials[LEADER] = make_material("ReviewLeader", (0, 0, 0), 0.0, 1.0, hex_linear(0x8791B0), 0.8)
+    # The positioning thrusters' light rings, faintly lit at rest, and their vanes, bare metal at rest: the Dart look
+    # brightens both with each thruster's thrust, on the side it fires from, and colors them the owner's color. A
+    # material for each, on each side, since the two glow unlike at rest and each side lights apart.
+    for side, ring, vanes in (("Top", THRUSTER_GLOW_TOP, THRUSTER_VANES_TOP),
+                              ("Under", THRUSTER_GLOW_UNDER, THRUSTER_VANES_UNDER)):
+        materials[ring] = make_material("DartThrusterGlow" + side, hex_linear(0x1C1D22), 0.0, 0.4,
+                                        hex_linear(0x5CE6FF), 3.0)
+        materials[vanes] = make_material("DartThrusterVanes" + side, hex_linear(0x50565E), 0.5, 0.55,
+                                         hex_linear(0x5CE6FF), 0.0)
     return materials
 
 
@@ -224,33 +241,17 @@ A_RETRO = (0.262, 0.042, -0.0272)    # front of each retro jet's pod, hanging un
 A_ENGINE = (-0.377, 0.0, 0.0)        # front of the engine collar
 A_SHIELD_X = -0.064
 A_EYE = (0.489, 0.0, 0.0)            # the sensor eye's centre, on the needle's axis where the nose ends
-# The two blocks beside the spine: front and back, and how far out they reach.
-A_BLOCK = (0.016, 0.071, 0.058)
-# The plate each block stands on: how far it reaches past the block, how high it stands above the blue panel
-# and how deep it sinks into it. Short enough to stay a sharp edge (bevel_weights), with no rounded corner to glint.
-A_BLOCK_BASE = (0.003, 0.0010, 0.0006)
-# How far the blocks' hidden ends and feet reach into the spine and the base plate: more than the bevel's width
-# (EDGE_BEVEL), whose rounded edges and corners there would otherwise show a notch where the block meets the slope,
-# and a glinting corner at the block's foot.
-BLOCK_BURIED = 0.0025
-
-
-def block_top(x):
-    """The blocks' flat top: a little below the crease between the spine's side and its ledge."""
-    tw, ht, sw, kw, kb = body_section(x)
-    hs = shoulder_height(x, sw)
-    return upper_crease(tw, ht, sw, hs)[1] - 0.002
-
-
-def slope_y(x, z):
-    """How far out from the centre line the slope beside the spine is at height z, less BLOCK_BURIED: where the
-    blocks' inner ends lie, inside the spine, so they run into the slope with no gap."""
-    tw, ht, sw, kw, kb = body_section(x)
-    hs = shoulder_height(x, sw)
-    mw, mh = upper_crease(tw, ht, sw, hs)
-    if z <= hs:
-        return sw - BLOCK_BURIED
-    return mw + (sw - mw) * (mh - z) / (mh - hs) - BLOCK_BURIED
+# The positioning thrusters (specifications/dart-positioning-thrusters-spec.md): round ports through the hull that
+# fire up or down to lift, lower and roll the Dart. (x, y, the radius of the hole they sit in), the y of the left
+# one: one in each wing's blue panel where the slotted grilles were, and a larger one on the spine ahead of the
+# shield hatch. Smaller than the concept draws them, which the spine's flat top couldn't hold (about 0.047 wide
+# there, between sides that fall almost straight down); the author chose that, and then a fifth larger than the
+# spine's top held, with the top widened round the spine thruster to fit it (A_SPINE_SWELL).
+A_THRUSTER_WING = (-0.290, 0.140, 0.0211)
+A_THRUSTER_SPINE = (0.045, 0.0, 0.0247)
+# The spine's flat top swells round the spine thruster, so the port lies on it with room beside it for the bevel along
+# the top's edges: (how much wider each side it is at the port, how far ahead and behind the swell reaches).
+A_SPINE_SWELL = (0.0045, 0.055)
 # The sensor vent behind the nose: (x, half width, depth) from its square back to its point.
 A_VENT = [(0.408, 0.0048, 0.0075), (0.446, 0.0048, 0.0035), (0.462, 0.0, 0.0005)]
 
@@ -321,8 +322,18 @@ BODY_CURVES = [smooth_through([s[0] for s in A_BODY], [s[i] for s in A_BODY]) fo
 
 
 def body_section(x):
-    """The body's cross-section at x, on smooth curves through the stations."""
-    return tuple(curve(x) for curve in BODY_CURVES)
+    """The body's cross-section at x, on smooth curves through the stations, its flat top swelling round the spine
+    thruster."""
+    tw, ht, sw, kw, kb = (curve(x) for curve in BODY_CURVES)
+    return tw + spine_swell(x), ht, sw, kw, kb
+
+
+def spine_swell(x):
+    """How much wider each side the spine's flat top is at x for the spine thruster (A_SPINE_SWELL): a smooth swell,
+    widest at the port, easing in and out with no turn where it starts or ends, so a reflection runs on unbroken."""
+    extra, reach = A_SPINE_SWELL
+    along = (x - A_THRUSTER_SPINE[0]) / reach
+    return extra * (0.5 + 0.5 * math.cos(math.pi * along)) if abs(along) < 1 else 0.0
 
 
 # The body's and the cover's rings stand at their stations and in between at most this far apart, so their
@@ -354,7 +365,7 @@ def body_profile(x, tw, ht, sw, kw, kb):
 
 def upper_crease(tw, ht, sw, hs):
     """Where the spine's steep side meets the lower ledge that runs out to the wing root. The ledge carries
-    the grilles at the rear and the two blocks."""
+    the grilles at the rear."""
     return tw + 0.45 * (sw - tw), hs + 0.25 * (ht - hs)
 
 
@@ -677,10 +688,10 @@ def vent_floor(x):
     return body_section(x)[1] - A_VENT[-1][2]
 
 
-def block_solid(part, corners, material):
+def solid_box(part, corners, material):
     """A six-sided solid from its eight corners, the four round one end and then the four round the other in the
-    same order. Built side by side as quads: a convex hull splits each side into triangles, one way on the left
-    block and the other way on the right, and the bevels then rounded the two blocks' corners unlike."""
+    same order. Built side by side as quads: a convex hull splits each side into triangles, one way on a left part
+    and the other way on its mirror on the right, and the bevels then round the two sides' corners unlike."""
     verts = [part.bm.verts.new(c) for c in corners]
     sides = [(0, 1, 2, 3), (7, 6, 5, 4)] + [(i, 4 + i, 4 + (i + 1) % 4, (i + 1) % 4) for i in range(4)]
     faces = [part.bm.faces.new([verts[i] for i in side]) for side in sides]
@@ -690,7 +701,7 @@ def block_solid(part, corners, material):
 
 def build_body(materials):
     """The faceted fuselage: a blue upper body with a flat top over a grey lower body and keel, ending in
-    the needle nose. The two blocks beside the spine belong to it too."""
+    the needle nose."""
     part = Part("Hull.Body")
     bm = part.bm
     rings = [[bm.verts.new((x, y, z)) for y, z in body_profile(x, *body_section(x))]
@@ -709,35 +720,13 @@ def build_body(materials):
     bmesh.ops.recalc_face_normals(bm, faces=faces)
     # The needle beyond the sensor eye.
     part.lathe([(0.488, 0.0), (0.488, 0.0042), (0.509, 0.0)], [GUNMETAL, GUNMETAL], segments=SMALL_ROUND)
-    # The two blocks beside the spine, sunk into it as the concept's section through them draws: a low base
-    # plate on the wing's blue panel and the block on it, both running into the spine's slope, which rises on
-    # from the block's top. Nothing of their inner ends shows: standing clear of the slope, they left a slot
-    # beside it and a short wall at the base's end, whose corners glinted as spots.
-    reach, raise_, sunk = A_BLOCK_BASE
-    ends = (A_BLOCK[0] - reach, A_BLOCK[1] + reach)
-    # Level, a little above the panel where it is highest, beside the spine, and into it where it is lowest.
-    base_top = max(panel_top(x, body_section(x)[2]) for x in ends) + raise_
-    bottom = min(panel_top(x, A_BLOCK[2] + reach) for x in ends) - sunk
-    for sign in (1, -1):
-        wedge, base = [], []
-        for x in (A_BLOCK[0], A_BLOCK[1]):
-            low, top = base_top - BLOCK_BURIED, block_top(x)
-            wedge += [(x, sign * y, z) for y, z in ((slope_y(x, low), low), (A_BLOCK[2], low), (A_BLOCK[2], top),
-                                                    (slope_y(x, top), top))]
-        for x in ends:
-            base += [(x, sign * y, z) for y, z in ((slope_y(x, bottom), bottom), (A_BLOCK[2] + reach, bottom),
-                                                   (A_BLOCK[2] + reach, base_top), (slope_y(x, base_top), base_top))]
-        block_solid(part, wedge, GUNMETAL)
-        # The same metal as the block: the rounding where they meet takes one of the two, the block's on one
-        # side and the base's on the other when they differed.
-        block_solid(part, base, GUNMETAL)
     body = part.finish(materials)
     return body
 
 
 def wing_cutters(materials):
     """What is carved into the wing: the gun bays in the nose ledges (the body's side is each bay's inner
-    wall) and the vents."""
+    wall) and the positioning thrusters' holes."""
     part = Part("WingCutters")
     gx, gy, gz = A_GUN
     for sign in (1, -1):
@@ -754,7 +743,7 @@ def wing_cutters(materials):
                   (0.112, 0.0045), (0.112, 0.0)]
         part.lathe([(gx + x, r) for x, r in trough], [NOZZLE_INSIDE] * (len(trough) - 1), segments=48,
                    centre=(0, sign * gy, gz))
-    wing_vents(part)
+    thruster_holes(part, THRUSTER_GROW["wing"])
     panel_pockets(part)
     return part.finish(materials)
 
@@ -770,26 +759,17 @@ def panel_pockets(part):
 
 
 def panel_cutters(materials):
-    """What is carved into the blue panels: the vents."""
+    """What is carved into the blue panels: the positioning thrusters' holes."""
     part = Part("PanelCutters")
-    wing_vents(part)
+    thruster_holes(part, THRUSTER_GROW["panels"])
     return part.finish(materials)
 
 
-def body_cutters(materials):
-    """What is carved into the body: the holes in the two blocks, the sensor vent and the grilles beside the
-    spine."""
+def body_cutters(materials, piece):
+    """What is carved into the body or the cover (piece): the spine thruster's hole, the sensor vent and the
+    grilles beside the spine."""
     part = Part("BodyCutters")
-    # The two round sockets in the top of each block, and the short slot between them.
-    for sign in (1, -1):
-        for x in (0.030, 0.057):
-            z = block_top(x)
-            points = [(x + 0.0033 * math.cos(2 * math.pi * i / 16), sign * 0.047 + 0.0033 * math.sin(2 * math.pi * i / 16),
-                       h) for i in range(16) for h in (z - 0.003, z + 0.03)]
-            part.convex(points, NOZZLE_INSIDE)
-        z = block_top(0.0435)
-        part.convex([(x, sign * 0.047 + dy, h) for x in (0.0405, 0.0465) for dy in (-0.0007, 0.0007)
-                     for h in (z - 0.0015, z + 0.03)], NOZZLE_INSIDE)
+    thruster_holes(part, THRUSTER_GROW[piece])
     # The sensor vent on the spine behind the nose: square at the back, pointed at the front, its floor
     # ramping up from a deep back to nothing at the tip.
     points = []
@@ -820,24 +800,28 @@ def body_cutters(materials):
     return part.finish(materials)
 
 
+# How much wider than a port's own hole each piece of the hull is cut. The pieces overlap inside the hull (the cover
+# dips into the body, the wing runs through it, the panels' inner edges reach under it), so each is cut a little
+# wider than the others, and no two pieces' hole walls lie one on the other, where they would flicker. The lip
+# reaches further (THRUSTER_OVER), so it covers the steps at the surface.
+THRUSTER_GROW = {"body": 0.0, "cover": 0.0001, "panels": 0.0002, "wing": 0.0003}
+
+
+def thruster_holes(part, grow):
+    """The holes the positioning thrusters sit in, straight through the hull, `grow` wider than the ports' own.
+    Cut with the piece's other cutters in one go: cut on their own, afterwards, they changed how those came out
+    (the sensor vent no longer the same in the cover and the body, folds where the pockets' floors meet)."""
+    for x, y, radius in thruster_places():
+        part.convex([(x + (radius + grow) * math.cos(a), y + (radius + grow) * math.sin(a), z)
+                     for a in thruster_angles() for z in (-0.2, 0.2)], NOZZLE_INSIDE)
+
+
 # The tail grilles' slots: how many a side, the first and last one's centre (the first just clear of the tail
 # housing), and half a slot's width along the body.
 GRILLE_SLOTS = 16
 GRILLE_FROM = -0.314
 GRILLE_TO = -0.186
 GRILLE_HALF_WIDTH = 0.0022
-
-
-def wing_vents(part):
-    """The vents on the wings: six bars, each slanting outward toward the nose, stacked across."""
-    for sign in (1, -1):
-        u = Vector((0.95, sign * 0.31, 0)).normalized()
-        v = Vector((-u.y, u.x, 0))
-        centre = Vector((-0.286, sign * 0.141, 0))
-        for i in range(6):
-            c = centre + v * (0.0085 * (i - 2.5))
-            c.z = wing_thickness(c.x, c.y) / 2 - 0.002  # deeper than the panel's pocket, however the wing tilts
-            part.convex(oriented_box(c, (u, v, (0, 0, 1)), (0.016, 0.003, 0.005)), NOZZLE_INSIDE)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -955,6 +939,179 @@ def build_shield_emitter(materials, mount):
     return obj
 
 
+# ---------------------------------------------------------------------------------------------------------
+# The positioning thrusters. Each is a round port set into its hole through the hull, as the close-up concept
+# (dart-a3-positioning-thruster-closeup.png) draws it: a thin titanium lip flush with the surface; just inside it a
+# band sloping in and down that carries a ring of light segments; then a short wall down to a ring of fine radial
+# vanes, like a turbine's stator, round an open centre half the port's width; and the dark bore through to the same,
+# mirrored, on the underside. Everything follows the hull's surface round the port, top and bottom, so the lip sits
+# flush however the surface tilts.
+
+THRUSTER_SEGMENTS = 72       # round the port; the hole is cut with the same, so the lip covers its edge
+THRUSTER_OVER = 0.0006       # how far the lip reaches past the hole's edge, covering the seam
+THRUSTER_PROUD = 0.0003      # how far the lip stands above the surface: a hair, so it never lies in its plane
+THRUSTER_LIP = 0.0012        # how far the lip reaches in from the hole's edge
+THRUSTER_BAND = 0.0014       # how far the band of lights reaches in, and down, at 45 degrees
+THRUSTER_FLOOR = 0.0050      # how far below the surface the vanes stand, on the floor round the bore
+THRUSTER_VANE_HEIGHT = 0.0022
+THRUSTER_VANE_WIDTH = 0.0006
+THRUSTER_VANE_COUNT = 36     # an even number, so the vanes are mirrored across the port's centre line
+THRUSTER_OPEN = 0.5          # the open centre's width, as a share of the hole's
+JET = (8, [(0.0, 0.9), (0.15, 1.0), (0.5, 0.6), (1.0, 0.0)])
+
+
+def thruster_light(segment):
+    """Whether a segment of the band round the port is lit: two of every three, in a pattern the same mirrored
+    across the port's centre line, so the left and right wing ports match."""
+    return segment % 3 != 1
+
+
+def thruster_places():
+    """Each thruster's (x, y, radius): the left wing's, the right wing's, the spine's."""
+    x, y, radius = A_THRUSTER_WING
+    return [(x, y, radius), (x, -y, radius), A_THRUSTER_SPINE]
+
+
+def thruster_angles():
+    # Started half a step round, so no corner of the port lies on its centre line, where the left and right wing
+    # ports' mirrored corners would otherwise differ.
+    return [2 * math.pi * (i + 0.5) / THRUSTER_SEGMENTS for i in range(THRUSTER_SEGMENTS)]
+
+
+def thruster_surfaces(x0, y0):
+    """The hull's top and underside round the thruster at (x0, y0), as functions of (x, y)."""
+    if abs(y0) > 0.05:
+        return panel_top, lambda x, y: -wing_bottom(x, y)
+    return (lambda x, y: body_surface(x, y) + A_COVER_THICKNESS), (lambda x, y: -body_section(x)[4])
+
+
+def build_thruster(materials, hull, name, x0, y0, radius):
+    """One positioning thruster on its mount point, which stands at the port's centre halfway between the hull's
+    top and underside, its +Z along the Dart's top. Its two jets stream from the open centre, one up and one down."""
+    top, bottom = thruster_surfaces(x0, y0)
+    mid = (top(x0, y0) + bottom(x0, y0)) / 2
+    mount = empty("Mount." + name, hull, (x0, y0, mid))
+    part = Part(name)
+    bm = part.bm
+    angles = thruster_angles()
+
+    def point(r, a, surface, offset):
+        x, y = x0 + r * math.cos(a), y0 + r * math.sin(a)
+        return (x - x0, y - y0, surface(x, y) + offset - mid)
+
+    out = radius + THRUSTER_OVER
+    lip = radius - THRUSTER_LIP
+    wall = lip - THRUSTER_BAND
+    bore = THRUSTER_OPEN * radius
+    # The liner's profile, round from the lip on top, down the bore and back up its outside, buried in the hull:
+    # (radius, surface, offset from it, material of the stretch to the next point).
+    profile = [(out, top, THRUSTER_PROUD, SHIELD_NODE), (lip, top, THRUSTER_PROUD, THRUSTER_GLOW_TOP),
+               (wall, top, THRUSTER_PROUD - THRUSTER_BAND, GRAPHITE), (wall, top, -THRUSTER_FLOOR, NOZZLE_INSIDE),
+               (bore, top, -THRUSTER_FLOOR, NOZZLE_INSIDE), (bore, bottom, THRUSTER_FLOOR, NOZZLE_INSIDE),
+               (wall, bottom, THRUSTER_FLOOR, GRAPHITE),
+               (wall, bottom, THRUSTER_BAND - THRUSTER_PROUD, THRUSTER_GLOW_UNDER),
+               (lip, bottom, -THRUSTER_PROUD, SHIELD_NODE), (out, bottom, -THRUSTER_PROUD, GRAPHITE)]
+    rings = [[bm.verts.new(point(r, a, surface, offset)) for a in angles] for r, surface, offset, _ in profile]
+    faces = []
+    for i, (_, _, _, material) in enumerate(profile):
+        j = (i + 1) % len(profile)
+        for k in range(THRUSTER_SEGMENTS):
+            n = (k + 1) % THRUSTER_SEGMENTS
+            face = bm.faces.new((rings[i][k], rings[i][n], rings[j][n], rings[j][k]))
+            if material in (THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER):
+                face.material_index = material if thruster_light(k) else GRAPHITE
+            else:
+                face.material_index = material
+            faces.append(face)
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    # The vanes, standing on the floor from the wall (into it a little, so no seam shows) to the open centre.
+    half = THRUSTER_VANE_WIDTH / 2
+    for surface, sign, vanes in ((top, -1, THRUSTER_VANES_TOP), (bottom, 1, THRUSTER_VANES_UNDER)):
+        floor, crest = sign * THRUSTER_FLOOR, sign * (THRUSTER_FLOOR - THRUSTER_VANE_HEIGHT)
+        for i in range(THRUSTER_VANE_COUNT):
+            a = 2 * math.pi * i / THRUSTER_VANE_COUNT
+            corners = []
+            for r in (bore, wall + 0.0003):
+                spread = half / r
+                corners += [point(r, a + da, surface, h) for da, h in ((-spread, floor + sign * 0.0002),
+                                                                       (spread, floor + sign * 0.0002),
+                                                                       (spread, crest), (-spread, crest))]
+            solid_box(part, corners, vanes)
+    thruster = part.finish(materials, parent=mount)
+    for jet, surface, sign in (("Up", top, 1), ("Down", bottom, -1)):
+        plume = build_plume(name + ".Jet." + jet, materials, thruster,
+                            (0, 0, surface(x0, y0) - sign * THRUSTER_FLOOR - mid), 0, bore, JET)
+        plume.rotation_euler = (0, -sign * math.pi / 2, 0)  # its +X streams out of the port
+    return mount
+
+
+def mesh_mass(bm):
+    """A closed mesh's volume and its moment about the origin, as if solid metal throughout."""
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    volume, moment = 0.0, Vector((0, 0, 0))
+    for face in bm.faces:
+        a, b, c = (loop.vert.co for loop in face.loops)
+        part = a.dot(b.cross(c)) / 6.0
+        volume += part
+        moment += part * (a + b + c) / 4.0
+    return volume, moment
+
+
+def solid_mass(overlapping, apart):
+    """The volume and moment of the hull's closed pieces together. Those that overlap (the body round the wing, the
+    cover's edge dipping into the body, the tail's root) are counted once where they do: a copy of the first joined
+    by boolean union with the rest. Those apart, which meet the others only at their edges (the panels in their
+    pockets), add their own: joined in the same union, they came out lopsided, a few millimetres to one side."""
+    union = bpy.data.objects.new("Mass", overlapping[0].data.copy())
+    bpy.context.scene.collection.objects.link(union)
+    for other in overlapping[1:]:
+        modifier = union.modifiers.new("Union", "BOOLEAN")
+        modifier.operation = "UNION"
+        modifier.solver = "EXACT"
+        modifier.object = other
+        modifier.use_self = True
+    mesh = bpy.data.meshes.new_from_object(union.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    old = union.data
+    bpy.data.objects.remove(union)
+    bpy.data.meshes.remove(old)
+    total, moment = 0.0, Vector((0, 0, 0))
+    for data in [mesh] + [obj.data for obj in apart]:
+        bm = bmesh.new()
+        bm.from_mesh(data)
+        volume, part = mesh_mass(bm)
+        bm.free()
+        total += volume
+        moment += part
+    bpy.data.meshes.remove(mesh)
+    return total, moment
+
+
+def centre_of_mass(root, hull_mass):
+    """The Dart's centre of mass, from its volume as if every part were solid metal alike: the hull from its closed
+    pieces (hull_mass, from solid_mass), each part on it by its own volume, and the open ones (the engine's bell and
+    the guns, turned round their axes) filled in, as their convex hulls."""
+    bpy.context.view_layer.update()
+    total, moment = hull_mass
+    for obj in low_meshes(root):
+        if obj.name == "Hull":
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.transform(obj.matrix_world)
+        if not all(e.is_manifold for e in bm.edges):
+            filled = bmesh.new()
+            result = bmesh.ops.convex_hull(filled, input=[filled.verts.new(v.co) for v in bm.verts])
+            bmesh.ops.delete(filled, geom=list({v for v in result["geom_interior"] + result["geom_unused"]
+                                                if isinstance(v, bmesh.types.BMVert)}), context="VERTS")
+            bm.free()
+            bm = filled
+        volume, part = mesh_mass(bm)
+        bm.free()
+        total += volume
+        moment += part
+    return moment / total
+
+
 def build_sensor_eye(materials, hull):
     """The glowing sensor eye: a ball at the nose's tip, the needle running out of it, as in the concept's nose detail.
     Its back half lies inside the nose; set further back and larger, it broke out through the nose's thin sides
@@ -1024,7 +1181,7 @@ def build_plume(name, materials, parent, location, turn, radius, shape):
     return obj
 
 
-PLUME_INDEX = 12  # after the twelve materials of make_materials
+PLUME_INDEX = MATERIAL_COUNT  # after the materials of make_materials
 
 
 def plume_material():
@@ -1042,16 +1199,16 @@ def build_dart():
     panels = build_wing_panels(materials)
     body = build_body(materials)
     cover = build_cover(materials)
-    for cutter, targets in ((wing_cutters(materials), (wing,)), (panel_cutters(materials), (panels,)),
-                            (body_cutters(materials), (body, cover))):
-        for obj in targets:
-            carve(obj, cutter)
+    for cutter, obj in ((wing_cutters(materials), wing), (panel_cutters(materials), panels),
+                        (body_cutters(materials, "body"), body), (body_cutters(materials, "cover"), cover)):
+        carve(obj, cutter)
         bpy.data.objects.remove(cutter)
     for obj in (wing, panels, body, cover):
         clean(obj)
+    tail = build_tail(materials)
+    hull_mass = solid_mass([body, cover, wing, tail], [panels])
     drop_shared(cover, body)
     remove_hidden_undersides(panels)
-    tail = build_tail(materials)
     hull = join([body, cover, wing, panels, tail], "Hull", root)
     hull.pass_index = HULL_INDEX
     build_sensor_eye(materials, hull)
@@ -1081,6 +1238,14 @@ def build_dart():
             marks.append(("muzzle", Vector(mount.location) + Vector((GUN_LENGTH, 0, 0)), 1))
             marks.append(("retro jet", Vector(retro_mount.location), 1))
             marks.append(("wing/armor mount", Vector(wing_mount.location), 1))
+
+    for (x, y, radius), name in zip(thruster_places(), ("Thruster.Wing.L", "Thruster.Wing.R", "Thruster.Spine")):
+        mount = build_thruster(materials, hull, name, x, y, radius)
+        if name != "Thruster.Wing.R":
+            marks.append(("thruster", Vector(mount.location), 1))
+    com = empty("CentreOfMass", hull, centre_of_mass(root, hull_mass))
+    print("Squadra: the centre of mass is at (%.4f, %.4f, %.4f)" % tuple(com.location))
+    marks.append(("centre of mass", Vector(com.location), -1))
     return root, materials, marks
 
 
@@ -1390,7 +1555,7 @@ def low_meshes(root):
 
 
 def is_plume(obj):
-    return obj.name.endswith(("Plume", "Flame")) or ".Puff" in obj.name
+    return obj.name.endswith(("Plume", "Flame")) or ".Puff" in obj.name or ".Jet." in obj.name
 
 
 # The edges' bevel, built into the exported mesh: an edge where the surface turns by more than EDGE_ANGLE becomes a
@@ -1626,7 +1791,7 @@ def bake_maps(root, edges):
     for quantity in ("color", "metallic", "roughness", "paint"):
         image = images[quantity] = bake_image("Bake." + quantity)
         materials = []
-        for index in range(12):
+        for index in range(MATERIAL_COUNT):
             material = bpy.data.materials.new("Bake.%s.%d" % (quantity, index))
             n = Nodes(material)
             n.emit(bake_quantity(n, index, quantity, detail))
@@ -1644,7 +1809,7 @@ def bake_maps(root, edges):
     # exported normals and UVs): flat wherever the detail map draws nothing.
     image = images["relief"] = bake_image("Bake.relief")
     materials = []
-    for index in range(12):
+    for index in range(MATERIAL_COUNT):
         material = bpy.data.materials.new("Bake.relief.%d" % index)
         n = Nodes(material)
         bsdf = n.node("ShaderNodeBsdfDiffuse")
@@ -1674,7 +1839,7 @@ def bake_maps(root, edges):
     for quantity in ("position", "normal"):
         image = images[quantity] = bake_image("Bake." + quantity)
         materials = []
-        for index in range(12):
+        for index in range(MATERIAL_COUNT):
             material = bpy.data.materials.new("Bake.%s.%d" % (quantity, index))
             n = Nodes(material)
             geometry = n.node("ShaderNodeNewGeometry")
@@ -1721,7 +1886,7 @@ def bake_occlusion(lows, name, distance):
     bpy.context.scene.world.light_settings.distance = distance
     image = bake_image("Bake." + name)
     materials = []
-    for index in range(12):
+    for index in range(MATERIAL_COUNT):
         material = bpy.data.materials.new("Bake.%s.%d" % (name, index))
         n = Nodes(material)
         n.output(n.node("ShaderNodeBsdfDiffuse").outputs[0])
@@ -1929,6 +2094,7 @@ def export_materials(objects, materials, hull):
     the glows and the plumes keep their own. Only the materials a mesh uses stay on it."""
     by_slot = {HULL: hull, EXPORT_EYE: materials[EYE], EXPORT_ENGINE_GLOW: materials[ENGINE_GLOW],
                EXPORT_CHARGE_GLOW: materials[CHARGE_GLOW], PLUME: plume_material()}
+    by_slot.update({EXPORT_SLOT[glow]: materials[glow] for glow in THRUSTER_GLOWS})
     for obj in objects:
         mesh = obj.data
         if is_plume(obj):

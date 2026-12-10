@@ -776,11 +776,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeEffects
   glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
-  puffCount: 14
-  puffSpeed: 1.6
-  puffSize: 0.07
-  puffSeconds: 0.4
-  puffColor: {r: 0.55, g: 0.7, b: 1, a: 1}
   sparkCount: 40
   sparkSpeed: 3.5
   sparkSize: 0.025
