@@ -14,7 +14,8 @@ namespace Squadra.EditorTools
     /// the close-up prefab that offers the Dart's controls (<see cref="DartCloseUp"/>) and the look asset that
     /// holds them all. What is missing is made here; what exists is left as it is, the materials and the look as
     /// edited in the Inspector. A prefab or look made before the model had its positioning thrusters gets them,
-    /// the prefab updated where it stands, so what refers to it keeps doing so.
+    /// the prefab updated where it stands, so what refers to it keeps doing so, and a look made before the exhaust's
+    /// particles gets their material.
     /// </summary>
     // Its tables never change, so there is nothing to reset between play sessions.
     [NoAutoStaticsCleanup]
@@ -41,6 +42,9 @@ namespace Squadra.EditorTools
         const string ThrusterGlowUnderName = "DartThrusterGlowUnder";
         const string ThrusterVanesTopName = "DartThrusterVanesTop";
         const string ThrusterVanesUnderName = "DartThrusterVanesUnder";
+
+        // The exhaust's particles, made here rather than exported.
+        const string ExhaustName = "DartExhaust";
 
         // The positioning thrusters (the close-up's order: the left wing's, the right wing's, the spine's), and
         // each one's jets, up then down.
@@ -75,7 +79,11 @@ namespace Squadra.EditorTools
         public static GameObject Ensure()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            if (prefab != null && Complete(prefab)) return prefab;
+            if (prefab != null && Complete(prefab))
+            {
+                AddExhaust(prefab.GetComponent<DartCloseUp>().Look);
+                return prefab;
+            }
 
             if (AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath) == null)
             {
@@ -227,6 +235,7 @@ namespace Squadra.EditorTools
             if (look != null)
             {
                 AddThrusterMaterials(look, materials);
+                AddExhaust(look);
                 return look;
             }
 
@@ -238,6 +247,7 @@ namespace Squadra.EditorTools
             Wire(look, "chargeGlow", materials[ChargeGlowName]);
             Wire(look, "plume", materials[PlumeName]);
             AddThrusterMaterials(look, materials);
+            AddExhaust(look);
             EditorUtility.SetDirty(look);
             return look;
         }
@@ -249,6 +259,25 @@ namespace Squadra.EditorTools
             if (look.ThrusterGlowUnder == null) Wire(look, "thrusterGlowUnder", materials[ThrusterGlowUnderName]);
             if (look.ThrusterVanesTop == null) Wire(look, "thrusterVanesTop", materials[ThrusterVanesTopName]);
             if (look.ThrusterVanesUnder == null) Wire(look, "thrusterVanesUnder", materials[ThrusterVanesUnderName]);
+        }
+
+        // A look made before the exhaust's particles gets their material, made when missing; a look that has one
+        // keeps it.
+        static void AddExhaust(DartLook look)
+        {
+            if (look == null || look.Exhaust != null) return;
+
+            string path = MaterialFolder + "/" + ExhaustName + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = GlowParticleMaterial.Make(ExhaustName);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            Wire(look, "exhaust", material);
+            EditorUtility.SetDirty(look);
+            AssetDatabase.SaveAssets();
         }
 
         // The root holds the controls; the body under it rolls with the bank; the model under that lies flat on

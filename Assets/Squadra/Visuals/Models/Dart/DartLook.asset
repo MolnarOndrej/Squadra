@@ -23,6 +23,7 @@ MonoBehaviour:
   thrusterGlowUnder: {fileID: 2100000, guid: 42facdadf082c0c4a878b315d8b3813a, type: 2}
   thrusterVanesTop: {fileID: 2100000, guid: 7d471728098144e4db901d9322203bc1, type: 2}
   thrusterVanesUnder: {fileID: 2100000, guid: 0638f3783c69c5d42a7d9cae19ea015a, type: 2}
+  exhaust: {fileID: 2100000, guid: a675fb91f4e30054994ff8b18b9e2c7b, type: 2}
   paintShades:
   - owner: 1
     paint: {r: 0.101960786, g: 0.36078432, b: 1, a: 1}
@@ -98,3 +99,26 @@ MonoBehaviour:
   ringGlowAtFull: 6
   vaneGlowAtRest: 0
   vaneGlowAtFull: 3
+  jetStreaksPerSecond: 900
+  jetStreaksAtLighting: 12
+  jetStreaksFrom: 0.08
+  jetLightsAt: 0.15
+  jetStreakSpeed: {x: 2.5, y: 4.5}
+  jetStreakSeconds: {x: 0.04, y: 0.08}
+  jetStreakSize: {x: 0.009, y: 0.014}
+  jetSpread: 7
+  jetStreakStretch: 0.022
+  jetStreakBrightness: 2.2
+  jetKeepsMotion: 0.5
+  jetDrift: 1.5
+  flashSize: 0.055
+  flashSeconds: 0.06
+  flashBrightness: 2.5
+  streamPerBrightness: 600
+  streamSpeed: {x: 6, y: 9}
+  streamSeconds: {x: 0.07, y: 0.13}
+  streamSize: {x: 0.016, y: 0.026}
+  streamSpread: 5
+  streamStretch: 0.025
+  streamBrightness: 3.5
+  streamKeepsMotion: 0.3
