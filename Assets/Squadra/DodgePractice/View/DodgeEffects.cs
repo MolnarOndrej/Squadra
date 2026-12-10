@@ -5,7 +5,7 @@ namespace Squadra
     /// <summary>
     /// Dodge Practice's passing effects, as particles: sparks thrown off a hit, golden motes burst out of a last-call
     /// dodge or a caught Orb, and the dust streaming past that makes the Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
-    /// from a texture made here.
+    /// (<see cref="GlowDot"/>).
     ///
     /// The dust comes in two layers: far specks filling the view, and fewer, larger, faster ones passing close round
     /// the frame's edges where the stage leaves room, so they never cross a lane's line or a hint. Both stream past
@@ -17,7 +17,6 @@ namespace Squadra
     [DisallowMultipleComponent]
     public sealed class DodgeEffects : MonoBehaviour
     {
-        const int DotSize = 64;
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -81,7 +80,7 @@ namespace Squadra
                 return;
             }
 
-            dot = BuildDot();
+            dot = GlowDot.Make("Dodge Glow Dot");
             sparks = Burst("Hit Sparks", sparkColor, sparkCount * 2, true, 0.6f);
             motes = Burst("Orb Burst", moteColor, moteCount * 2, false, 0.4f);
             dust = Dust();
@@ -301,31 +300,6 @@ namespace Squadra
             renderer.lengthScale = stretched ? 2f : 1f;
             go.SetActive(true);
             return system;
-        }
-
-        // A soft round dot: white, its alpha falling off smoothly from the middle to nothing at the edge.
-        static Texture2D BuildDot()
-        {
-            var texture = new Texture2D(DotSize, DotSize, TextureFormat.RGBA32, false)
-            {
-                name = "Dodge Glow Dot",
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-            };
-
-            var pixels = new Color32[DotSize * DotSize];
-            float half = (DotSize - 1) * 0.5f;
-            for (int y = 0; y < DotSize; y++)
-                for (int x = 0; x < DotSize; x++)
-                {
-                    float r = Mathf.Clamp01(new Vector2(x - half, y - half).magnitude / half);
-                    float a = 1f - r;
-                    pixels[y * DotSize + x] = new Color32(255, 255, 255, (byte)(255f * a * a * a));
-                }
-
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return texture;
         }
     }
 }
