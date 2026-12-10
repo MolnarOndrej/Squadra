@@ -21,6 +21,9 @@ namespace Squadra
     /// clock, and the three thrusters share them as the layout of their ports asks. A thruster pushing the Dart
     /// toward its top fires out of its underside: that side's jet streams out, its light ring brightens and its
     /// vanes glow, in the owner's color. Nothing reported, they rest.
+    ///
+    /// In Play Mode the exhaust is drawn in particles too (<see cref="DartExhaust"/>): hot streaks out of the jets
+    /// as they fire and out of the engine as its plume burns, on the model's clock.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints,
@@ -34,6 +37,9 @@ namespace Squadra
         static readonly int EdgeColorId = Shader.PropertyToID("_EdgeColor");
         static readonly int OwnClockId = Shader.PropertyToID("_OwnClock");
         static readonly int ClockId = Shader.PropertyToID("_Clock");
+
+        // The engine's mount point, at its nozzle with its +X toward the nose: the exhaust streams out along its -X.
+        const string EngineMount = "Mount.Engine";
 
         // A plume shorter than this, in Dart lengths, is not drawn at all.
         const float ShortestPlume = 0.004f;
@@ -99,6 +105,8 @@ namespace Squadra
         ThrustBurst pitchBurst;
         Vector4 ringRestTop;
         Vector4 ringRestUnder;
+        DartExhaust exhaust;
+        float[] jetFiring;
 
         // The change of motion reported and not yet fired, as the world sees it.
         Vector3 reportedSpeed;
@@ -155,6 +163,7 @@ namespace Squadra
             {
                 paintColor = value;
                 if (!Ready()) return;
+                exhaust?.Paint(value);
                 ApplySlots();
                 DrawEngine(Now());
                 DrawThrusters();
@@ -250,6 +259,13 @@ namespace Squadra
             return gun.TransformDirection(Vector3.right).normalized;
         }
 
+        Transform MountPoint(string name)
+        {
+            foreach (Transform point in mountPoints)
+                if (point != null && point.name == name) return point;
+            return null;
+        }
+
         Transform Point(int index)
         {
             if (index < 0) return null;
@@ -267,6 +283,11 @@ namespace Squadra
             ApplySlots();
             DrawThrusters();
             Roll(bank);
+        }
+
+        void OnDestroy()
+        {
+            exhaust?.Destroy();
         }
 
         public void TakeClock()
@@ -300,6 +321,12 @@ namespace Squadra
             DrawEngine(Now());
             FireThrusters(deltaTime);
             DrawThrusters();
+            if (exhaust != null)
+            {
+                for (int i = 0; i < jetFiring.Length; i++)
+                    jetFiring[i] = Firing(i / 2, i % 2 == 0);
+                exhaust.Step(deltaTime, jetFiring, plumeBrightness);
+            }
         }
 
         float Now()
@@ -337,6 +364,20 @@ namespace Squadra
             thrusterLayout = MakeLayout();
             ringRestTop = Emission(look.ThrusterGlowTop);
             ringRestUnder = Emission(look.ThrusterGlowUnder);
+
+            // The exhaust's particles only while playing: nothing steps them in Edit Mode.
+            if (Application.isPlaying)
+            {
+                if (look.Exhaust != null)
+                {
+                    jetFiring = new float[thrusterJets.Length];
+                    exhaust = new DartExhaust(transform, look, thrusterJets, MountPoint(EngineMount), paintColor);
+                }
+                else
+                {
+                    Debug.LogError("Squadra: the Dart's look has no exhaust material. Run Squadra > Build Showcase Scene.", this);
+                }
+            }
 
             // Each puff on a beat of its own, so they never fire together.
             puffPeriods = new float[puffs.Length];
