@@ -19,6 +19,8 @@ What causes each motion is accurate; how much is tuned for play. Burns are hard 
 
 The Dart gets a fresh design around these thrusters, specified on its own after this one (see Order of work): it has RCS clusters at the nose and the tail and no retro jets.
 
+> **Note:** [Dart positioning thrusters](dart-positioning-thrusters-spec.md) sets the fresh design aside: design A carries on, with three positioning thrusters for lifting, lowering and rolling, and this specification's RCS clusters are to be fitted to it. This also applies to step 3 of the Order of work and to the fresh design under Out of Scope.
+
 ## User Stories
 
 1. As a player, I want a launching Dart to burn its main engine hard and then coast with its engine dark, so that its flight looks like a spacecraft's.

@@ -76,6 +76,22 @@ roughness maps still come from geometry, never from a generated image.
 
   The bake, the shader and the Unity side carry over. Once the shape is approved, the detail map is drawn anew on
   its top view (fewer lines, screws clear of them), then step 3b's effects 4 and 5.
+- **The new concept, round 1** (2026-12-05, branch `claude/dart-fresh-concept`). Decided by the author: the concept
+  comes now, before Dart flight is implemented (flight still comes before the new shape is modeled); the design is
+  fully open, keeping only the agreed Dart rules (unmanned drone, sensor eye at the nose, recessed main engine, two
+  fixed nose guns with charge coils, shield node on the spine, the owner's paint over most of the top view, a
+  pointed outline at 16 pixels); three directions to pick or mix from, then one refined; the RCS clusters as visible
+  pods bolted on, two at the nose and two at the tail, far out for leverage. Codex drew three directions (Lance, a
+  wingless spear; Chevron, a thick armoured arrowhead; Hammer, a chunky core with pods on sponsons), each with a
+  readability sheet at battlefield sizes. The author liked none of them and asked for one concept a round, without
+  the sheets.
+- **Round 2:** one concept, `Art/Darts/reference/fresh/dart-concept-f4.png`, briefed as sleek and refined rather
+  than chunky: one low faceted wedge tapering to a long nose, compact pods faired into its four corners, slim guns
+  beside the nose. Only the images the chosen design relies on get committed.
+- **The fresh design is set aside** (2026-12-10): the author dropped concept f4 and kept design A, which gets
+  positioning thrusters for Dodge Practice instead ([Dart positioning thrusters](dart-positioning-thrusters-spec.md)):
+  see-through ports in place of the wing grilles and the blocks. None of the fresh concepts is committed. Whether
+  step 3b's effects 4 and 5 and the redrawn detail map now follow on design A is still open.
 - **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges. (The front
   blue wing panel noted here before goes with the old design.)
 - Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,

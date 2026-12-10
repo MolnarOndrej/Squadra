@@ -35,6 +35,8 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 
 ### The close-up model
 
+> **Note:** [Dart positioning thrusters](dart-positioning-thrusters-spec.md) replaces the wing vents (the slotted grilles on the blue wing panels) and the two blocks beside the spine: three see-through round ports, one in each wing and a larger one on the spine ahead of the shield hatch, fire up or down to lift, lower and roll the Dart.
+
 - Built from the chosen stage 1 draft by the same Blender 5.3 script, run headless, extended with full detail: bevels, panel seams, vents, fasteners and wear, UVs, and detail maps (normals and ambient occlusion) baked from a high-detail version onto the close-up model. The script, `.blend` files and renders stay in `Art/Darts/`; the exported FBX models and their textures go under `Assets/Squadra/Visuals`, beside the existing Dart material and mesh folders.
 - Shown one or a few at a time, so it has no 256-vertex limit. Its budget is set during implementation from what the Showcase's largest view needs: the Dart still in the middle of the screen, as large as a training mini-game shows it. No mini-game shows it closer, and a moving Dart is shown at that size or smaller.
 - Lit by the scene's lights in URP, unlike the battlefield model's built-in shading.
