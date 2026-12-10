@@ -51,11 +51,11 @@ namespace Squadra
         [Header("Planet")]
         [Tooltip("Where the planet stands, from the Dart: filling the top-right corner of the view, clear of the lanes "
             + "and the hints; the pause button may stand over it.")]
-        [SerializeField] Vector3 planetPosition = new Vector3(32f, -12.1f, 41.6f);
+        [SerializeField] Vector3 planetPosition = new Vector3(32f, 0.17f, 45.8f);
         [SerializeField] float planetRadius = 7f;
 
         [Header("Star")]
-        [SerializeField] Vector3 starPosition = new Vector3(-12f, -12f, 48f);
+        [SerializeField] Vector3 starPosition = new Vector3(-12f, 1.1f, 51.5f);
         [SerializeField] float starSize = 2.6f;
         [SerializeField, ColorUsage(false, true)] Color starColor = new Color(9f, 7f, 5f);
         [SerializeField, Range(0f, 2f)] float flareIntensity = 0.8f;
