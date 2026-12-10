@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// What Dodge Practice shows in 3D: the Dart up close from a chase camera behind and above it, and the bolts,
+    /// What Dodge Practice shows in 3D: the Dart up close from a chase camera close behind and a little above it, and the bolts,
     /// bars, salvos and Orbs on their way with the targeting lasers that warn of them. It draws a <see cref="DodgeRun"/> as it
     /// stands and decides nothing.
     ///
@@ -100,11 +100,11 @@ namespace Squadra
         [SerializeField] DodgeEffects effects;
 
         [Header("Camera")]
-        [Tooltip("Where the camera sits, from the Dart's middle: behind and above it, high enough to see the lanes "
-            + "from the sides and below.")]
-        [SerializeField] Vector3 cameraOffset = new Vector3(0f, 2.6f, -3.6f);
+        [Tooltip("Where the camera sits, from the Dart's middle: close behind it and a little above, so the Dart's "
+            + "moves and its thrusters show up close, high enough to see the lanes from the sides and below.")]
+        [SerializeField] Vector3 cameraOffset = new Vector3(0f, 0.85f, -2.1f);
         [Tooltip("The point the camera looks at, from the Dart's middle.")]
-        [SerializeField] Vector3 lookAt = new Vector3(0f, -0.5f, 0.5f);
+        [SerializeField] Vector3 lookAt = new Vector3(0f, -0.15f, 0.5f);
         [SerializeField, Range(20f, 90f)] float fieldOfView = 50f;
         [Tooltip("How much of the Dart's move the camera follows: 0 holds it still, 1 keeps the Dart in place.")]
         [SerializeField, Range(0f, 1f)] float follow = 0.2f;
@@ -157,9 +157,9 @@ namespace Squadra
             + "along the same line on screen and are told apart by the end they come from.")]
         [SerializeField] float laserPast = 0.25f;
         [Tooltip("How far along its lane, before the Dart, a lane's key hint stands.")]
-        [SerializeField] float hintDistance = 1.6f;
+        [SerializeField] float hintDistance = 0.75f;
         [Tooltip("How far a lane's key hint stands off its lane: above the side lanes, right of the others.")]
-        [SerializeField] float hintOffset = 0.9f;
+        [SerializeField] float hintOffset = 0.65f;
 
         [Header("Scenery's room")]
         [Tooltip("How far clear of a lane's lines, past the spots the Dart can be in, anything passing by keeps.")]
