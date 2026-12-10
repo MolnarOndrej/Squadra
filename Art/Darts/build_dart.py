@@ -92,8 +92,8 @@ BAKE_MARGIN = TEXTURE_SIZE * 6 // 2048
 # The Dart's materials
 
 PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLOW, SHIELD_NODE, MARKER, \
-    LABEL, LEADER, THRUSTER_GLOW, THRUSTER_VANES = range(14)
-MATERIAL_COUNT = 14
+    LABEL, LEADER, THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER, THRUSTER_VANES_TOP, THRUSTER_VANES_UNDER = range(16)
+MATERIAL_COUNT = 16
 
 # The guns' charge glow has a color of its own: not an owner's, not the sensor eye's cyan, not the engine's
 # hot white. Per-Dart battles will give shots one look and the charge glow follows it; until then this
@@ -112,17 +112,21 @@ SURFACES = {
     EYE: (hex_linear(0x7FEFFF), 0.0, 0.3),
     ENGINE_GLOW: (hex_linear(0x1C1D22), 0.0, 0.4),
     CHARGE_GLOW: (hex_linear(0xB07848), 0.9, 0.35),
-    THRUSTER_GLOW: (hex_linear(0x1C1D22), 0.0, 0.4),
-    THRUSTER_VANES: (hex_linear(0x5A6068), 0.65, 0.42),
+    THRUSTER_GLOW_TOP: (hex_linear(0x1C1D22), 0.0, 0.4),
+    THRUSTER_GLOW_UNDER: (hex_linear(0x1C1D22), 0.0, 0.4),
+    THRUSTER_VANES_TOP: (hex_linear(0x5A6068), 0.65, 0.42),
+    THRUSTER_VANES_UNDER: (hex_linear(0x5A6068), 0.65, 0.42),
 }
 
 # The materials the export carries, by name; Unity puts the Dart look's own in their place. Every surface the
 # maps describe is one hull material; the glows and the plumes have their own, since they are set at runtime.
-HULL, EXPORT_EYE, EXPORT_ENGINE_GLOW, EXPORT_CHARGE_GLOW, EXPORT_THRUSTER_GLOW, EXPORT_THRUSTER_VANES, PLUME = range(7)
+HULL, EXPORT_EYE, EXPORT_ENGINE_GLOW, EXPORT_CHARGE_GLOW, PLUME = range(5)
+# The thrusters' glows come after them, each kept as its own material: a ring or vanes, on top or underneath.
+THRUSTER_GLOWS = (THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER, THRUSTER_VANES_TOP, THRUSTER_VANES_UNDER)
 EXPORT_SLOT = {PAINT: HULL, GUNMETAL: HULL, GRAPHITE: HULL, HEAT_RIM: HULL, NOZZLE_INSIDE: HULL,
                SHIELD_NODE: HULL, EYE: EXPORT_EYE, ENGINE_GLOW: EXPORT_ENGINE_GLOW,
-               CHARGE_GLOW: EXPORT_CHARGE_GLOW, THRUSTER_GLOW: EXPORT_THRUSTER_GLOW,
-               THRUSTER_VANES: EXPORT_THRUSTER_VANES}
+               CHARGE_GLOW: EXPORT_CHARGE_GLOW}
+EXPORT_SLOT.update({glow: PLUME + 1 + i for i, glow in enumerate(THRUSTER_GLOWS)})
 
 
 def make_materials():
@@ -142,12 +146,14 @@ def make_materials():
     materials[LABEL] = make_material("ReviewLabel", (0, 0, 0), 0.0, 1.0, hex_linear(0xE6ECFF), 1.0)
     materials[LEADER] = make_material("ReviewLeader", (0, 0, 0), 0.0, 1.0, hex_linear(0x8791B0), 0.8)
     # The positioning thrusters' light rings, faintly lit at rest, and their vanes, bare metal at rest: the Dart look
-    # brightens both with each thruster's thrust and colors them the owner's color. Two materials, since the two
-    # glow unlike at rest.
-    materials[THRUSTER_GLOW] = make_material("DartThrusterGlow", hex_linear(0x1C1D22), 0.0, 0.4,
-                                             hex_linear(0x5CE6FF), 3.0)
-    materials[THRUSTER_VANES] = make_material("DartThrusterVanes", hex_linear(0x50565E), 0.5, 0.55,
-                                              hex_linear(0x5CE6FF), 0.0)
+    # brightens both with each thruster's thrust, on the side it fires from, and colors them the owner's color. A
+    # material for each, on each side, since the two glow unlike at rest and each side lights apart.
+    for side, ring, vanes in (("Top", THRUSTER_GLOW_TOP, THRUSTER_VANES_TOP),
+                              ("Under", THRUSTER_GLOW_UNDER, THRUSTER_VANES_UNDER)):
+        materials[ring] = make_material("DartThrusterGlow" + side, hex_linear(0x1C1D22), 0.0, 0.4,
+                                        hex_linear(0x5CE6FF), 3.0)
+        materials[vanes] = make_material("DartThrusterVanes" + side, hex_linear(0x50565E), 0.5, 0.55,
+                                         hex_linear(0x5CE6FF), 0.0)
     return materials
 
 
@@ -993,17 +999,17 @@ def build_thruster(materials, hull, name, x0, y0, radius):
         x, y = x0 + r * math.cos(a), y0 + r * math.sin(a)
         return (x - x0, y - y0, surface(x, y) + offset - mid)
 
-    lights = "lights"
     out = radius + THRUSTER_OVER
     lip = radius - THRUSTER_LIP
     wall = lip - THRUSTER_BAND
     bore = THRUSTER_OPEN * radius
     # The liner's profile, round from the lip on top, down the bore and back up its outside, buried in the hull:
     # (radius, surface, offset from it, material of the stretch to the next point).
-    profile = [(out, top, THRUSTER_PROUD, SHIELD_NODE), (lip, top, THRUSTER_PROUD, lights),
+    profile = [(out, top, THRUSTER_PROUD, SHIELD_NODE), (lip, top, THRUSTER_PROUD, THRUSTER_GLOW_TOP),
                (wall, top, THRUSTER_PROUD - THRUSTER_BAND, GRAPHITE), (wall, top, -THRUSTER_FLOOR, NOZZLE_INSIDE),
                (bore, top, -THRUSTER_FLOOR, NOZZLE_INSIDE), (bore, bottom, THRUSTER_FLOOR, NOZZLE_INSIDE),
-               (wall, bottom, THRUSTER_FLOOR, GRAPHITE), (wall, bottom, THRUSTER_BAND - THRUSTER_PROUD, lights),
+               (wall, bottom, THRUSTER_FLOOR, GRAPHITE),
+               (wall, bottom, THRUSTER_BAND - THRUSTER_PROUD, THRUSTER_GLOW_UNDER),
                (lip, bottom, -THRUSTER_PROUD, SHIELD_NODE), (out, bottom, -THRUSTER_PROUD, GRAPHITE)]
     rings = [[bm.verts.new(point(r, a, surface, offset)) for a in angles] for r, surface, offset, _ in profile]
     faces = []
@@ -1012,15 +1018,15 @@ def build_thruster(materials, hull, name, x0, y0, radius):
         for k in range(THRUSTER_SEGMENTS):
             n = (k + 1) % THRUSTER_SEGMENTS
             face = bm.faces.new((rings[i][k], rings[i][n], rings[j][n], rings[j][k]))
-            if material == lights:
-                face.material_index = THRUSTER_GLOW if thruster_light(k) else GRAPHITE
+            if material in (THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER):
+                face.material_index = material if thruster_light(k) else GRAPHITE
             else:
                 face.material_index = material
             faces.append(face)
     bmesh.ops.recalc_face_normals(bm, faces=faces)
     # The vanes, standing on the floor from the wall (into it a little, so no seam shows) to the open centre.
     half = THRUSTER_VANE_WIDTH / 2
-    for surface, sign in ((top, -1), (bottom, 1)):
+    for surface, sign, vanes in ((top, -1, THRUSTER_VANES_TOP), (bottom, 1, THRUSTER_VANES_UNDER)):
         floor, crest = sign * THRUSTER_FLOOR, sign * (THRUSTER_FLOOR - THRUSTER_VANE_HEIGHT)
         for i in range(THRUSTER_VANE_COUNT):
             a = 2 * math.pi * i / THRUSTER_VANE_COUNT
@@ -1030,7 +1036,7 @@ def build_thruster(materials, hull, name, x0, y0, radius):
                 corners += [point(r, a + da, surface, h) for da, h in ((-spread, floor + sign * 0.0002),
                                                                        (spread, floor + sign * 0.0002),
                                                                        (spread, crest), (-spread, crest))]
-            solid_box(part, corners, THRUSTER_VANES)
+            solid_box(part, corners, vanes)
     thruster = part.finish(materials, parent=mount)
     for jet, surface, sign in (("Up", top, 1), ("Down", bottom, -1)):
         plume = build_plume(name + ".Jet." + jet, materials, thruster,
@@ -2087,8 +2093,8 @@ def export_materials(objects, materials, hull):
     """Gives each mesh the export's materials: every surface the maps describe becomes the hull's one material;
     the glows and the plumes keep their own. Only the materials a mesh uses stay on it."""
     by_slot = {HULL: hull, EXPORT_EYE: materials[EYE], EXPORT_ENGINE_GLOW: materials[ENGINE_GLOW],
-               EXPORT_CHARGE_GLOW: materials[CHARGE_GLOW], EXPORT_THRUSTER_GLOW: materials[THRUSTER_GLOW],
-               EXPORT_THRUSTER_VANES: materials[THRUSTER_VANES], PLUME: plume_material()}
+               EXPORT_CHARGE_GLOW: materials[CHARGE_GLOW], PLUME: plume_material()}
+    by_slot.update({EXPORT_SLOT[glow]: materials[glow] for glow in THRUSTER_GLOWS})
     for obj in objects:
         mesh = obj.data
         if is_plume(obj):

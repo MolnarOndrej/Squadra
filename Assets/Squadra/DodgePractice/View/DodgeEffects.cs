@@ -3,9 +3,8 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Dodge Practice's passing effects, as particles: thruster gas puffed out as each move begins, sparks thrown off
-    /// a hit, golden motes burst out of a last-call dodge or a caught Orb, and the dust streaming past that makes the
-    /// Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
+    /// Dodge Practice's passing effects, as particles: sparks thrown off a hit, golden motes burst out of a last-call
+    /// dodge or a caught Orb, and the dust streaming past that makes the Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
     /// from a texture made here.
     ///
     /// The dust comes in two layers: far specks filling the view, and fewer, larger, faster ones passing close round
@@ -24,13 +23,6 @@ namespace Squadra
 
         [Tooltip("An additive particle material; each effect tints its own copy.")]
         [SerializeField] Material glowMaterial;
-
-        [Header("Thruster puffs")]
-        [SerializeField] int puffCount = 14;
-        [SerializeField] float puffSpeed = 1.6f;
-        [SerializeField] float puffSize = 0.07f;
-        [SerializeField] float puffSeconds = 0.4f;
-        [SerializeField, ColorUsage(false, true)] Color puffColor = new Color(0.55f, 0.7f, 1f);
 
         [Header("Hit sparks")]
         [SerializeField] int sparkCount = 40;
@@ -66,7 +58,6 @@ namespace Squadra
         [SerializeField] float nearDustSpeedUp = 1.4f;
         [SerializeField, ColorUsage(false, true)] Color nearDustColor = new Color(0.55f, 0.65f, 0.9f);
 
-        ParticleSystem puffs;
         ParticleSystem sparks;
         ParticleSystem motes;
         ParticleSystem dust;
@@ -91,7 +82,6 @@ namespace Squadra
             }
 
             dot = BuildDot();
-            puffs = Burst("Thruster Puffs", puffColor, puffCount * 4, false, 3f);
             sparks = Burst("Hit Sparks", sparkColor, sparkCount * 2, true, 0.6f);
             motes = Burst("Orb Burst", moteColor, moteCount * 2, false, 0.4f);
             dust = Dust();
@@ -122,7 +112,6 @@ namespace Squadra
         {
             if (dust == null) return;
 
-            SetRate(puffs, rate);
             SetRate(sparks, rate);
             SetRate(motes, rate);
 
@@ -160,23 +149,6 @@ namespace Squadra
                 startColor = new Color(1f, 1f, 1f, Random.Range(0.3f, 0.8f)),
             };
             nearDust.Emit(emit, 1);
-        }
-
-        /// <summary>Thruster gas puffed out from <paramref name="at"/>, blown <paramref name="away"/>.</summary>
-        public void Puff(Vector3 at, Vector3 away)
-        {
-            if (puffs == null) return;
-
-            var emit = new ParticleSystem.EmitParams();
-            for (int i = 0; i < puffCount; i++)
-            {
-                emit.position = at + Random.insideUnitSphere * 0.12f + away * 0.08f;
-                emit.velocity = away * (puffSpeed * Random.Range(0.6f, 1.2f)) + Random.insideUnitSphere * (puffSpeed * 0.3f);
-                emit.startSize = puffSize * Random.Range(0.7f, 1.3f);
-                emit.startLifetime = puffSeconds * Random.Range(0.7f, 1.1f);
-                emit.startColor = new Color(1f, 1f, 1f, Random.Range(0.35f, 0.6f));
-                puffs.Emit(emit, 1);
-            }
         }
 
         /// <summary>Sparks thrown off a hit at <paramref name="at"/> by a bolt flying <paramref name="along"/>.</summary>

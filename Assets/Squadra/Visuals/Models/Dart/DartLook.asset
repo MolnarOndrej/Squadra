@@ -19,6 +19,10 @@ MonoBehaviour:
   engineGlow: {fileID: 2100000, guid: 8d700084a1b995d49bf033c12f1f7044, type: 2}
   chargeGlow: {fileID: 2100000, guid: 57b0150bfc224934791204173f2b207c, type: 2}
   plume: {fileID: 2100000, guid: 9285342f200f2fd4c9b00ef6a0250cc8, type: 2}
+  thrusterGlowTop: {fileID: 2100000, guid: a8f53bf5eed16c44ba811922b61c7d20, type: 2}
+  thrusterGlowUnder: {fileID: 2100000, guid: 42facdadf082c0c4a878b315d8b3813a, type: 2}
+  thrusterVanesTop: {fileID: 2100000, guid: 7d471728098144e4db901d9322203bc1, type: 2}
+  thrusterVanesUnder: {fileID: 2100000, guid: 0638f3783c69c5d42a7d9cae19ea015a, type: 2}
   paintShades:
   - owner: 1
     paint: {r: 0.101960786, g: 0.36078432, b: 1, a: 1}
@@ -84,3 +88,13 @@ MonoBehaviour:
   bankEaseSeconds: 0.2
   chargeGlowColor: {r: 1, g: 0.235, b: 0.627, a: 1}
   chargeGlowBrightness: 6
+  thrusterLiftAtFull: 4
+  thrusterRollAtFull: 900
+  thrusterPitchAtFull: 400
+  thrusterBurstSeconds: 0.08
+  jetReach: 0.06
+  jetBrightness: 3
+  ringGlowAtRest: 1
+  ringGlowAtFull: 6
+  vaneGlowAtRest: 0
+  vaneGlowAtFull: 3
