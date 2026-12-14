@@ -642,6 +642,58 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &815645943
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 815645945}
+  - component: {fileID: 815645944}
+  m_Layer: 0
+  m_Name: Rush Look
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &815645944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 815645943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 2
+  blendDistance: 0
+  weight: 0
+  sharedProfile: {fileID: 11400000, guid: b8614be847676784493162e6afb7745e, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
+--- !u!4 &815645945
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 815645943}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1271215470}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1065863054
 GameObject:
   m_ObjectHideFlags: 0
@@ -802,16 +854,18 @@ MonoBehaviour:
   moteSeconds: 0.6
   moteColor: {r: 5, g: 3.4, b: 0.9, a: 1}
   flightSpeed: 9
-  dustPerSecond: 70
-  dustSize: 0.018
+  dustPerSecond: 80
+  dustSize: 0.024
   dustSpread: {x: 14, y: 9}
   dustAhead: 14
-  dustColor: {r: 0.7, g: 0.8, b: 1.1, a: 1}
+  dustColor: {r: 0.9, g: 1, b: 1.35, a: 1}
   dustThickening: 0.6
-  nearDustPerSecond: 14
-  nearDustSize: 0.045
+  nearDustPerSecond: 20
+  nearDustSize: 0.05
   nearDustSpeedUp: 1.4
   nearDustColor: {r: 0.55, g: 0.65, b: 0.9, a: 1}
+  rushNearDust: 3
+  rushStretch: 2.5
 --- !u!114 &1088746734
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -845,6 +899,7 @@ MonoBehaviour:
   lastCallKick: 6
   kickSeconds: 0.35
   paceWidening: 3
+  rushWidening: 3
   leanPerSpeed: 3
   leanPitch: 14
   leanYaw: 8
@@ -886,7 +941,7 @@ MonoBehaviour:
   lightIntensity: 1.6
   burstSeconds: 0.35
   burstRadius: 0.12
-  shieldSize: {x: 0.8, y: 0.4, z: 1.05}
+  shieldSize: {x: 0.55, y: 0.28, z: 0.72}
   shieldSeconds: 0.42
   waveRadius: 0.9
   waveSeconds: 0.45
@@ -933,11 +988,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.WingTrails
   glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
   points: 24
-  seconds: 0.2
+  seconds: 0.12
   flightSpeed: 6
   width: 0.01
   fullSpeed: 3.5
-  atRest: 0.05
+  atRest: 0
   color: {r: 0.75, g: 0.95, b: 1.5, a: 1}
 --- !u!1 &1092362385
 GameObject:
@@ -1101,6 +1156,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeGrade
   hitVolume: {fileID: 1771093010}
   lastCallVolume: {fileID: 1092362386}
+  rushVolume: {fileID: 815645944}
   hitSeconds: 0.4
 --- !u!4 &1271215470
 Transform:
@@ -1117,6 +1173,7 @@ Transform:
   m_Children:
   - {fileID: 1771093011}
   - {fileID: 1092362387}
+  - {fileID: 815645945}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1387810844
@@ -1354,6 +1411,7 @@ MonoBehaviour:
   lastCallSlowdown: 0.3
   lastCallSlowSeconds: 0.45
   hitStopSeconds: 0.07
+  rushLookSeconds: 0.8
 --- !u!4 &1675923574
 Transform:
   m_ObjectHideFlags: 0
@@ -1451,6 +1509,45 @@ MonoBehaviour:
     volume: 0.6
     pitchJitter: 0
   milestonePitch: 1.25
+  rushRiser:
+    clips:
+    - {fileID: 8300000, guid: 7f1ce3690999fd34a9b43790d77830fe, type: 3}
+    volume: 0.5
+    pitchJitter: 0
+  rushCleared:
+    clips:
+    - {fileID: 8300000, guid: e6c6aa77383844246891f451a17e9f1b, type: 3}
+    volume: 0.55
+    pitchJitter: 0
+  shieldImpact:
+    clips:
+    - {fileID: 8300000, guid: 769152dc44511c149846572b6aef93a4, type: 3}
+    volume: 0.45
+    pitchJitter: 0.06
+  hitThump:
+    clips:
+    - {fileID: 8300000, guid: 77fce9362806e2543a331423bf9b0486, type: 3}
+    volume: 0.6
+    pitchJitter: 0.05
+  shimmer:
+    clips:
+    - {fileID: 8300000, guid: 4349c6a207b798c4a90b419afeb9b801, type: 3}
+    volume: 0.3
+    pitchJitter: 0.03
+  milestoneRun:
+    clips:
+    - {fileID: 8300000, guid: 7302e83432877c24c957087c201d9371, type: 3}
+    volume: 0.4
+    pitchJitter: 0
+  engineHum: {fileID: 8300000, guid: cfa87f66513fd4b418269504d22c07fe, type: 3}
+  engineVolume: 0.22
+  enginePitchPerPace: 0.3
+  engineRush: 0.12
+  engineSink: 0.5
+  musicMuffle: 0.35
+  musicOpenStreak: 20
+  hitMuffle: 0.75
+  musicEaseSeconds: 1.2
   laneWidth: 0.8
   manoeuvreLean: 0.3
   sweepSeconds: 0.3

@@ -14,8 +14,10 @@ namespace Squadra
     ///
     /// The streak punches up as it rises, turns teal from its first milestone and gold once it is long enough for
     /// the help to hide, and the session's best streak stands beside it. Each milestone the streak reaches is called
-    /// out large above the Dart, and so, once a run, is beating the session's best. Everything it animates runs on
-    /// the drill's own time, so it stands still while practice is paused.
+    /// out large above the Dart, and so, once a run, is beating the session's best; so are a rush, as it comes, and
+    /// a rush cleared, when no milestone takes the place. Beside a crossfire's two lanes, the hints show only the keys
+    /// that escape both. Everything it animates runs on the drill's own time, so it stands still while practice is
+    /// paused.
     /// </summary>
     public sealed class DodgeHud : MonoBehaviour
     {
@@ -32,6 +34,7 @@ namespace Squadra
         const string StreakHotClass = "dodge-streak__value--hot";
         const string MilestoneOnClass = "dodge-milestone--on";
         const string MilestoneBestClass = "dodge-milestone--best";
+        const string MilestoneRushClass = "dodge-milestone--rush";
 
         [SerializeField] UIDocument document;
         [Tooltip("Seconds an earned Orb takes to fly to the counter.")]
@@ -218,16 +221,31 @@ namespace Squadra
             Celebrate(outcome);
         }
 
-        /// <summary>The streak milestone or new best on screen, empty when none is.</summary>
+        /// <summary>The callout on screen, a streak milestone, a new best or a rush, empty when none is.</summary>
         public string CalloutText => milestone != null && milestone.ClassListContains(MilestoneOnClass) ? milestone.text : string.Empty;
 
-        // Calls out a streak milestone, or beating the session's best, as an outcome reaches it.
+        // Calls out a streak milestone, or beating the session's best, as an outcome reaches it; otherwise a rush it
+        // cleared.
         void Celebrate(DodgeOutcome outcome)
         {
-            if (milestone == null || (!outcome.NewBest && outcome.Milestone <= 0)) return;
+            if (outcome.NewBest) CallOut("New best streak", MilestoneBestClass);
+            else if (outcome.Milestone > 0) CallOut("Streak " + outcome.Milestone, null);
+            else if (outcome.RushCleared) CallOut("Rush cleared", MilestoneRushClass);
+        }
 
-            milestone.text = outcome.NewBest ? "New best streak" : "Streak " + outcome.Milestone;
-            milestone.EnableInClassList(MilestoneBestClass, outcome.NewBest);
+        /// <summary>A rush is coming: called out where the milestones are.</summary>
+        public void RushStarting()
+        {
+            CallOut("Rush", MilestoneRushClass);
+        }
+
+        void CallOut(string text, string look)
+        {
+            if (milestone == null) return;
+
+            milestone.text = text;
+            milestone.EnableInClassList(MilestoneBestClass, look == MilestoneBestClass);
+            milestone.EnableInClassList(MilestoneRushClass, look == MilestoneRushClass);
             milestone.AddToClassList(MilestoneOnClass);
             milestoneAge = 0f;
         }
@@ -379,7 +397,7 @@ namespace Squadra
         }
 
         // Each hint stands beside its lane and shows what is coming down it: for a threat, the keys that
-        // escape it. From a long enough streak on, they all stay hidden.
+        // escape it, and its crossfire partner too. From a long enough streak on, they all stay hidden.
         void PlaceHints()
         {
             bool helping = run.ShowsHelp;
@@ -425,9 +443,14 @@ namespace Squadra
         static int EscapesOf(Incoming incoming)
         {
             int set = 0;
+            Incoming partner = incoming.Partner;
             for (int move = 0; move < MoveCount; move++)
-                if (incoming.EscapedBy(DodgeControls.Moves[move]))
+            {
+                DodgeManoeuvre manoeuvre = DodgeControls.Moves[move];
+                if (incoming.EscapedBy(manoeuvre) && (partner == null || partner.EscapedBy(manoeuvre)))
                     set |= 1 << move;
+            }
+
             return set;
         }
 

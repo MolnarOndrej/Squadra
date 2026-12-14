@@ -25,7 +25,7 @@ The pace comes in waves: a calm stretch, then a rush of threats as close togethe
 - **Calm and rush.** A run alternates a calm stretch of 6 launches and a rush of 5. In a calm stretch the time planned between launches is the streak's gap plus 0.3 s. In a rush it is the streak's gap less 0.8 s, never below the shortest gap, and threats are launched 1 Dart length per second faster than the streak's pace, never above the cap. A rush sends threats only, no Orbs. 0 launches in a rush turns the waves off: a steady pace at the streak's gap, as before.
 - **Fair as ever.** The rule that every launch leaves time to read its cue, dodge it and return to the middle before the next asks for a response holds through a rush, so at the cap a rush can only be as close as the rules already allow; there the calm stretches are what change.
 - **A hit ends a rush.** A hit ends a rush at once and starts a fresh calm stretch, as it resets the pace today.
-- **Announced.** When the calm stretch's last launch goes out, the next launches are a rush: the display calls out "Rush" in cool blue-white under the top of the screen, where the milestones are called out, with a rising sound.
+- **Announced.** When the calm stretch's last launch goes out, the next launches are a rush: the display calls out "Rush" in cool blue under the top of the screen, where the milestones are called out, with a rising sound.
 - **Cleared.** A rush is cleared when its last threat reaches the Dart and none of its threats hit it. Clearing earns 50 dodge experience, reported with that threat's outcome, and is called out as "Rush cleared" with a bright chord. A milestone or a new best reached by the same outcome takes the callout; the experience shows in the outcome's text either way.
 - **Warp look.** While a rush is on, the world flies past faster with the pace, the near dust thickens into long streaks round the frame's edges and the view widens a little more, and a cool, slightly darker edge closes in. All of it eases in as the rush starts and out after its last threat has passed. Nothing of it is red, orange or gold, and it never crosses the lanes or the hints.
 
@@ -46,7 +46,7 @@ The pace comes in waves: a calm stretch, then a rush of threats as close togethe
 
 ### Sound
 
-- **Engine hum.** The Dart hums as it flies: a low, smooth loop whose pitch and level rise with the world's pace, a little more in a rush. It slows with the last call's slow motion, stops dead with the hit-stop's frame and holds still under the pause menu, like the other sounds.
+- **Engine hum.** The Dart hums as it flies: a low, smooth loop whose pitch and level rise with the world's pace, a little more in a rush. Its pitch sinks with the last call's slow motion and further through the hit-stop's frame, eased so it bends rather than cuts out, and it holds still under the pause menu, like the other sounds.
 - **Layered events.** A hit layers its explosion with a shield impact and a low thump. A last-call dodge layers its whoosh with a bright shimmer. A milestone or a new best layers its chime with a short rising run of notes. A rush starts with a rising sweep and ends cleared with a bright chord.
 - **New sounds** are synthesized in the editor from recipes, as the battlefield's are, the shield impact from the shared force-field recordings, into `DodgePractice/Sounds`. The scene builder renders any that are missing and wires them into the drill's sounds; a menu item renders them again.
 - **Music that builds.** The music is a little muffled at the start of a run and opens up as the streak grows, fully open from a streak of 20 and through every rush; a hit muffles it for a moment. Leaving practice, or any other scene's music, plays it open as before.
@@ -60,6 +60,7 @@ The waves and the crossfire join the tuning asset under a Waves header: launches
 
 - **`MusicPlayer`** (Audio), used by the main menu, the mission scene, the mission editor and Dodge Practice. It gains a way to muffle the music, which only Dodge Practice uses. Choosing a playlist, which every scene does as it opens, plays the music open again, so no other scene inherits Dodge Practice's muffling.
 - **`SoundSynth` and the force-field recordings** (Audio), used by the battlefield's sound recipes. Dodge Practice's recipes use them as they are, without changing them, and write only into `DodgePractice/Sounds`.
+- **`SquadraSoundBuilder`** (Audio), the battlefield's sound builder. Its steps for reading a source recording, writing a sound only when it changed and setting a sound's import settings open to the other editor builders, so Dodge Practice's sound builder reuses them instead of copying them; what it renders, and its menu item, stay as they are.
 - **`IDodgeLaunches`**, Dodge Practice's own: its two implementations, the drill's random launches and the tests' scripted launches, both move to volleys.
 
 ### Order of work

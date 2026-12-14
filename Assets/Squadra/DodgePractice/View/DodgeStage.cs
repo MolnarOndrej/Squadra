@@ -93,6 +93,7 @@ namespace Squadra
             public readonly Transform[] Lasers = new Transform[MaxBolts];
             public readonly Renderer[] LaserRenderers = new Renderer[MaxBolts];
             public float LaserLength;
+            public int LaserCount;
             public int BoltCount;
             public int StruckBolt;
             public Transform Bar;
@@ -149,6 +150,8 @@ namespace Squadra
         [SerializeField] float kickSeconds = 0.35f;
         [Tooltip("Degrees the view widens at twice the base pace, the world rushing past faster.")]
         [SerializeField] float paceWidening = 3f;
+        [Tooltip("Degrees the view widens more through a rush.")]
+        [SerializeField] float rushWidening = 3f;
 
         [Header("Flight")]
         [Tooltip("Degrees the Dart leans for each Dart length per second it moves: its nose up or down as it lifts or "
@@ -240,7 +243,7 @@ namespace Squadra
         [Tooltip("How far a hit's burst of light spreads.")]
         [SerializeField] float burstRadius = 0.12f;
         [Tooltip("The shield bubble's size round the Dart: across, up and along.")]
-        [SerializeField] Vector3 shieldSize = new Vector3(0.8f, 0.4f, 1.05f);
+        [SerializeField] Vector3 shieldSize = new Vector3(0.55f, 0.28f, 0.72f);
         [Tooltip("Seconds the shield takes to ripple out from a hit and fade.")]
         [SerializeField] float shieldSeconds = 0.42f;
         [Tooltip("How far a last-call dodge's golden ring spreads round the Dart.")]
@@ -311,6 +314,9 @@ namespace Squadra
         /// stream back at it and the view widens with it.
         /// </summary>
         public float WorldPace { get; set; } = 1f;
+
+        /// <summary>How far into a rush's look the drill is, from 0 for none to 1 for all of it: the view widens with it.</summary>
+        public float Rush { get; set; }
 
         /// <summary>The Dart's middle as it stands now, in the world.</summary>
         public Vector3 DartPoint => pivot != null ? pivot.position : transform.position;
@@ -455,16 +461,21 @@ namespace Squadra
                 slot.Glow.color = incoming.IsThreat ? boltLight : orbLight;
                 slot.Glow.intensity = 0f;
 
-                // Each laser runs from where the threat appears, through its line's spot, on past the Dart.
+                // Each laser runs from where the threat appears, through its line's spot, on past the Dart. A bar has
+                // one, through its middle: from the chase camera three stacked ones would make one bright pillar.
                 float far = (float)incoming.SpawnDistance;
                 slot.LaserLength = far + laserPast;
+                slot.LaserCount = slot.IsBar ? 1 : slot.BoltCount;
+                Vector3 barLine = Vector3.zero;
+                for (int b = 0; b < slot.BoltCount; b++) barLine += slot.Lines[b] / slot.BoltCount;
                 for (int b = 0; b < MaxBolts; b++)
                 {
-                    bool shown = b < slot.BoltCount;
+                    bool shown = b < slot.LaserCount;
                     slot.Lasers[b].gameObject.SetActive(shown);
                     if (!shown) continue;
 
-                    slot.Lasers[b].SetLocalPositionAndRotation(slot.Lines[b] + direction * ((far - laserPast) * 0.5f), facing * AlongZ);
+                    Vector3 line = slot.IsBar ? barLine : slot.Lines[b];
+                    slot.Lasers[b].SetLocalPositionAndRotation(line + direction * ((far - laserPast) * 0.5f), facing * AlongZ);
                     slot.Lasers[b].localScale = LaserScale(slot.LaserLength, 1f);
                 }
 
@@ -492,7 +503,7 @@ namespace Squadra
                 // A last-call dodge keeps its lasers a moment longer, as the golden streak.
                 bool streak = outcome.Result == DodgeResult.LastCallDodged;
                 for (int b = 0; b < MaxBolts; b++)
-                    slot.Lasers[b].gameObject.SetActive(streak && b < slot.BoltCount);
+                    slot.Lasers[b].gameObject.SetActive(streak && b < slot.LaserCount);
 
                 Vector3 along = transform.TransformDirection(-Direction(outcome.Incoming.Lane));
                 if (outcome.Result == DodgeResult.Hit)
@@ -816,7 +827,7 @@ namespace Squadra
             bool over = t >= 1f;
             float left = Mathf.Clamp01(1f - t);
             Vector3 scale = LaserScale(slot.LaserLength, 1f + (streakWidening - 1f) * left);
-            for (int b = 0; b < slot.BoltCount; b++)
+            for (int b = 0; b < slot.LaserCount; b++)
             {
                 slot.Lasers[b].gameObject.SetActive(!over);
                 slot.Lasers[b].localScale = scale;
@@ -942,7 +953,7 @@ namespace Squadra
             // The pulses race down the lane toward the Dart, faster than the threat behind them.
             float offset = (float)((now - incoming.LaunchTime) * incoming.Speed * laserPulseSpeedUp);
             Vector3 scale = LaserScale(slot.LaserLength, widening);
-            for (int b = 0; b < slot.BoltCount; b++)
+            for (int b = 0; b < slot.LaserCount; b++)
             {
                 slot.Lasers[b].localScale = scale;
                 SetBeam(slot.LaserRenderers[b], color, pulse, offset, slot.LaserLength);
@@ -968,7 +979,7 @@ namespace Squadra
 
             view.transform.SetPositionAndRotation(transform.TransformPoint(cameraOffset + cameraFollow + shake),
                 Quaternion.LookRotation(transform.TransformDirection(lookAt - cameraOffset), transform.up));
-            view.fieldOfView = fieldOfView + KickAt(now) + paceWidening * Mathf.Max(0f, WorldPace - 1f);
+            view.fieldOfView = fieldOfView + KickAt(now) + paceWidening * Mathf.Max(0f, WorldPace - 1f) + rushWidening * Rush;
         }
 
         // ------------------------------------------------------------------ lanes and spots

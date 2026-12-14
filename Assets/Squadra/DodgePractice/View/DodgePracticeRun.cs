@@ -25,6 +25,10 @@ namespace Squadra
     /// miss is seen, and the screen's grade cools and drains with it (<see cref="DodgeGrade"/>). A hit stops it dead
     /// for an instant and jolts the grade, so the impact lands. Either way
     /// the run's own clock keeps every rule as it is; only real time is stretched.
+    ///
+    /// A rush is called out and heard as it comes, and while it lasts the world takes on the rush's look, eased in
+    /// and out on the drill's time: the dust draws out, the view widens and the grade closes a cool edge in. It
+    /// eases out once the rush's last threat has passed.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
@@ -50,6 +54,8 @@ namespace Squadra
         [SerializeField] float lastCallSlowSeconds = 0.45f;
         [Tooltip("Real seconds the drill stands still as a hit lands; 0 leaves it out.")]
         [SerializeField] float hitStopSeconds = 0.07f;
+        [Tooltip("Seconds of the drill a rush's look takes to come in, and to go once its last threat has passed.")]
+        [SerializeField] float rushLookSeconds = 0.8f;
 
         DodgeRun run;
         bool menuOpen;
@@ -57,6 +63,7 @@ namespace Squadra
         bool leaving;
         float slowLeft;
         float stopLeft;
+        float rushLook;
 
         /// <summary>The run being played.</summary>
         public DodgeRun Run => run;
@@ -100,6 +107,7 @@ namespace Squadra
             run.PressDropped += OnPressDropped;
             run.Launched += stage.Launch;
             run.Resolved += OnResolved;
+            run.RushStarting += OnRushStarting;
             hud.Bind(run, stage);
             if (pauseMenu == null)
                 Debug.LogError("Squadra: Dodge Practice has no pause menu. Run Squadra > Build Dodge Practice Scene.", this);
@@ -119,12 +127,19 @@ namespace Squadra
             sounds.Dropped();
         }
 
+        void OnRushStarting()
+        {
+            hud.RushStarting();
+            sounds.RushStarting();
+        }
+
         void OnResolved(DodgeOutcome outcome)
         {
             stage.Resolve(outcome);
             hud.Show(outcome);
             if (outcome.EarnedOrb) sounds.OrbEarned();
             if (outcome.Milestone > 0 || outcome.NewBest) sounds.Milestone();
+            if (outcome.RushCleared) sounds.RushCleared();
             if (outcome.Result == DodgeResult.Hit)
             {
                 sounds.Hit(outcome.Incoming.Lane);
@@ -159,14 +174,32 @@ namespace Squadra
                 pace = scenery.Pace;
             }
 
+            float rushTarget = RushUnderWay() ? 1f : 0f;
+            rushLook = Mathf.MoveTowards(rushLook, rushTarget, rushLookSeconds > 0f ? deltaTime / rushLookSeconds : 1f);
+
             // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
             stage.WorldPace = pace;
-            if (effects != null) effects.Flow(deltaTime, rate, pace);
+            stage.Rush = rushLook;
+            if (effects != null) effects.Flow(deltaTime, rate, pace, rushLook);
             // The grade follows the slow motion as it eases back, and a hit's jolt runs on real time, through the
             // hit-stop; both hold still under the pause menu.
             if (grade != null)
-                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f);
+                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, rushLook);
+            sounds.Flow(deltaTime, rate, pace, rushLook, run.Streak);
             hud.Tick(deltaTime);
+        }
+
+        // True while a rush is coming or under way: announced, or with threats it launched still on their way.
+        // Indexed rather than enumerated: an interface's enumerator would allocate every frame.
+        bool RushUnderWay()
+        {
+            if (run.Rushing) return true;
+
+            IReadOnlyList<Incoming> inFlight = run.InFlight;
+            for (int i = 0; i < inFlight.Count; i++)
+                if (inFlight[i].Rush > 0)
+                    return true;
+            return false;
         }
 
         // How fast the drill runs now: slowed after a last-call dodge, easing back to full speed.

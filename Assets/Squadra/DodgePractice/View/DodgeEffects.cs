@@ -10,7 +10,8 @@ namespace Squadra
     ///
     /// The dust comes in two layers: far specks filling the view, and fewer, larger, faster ones passing close round
     /// the frame's edges where the stage leaves room, so they never cross a lane's line or a hint. Both stream past
-    /// at the world's pace: faster, thicker and with longer streaks as the drill speeds up.
+    /// at the world's pace: faster, thicker and with longer streaks as the drill speeds up. Through a rush the near
+    /// dust thickens further and both layers draw out into long streaks, the warp look, still round the frame's edges.
     ///
     /// The systems run at the drill's own rate, set every frame: still under the pause menu, slowed with the drill
     /// after a last-call dodge. Everything is made when the run starts; emitting allocates nothing.
@@ -50,22 +51,28 @@ namespace Squadra
         [Header("Space dust")]
         [Tooltip("How fast the dust streams past, as the Dart's speed through it.")]
         [SerializeField] float flightSpeed = 9f;
-        [SerializeField] float dustPerSecond = 70f;
-        [SerializeField] float dustSize = 0.018f;
+        [SerializeField] float dustPerSecond = 80f;
+        [SerializeField] float dustSize = 0.024f;
         [Tooltip("The box ahead of the Dart the dust comes out of, across and up.")]
         [SerializeField] Vector2 dustSpread = new Vector2(14f, 9f);
         [Tooltip("How far ahead of the Dart the dust comes from.")]
         [SerializeField] float dustAhead = 14f;
-        [SerializeField, ColorUsage(false, true)] Color dustColor = new Color(0.7f, 0.8f, 1.1f);
+        [SerializeField, ColorUsage(false, true)] Color dustColor = new Color(0.9f, 1f, 1.35f);
         [Tooltip("How much thicker the dust gets for each step of the world's pace above the base: 0 keeps it as it is.")]
         [SerializeField, Range(0f, 2f)] float dustThickening = 0.6f;
 
         [Header("Near dust")]
-        [SerializeField] float nearDustPerSecond = 14f;
-        [SerializeField] float nearDustSize = 0.045f;
+        [SerializeField] float nearDustPerSecond = 20f;
+        [SerializeField] float nearDustSize = 0.05f;
         [Tooltip("How much faster than the far dust the near dust passes.")]
         [SerializeField] float nearDustSpeedUp = 1.4f;
         [SerializeField, ColorUsage(false, true)] Color nearDustColor = new Color(0.55f, 0.65f, 0.9f);
+
+        [Header("Rush")]
+        [Tooltip("How many times thicker the near dust grows at the height of a rush.")]
+        [SerializeField] float rushNearDust = 3f;
+        [Tooltip("How many times longer the dust's streaks grow at the height of a rush.")]
+        [SerializeField] float rushStretch = 2.5f;
 
         ParticleSystem sparks;
         ParticleSystem embers;
@@ -148,9 +155,9 @@ namespace Squadra
         /// <summary>
         /// Runs every effect at <paramref name="rate"/> times real time, 0 holding them still, and streams the dust
         /// at the world's <paramref name="pace"/>, 1 at the base, through <paramref name="deltaTime"/> seconds of
-        /// the drill.
+        /// the drill, drawn out by how far into a rush's look the drill is, <paramref name="rush"/>, from 0 to 1.
         /// </summary>
-        public void Flow(float deltaTime, float rate, float pace)
+        public void Flow(float deltaTime, float rate, float pace, float rush)
         {
             if (dust == null) return;
 
@@ -164,11 +171,12 @@ namespace Squadra
             SetRate(dust, rate * pace);
             ParticleSystem.EmissionModule emission = dust.emission;
             emission.rateOverTimeMultiplier = dustPerSecond * thickness;
-            dustRenderer.velocityScale = dustStreak * pace;
+            float stretch = 1f + (rushStretch - 1f) * rush;
+            dustRenderer.velocityScale = dustStreak * pace * stretch;
 
             SetRate(nearDust, rate * pace);
-            nearDustRenderer.velocityScale = nearDustStreak * pace;
-            nearDue += nearDustPerSecond * thickness * pace * deltaTime;
+            nearDustRenderer.velocityScale = nearDustStreak * pace * stretch;
+            nearDue += nearDustPerSecond * thickness * pace * (1f + (rushNearDust - 1f) * rush) * deltaTime;
             for (; nearDue >= 1f; nearDue -= 1f)
                 EmitNearDust(dustAhead);
         }

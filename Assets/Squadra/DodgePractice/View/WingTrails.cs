@@ -5,9 +5,10 @@ namespace Squadra
 {
     /// <summary>
     /// Thin vapor trails off Dodge Practice's Dart's wingtips, as a fighter draws them in a hard turn: each wingtip
-    /// leaves a ribbon of pale blue light that streams back with the world flying past and fades within a fifth of
-    /// a second. A trail is as bright as its wingtip was moving when it left it, so they flare through each move,
-    /// a roll's above all, and are barely there while the Dart hovers. It draws, and decides nothing.
+    /// leaves a ribbon of pale blue light that streams back with the world flying past, tapering to nothing and
+    /// fading within about a tenth of a second, so it never reaches the edge of the view. A trail is as bright as its
+    /// wingtip was moving when it left it, so they flare through each move, a roll's above all, and are gone while
+    /// the Dart hovers. It draws, and decides nothing.
     ///
     /// The wingtips are the hull's outermost points to either side, found once when the run starts, so a reshaped
     /// Dart keeps its trails at its tips. The trails run on the drill's time: still under the pause menu, slowed
@@ -23,15 +24,15 @@ namespace Squadra
         [Tooltip("How many points each trail is drawn through.")]
         [SerializeField] int points = 24;
         [Tooltip("Seconds a trail lasts, from leaving its wingtip to fading out.")]
-        [SerializeField] float seconds = 0.2f;
+        [SerializeField] float seconds = 0.12f;
         [Tooltip("How fast the trails stream back at the drill's base pace, as the world flies past.")]
         [SerializeField] float flightSpeed = 6f;
-        [Tooltip("How wide a trail starts, at its wingtip; it widens to twice that as it fades.")]
+        [Tooltip("How wide a trail starts, at its wingtip; it tapers to nothing as it fades.")]
         [SerializeField] float width = 0.01f;
         [Tooltip("How fast a wingtip moves, in Dart lengths a second, for its trail to show at its brightest.")]
         [SerializeField] float fullSpeed = 3.5f;
         [Tooltip("How bright a trail is while its wingtip hardly moves: 0 hides it.")]
-        [SerializeField, Range(0f, 1f)] float atRest = 0.05f;
+        [SerializeField, Range(0f, 1f)] float atRest;
         [SerializeField, ColorUsage(false, true)] Color color = new Color(0.75f, 0.95f, 1.5f);
 
         readonly Vector3[] tips = new Vector3[Sides];
@@ -174,8 +175,9 @@ namespace Squadra
                     across = length > 1e-6f ? across / length : Vector3.zero;
 
                     float life = Mathf.Clamp01(age[index] / Mathf.Max(0.001f, seconds));
-                    float shown = k == count - 1 ? 0f : strength[index] * (1f - life) * (1f - life);
-                    float half = width * (1f + life) * 0.5f;
+                    float fade = 1f - life;
+                    float shown = k == count - 1 ? 0f : strength[index] * fade * fade * fade;
+                    float half = width * fade * 0.5f;
                     int v = (side * count + k) * 2;
                     vertices[v] = at - across * half;
                     vertices[v + 1] = at + across * half;

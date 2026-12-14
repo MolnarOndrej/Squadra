@@ -230,7 +230,7 @@
     color: var(--coral);
 }
 
-/* A streak milestone or a new best: called out large above the Dart, punched in and fading. */
+/* A streak milestone, a new best or a rush: called out large above the Dart, punched in and fading. */
 .dodge-milestone {
     position: absolute;
     left: 0;
@@ -258,6 +258,10 @@
 
 .dodge-milestone--best {
     color: var(--gold);
+}
+
+.dodge-milestone--rush {
+    color: var(--blue);
 }
 
 /* ------------------------------------------------------------------ controls */

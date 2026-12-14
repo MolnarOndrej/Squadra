@@ -13,8 +13,8 @@ namespace Squadra.EditorTools
     /// Makes the Dodge Practice scene, its tuning, its materials and its look's post-processing, from <c>Squadra
     /// &gt; Build Dodge Practice Scene</c>. The first run makes the scene: a still camera that only draws the space
     /// backdrop, as a mission shows it at its starting view; the drill's camera, drawn over it, with the game's
-    /// post-processing and the practice's own on top (a deeper vignette), and the grade's looks for a hit and a
-    /// last call, weighted in by the drill as they happen; lights and studio
+    /// post-processing and the practice's own on top (a deeper vignette), and the grade's looks for a hit, a
+    /// last call and a rush, weighted in by the drill as they happen; lights and studio
     /// reflections for the close-up Dart, the rim light coming from the scenery's star; the stage with the Dart look's
     /// close-up model, its effects, its wingtip trails and its scenery; the display, the sounds, the run and the shared pause menu. From then on the scene is the author's, as the Showcase is: a later
     /// run adds only what is missing and points it at the shared looks, the tuning and the materials again, and keeps
@@ -34,6 +34,7 @@ namespace Squadra.EditorTools
         const string LookPath = ProjectFolders.Root + "/DodgePractice/PracticeLook.asset";
         const string HitLookPath = ProjectFolders.Root + "/DodgePractice/PracticeHitLook.asset";
         const string LastCallLookPath = ProjectFolders.Root + "/DodgePractice/PracticeLastCallLook.asset";
+        const string RushLookPath = ProjectFolders.Root + "/DodgePractice/PracticeRushLook.asset";
         // The scenery's planet and moon are the game's own.
         const string PlanetPath = SquadraAssetBuilder.PlanetFolder + "/Aureole.mat";
         const string MoonPath = SquadraAssetBuilder.MoonFolder + "/Lune.mat";
@@ -70,6 +71,7 @@ namespace Squadra.EditorTools
             EnsureLook();
             EnsureHitLook();
             EnsureLastCallLook();
+            EnsureRushLook();
             DartLookAsset.Ensure();
             AssetDatabase.SaveAssets();
             SquadraMenuBuilder.EnsurePanel(); // before the scene opens: opening it drops assets created just now
@@ -155,6 +157,7 @@ namespace Squadra.EditorTools
 
             DodgeGrade grade = Object.FindAnyObjectByType<DodgeGrade>();
             if (grade == null) grade = BuildGrade();
+            WireRushVolume(grade);
 
             DodgePracticeRun run = Object.FindAnyObjectByType<DodgePracticeRun>();
             if (run == null) run = new GameObject("Dodge Practice").AddComponent<DodgePracticeRun>();
@@ -277,6 +280,23 @@ namespace Squadra.EditorTools
             EditorUtility.SetDirty(profile);
         }
 
+        // A rush: a cool, darker edge closes in and the colors split a little toward it, as the world speeds up.
+        // Nothing bends the picture: the lanes' hints are placed on the undistorted view.
+        static void EnsureRushLook()
+        {
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(RushLookPath) != null) return;
+
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, RushLookPath);
+            SquadraAssetBuilder.Add<ChromaticAberration>(profile).intensity.Override(0.2f);
+            var vignette = SquadraAssetBuilder.Add<Vignette>(profile);
+            vignette.color.Override(new Color(0.02f, 0.06f, 0.16f));
+            vignette.intensity.Override(0.42f);
+            vignette.smoothness.Override(0.5f);
+            SquadraAssetBuilder.Add<ColorAdjustments>(profile).colorFilter.Override(new Color(0.94f, 0.98f, 1.06f));
+            EditorUtility.SetDirty(profile);
+        }
+
         static Volume FindVolume(string profilePath)
         {
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
@@ -301,6 +321,15 @@ namespace Squadra.EditorTools
             Wire(grade, "hitVolume", GradeVolume(grade.transform, "Hit Look", HitLookPath));
             Wire(grade, "lastCallVolume", GradeVolume(grade.transform, "Last Call Look", LastCallLookPath));
             return grade;
+        }
+
+        // A grade made before rushes gets the rush's volume beside its others.
+        static void WireRushVolume(DodgeGrade grade)
+        {
+            var serialized = new SerializedObject(grade);
+            if (Property(serialized, "rushVolume").objectReferenceValue != null) return;
+
+            Wire(grade, "rushVolume", GradeVolume(grade.transform, "Rush Look", RushLookPath));
         }
 
         static Volume GradeVolume(Transform parent, string name, string profilePath)
@@ -417,8 +446,9 @@ namespace Squadra.EditorTools
 
         // Placeholders from the battlefield's effects: a departure's sweep as each manoeuvre begins, a capture's
         // chime for an Orb, a shot's whiz for a safe dodge, played low as a near miss's whoosh, and an explosion for
-        // a hit; and from the menus, the slider tick for a dropped press and the dialog's opening for a milestone. Only a sound without takes gets them: takes the
-        // author chose in the scene stay.
+        // a hit; and from the menus, the slider tick for a dropped press and the dialog's opening for a milestone. Then
+        // the drill's own (DodgeSoundBuilder), rendered when any is missing. Only a sound without takes gets them:
+        // takes the author chose in the scene stay.
         static void WireSounds(DodgeSounds sounds)
         {
             if (!SquadraSoundBuilder.HasSounds) SquadraSoundBuilder.Build();
@@ -432,6 +462,24 @@ namespace Squadra.EditorTools
             WireCue(sounds, "dropped", tick != null ? new[] { tick } : System.Array.Empty<AudioClip>());
             AudioClip chime = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_dialog_open.wav");
             WireCue(sounds, "milestone", chime != null ? new[] { chime } : System.Array.Empty<AudioClip>());
+
+            // The drill's own, synthesized: the engine's hum, the layers and the rush's sounds.
+            if (!DodgeSoundBuilder.HasSounds) DodgeSoundBuilder.Build();
+            WireCue(sounds, "shieldImpact", Own(DodgeSoundBuilder.ShieldImpact));
+            WireCue(sounds, "hitThump", Own(DodgeSoundBuilder.HitThump));
+            WireCue(sounds, "shimmer", Own(DodgeSoundBuilder.Shimmer));
+            WireCue(sounds, "milestoneRun", Own(DodgeSoundBuilder.MilestoneRun));
+            WireCue(sounds, "rushRiser", Own(DodgeSoundBuilder.RushRiser));
+            WireCue(sounds, "rushCleared", Own(DodgeSoundBuilder.RushCleared));
+            var serialized = new SerializedObject(sounds);
+            if (Property(serialized, "engineHum").objectReferenceValue == null)
+                Wire(sounds, "engineHum", DodgeSoundBuilder.Load(DodgeSoundBuilder.EngineHum));
+        }
+
+        static AudioClip[] Own(string sound)
+        {
+            AudioClip clip = DodgeSoundBuilder.Load(sound);
+            return clip != null ? new[] { clip } : System.Array.Empty<AudioClip>();
         }
 
         static void WireCue(Object target, string field, AudioClip[] takes)

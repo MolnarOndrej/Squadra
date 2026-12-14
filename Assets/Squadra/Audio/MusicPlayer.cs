@@ -5,7 +5,11 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>Plays the menu and gameplay playlists through one source that survives scene loads.</summary>
+    /// <summary>
+    /// Plays the menu and gameplay playlists through one source that survives scene loads. A scene can muffle the
+    /// music, as Dodge Practice does until its streak builds up; choosing a playlist, as every scene does as it
+    /// opens, plays it open again.
+    /// </summary>
     [AutoStaticsCleanup]
     public sealed partial class MusicPlayer : MonoBehaviour
     {
@@ -17,6 +21,9 @@ namespace Squadra
         const float DuckSeconds = 0.5f;
         const float SwitchSeconds = 0.6f;
         const float PauseSeconds = 0.25f;
+        // The cutoff of the music's low-pass filter when fully muffled; open, the filter is off.
+        const float MuffledCutoff = 350f;
+        const float OpenCutoff = 22000f;
 
         static MusicPlayer current;
 
@@ -26,6 +33,8 @@ namespace Squadra
         MusicPlaylist<AudioClip> playing;
         MusicPlaylist<AudioClip> requested;
         AudioSource source;
+        AudioLowPassFilter lowPass;
+        float muffle;
         float fade;
         float level = 1f;
         float pauseLevel = 1f;
@@ -76,6 +85,8 @@ namespace Squadra
             source.spatialBlend = 0f;
             source.priority = 0;
             source.volume = 0f;
+            lowPass = gameObject.AddComponent<AudioLowPassFilter>();
+            lowPass.enabled = false;
 
             var random = new System.Random();
             AudioClip[] menuTracks = Resources.LoadAll<AudioClip>(Soundtracks + "Menu");
@@ -99,6 +110,7 @@ namespace Squadra
         {
             ducked = false;
             paused = false;
+            Muffle(0f);
             if (!restart && requested == playlist) return;
 
             requested = playlist;
@@ -151,6 +163,22 @@ namespace Squadra
         public static void Duck(bool ducked)
         {
             if (current != null) current.ducked = ducked;
+        }
+
+        /// <summary>
+        /// Muffles the music by <paramref name="amount"/>, from 0 for open to 1 for as dull as it gets, at once:
+        /// the caller eases it. Choosing a playlist plays it open again.
+        /// </summary>
+        public static void SetMuffle(float amount)
+        {
+            if (current != null) current.Muffle(amount);
+        }
+
+        void Muffle(float amount)
+        {
+            muffle = Mathf.Clamp01(amount);
+            lowPass.enabled = muffle > 0.001f;
+            lowPass.cutoffFrequency = OpenCutoff * Mathf.Pow(MuffledCutoff / OpenCutoff, muffle);
         }
 
         /// <summary>Changes the paused mix while the track keeps playing.</summary>
