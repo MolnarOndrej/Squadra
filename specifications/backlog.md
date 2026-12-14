@@ -64,7 +64,7 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 
 Review and redo the existing sounds, and add engine sounds for Darts.
 
-Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications.
+Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications. [Dodge Practice polish](dodge-practice-polish-spec.md) left Dodge Practice's sounds for this review too: an engine hum that rises with the drill's pace, and layered sounds for a hit and a last-call dodge.
 
 ## Anti-aliasing setting
 
@@ -110,7 +110,7 @@ Why: campaign progress lasts one session today (the [main menu specification](ma
 
 ## Saved practice progress
 
-Keep Dodge Practice's progress when the game closes, in a file: the dodge experience, and with it the Dodge level, and the Orbs toward the challenge, saved before the player quits to the menu or the desktop, so a new launch carries on from them.
+Keep Dodge Practice's progress when the game closes, in a file: the dodge experience, and with it the Dodge level, the Orbs toward the challenge and the best streak, saved before the player quits to the menu or the desktop, so a new launch carries on from them.
 
 Why: practice progress lasts one session today, like the campaign's. The author plans to save it to a file, so practice's Quit to Desktop already says only that the game will close and never warns that practice progress will be lost. Open questions for its specification: whether it shares a file with saved campaign progress, saving the totals and working the level out from them so a retuned level still lands right, and a way to reset it.
 
