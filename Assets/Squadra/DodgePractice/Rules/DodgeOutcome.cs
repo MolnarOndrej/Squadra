@@ -3,12 +3,15 @@ namespace Squadra.DodgePractice
     /// <summary>How one bolt, salvo or incoming Orb ended, and what it earned. Each gets exactly one.</summary>
     public readonly struct DodgeOutcome
     {
-        public DodgeOutcome(Incoming incoming, DodgeResult result, int xp, int streak)
+        public DodgeOutcome(Incoming incoming, DodgeResult result, int xp, int streak, int milestone = 0,
+            bool newBest = false)
         {
             Incoming = incoming;
             Result = result;
             Xp = xp;
             Streak = streak;
+            Milestone = milestone;
+            NewBest = newBest;
         }
 
         public Incoming Incoming { get; }
@@ -20,6 +23,18 @@ namespace Squadra.DodgePractice
 
         /// <summary>The run's streak after it.</summary>
         public int Streak { get; }
+
+        /// <summary>
+        /// The streak milestone it reached, such as 10 or 20, or 0 when it reached none. A last-call dodge that adds
+        /// two can step over a milestone, and still reaches it.
+        /// </summary>
+        public int Milestone { get; }
+
+        /// <summary>
+        /// True for the one outcome of a run whose streak first beats the session's best streak from before the run;
+        /// never in a session's first streaks, when there is no best to beat yet.
+        /// </summary>
+        public bool NewBest { get; }
 
         /// <summary>True when it earned an Orb: a last-call dodge or a caught Orb.</summary>
         public bool EarnedOrb => Result == DodgeResult.LastCallDodged || Result == DodgeResult.Caught;

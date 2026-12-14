@@ -130,6 +130,12 @@ namespace Squadra.DodgePractice
         /// </summary>
         public int HelpUntilStreak { get; set; } = 20;
 
+        /// <summary>
+        /// How many points of streak apart the streak's milestones stand, which the run calls out as the streak
+        /// reaches each: 10 makes them 10, 20, 30 and on; 0 calls out none.
+        /// </summary>
+        public int StreakMilestone { get; set; } = 10;
+
         // ------------------------------------------------------------------ derived
 
         /// <summary>Seconds from a press until the Dart is back in the middle.</summary>
@@ -286,6 +292,7 @@ namespace Squadra.DodgePractice
             if (DodgeXp < 0 || OrbXp < 0) problems.Add("Experience awards cannot be negative.");
             if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
             if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");
+            if (StreakMilestone < 0) problems.Add("The streak between milestones cannot be negative.");
 
             IReadOnlyList<int> perLevel = XpPerLevel;
             if (perLevel == null) problems.Add("The experience per level is missing.");

@@ -47,6 +47,8 @@ namespace Squadra.DodgePractice
         bool hasPending;
         bool paceReset;
         int launched;
+        readonly int bestBefore;
+        bool beatBest;
 
         /// <summary>A fresh run: the Dart centered, no streak, no Orbs, the base pace and the starting gap.</summary>
         public DodgeRun(DodgeTuning tuning, DodgeProgress progress, IDodgeLaunches launches)
@@ -55,6 +57,7 @@ namespace Squadra.DodgePractice
             this.progress = progress ?? throw new ArgumentNullException(nameof(progress));
             this.launches = launches ?? throw new ArgumentNullException(nameof(launches));
             nextLaunch = tuning.StartGap;
+            bestBefore = progress.BestStreak;
         }
 
         public DodgeTuning Tuning => tuning;
@@ -304,6 +307,7 @@ namespace Squadra.DodgePractice
             inFlight.Remove(incoming);
             incoming.Resolved = true;
             DartPose pose = PoseAt(incoming.CrossingTime);
+            int streakBefore = Streak;
 
             DodgeResult result;
             int xp = 0;
@@ -339,7 +343,21 @@ namespace Squadra.DodgePractice
                 }
             }
 
-            Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak));
+            int milestone = 0;
+            bool newBest = false;
+            if (Streak > streakBefore)
+            {
+                progress.RecordStreak(Streak);
+
+                // The highest milestone this outcome's streak reached or stepped over.
+                int every = tuning.StreakMilestone;
+                if (every > 0 && Streak / every > streakBefore / every) milestone = Streak / every * every;
+
+                newBest = !beatBest && bestBefore > 0 && Streak > bestBefore;
+                beatBest |= newBest;
+            }
+
+            Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak, milestone, newBest));
         }
 
         int EarnOrb()

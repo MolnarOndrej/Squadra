@@ -5,7 +5,7 @@ namespace Squadra
 {
     /// <summary>
     /// The drill's tuning as the author edits it in the Inspector: the pulse and the spots it reaches, the cue and
-    /// the last call, the pace, salvos, bars, incoming Orbs and rewards. Distances are in Dart lengths and speeds in Dart lengths
+    /// the last call, the pace, salvos, bars, incoming Orbs, rewards and the streak's milestones. Distances are in Dart lengths and speeds in Dart lengths
     /// per second. A run reads it when it starts, so an edit made while playing applies from the next entry into
     /// practice; an asset edited in Play Mode keeps the edit.
     /// </summary>
@@ -75,6 +75,11 @@ namespace Squadra
         [Tooltip("From this streak on, the key hints beside the lanes stay hidden; a hit brings them back.")]
         [SerializeField] int helpUntilStreak = 20;
 
+        [Header("Streak")]
+        [Tooltip("How many points of streak apart the milestones the display calls out stand: 10 makes them 10, 20, 30 "
+            + "and on; 0 calls out none.")]
+        [SerializeField] int streakMilestone = 10;
+
         /// <summary>The rules' tuning, as the asset holds it now.</summary>
         public DodgeTuning ToRules()
         {
@@ -105,6 +110,7 @@ namespace Squadra
                 XpPerLevel = xpPerLevel != null ? (int[])xpPerLevel.Clone() : null,
                 ChallengeTarget = challengeTarget,
                 HelpUntilStreak = helpUntilStreak,
+                StreakMilestone = streakMilestone,
             };
         }
     }

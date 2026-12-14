@@ -56,6 +56,7 @@ namespace Squadra.Tests
         [TestCase(nameof(DodgeTuning.XpPerLevel))]
         [TestCase(nameof(DodgeTuning.PressBufferSeconds))]
         [TestCase(nameof(DodgeTuning.HelpUntilStreak))]
+        [TestCase(nameof(DodgeTuning.StreakMilestone))]
         public void Values_out_of_range_are_reported(string value)
         {
             var tuning = new DodgeTuning();
@@ -70,6 +71,7 @@ namespace Squadra.Tests
                 case nameof(DodgeTuning.BarChance): tuning.BarChance = 1.1d; break;
                 case nameof(DodgeTuning.PressBufferSeconds): tuning.PressBufferSeconds = -0.1d; break;
                 case nameof(DodgeTuning.HelpUntilStreak): tuning.HelpUntilStreak = -1; break;
+                case nameof(DodgeTuning.StreakMilestone): tuning.StreakMilestone = -1; break;
                 default: tuning.XpPerLevel = new[] { 100, 0 }; break;
             }
 
