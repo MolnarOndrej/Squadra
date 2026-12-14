@@ -27,11 +27,17 @@ namespace Squadra
     /// threat from the side or below is seen only over the end of its lane, so its lasers are its cue. The camera
     /// holds its framing whatever the Dart does.
     ///
-    /// A bolt is a white-hot core with a fading tail behind it and a light that glints on the hull as it passes;
-    /// an Orb, a small cut amber crystal (<see cref="OrbModel"/>), carries a golden light. A hit flashes a shield ring round the Dart, throws sparks and shakes the camera;
-    /// a last-call dodge turns the dodged threat's lasers into a golden streak and bursts an Orb out of the near
-    /// miss. Each move opens up the Dart's engine. The camera trails a little of the Dart's move, a moment late, and
-    /// keeps its heading.
+    /// The lasers are beams of soft red light, hottest along their middle (<c>Squadra/DodgeBeam</c>), with pulses
+    /// racing down them toward the Dart, so each says which way its threat comes and that it is on its way. A bolt
+    /// is a white-hot core in a soft orange glow, with a fading tail behind it, shedding embers along its way, and a
+    /// light that glints on the hull as it passes; an Orb, a small cut amber crystal (<see cref="OrbModel"/>),
+    /// carries a golden light. A hit bursts into a soft ball of light, lights the Dart's shield, a bubble of
+    /// hexagonal cells (<c>Squadra/DodgeShield</c>) flaring where the bolt struck and rippling out from there,
+    /// throws sparks and shakes the camera; a last-call dodge turns the dodged threat's lasers into a golden streak,
+    /// sends a golden ring out from the Dart and bursts an Orb out of the near miss. Each move opens up the Dart's
+    /// engine, and its wingtips draw thin vapor trails as fast as they move (<see cref="WingTrails"/>). The camera
+    /// trails a little of the Dart's move, a moment late, and keeps its heading; its view widens a little as the
+    /// world's pace rises.
     ///
     /// The Dart's positioning thrusters fire for the motion drawn: the stage tells the model every frame how the
     /// Dart's move, its lean, its swing past the middle and its settle change its motion, and the model fires a
@@ -42,8 +48,10 @@ namespace Squadra
     /// it lifts and down as it lowers and turning toward a roll's slide, and on coming back to the middle it
     /// passes it by a little and settles. The camera's view widens a touch as each move starts, and more for a
     /// last-call dodge. A hit lights the hull white, knocks the Dart back along the bolt's way and lets it wobble
-    /// back into place. All of this is drawn only: the spot the Dart is in is the rules', and the lean, the settle
-    /// and the knock come and go around it.
+    /// back into place. At rest the Dart hovers, drifting a hair up and down and to the sides and rocking its wings
+    /// a little, as a craft held in place on its thrusters does; the hover fires no thruster. All of this is drawn
+    /// only: the spot the Dart is in is the rules', and the lean, the settle, the hover and the knock come and go
+    /// around it.
     ///
     /// The stage stands far beyond the backdrop camera's far plane, so neither camera draws what the other one
     /// shows. Everything is made when the run starts; nothing is made or found per frame.
@@ -61,6 +69,12 @@ namespace Squadra
         static readonly DodgeLane[] Lanes = { DodgeLane.Left, DodgeLane.Right, DodgeLane.Front, DodgeLane.Below };
         static readonly DodgeSpot[] SpotOrder = { DodgeSpot.Center, DodgeSpot.Up, DodgeSpot.Down, DodgeSpot.Left, DodgeSpot.Right };
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int PulseStrengthId = Shader.PropertyToID("_PulseStrength");
+        static readonly int PulseOffsetId = Shader.PropertyToID("_PulseOffset");
+        static readonly int LengthId = Shader.PropertyToID("_Length");
+        static readonly int HitDirectionId = Shader.PropertyToID("_HitDirection");
+        static readonly int SpreadId = Shader.PropertyToID("_Spread");
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         // One threat or Orb on screen; it outlives its place in the run until it has faded.
         sealed class Slot
@@ -71,6 +85,11 @@ namespace Squadra
             public readonly Vector3[] Lines = new Vector3[MaxBolts];
             public readonly Transform[] Tails = new Transform[MaxBolts];
             public readonly Renderer[] TailRenderers = new Renderer[MaxBolts];
+            public readonly Transform[] Halos = new Transform[MaxBolts];
+            public readonly Renderer[] HaloRenderers = new Renderer[MaxBolts];
+            public readonly Vector3[] EmberFrom = new Vector3[MaxBolts];
+            public readonly float[] EmberDue = new float[MaxBolts];
+            public bool EmberStarted;
             public readonly Transform[] Lasers = new Transform[MaxBolts];
             public readonly Renderer[] LaserRenderers = new Renderer[MaxBolts];
             public float LaserLength;
@@ -78,6 +97,8 @@ namespace Squadra
             public int StruckBolt;
             public Transform Bar;
             public Renderer BarRenderer;
+            public Transform BarHalo;
+            public Renderer BarHaloRenderer;
             public bool IsBar;
             public Transform Burst;
             public Renderer BurstRenderer;
@@ -94,10 +115,16 @@ namespace Squadra
         [SerializeField] Material boltMaterial;
         [Tooltip("The Orb's cut crystal (Squadra/OrbCrystal).")]
         [SerializeField] Material orbMaterial;
+        [Tooltip("The lasers' beams, with pulses running down them (Squadra/DodgeBeam).")]
         [SerializeField] Material laserMaterial;
-        [Tooltip("An additive material, tinted by vertex color: the bolts' tails and the shield ring.")]
+        [Tooltip("A soft glow without pulses (Squadra/DodgeBeam): round the bolts and in a hit's burst.")]
+        [SerializeField] Material haloMaterial;
+        [Tooltip("The Dart's shield, lit by a hit (Squadra/DodgeShield).")]
+        [SerializeField] Material shieldMaterial;
+        [Tooltip("An additive material, tinted by vertex color: the bolts' tails, the last call's ring and the wingtips' trails.")]
         [SerializeField] Material glowMaterial;
         [SerializeField] DodgeEffects effects;
+        [SerializeField] WingTrails wingTrails;
 
         [Header("Camera")]
         [Tooltip("Where the camera sits, from the Dart's middle: close behind it and a little above, so the Dart's "
@@ -120,6 +147,8 @@ namespace Squadra
         [SerializeField] float lastCallKick = 6f;
         [Tooltip("Seconds the view takes to widen and come back.")]
         [SerializeField] float kickSeconds = 0.35f;
+        [Tooltip("Degrees the view widens at twice the base pace, the world rushing past faster.")]
+        [SerializeField] float paceWidening = 3f;
 
         [Header("Flight")]
         [Tooltip("Degrees the Dart leans for each Dart length per second it moves: its nose up or down as it lifts or "
@@ -143,6 +172,12 @@ namespace Squadra
         [SerializeField] float knockRoll = 18f;
         [Tooltip("Seconds the Dart takes to come back from a hit.")]
         [SerializeField] float knockSeconds = 0.5f;
+        [Tooltip("How far the Dart drifts as it hovers at rest; 0 holds it still.")]
+        [SerializeField] float hoverDistance = 0.012f;
+        [Tooltip("Degrees the Dart rocks its wings as it hovers.")]
+        [SerializeField] float hoverRoll = 1.2f;
+        [Tooltip("Seconds one slow drift of the hover takes.")]
+        [SerializeField] float hoverSeconds = 2.6f;
         [Tooltip("How bright the white light on the hull flashes as it is hit.")]
         [SerializeField] float hullFlash = 5f;
         [Tooltip("Seconds the hull's flash lasts.")]
@@ -172,7 +207,11 @@ namespace Squadra
         [SerializeField] Vector2 frameUpDown = new Vector2(-3.5f, 2.2f);
 
         [Header("Look")]
-        [SerializeField] float laserWidth = 0.012f;
+        [SerializeField] float laserWidth = 0.02f;
+        [Tooltip("How bright the pulses running down a laser are, as its threat nears.")]
+        [SerializeField] float laserPulse = 0.8f;
+        [Tooltip("How many times its threat's speed a laser's pulses race toward the Dart.")]
+        [SerializeField] float laserPulseSpeedUp = 1.8f;
         [Tooltip("How much wider a laser grows through its threat's last call.")]
         [SerializeField] float lastCallWidening = 2f;
         [SerializeField] float boltRadius = 0.022f;
@@ -185,13 +224,27 @@ namespace Squadra
         [SerializeField] float tailSeconds = 0.2f;
         [Tooltip("How wide a bolt's tail starts, against the bolt.")]
         [SerializeField] float tailWidth = 1.6f;
+        [Tooltip("How much wider than a bolt or a bar its glow is.")]
+        [SerializeField] float haloWidth = 5f;
+        [Tooltip("How much longer than a bolt its glow is.")]
+        [SerializeField] float haloLength = 1.6f;
+        [Tooltip("How fast a bolt's glow flickers, in flickers a second.")]
+        [SerializeField] float haloFlicker = 23f;
         [Tooltip("How far the light of a bolt or an Orb reaches.")]
         [SerializeField] float lightRange = 1.6f;
         [SerializeField] float lightIntensity = 1.6f;
         [Tooltip("Seconds a hit's burst lasts.")]
         [SerializeField] float burstSeconds = 0.35f;
-        [Tooltip("How far around the Dart a hit's shield ring spreads.")]
-        [SerializeField] float shieldRadius = 0.55f;
+        [Tooltip("How far a hit's burst of light spreads.")]
+        [SerializeField] float burstRadius = 0.12f;
+        [Tooltip("The shield bubble's size round the Dart: across, up and along.")]
+        [SerializeField] Vector3 shieldSize = new Vector3(0.8f, 0.4f, 1.05f);
+        [Tooltip("Seconds the shield takes to ripple out from a hit and fade.")]
+        [SerializeField] float shieldSeconds = 0.42f;
+        [Tooltip("How far a last-call dodge's golden ring spreads round the Dart.")]
+        [SerializeField] float waveRadius = 0.9f;
+        [Tooltip("Seconds a last-call dodge's golden ring takes to spread and fade.")]
+        [SerializeField] float waveSeconds = 0.45f;
         [Tooltip("Seconds a last-call dodge's golden streak takes to fade.")]
         [SerializeField] float streakSeconds = 0.55f;
         [Tooltip("How much wider than a laser the golden streak starts.")]
@@ -202,20 +255,26 @@ namespace Squadra
         [SerializeField, ColorUsage(false, true)] Color laserCue = new Color(1.6f, 0.08f, 0.06f);
         [Tooltip("A laser through its threat's last call.")]
         [SerializeField, ColorUsage(false, true)] Color laserLastCall = new Color(5f, 0.6f, 0.4f);
-        [SerializeField, ColorUsage(false, true)] Color boltColor = new Color(1.8f, 1.05f, 0.4f);
+        [SerializeField, ColorUsage(false, true)] Color boltColor = new Color(2.6f, 1.7f, 0.8f);
         [SerializeField, ColorUsage(false, true)] Color tailColor = new Color(1.8f, 0.32f, 0.07f);
+        [SerializeField, ColorUsage(false, true)] Color haloColor = new Color(1.1f, 0.3f, 0.06f);
         [SerializeField] Color boltLight = new Color(1f, 0.5f, 0.2f);
         [SerializeField] Color orbLight = new Color(1f, 0.78f, 0.3f);
         [SerializeField, ColorUsage(false, true)] Color hitColor = new Color(6f, 1.4f, 0.6f);
-        [SerializeField, ColorUsage(false, true)] Color shieldColor = new Color(0.5f, 1.5f, 3.2f);
+        [SerializeField, ColorUsage(false, true)] Color shieldColor = new Color(0.35f, 1.05f, 2.4f);
         [SerializeField, ColorUsage(false, true)] Color streakColor = new Color(6f, 3.6f, 1.2f);
+        [SerializeField, ColorUsage(false, true)] Color waveColor = new Color(4f, 2.6f, 0.8f);
 
         readonly Slot[] slots = new Slot[Slots];
         MaterialPropertyBlock block;
+        MaterialPropertyBlock beamBlock;
         DodgeTuning tuning;
         Transform pivot;
         Transform shield;
         Renderer shieldRenderer;
+        Transform wave;
+        Renderer waveRenderer;
+        double waveAt = double.NegativeInfinity;
         IEngineControl engine;
         IClockControl modelClock;
         IThrusterControl thrusters;
@@ -240,9 +299,16 @@ namespace Squadra
         double kickAt = double.NegativeInfinity;
         float kickSize;
         Vector3 knockAlong;
+        Vector3 hitDirection = Vector3.forward;
 
         /// <summary>The camera the drill is seen through.</summary>
         public Camera View => view;
+
+        /// <summary>
+        /// How fast the world flies past now, 1 at the drill's base speed, as the scenery has it: the wingtips' trails
+        /// stream back at it and the view widens with it.
+        /// </summary>
+        public float WorldPace { get; set; } = 1f;
 
         /// <summary>The Dart's middle as it stands now, in the world.</summary>
         public Vector3 DartPoint => pivot != null ? pivot.position : transform.position;
@@ -305,6 +371,7 @@ namespace Squadra
         {
             tuning = rules;
             block = new MaterialPropertyBlock();
+            beamBlock = new MaterialPropertyBlock();
 
             BuildDart();
             Mesh tail = BuildTailMesh();
@@ -312,9 +379,13 @@ namespace Squadra
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = BuildSlot(i, tail, crystal);
 
-            shieldRenderer = Part("Shield", transform, BuildRingMesh(0.04f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
+            Mesh sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            shieldRenderer = Part("Shield", transform, sphere, shieldMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             shield = shieldRenderer.transform;
             shield.gameObject.SetActive(false);
+            waveRenderer = Part("Last Call Ring", transform, BuildRingMesh(0.025f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
+            wave = waveRenderer.transform;
+            wave.gameObject.SetActive(false);
             if (effects != null) effects.Build(this);
             PlaceCamera(0f);
         }
@@ -344,15 +415,22 @@ namespace Squadra
                 slot.Bar.gameObject.SetActive(slot.IsBar);
                 slot.Bar.localScale = BarScale(1f);
                 slot.BarRenderer.SetPropertyBlock(block);
+                slot.BarHalo.gameObject.SetActive(slot.IsBar);
+                slot.BarHalo.localScale = BarHaloScale(1f);
+                slot.EmberStarted = false;
                 for (int b = 0; b < MaxBolts; b++)
                 {
                     bool shown = b < slot.BoltCount && !slot.IsBar;
                     slot.Bolts[b].gameObject.SetActive(shown);
+                    slot.Halos[b].gameObject.SetActive(shown);
+                    slot.EmberDue[b] = 0f;
                     if (!shown) continue;
 
                     slot.Bolts[b].localPosition = toRoot * slot.Lines[b];
                     slot.Bolts[b].localScale = BoltScale(1f);
                     slot.BoltRenderers[b].SetPropertyBlock(block);
+                    slot.Halos[b].localPosition = toRoot * slot.Lines[b];
+                    slot.Halos[b].localScale = HaloScale(1f);
                 }
 
                 // A bar has no tails: behind it they would stretch it into a tall column on screen.
@@ -423,6 +501,7 @@ namespace Squadra
                     if (slot.IsBar)
                     {
                         slot.Bar.gameObject.SetActive(false);
+                        slot.BarHalo.gameObject.SetActive(false);
                         for (int b = 0; b < slot.BoltCount; b++)
                             slot.Tails[b].gameObject.SetActive(false);
                     }
@@ -430,17 +509,16 @@ namespace Squadra
                     {
                         slot.Bolts[slot.StruckBolt].gameObject.SetActive(false);
                         slot.Tails[slot.StruckBolt].gameObject.SetActive(false);
+                        slot.Halos[slot.StruckBolt].gameObject.SetActive(false);
                     }
 
-                    block.SetColor(BaseColorId, hitColor);
-                    slot.BurstRenderer.SetPropertyBlock(block);
                     slot.Burst.gameObject.SetActive(true);
 
-                    // The shield ring flashes round the Dart, turned to the camera so it reads as a ring, and the
-                    // Dart is knocked back along the bolt's way.
+                    // The shield lights round the Dart, flaring where the bolt struck, and the Dart is knocked back
+                    // along the bolt's way.
                     hitAt = outcome.Incoming.CrossingTime;
                     knockAlong = -Direction(outcome.Incoming.Lane);
-                    if (view != null) shield.rotation = view.transform.rotation;
+                    hitDirection = Direction(outcome.Incoming.Lane);
                     shield.gameObject.SetActive(true);
                     if (effects != null) effects.Sparks(DartPoint, along);
                 }
@@ -449,7 +527,12 @@ namespace Squadra
                     effects.OrbBurst(DartPoint, along);
                 }
 
-                if (outcome.Result == DodgeResult.LastCallDodged) Kick(outcome.Incoming.CrossingTime, lastCallKick);
+                if (outcome.Result == DodgeResult.LastCallDodged)
+                {
+                    Kick(outcome.Incoming.CrossingTime, lastCallKick);
+                    waveAt = outcome.Incoming.CrossingTime;
+                    wave.gameObject.SetActive(true);
+                }
 
                 return;
             }
@@ -475,6 +558,8 @@ namespace Squadra
                 if (slots[i].Incoming != null)
                     ShowSlot(slots[i]);
             ShowShield();
+            ShowWave();
+            if (wingTrails != null) wingTrails.Show(deltaTime, WorldPace);
             PlaceCamera(deltaTime);
         }
 
@@ -551,6 +636,14 @@ namespace Squadra
                 roll += side * knockRoll * Mathf.Sin(knock * Mathf.PI * 4f) * left;
             }
 
+            // The hover: two slow drifts and a rocking of the wings, out of step so it never repeats exactly.
+            if (hoverSeconds > 0f)
+            {
+                float w = (float)(now * Mathf.PI * 2d / hoverSeconds);
+                move += new Vector3(Mathf.Sin(w * 0.71f + 1.3f), Mathf.Sin(w), 0f) * hoverDistance;
+                roll += Mathf.Sin(w * 0.53f + 0.4f) * hoverRoll;
+            }
+
             pivot.localPosition = move;
             pivot.localRotation = Quaternion.Euler(-lean.x, lean.y, roll);
 
@@ -589,11 +682,13 @@ namespace Squadra
             return -Mathf.Sin(t * Mathf.PI * 2f) * (1f - t) * (1f - t);
         }
 
+        // The shield bubble round the Dart: a flare where the bolt struck, a ring of cells rippling out from there,
+        // fading as it goes.
         void ShowShield()
         {
             if (!shield.gameObject.activeSelf) return;
 
-            float t = (float)((now - hitAt) / burstSeconds);
+            float t = (float)((now - hitAt) / shieldSeconds);
             if (t >= 1f || t < 0f)
             {
                 shield.gameObject.SetActive(false);
@@ -601,9 +696,34 @@ namespace Squadra
             }
 
             shield.localPosition = pivot.localPosition;
-            shield.localScale = Vector3.one * (shieldRadius * (0.45f + 0.55f * Mathf.Sqrt(t)));
-            block.SetColor(BaseColorId, shieldColor * (1f - t));
+            shield.localScale = shieldSize * (0.92f + 0.08f * Mathf.Sqrt(t));
+            block.Clear();
+            block.SetColor(BaseColorId, shieldColor);
+            block.SetVector(HitDirectionId, hitDirection);
+            block.SetFloat(SpreadId, Mathf.Sqrt(t));
+            block.SetFloat(FadeId, (1f - t) * (1f - t));
             shieldRenderer.SetPropertyBlock(block);
+            block.Clear();
+        }
+
+        // A last-call dodge's golden ring, spreading out from the Dart, turned to the camera, and fading.
+        void ShowWave()
+        {
+            if (!wave.gameObject.activeSelf) return;
+
+            float t = (float)((now - waveAt) / waveSeconds);
+            if (t >= 1f || t < 0f)
+            {
+                wave.gameObject.SetActive(false);
+                return;
+            }
+
+            float spread = 1f - (1f - t) * (1f - t);
+            wave.localPosition = pivot.localPosition;
+            if (view != null) wave.rotation = view.transform.rotation;
+            wave.localScale = Vector3.one * (waveRadius * (0.2f + 0.8f * spread));
+            block.SetColor(BaseColorId, waveColor * ((1f - t) * (1f - t)));
+            waveRenderer.SetPropertyBlock(block);
         }
 
         void ShowSlot(Slot slot)
@@ -648,13 +768,18 @@ namespace Squadra
             {
                 Vector3 scale = BoltScale(fade);
                 Vector3 tail = TailScale(incoming, fade, boost);
+                Vector3 halo = HaloScale(fade);
                 for (int b = 0; b < slot.BoltCount; b++)
                 {
                     slot.Bolts[b].localScale = scale;
                     slot.Tails[b].localScale = tail;
+                    slot.Halos[b].localScale = halo;
                 }
 
                 slot.Bar.localScale = BarScale(fade);
+                slot.BarHalo.localScale = BarHaloScale(fade);
+                ShowHalos(slot);
+                ShedEmbers(slot);
                 if (!slot.Resolved) ShowLasers(slot);
                 else if (slot.Result == DodgeResult.LastCallDodged) done = ShowStreak(slot) && done;
             }
@@ -665,9 +790,12 @@ namespace Squadra
 
             if (slot.Resolved && slot.Result == DodgeResult.Hit)
             {
+                // A soft ball of light, white-hot at first, swelling and cooling as it fades.
                 float t = (float)((now - incoming.CrossingTime) / burstSeconds);
-                slot.Burst.localPosition = pivot.localPosition;
-                slot.Burst.localScale = Vector3.one * (boltRadius * 2f * (1f + t * 3f));
+                slot.Burst.localPosition = pivot.localPosition + Direction(incoming.Lane) * (boltRadius * 2f);
+                slot.Burst.localScale = Vector3.one * (burstRadius * 2f * (0.35f + 0.65f * Mathf.Sqrt(Mathf.Clamp01(t))));
+                float left = Mathf.Clamp01(1f - t);
+                SetBeam(slot.BurstRenderer, Color.Lerp(hitColor, boltColor * 1.5f, left * left) * (left * left), 0f, 0f, 2f);
                 if (t >= 1f) slot.Burst.gameObject.SetActive(false);
                 done = done && t >= 1f;
             }
@@ -685,16 +813,75 @@ namespace Squadra
             float t = (float)((now - slot.Incoming.CrossingTime) / streakSeconds);
             bool over = t >= 1f;
             float left = Mathf.Clamp01(1f - t);
-            block.SetColor(BaseColorId, streakColor * (left * left));
             Vector3 scale = LaserScale(slot.LaserLength, 1f + (streakWidening - 1f) * left);
             for (int b = 0; b < slot.BoltCount; b++)
             {
                 slot.Lasers[b].gameObject.SetActive(!over);
                 slot.Lasers[b].localScale = scale;
-                slot.LaserRenderers[b].SetPropertyBlock(block);
+                SetBeam(slot.LaserRenderers[b], streakColor * (left * left), 0f, 0f, slot.LaserLength);
             }
 
             return over;
+        }
+
+        // The glow round a threat's bolts or bar flickers, as plasma does; each threat flickers out of step.
+        void ShowHalos(Slot slot)
+        {
+            float phase = (float)(slot.Incoming.LaunchTime * 7.3d);
+            float flicker = 0.82f + 0.12f * Mathf.Sin((float)(now * haloFlicker * Mathf.PI * 2d) + phase)
+                + 0.06f * Mathf.Sin((float)(now * haloFlicker * 4.7d) + phase * 2f);
+            Color color = haloColor * flicker;
+            if (slot.IsBar)
+            {
+                SetBeam(slot.BarHaloRenderer, color, 0f, 0f, 2f);
+                return;
+            }
+
+            for (int b = 0; b < slot.BoltCount; b++)
+                if (slot.Halos[b].gameObject.activeSelf)
+                    SetBeam(slot.HaloRenderers[b], color, 0f, 0f, 2f);
+        }
+
+        // Each shot sheds embers along the way it flew since the last frame; the one that struck sheds no more.
+        void ShedEmbers(Slot slot)
+        {
+            if (effects == null) return;
+
+            bool struck = slot.Resolved && slot.Result == DodgeResult.Hit;
+            Quaternion toRoot = Quaternion.Inverse(slot.Root.localRotation);
+            for (int b = 0; b < slot.BoltCount; b++)
+            {
+                Vector3 at = slot.Root.TransformPoint(toRoot * slot.Lines[b]);
+                bool gone = struck && (slot.IsBar || b == slot.StruckBolt);
+                if (slot.EmberStarted && !gone) effects.Embers(slot.EmberFrom[b], at, ref slot.EmberDue[b]);
+                slot.EmberFrom[b] = at;
+            }
+
+            slot.EmberStarted = true;
+        }
+
+        void SetBeam(Renderer renderer, Color color, float pulse, float offset, float length)
+        {
+            beamBlock.SetColor(BaseColorId, color);
+            beamBlock.SetFloat(PulseStrengthId, pulse);
+            beamBlock.SetFloat(PulseOffsetId, offset);
+            beamBlock.SetFloat(LengthId, length);
+            renderer.SetPropertyBlock(beamBlock);
+        }
+
+        // A bolt's glow: wider than the bolt and a little longer, so it reads as plasma rather than a solid.
+        Vector3 HaloScale(float fade)
+        {
+            float diameter = boltRadius * 2f * haloWidth * fade;
+            return new Vector3(diameter, boltLength * 0.5f * haloLength * fade, diameter);
+        }
+
+        // A bar's glow: round the whole bar, a little taller.
+        Vector3 BarHaloScale(float fade)
+        {
+            float diameter = boltRadius * 2f * barThickness * haloWidth * 0.6f * fade;
+            float half = ((float)tuning.LiftTravel + boltRadius * barThickness) * 1.12f + diameter * 0.25f;
+            return new Vector3(diameter, half * fade, diameter);
         }
 
         // A tail as long as the bolt flies in its tail's time, behind the bolt; longer as it speeds away.
@@ -732,11 +919,13 @@ namespace Squadra
             Incoming incoming = slot.Incoming;
             Color color;
             float widening = 1f;
+            float pulse = laserPulse;
             if (now < incoming.LastCallOpens)
             {
                 float t = Mathf.Clamp01((float)((now - incoming.LaunchTime) / (incoming.LastCallOpens - incoming.LaunchTime)));
                 float flicker = 0.85f + 0.15f * Mathf.Sin((float)(now * 70d));
                 color = Color.Lerp(laserFaint, laserCue, t * t) * flicker;
+                pulse *= 0.3f + 0.7f * t;
             }
             else if (now <= incoming.LastCallCloses)
             {
@@ -748,12 +937,13 @@ namespace Squadra
                 color = laserCue;
             }
 
-            block.SetColor(BaseColorId, color);
+            // The pulses race down the lane toward the Dart, faster than the threat behind them.
+            float offset = (float)((now - incoming.LaunchTime) * incoming.Speed * laserPulseSpeedUp);
             Vector3 scale = LaserScale(slot.LaserLength, widening);
             for (int b = 0; b < slot.BoltCount; b++)
             {
                 slot.Lasers[b].localScale = scale;
-                slot.LaserRenderers[b].SetPropertyBlock(block);
+                SetBeam(slot.LaserRenderers[b], color, pulse, offset, slot.LaserLength);
             }
         }
 
@@ -776,7 +966,7 @@ namespace Squadra
 
             view.transform.SetPositionAndRotation(transform.TransformPoint(cameraOffset + cameraFollow + shake),
                 Quaternion.LookRotation(transform.TransformDirection(lookAt - cameraOffset), transform.up));
-            view.fieldOfView = fieldOfView + KickAt(now);
+            view.fieldOfView = fieldOfView + KickAt(now) + paceWidening * Mathf.Max(0f, WorldPace - 1f);
         }
 
         // ------------------------------------------------------------------ lanes and spots
@@ -895,6 +1085,7 @@ namespace Squadra
             modelClock = model.GetComponentInChildren<IClockControl>();
             if (modelClock != null) modelClock.TakeClock();
             thrusters = model.GetComponentInChildren<IThrusterControl>();
+            if (wingTrails != null) wingTrails.Build(transform, pivot, model.transform, view);
         }
 
         Slot BuildSlot(int index, Mesh tail, Mesh crystal)
@@ -914,11 +1105,17 @@ namespace Squadra
                 Renderer trail = Part("Tail " + b, root, tail, glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
                 slot.Tails[b] = trail.transform;
                 slot.TailRenderers[b] = trail;
+                Renderer halo = Part("Glow " + b, root, capsule, haloMaterial, Vector3.zero, AlongZ, HaloScale(1f));
+                slot.Halos[b] = halo.transform;
+                slot.HaloRenderers[b] = halo;
             }
 
             slot.BarRenderer = Part("Bar", root, capsule, boltMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             slot.Bar = slot.BarRenderer.transform;
             slot.Bar.gameObject.SetActive(false);
+            slot.BarHaloRenderer = Part("Bar Glow", root, capsule, haloMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
+            slot.BarHalo = slot.BarHaloRenderer.transform;
+            slot.BarHalo.gameObject.SetActive(false);
 
             var glow = new GameObject("Light").AddComponent<Light>();
             glow.transform.SetParent(root, false);
@@ -941,7 +1138,7 @@ namespace Squadra
                 slot.LaserRenderers[b] = laser;
             }
 
-            slot.BurstRenderer = Part("Burst " + index, transform, sphere, boltMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
+            slot.BurstRenderer = Part("Burst " + index, transform, sphere, haloMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             slot.Burst = slot.BurstRenderer.transform;
             slot.Burst.gameObject.SetActive(false);
             root.gameObject.SetActive(false);

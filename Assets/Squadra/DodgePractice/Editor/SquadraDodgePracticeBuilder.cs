@@ -13,9 +13,10 @@ namespace Squadra.EditorTools
     /// Makes the Dodge Practice scene, its tuning, its materials and its look's post-processing, from <c>Squadra
     /// &gt; Build Dodge Practice Scene</c>. The first run makes the scene: a still camera that only draws the space
     /// backdrop, as a mission shows it at its starting view; the drill's camera, drawn over it, with the game's
-    /// post-processing and the practice's own on top (a deeper vignette); lights and studio
+    /// post-processing and the practice's own on top (a deeper vignette), and the grade's looks for a hit and a
+    /// last call, weighted in by the drill as they happen; lights and studio
     /// reflections for the close-up Dart, the rim light coming from the scenery's star; the stage with the Dart look's
-    /// close-up model, its effects and its scenery; the display, the sounds, the run and the shared pause menu. From then on the scene is the author's, as the Showcase is: a later
+    /// close-up model, its effects, its wingtip trails and its scenery; the display, the sounds, the run and the shared pause menu. From then on the scene is the author's, as the Showcase is: a later
     /// run adds only what is missing and points it at the shared looks, the tuning and the materials again, and keeps
     /// the lights and every value tuned in the scene. The tuning and the materials are made when missing and left as
     /// edited otherwise. To start over, delete the scene and run it again.
@@ -31,11 +32,16 @@ namespace Squadra.EditorTools
         const string MaterialFolder = ProjectFolders.Root + "/DodgePractice/Materials";
         const string HudLayoutPath = ProjectFolders.Root + "/DodgePractice/UI/DodgeHud.uxml";
         const string LookPath = ProjectFolders.Root + "/DodgePractice/PracticeLook.asset";
-        // The scenery's planet is one of the game's own.
+        const string HitLookPath = ProjectFolders.Root + "/DodgePractice/PracticeHitLook.asset";
+        const string LastCallLookPath = ProjectFolders.Root + "/DodgePractice/PracticeLastCallLook.asset";
+        // The scenery's planet and moon are the game's own.
         const string PlanetPath = SquadraAssetBuilder.PlanetFolder + "/Aureole.mat";
+        const string MoonPath = SquadraAssetBuilder.MoonFolder + "/Lune.mat";
         const string UnlitShader = "Universal Render Pipeline/Unlit";
-        const string LitShader = "Universal Render Pipeline/Lit";
         const string CrystalShader = "Squadra/OrbCrystal";
+        const string BeamShader = "Squadra/DodgeBeam";
+        const string ShieldShader = "Squadra/DodgeShield";
+        const string RockShader = "Squadra/DodgeRock";
 
         // Far beyond the backdrop camera's far plane, so neither camera draws what the other shows.
         static readonly Vector3 StagePosition = new Vector3(0f, 0f, 100f);
@@ -55,11 +61,15 @@ namespace Squadra.EditorTools
             int rendererIndex = SquadraShowcaseBuilder.EnsureRenderer();
             EnsureTuning();
             EnsureMaterial("Bolt", Color.white);
-            EnsureMaterial("Laser", Color.white);
+            EnsureBeamMaterial("Laser", 2f, 0.5f, 0.3f);
+            EnsureBeamMaterial("Halo", 2.5f, 0.4f, 0.25f);
+            EnsureShaderMaterial("Shield", ShieldShader);
             EnsureGlowMaterial("Glow");
-            EnsureLitMaterial("Rock", new Color(0.3f, 0.27f, 0.25f), 0.15f);
+            EnsureShaderMaterial("Rock", RockShader);
             EnsureShaderMaterial("OrbCrystal", CrystalShader);
             EnsureLook();
+            EnsureHitLook();
+            EnsureLastCallLook();
             DartLookAsset.Ensure();
             AssetDatabase.SaveAssets();
             SquadraMenuBuilder.EnsurePanel(); // before the scene opens: opening it drops assets created just now
@@ -109,6 +119,8 @@ namespace Squadra.EditorTools
             Wire(stage, "boltMaterial", LoadMaterial("Bolt"));
             Wire(stage, "orbMaterial", LoadMaterial("OrbCrystal"));
             Wire(stage, "laserMaterial", LoadMaterial("Laser"));
+            Wire(stage, "haloMaterial", LoadMaterial("Halo"));
+            Wire(stage, "shieldMaterial", LoadMaterial("Shield"));
             Wire(stage, "glowMaterial", LoadMaterial("Glow"));
 
             DodgeEffects effects = stage.GetComponent<DodgeEffects>();
@@ -116,10 +128,16 @@ namespace Squadra.EditorTools
             Wire(effects, "glowMaterial", LoadMaterial("Glow"));
             Wire(stage, "effects", effects);
 
+            WingTrails trails = stage.GetComponent<WingTrails>();
+            if (trails == null) trails = stage.gameObject.AddComponent<WingTrails>();
+            Wire(trails, "glowMaterial", LoadMaterial("Glow"));
+            Wire(stage, "wingTrails", trails);
+
             DodgeScenery scenery = stage.GetComponent<DodgeScenery>();
             if (scenery == null) scenery = stage.gameObject.AddComponent<DodgeScenery>();
             Wire(scenery, "effects", effects);
             Wire(scenery, "planetMaterial", AssetDatabase.LoadAssetAtPath<Material>(PlanetPath));
+            Wire(scenery, "moonMaterial", AssetDatabase.LoadAssetAtPath<Material>(MoonPath));
             Wire(scenery, "rockMaterial", LoadMaterial("Rock"));
             Wire(scenery, "backdrop", rig);
 
@@ -135,6 +153,9 @@ namespace Squadra.EditorTools
             if (sounds == null) sounds = new GameObject("Sounds").AddComponent<DodgeSounds>();
             WireSounds(sounds);
 
+            DodgeGrade grade = Object.FindAnyObjectByType<DodgeGrade>();
+            if (grade == null) grade = BuildGrade();
+
             DodgePracticeRun run = Object.FindAnyObjectByType<DodgePracticeRun>();
             if (run == null) run = new GameObject("Dodge Practice").AddComponent<DodgePracticeRun>();
             Wire(run, "tuning", tuning);
@@ -143,6 +164,7 @@ namespace Squadra.EditorTools
             Wire(run, "scenery", scenery);
             Wire(run, "hud", hud);
             Wire(run, "sounds", sounds);
+            Wire(run, "grade", grade);
 
             PauseMenu pause = Object.FindAnyObjectByType<PauseMenu>();
             if (pause == null) pause = SquadraSceneBuilder.BuildPause(run);
@@ -175,6 +197,20 @@ namespace Squadra.EditorTools
             AssetDatabase.CreateAsset(material, path);
         }
 
+        // A soft additive glow (Squadra/DodgeBeam): <paramref name="falloff"/> how soft its edges, <paramref name="core"/>
+        // and <paramref name="whiten"/> how hot and white its middle burns.
+        static void EnsureBeamMaterial(string name, float falloff, float core, float whiten)
+        {
+            string path = MaterialFolder + "/" + name + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+
+            var material = new Material(Shader.Find(BeamShader)) { name = name };
+            material.SetFloat("_Falloff", falloff);
+            material.SetFloat("_Core", core);
+            material.SetFloat("_Whiten", whiten);
+            AssetDatabase.CreateAsset(material, path);
+        }
+
         // An additive particle material, glowing under the bloom and tinted by vertex color and its base color.
         static void EnsureGlowMaterial(string name)
         {
@@ -182,17 +218,6 @@ namespace Squadra.EditorTools
             if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
 
             AssetDatabase.CreateAsset(GlowParticleMaterial.Make(name), path);
-        }
-
-        static void EnsureLitMaterial(string name, Color color, float smoothness)
-        {
-            string path = MaterialFolder + "/" + name + ".mat";
-            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
-
-            var material = new Material(Shader.Find(LitShader)) { name = name };
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", smoothness);
-            AssetDatabase.CreateAsset(material, path);
         }
 
         // A material on one of the practice's own shaders, with the shader's defaults.
@@ -221,6 +246,37 @@ namespace Squadra.EditorTools
             EditorUtility.SetDirty(profile);
         }
 
+        // A hit's jolt: the colors split toward the edges, the picture bulges a touch and brightens for a moment.
+        static void EnsureHitLook()
+        {
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(HitLookPath) != null) return;
+
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, HitLookPath);
+            SquadraAssetBuilder.Add<ChromaticAberration>(profile).intensity.Override(0.5f);
+            SquadraAssetBuilder.Add<LensDistortion>(profile).intensity.Override(-0.12f);
+            SquadraAssetBuilder.Add<ColorAdjustments>(profile).postExposure.Override(0.3f);
+            EditorUtility.SetDirty(profile);
+        }
+
+        // A last call's slow motion: the world cooled and drained, the edges darker, so the golden streak stands out.
+        static void EnsureLastCallLook()
+        {
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(LastCallLookPath) != null) return;
+
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, LastCallLookPath);
+            var adjustments = SquadraAssetBuilder.Add<ColorAdjustments>(profile);
+            adjustments.saturation.Override(-30f);
+            adjustments.colorFilter.Override(new Color(0.9f, 0.96f, 1.08f));
+            SquadraAssetBuilder.Add<ChromaticAberration>(profile).intensity.Override(0.35f);
+            var vignette = SquadraAssetBuilder.Add<Vignette>(profile);
+            vignette.color.Override(Palette.Void);
+            vignette.intensity.Override(0.55f);
+            vignette.smoothness.Override(0.45f);
+            EditorUtility.SetDirty(profile);
+        }
+
         static Volume FindVolume(string profilePath)
         {
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
@@ -236,6 +292,27 @@ namespace Squadra.EditorTools
             volume.isGlobal = true;
             volume.priority = 1f;
             volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(LookPath);
+        }
+
+        // The grade: a volume for each of its looks, above the practice's own, weighted in by the drill.
+        static DodgeGrade BuildGrade()
+        {
+            var grade = new GameObject("Practice Grade").AddComponent<DodgeGrade>();
+            Wire(grade, "hitVolume", GradeVolume(grade.transform, "Hit Look", HitLookPath));
+            Wire(grade, "lastCallVolume", GradeVolume(grade.transform, "Last Call Look", LastCallLookPath));
+            return grade;
+        }
+
+        static Volume GradeVolume(Transform parent, string name, string profilePath)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var volume = go.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 2f;
+            volume.weight = 0f;
+            volume.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath);
+            return volume;
         }
 
         static Material LoadMaterial(string name)
@@ -340,7 +417,7 @@ namespace Squadra.EditorTools
 
         // Placeholders from the battlefield's effects: a departure's sweep as each manoeuvre begins, a capture's
         // chime for an Orb, a shot's whiz for a safe dodge, played low as a near miss's whoosh, and an explosion for
-        // a hit; and the menus' slider tick for a dropped press. Only a sound without takes gets them: takes the
+        // a hit; and from the menus, the slider tick for a dropped press and the dialog's opening for a milestone. Only a sound without takes gets them: takes the
         // author chose in the scene stay.
         static void WireSounds(DodgeSounds sounds)
         {
@@ -353,6 +430,8 @@ namespace Squadra.EditorTools
             WireCue(sounds, "hit", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.DartDestroyed));
             AudioClip tick = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_slider_tick.wav");
             WireCue(sounds, "dropped", tick != null ? new[] { tick } : System.Array.Empty<AudioClip>());
+            AudioClip chime = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_dialog_open.wav");
+            WireCue(sounds, "milestone", chime != null ? new[] { chime } : System.Array.Empty<AudioClip>());
         }
 
         static void WireCue(Object target, string field, AudioClip[] takes)

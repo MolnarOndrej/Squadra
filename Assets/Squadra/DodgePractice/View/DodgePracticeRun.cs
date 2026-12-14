@@ -22,7 +22,8 @@ namespace Squadra
     ///
     /// A last-call dodge slows the whole drill for a moment, its threats, moves, effects and the display's
     /// animations alike, the earned Orb's flight to the counter included, and lets it speed back up: the near
-    /// miss is seen. A hit stops it dead for an instant, so the impact lands. Either way
+    /// miss is seen, and the screen's grade cools and drains with it (<see cref="DodgeGrade"/>). A hit stops it dead
+    /// for an instant and jolts the grade, so the impact lands. Either way
     /// the run's own clock keeps every rule as it is; only real time is stretched.
     /// </summary>
     [DisallowMultipleComponent]
@@ -39,6 +40,7 @@ namespace Squadra
         [SerializeField] DodgeScenery scenery;
         [SerializeField] DodgeHud hud;
         [SerializeField] DodgeSounds sounds;
+        [SerializeField] DodgeGrade grade;
         [SerializeField] PauseMenu pauseMenu;
         [Tooltip("Seeds the launches: the same seed gives the same lanes and Orbs. 0 draws a new seed for every run.")]
         [SerializeField] int seed;
@@ -122,10 +124,12 @@ namespace Squadra
             stage.Resolve(outcome);
             hud.Show(outcome);
             if (outcome.EarnedOrb) sounds.OrbEarned();
+            if (outcome.Milestone > 0 || outcome.NewBest) sounds.Milestone();
             if (outcome.Result == DodgeResult.Hit)
             {
                 sounds.Hit(outcome.Incoming.Lane);
                 stopLeft = hitStopSeconds;
+                if (grade != null) grade.Hit();
             }
             else if (outcome.Result == DodgeResult.Dodged) sounds.Dodged(outcome.Incoming.Lane);
             else if (outcome.Result == DodgeResult.LastCallDodged)
@@ -155,7 +159,13 @@ namespace Squadra
                 pace = scenery.Pace;
             }
 
+            // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
+            stage.WorldPace = pace;
             if (effects != null) effects.Flow(deltaTime, rate, pace);
+            // The grade follows the slow motion as it eases back, and a hit's jolt runs on real time, through the
+            // hit-stop; both hold still under the pause menu.
+            if (grade != null)
+                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f);
             hud.Tick(deltaTime);
         }
 

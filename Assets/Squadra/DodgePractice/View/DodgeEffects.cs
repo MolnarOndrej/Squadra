@@ -3,8 +3,9 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Dodge Practice's passing effects, as particles: sparks thrown off a hit, golden motes burst out of a last-call
-    /// dodge or a caught Orb, and the dust streaming past that makes the Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
+    /// Dodge Practice's passing effects, as particles: sparks thrown off a hit, embers a plasma bolt sheds along its
+    /// way, golden motes burst out of a last-call dodge or a caught Orb, and the dust streaming past that makes the
+    /// Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
     /// (<see cref="GlowDot"/>).
     ///
     /// The dust comes in two layers: far specks filling the view, and fewer, larger, faster ones passing close round
@@ -29,6 +30,15 @@ namespace Squadra
         [SerializeField] float sparkSize = 0.025f;
         [SerializeField] float sparkSeconds = 0.45f;
         [SerializeField, ColorUsage(false, true)] Color sparkColor = new Color(5f, 1.8f, 0.4f);
+
+        [Header("Bolt embers")]
+        [Tooltip("Embers a bolt sheds for each Dart length it flies.")]
+        [SerializeField] float embersPerLength = 6f;
+        [SerializeField] float emberSize = 0.014f;
+        [SerializeField] float emberSeconds = 0.3f;
+        [Tooltip("How fast an ember drifts off its bolt's way.")]
+        [SerializeField] float emberDrift = 0.35f;
+        [SerializeField, ColorUsage(false, true)] Color emberColor = new Color(4f, 1.2f, 0.25f);
 
         [Header("Orb burst")]
         [SerializeField] int moteCount = 28;
@@ -58,6 +68,7 @@ namespace Squadra
         [SerializeField, ColorUsage(false, true)] Color nearDustColor = new Color(0.55f, 0.65f, 0.9f);
 
         ParticleSystem sparks;
+        ParticleSystem embers;
         ParticleSystem motes;
         ParticleSystem dust;
         ParticleSystem nearDust;
@@ -82,6 +93,7 @@ namespace Squadra
 
             dot = GlowDot.Make("Dodge Glow Dot");
             sparks = Burst("Hit Sparks", sparkColor, sparkCount * 2, true, 0.6f);
+            embers = Burst("Bolt Embers", emberColor, 600, true, 0.3f);
             motes = Burst("Orb Burst", moteColor, moteCount * 2, false, 0.4f);
             dust = Dust();
             dustRenderer = dust.GetComponent<ParticleSystemRenderer>();
@@ -96,10 +108,41 @@ namespace Squadra
         /// <summary>A copy of the glow material showing a soft round dot in <paramref name="color"/>.</summary>
         public Material Glow(Color color)
         {
-            var material = new Material(glowMaterial) { name = glowMaterial.name + " Dot" };
-            material.SetTexture(BaseMapId, dot);
+            return Glow(color, dot);
+        }
+
+        /// <summary>A copy of the glow material showing <paramref name="texture"/> in <paramref name="color"/>.</summary>
+        public Material Glow(Color color, Texture texture)
+        {
+            var material = new Material(glowMaterial) { name = glowMaterial.name + " " + texture.name };
+            material.SetTexture(BaseMapId, texture);
             material.SetColor(BaseColorId, color);
             return material;
+        }
+
+        /// <summary>
+        /// The embers a bolt sheds flying from <paramref name="from"/> to <paramref name="to"/> this frame, left behind
+        /// along its way; <paramref name="due"/> carries the share of an ember left over to the next frame.
+        /// </summary>
+        public void Embers(Vector3 from, Vector3 to, ref float due)
+        {
+            if (embers == null) return;
+
+            Vector3 along = to - from;
+            float travel = along.magnitude;
+            due += embersPerLength * travel;
+            Vector3 heading = travel > 1e-6f ? along / travel : Vector3.zero;
+            var emit = new ParticleSystem.EmitParams();
+            for (; due >= 1f; due -= 1f)
+            {
+                emit.position = Vector3.Lerp(from, to, Random.value);
+                // Left behind as the bolt flies on, keeping a little of its way, and drifting off it.
+                emit.velocity = heading * (emberDrift * 0.5f) + Random.insideUnitSphere * emberDrift;
+                emit.startSize = emberSize * Random.Range(0.5f, 1.3f);
+                emit.startLifetime = emberSeconds * Random.Range(0.5f, 1.1f);
+                emit.startColor = Color.white;
+                embers.Emit(emit, 1);
+            }
         }
 
         /// <summary>
@@ -112,6 +155,7 @@ namespace Squadra
             if (dust == null) return;
 
             SetRate(sparks, rate);
+            SetRate(embers, rate);
             SetRate(motes, rate);
 
             // Faster dust is the same dust moving on faster: its own clock runs at the pace, and it comes out

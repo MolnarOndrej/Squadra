@@ -5,7 +5,8 @@ namespace Squadra
 {
     /// <summary>
     /// Dodge Practice's sounds: one as each manoeuvre begins, a soft tick for a press that starts none, one when
-    /// an Orb is earned, and one each for a safe dodge, a last-call near miss and a hit. The scene's placeholders
+    /// an Orb is earned, one each for a safe dodge, a last-call near miss and a hit, and one as the streak reaches a
+    /// milestone or beats the session's best. The scene's placeholders
     /// are takes of the battlefield's effects. While practice is paused
     /// every sound holds where it is and none starts; levels follow the Sound Effects setting as it is now.
     ///
@@ -34,6 +35,10 @@ namespace Squadra
         [SerializeField, Range(0.3f, 2f)] float nearMissPitch = 0.6f;
         [Tooltip("Played when a threat hits the Dart.")]
         [SerializeField] SoundCue hit = new SoundCue(0.55f, 0.08f);
+        [Tooltip("Played as the streak reaches a milestone or beats the session's best.")]
+        [SerializeField] SoundCue milestone = new SoundCue(0.6f, 0f);
+        [Tooltip("Pitch of the milestone sound.")]
+        [SerializeField, Range(0.5f, 3f)] float milestonePitch = 1.25f;
 
         [Header("Stereo")]
         [Tooltip("How far to the side a sound from a side lane is heard: 0 in the middle, 1 all the way.")]
@@ -84,6 +89,8 @@ namespace Squadra
         public void NearMiss(DodgeLane lane) => Play(nearMiss, nearMissPitch, PanOf(lane), -PanOf(lane));
 
         public void Hit(DodgeLane lane) => Play(hit, 1f, 0.5f * PanOf(lane), 0.5f * PanOf(lane));
+
+        public void Milestone() => Play(milestone, milestonePitch, 0f, 0f);
 
         float PanOf(DodgeLane lane)
         {
