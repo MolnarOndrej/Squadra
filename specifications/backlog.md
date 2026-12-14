@@ -64,7 +64,7 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 
 Review and redo the existing sounds, and add engine sounds for Darts.
 
-Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications. [Dodge Practice polish](dodge-practice-polish-spec.md) left Dodge Practice's sounds for this review too: an engine hum that rises with the drill's pace, and layered sounds for a hit and a last-call dodge.
+Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications. [Dodge Practice waves, crossfire and sound](dodge-practice-waves-spec.md) gave Dodge Practice an engine hum, layered sounds and music that opens up with the streak, synthesized like the battlefield's sounds; the review covers them too, and music written for the drill in layers that come in with the streak.
 
 ## Anti-aliasing setting
 

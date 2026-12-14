@@ -90,6 +90,7 @@ None changed. The drill uses the shared Lune moon material, the shared noise fun
 ## Out of Scope
 
 - New sounds beyond the milestone's chime, such as an engine hum that rises with the pace and layered sounds for a hit and a last call: they belong with the sound review. [Sound review and engine sounds](backlog.md)
+  - Note: [Dodge Practice waves, crossfire and sound](dodge-practice-waves-spec.md) adds the engine hum and the layered sounds.
 - Saving the best streak when the game closes. [Saved practice progress](backlog.md)
 - A setting to tone down the picture's jolt and the shake. [Camera settings](backlog.md)
 - New threats, lanes or scenery that interacts with the drill.
