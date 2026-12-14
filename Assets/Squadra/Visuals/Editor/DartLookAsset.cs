@@ -13,7 +13,8 @@ namespace Squadra.EditorTools
     /// exports to <c>Models/Dart/Dart.fbx</c> with its maps in <c>Models/Dart/Textures</c>, the look's materials,
     /// the close-up prefab that offers the Dart's controls (<see cref="DartCloseUp"/>) and the look asset that
     /// holds them all. What is missing is made here; what exists is left as it is, the materials and the look as
-    /// edited in the Inspector.
+    /// edited in the Inspector. A prefab or look made before the model had its positioning thrusters gets them,
+    /// the prefab updated where it stands, so what refers to it keeps doing so.
     /// </summary>
     // Its tables never change, so there is nothing to reset between play sessions.
     [NoAutoStaticsCleanup]
@@ -36,15 +37,34 @@ namespace Squadra.EditorTools
         const string EngineGlowName = "DartEngineGlow";
         const string ChargeGlowName = "DartChargeGlow";
         const string PlumeName = "DartPlume";
+        const string ThrusterGlowTopName = "DartThrusterGlowTop";
+        const string ThrusterGlowUnderName = "DartThrusterGlowUnder";
+        const string ThrusterVanesTopName = "DartThrusterVanesTop";
+        const string ThrusterVanesUnderName = "DartThrusterVanesUnder";
+
+        // The positioning thrusters (the close-up's order: the left wing's, the right wing's, the spine's), and
+        // each one's jets, up then down.
+        static readonly string[] ThrusterNames = { "Thruster.Wing.L", "Thruster.Wing.R", "Thruster.Spine" };
+        static readonly string[] JetNames =
+        {
+            "Thruster.Wing.L.Jet.Up", "Thruster.Wing.L.Jet.Down", "Thruster.Wing.R.Jet.Up", "Thruster.Wing.R.Jet.Down",
+            "Thruster.Spine.Jet.Up", "Thruster.Spine.Jet.Down",
+        };
 
         // The glows, lit in URP: base color, metallic, smoothness, and the glow's color and brightness. The
         // charge glow's brightness comes from the look at runtime. The engine glow's base is the nozzles' dark
-        // inside, which is what shows while it is off, as in a retro jet's throat when the jet isn't firing.
+        // inside, which is what shows while it is off, as in a retro jet's throat when the jet isn't firing. The
+        // thrusters' light rings glow faintly at rest, which their own glow sets, and their vanes are bare metal;
+        // firing, both burn in the owner's color at the look's brightness.
         static readonly (string name, int color, float metallic, float smoothness, int glow, float intensity)[] Glows =
         {
             (SensorEyeName, 0x7FEFFF, 0f, 0.7f, 0x5CE6FF, 3f),
             (EngineGlowName, 0x1C1D22, 0f, 0.6f, 0xFFD7A0, 5f),
             (ChargeGlowName, 0xB07848, 0.9f, 0.65f, 0x000000, 0f),
+            (ThrusterGlowTopName, 0x1C1D22, 0f, 0.6f, 0x5CE6FF, 1f),
+            (ThrusterGlowUnderName, 0x1C1D22, 0f, 0.6f, 0x5CE6FF, 1f),
+            (ThrusterVanesTopName, 0x5A6068, 0.65f, 0.58f, 0x000000, 0f),
+            (ThrusterVanesUnderName, 0x5A6068, 0.65f, 0.58f, 0x000000, 0f),
         };
 
         /// <summary>
@@ -55,22 +75,42 @@ namespace Squadra.EditorTools
         public static GameObject Ensure()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            if (prefab != null) return prefab;
+            if (prefab != null && Complete(prefab)) return prefab;
 
             if (AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath) == null)
             {
                 Debug.LogError("Squadra: the Dart's close-up model " + ModelPath + " is missing. Export it with Art/Darts/build_dart.py.");
-                return null;
+                return prefab;
             }
 
             Dictionary<string, Material> materials = EnsureMaterials();
             ImportWith(materials);
             DartLook look = EnsureLook(materials);
-            prefab = BuildPrefab(look);
-            Wire(look, "closeUpModel", prefab);
+            if (prefab == null)
+            {
+                prefab = BuildPrefab(look);
+                Wire(look, "closeUpModel", prefab);
+            }
+            else
+            {
+                AddThrusters();
+            }
+
             EditorUtility.SetDirty(look);
             AssetDatabase.SaveAssets();
-            return prefab;
+            return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        }
+
+        // Whether the prefab and its look have everything made here: the last to come were the thrusters.
+        static bool Complete(GameObject prefab)
+        {
+            var closeUp = prefab.GetComponent<DartCloseUp>();
+            DartLook look = closeUp != null ? closeUp.Look : null;
+            if (look == null || look.ThrusterGlowTop == null || look.ThrusterGlowUnder == null
+                || look.ThrusterVanesTop == null || look.ThrusterVanesUnder == null)
+                return false;
+
+            return new SerializedObject(closeUp).FindProperty("thrusters").arraySize == ThrusterNames.Length;
         }
 
         // ------------------------------------------------------------------ materials
@@ -184,7 +224,11 @@ namespace Squadra.EditorTools
         static DartLook EnsureLook(Dictionary<string, Material> materials)
         {
             var look = AssetDatabase.LoadAssetAtPath<DartLook>(LookPath);
-            if (look != null) return look;
+            if (look != null)
+            {
+                AddThrusterMaterials(look, materials);
+                return look;
+            }
 
             look = ScriptableObject.CreateInstance<DartLook>();
             AssetDatabase.CreateAsset(look, LookPath);
@@ -193,8 +237,18 @@ namespace Squadra.EditorTools
             Wire(look, "engineGlow", materials[EngineGlowName]);
             Wire(look, "chargeGlow", materials[ChargeGlowName]);
             Wire(look, "plume", materials[PlumeName]);
+            AddThrusterMaterials(look, materials);
             EditorUtility.SetDirty(look);
             return look;
+        }
+
+        // A look made before the positioning thrusters gets their materials; what it holds already stays.
+        static void AddThrusterMaterials(DartLook look, Dictionary<string, Material> materials)
+        {
+            if (look.ThrusterGlowTop == null) Wire(look, "thrusterGlowTop", materials[ThrusterGlowTopName]);
+            if (look.ThrusterGlowUnder == null) Wire(look, "thrusterGlowUnder", materials[ThrusterGlowUnderName]);
+            if (look.ThrusterVanesTop == null) Wire(look, "thrusterVanesTop", materials[ThrusterVanesTopName]);
+            if (look.ThrusterVanesUnder == null) Wire(look, "thrusterVanesUnder", materials[ThrusterVanesUnderName]);
         }
 
         // The root holds the controls; the body under it rolls with the bank; the model under that lies flat on
@@ -230,12 +284,46 @@ namespace Squadra.EditorTools
                 Wire(closeUp, "puffs", puffs);
                 Wire(closeUp, "mountPoints", Find(model.transform, DartLook.MountNames));
                 Wire(closeUp, "muzzlePoints", Find(model.transform, DartLook.MuzzleNames));
+                WireThrusters(closeUp, model.transform);
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        // The prefab as it stands, edited in place so every reference to it and its parts holds: the model in it
+        // follows the reimported file, and the close-up's controls are wired to the thrusters and the mount points
+        // that came with them.
+        static void AddThrusters()
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+            try
+            {
+                var closeUp = root.GetComponent<DartCloseUp>();
+                Wire(closeUp, "mountPoints", Find(root.transform, DartLook.MountNames));
+                WireThrusters(closeUp, root.transform);
+                PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        // The positioning thrusters, their jets, kept unlit and no longer than their roots as the plumes are, and
+        // the centre of mass they push about.
+        static void WireThrusters(DartCloseUp closeUp, Transform model)
+        {
+            Object[] jets = FindRenderers(model, JetNames);
+            foreach (Renderer jet in jets)
+                Shorten(jet);
+
+            Wire(closeUp, "thrusters", FindRenderers(model, ThrusterNames));
+            Wire(closeUp, "thrusterJets", jets);
+            Object[] centre = Find(model, new[] { "CentreOfMass" });
+            Wire(closeUp, "centreOfMass", centre.Length > 0 ? centre[0] : null);
         }
 
         // A plume as the prefab keeps it: unlit, and no longer than its root.

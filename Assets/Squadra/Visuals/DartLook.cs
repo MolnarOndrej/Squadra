@@ -9,7 +9,7 @@ namespace Squadra
     /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
     /// on it), a slot for the battlefield model (filled in stage 3), the materials, the hull's paint for each
     /// owner's color, the engine's four states,
-    /// how far and how fast it banks, and the guns' charge glow. Every look provides the same named mount
+    /// how far and how fast it banks, the guns' charge glow and how its positioning thrusters fire. Every look provides the same named mount
     /// points (<see cref="MountNames"/>) and muzzle points (<see cref="MuzzleNames"/>), so effects and upgrades
     /// ask the look where a part sits or a gun fires from instead of guessing an offset per look.
     ///
@@ -22,12 +22,13 @@ namespace Squadra
     {
         /// <summary>
         /// The mount points every Dart look provides, by name: the engine, the guns and the retro jets at the
-        /// nose, the shield emitter on the dorsal spine, and the wings or armor.
+        /// nose, the shield emitter on the dorsal spine, the wings or armor, and the positioning thrusters in the
+        /// wings and on the spine, each at its port's centre with its +Z along the Dart's top.
         /// </summary>
         public static readonly string[] MountNames =
         {
             "Mount.Engine", "Mount.Gun.L", "Mount.Gun.R", "Mount.RetroJet.L", "Mount.RetroJet.R", "Mount.Shield",
-            "Mount.Wing.L", "Mount.Wing.R",
+            "Mount.Wing.L", "Mount.Wing.R", "Mount.Thruster.Wing.L", "Mount.Thruster.Wing.R", "Mount.Thruster.Spine",
         };
 
         /// <summary>The muzzle points every Dart look provides, one at each gun's barrel tip.</summary>
@@ -57,8 +58,23 @@ namespace Squadra
         [Tooltip("The guns' charge glow areas, the copper bands at the front of their receivers.")]
         [SerializeField] Material chargeGlow;
 
-        [Tooltip("The plumes: the main engine's, the retro jets' flames and the side thrusters' puffs.")]
+        [Tooltip("The plumes: the main engine's, the retro jets' flames, the side thrusters' puffs and the positioning "
+            + "thrusters' jets.")]
         [SerializeField] Material plume;
+
+        [Tooltip("The positioning thrusters' light rings on top. Their own emission is their faint glow at rest; "
+            + "firing, they burn in the owner's color.")]
+        [SerializeField] Material thrusterGlowTop;
+
+        [Tooltip("The positioning thrusters' light rings underneath, as on top: each side lights only as it fires.")]
+        [SerializeField] Material thrusterGlowUnder;
+
+        [Tooltip("The positioning thrusters' vanes on top: machined metal, glowing from within in the owner's color "
+            + "as they fire.")]
+        [SerializeField] Material thrusterVanesTop;
+
+        [Tooltip("The positioning thrusters' vanes underneath, as on top.")]
+        [SerializeField] Material thrusterVanesUnder;
 
         [Header("Paint")]
         [Tooltip("The hull's paint for each player's palette color. Any other color is deepened by PaintShade, "
@@ -127,6 +143,51 @@ namespace Squadra
         [Min(0f)]
         [SerializeField] float chargeGlowBrightness = 6f;
 
+        [Header("Positioning thrusters")]
+        [Tooltip("The change of speed along the Dart's top or underside, in Dart lengths per second, that fires the "
+            + "thrusters at full as it comes at once. A steady acceleration of this much per burst length fires them "
+            + "at full too.")]
+        [Min(0.01f)]
+        [SerializeField] float thrusterLiftAtFull = 4f;
+
+        [Tooltip("The change of roll rate, in degrees per second, that fires the wing thrusters at full as it comes at "
+            + "once.")]
+        [Min(0.01f)]
+        [SerializeField] float thrusterRollAtFull = 900f;
+
+        [Tooltip("The change of pitch rate, in degrees per second, that fires the thrusters at full as it comes at once.")]
+        [Min(0.01f)]
+        [SerializeField] float thrusterPitchAtFull = 400f;
+
+        [Tooltip("How long a burst lasts: a change of motion fires the thrusters at once, and they fade to about a "
+            + "third in this many seconds.")]
+        [Min(0.01f)]
+        [SerializeField] float thrusterBurstSeconds = 0.08f;
+
+        [Tooltip("How far a jet reaches at full, in Dart lengths.")]
+        [Min(0f)]
+        [SerializeField] float jetReach = 0.06f;
+
+        [Tooltip("How bright a jet burns at full.")]
+        [Min(0f)]
+        [SerializeField] float jetBrightness = 3f;
+
+        [Tooltip("How bright the light rings glow at rest, as a share of their material's own glow.")]
+        [Min(0f)]
+        [SerializeField] float ringGlowAtRest = 1f;
+
+        [Tooltip("How bright a light ring burns, in the owner's color, while its side fires at full.")]
+        [Min(0f)]
+        [SerializeField] float ringGlowAtFull = 6f;
+
+        [Tooltip("How bright the vanes glow at rest, in the owner's color.")]
+        [Min(0f)]
+        [SerializeField] float vaneGlowAtRest;
+
+        [Tooltip("How bright the vanes glow, in the owner's color, while their side fires at full.")]
+        [Min(0f)]
+        [SerializeField] float vaneGlowAtFull = 3f;
+
         public GameObject CloseUpModel => closeUpModel;
 
         public Mesh BattlefieldModel => battlefieldModel;
@@ -140,6 +201,14 @@ namespace Squadra
         public Material ChargeGlow => chargeGlow;
 
         public Material Plume => plume;
+
+        public Material ThrusterGlowTop => thrusterGlowTop;
+
+        public Material ThrusterGlowUnder => thrusterGlowUnder;
+
+        public Material ThrusterVanesTop => thrusterVanesTop;
+
+        public Material ThrusterVanesUnder => thrusterVanesUnder;
 
         public float EngineEaseSeconds => engineEaseSeconds;
 
@@ -160,6 +229,26 @@ namespace Squadra
         public Color ChargeGlowColor => chargeGlowColor;
 
         public float ChargeGlowBrightness => chargeGlowBrightness;
+
+        public float ThrusterLiftAtFull => thrusterLiftAtFull;
+
+        public float ThrusterRollAtFull => thrusterRollAtFull;
+
+        public float ThrusterPitchAtFull => thrusterPitchAtFull;
+
+        public float ThrusterBurstSeconds => thrusterBurstSeconds;
+
+        public float JetReach => jetReach;
+
+        public float JetBrightness => jetBrightness;
+
+        public float RingGlowAtRest => ringGlowAtRest;
+
+        public float RingGlowAtFull => ringGlowAtFull;
+
+        public float VaneGlowAtRest => vaneGlowAtRest;
+
+        public float VaneGlowAtFull => vaneGlowAtFull;
 
         /// <summary>
         /// The hull's paint for an owner shown in <paramref name="color"/>: the shade chosen for a player's

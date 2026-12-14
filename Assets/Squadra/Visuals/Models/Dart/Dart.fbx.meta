@@ -29,6 +29,26 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: DartSensorEye
     second: {fileID: 2100000, guid: 72964a815a42ba54181715893d798ccb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DartThrusterGlowTop
+    second: {fileID: 2100000, guid: a8f53bf5eed16c44ba811922b61c7d20, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DartThrusterGlowUnder
+    second: {fileID: 2100000, guid: 42facdadf082c0c4a878b315d8b3813a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DartThrusterVanesTop
+    second: {fileID: 2100000, guid: 7d471728098144e4db901d9322203bc1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: DartThrusterVanesUnder
+    second: {fileID: 2100000, guid: 0638f3783c69c5d42a7d9cae19ea015a, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

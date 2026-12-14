@@ -6,19 +6,25 @@ namespace Squadra
 {
     /// <summary>
     /// A Dart's close-up model, as its <see cref="DartLook"/> draws it: shown one or a few at a time, lit by the
-    /// scene. It offers the Dart's controls: the owner's paint, the four engine states, the bank and the guns'
-    /// charge glow, and names its mount and muzzle points. Training mini-games and per-Dart battles drive the same
-    /// controls; the Showcase is their first user.
+    /// scene. It offers the Dart's controls: the owner's paint, the four engine states, the bank, the guns'
+    /// charge glow and the positioning thrusters, and names its mount and muzzle points. Training mini-games and
+    /// per-Dart battles drive the same controls; the Showcase is their first user.
     ///
     /// The paint, the charge and the glows are set per renderer and material slot, so the shared materials never
     /// change. The engine eases from one state's look to the next, and the body eases toward a new bank, both on
     /// real time in Play Mode (the Showcase's flight runs on it too), or on the owner's clock once it takes it, as a
     /// drill does that pauses and slows: then the plumes flicker and the puffs fire on that clock too. In Edit Mode
     /// they show at once.
+    ///
+    /// The positioning thrusters fire as the owner reports the Dart's motion changing: the change becomes a lift
+    /// along the Dart's top, a roll and a pitch about its centre of mass, each paid out as a burst on the model's
+    /// clock, and the three thrusters share them as the layout of their ports asks. A thruster pushing the Dart
+    /// toward its top fires out of its underside: that side's jet streams out, its light ring brightens and its
+    /// vanes glow, in the owner's color. Nothing reported, they rest.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints,
-        IClockControl
+        IClockControl, IThrusterControl
     {
         static readonly int PaintColorId = Shader.PropertyToID("_PaintColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -53,6 +59,16 @@ namespace Squadra
         [Tooltip("The side thrusters' puffs, now and then while the Dart holds still.")]
         [SerializeField] Renderer[] puffs = new Renderer[0];
 
+        [Tooltip("The positioning thrusters: the left wing's, the right wing's and the spine's, each standing at its "
+            + "port's centre.")]
+        [SerializeField] Renderer[] thrusters = new Renderer[0];
+
+        [Tooltip("The positioning thrusters' jets: each thruster's up, then its down, in the thrusters' order.")]
+        [SerializeField] Renderer[] thrusterJets = new Renderer[0];
+
+        [Tooltip("The Dart's centre of mass, which the positioning thrusters push about.")]
+        [SerializeField] Transform centreOfMass;
+
         [Tooltip("The mount points, named by their objects (DartLook.MountNames).")]
         [SerializeField] Transform[] mountPoints = new Transform[0];
 
@@ -63,6 +79,10 @@ namespace Squadra
         readonly List<Renderer> slotRenderers = new List<Renderer>();
         readonly List<int> slotIndices = new List<int>();
         readonly List<SlotKind> slotKinds = new List<SlotKind>();
+        readonly List<int> slotThrusters = new List<int>();
+
+        // How hard each positioning thruster fires now, from -1 to 1: positive pushes the Dart toward its top.
+        readonly double[] thrusts = new double[ThrusterLayout.Count];
 
         MaterialPropertyBlock block;
         bool ready;
@@ -72,6 +92,17 @@ namespace Squadra
         Plume[] puffPlumes;
         float[] puffPeriods;
         float[] puffOffsets;
+        Plume[] jetPlumes;
+        ThrusterLayout thrusterLayout;
+        ThrustBurst liftBurst;
+        ThrustBurst rollBurst;
+        ThrustBurst pitchBurst;
+        Vector4 ringRestTop;
+        Vector4 ringRestUnder;
+
+        // The change of motion reported and not yet fired, as the world sees it.
+        Vector3 reportedSpeed;
+        Vector3 reportedTurn;
 
         Color paintColor = Palette.Blue;
         EngineState engineState = EngineState.Cruising;
@@ -98,6 +129,10 @@ namespace Squadra
             Charge,
             EngineGlow,
             RetroGlow,
+            ThrusterRingTop,
+            ThrusterRingUnder,
+            ThrusterVanesTop,
+            ThrusterVanesUnder,
         }
 
         // A plume's renderer, the axis its mesh runs along from its root, and its scale as imported (the prefab keeps
@@ -122,6 +157,7 @@ namespace Squadra
                 if (!Ready()) return;
                 ApplySlots();
                 DrawEngine(Now());
+                DrawThrusters();
             }
         }
 
@@ -157,6 +193,12 @@ namespace Squadra
                 charge = Mathf.Clamp01(value);
                 if (Ready()) ApplySlots();
             }
+        }
+
+        public void ChangeMotion(Vector3 speedChange, Vector3 turnChange)
+        {
+            reportedSpeed += speedChange;
+            reportedTurn += turnChange;
         }
 
         public int PointCount => mountPoints.Length + muzzlePoints.Length;
@@ -223,6 +265,7 @@ namespace Squadra
             if (!Ready()) return;
             EaseEngine(1f);
             ApplySlots();
+            DrawThrusters();
             Roll(bank);
         }
 
@@ -255,6 +298,8 @@ namespace Squadra
 
             EaseEngine(1f - Mathf.Exp(-3f * deltaTime / Mathf.Max(look.EngineEaseSeconds, 0.0001f)));
             DrawEngine(Now());
+            FireThrusters(deltaTime);
+            DrawThrusters();
         }
 
         float Now()
@@ -288,6 +333,10 @@ namespace Squadra
             mainPlume = MakePlume(enginePlume, 0.37f);
             flamePlumes = MakePlumes(retroFlames, 1.9f);
             puffPlumes = MakePlumes(puffs, 3.3f);
+            jetPlumes = MakePlumes(thrusterJets, 5.1f);
+            thrusterLayout = MakeLayout();
+            ringRestTop = Emission(look.ThrusterGlowTop);
+            ringRestUnder = Emission(look.ThrusterGlowUnder);
 
             // Each puff on a beat of its own, so they never fire together.
             puffPeriods = new float[puffs.Length];
@@ -317,6 +366,10 @@ namespace Squadra
                     else if (material == look.ChargeGlow) AddSlot(target, i, SlotKind.Charge);
                     else if (material == look.EngineGlow && target == engine) AddSlot(target, i, SlotKind.EngineGlow);
                     else if (material == look.EngineGlow && System.Array.IndexOf(retroJets, target) >= 0) AddSlot(target, i, SlotKind.RetroGlow);
+                    else if (material == look.ThrusterGlowTop) AddSlot(target, i, SlotKind.ThrusterRingTop);
+                    else if (material == look.ThrusterGlowUnder) AddSlot(target, i, SlotKind.ThrusterRingUnder);
+                    else if (material == look.ThrusterVanesTop) AddSlot(target, i, SlotKind.ThrusterVanesTop);
+                    else if (material == look.ThrusterVanesUnder) AddSlot(target, i, SlotKind.ThrusterVanesUnder);
                 }
             }
         }
@@ -326,6 +379,45 @@ namespace Squadra
             slotRenderers.Add(target);
             slotIndices.Add(index);
             slotKinds.Add(kind);
+            slotThrusters.Add(System.Array.IndexOf(thrusters, target));
+        }
+
+        static Vector4 Emission(Material material)
+        {
+            return material != null ? material.GetVector(EmissionColorId) : Vector4.zero;
+        }
+
+        // Where the thrusters stand about the centre of mass, in the body's own space: along the nose (+X) and
+        // across to the right wing (-Y). Without them, or placed so they can't move the Dart, they never fire.
+        ThrusterLayout MakeLayout()
+        {
+            if (thrusters.Length != ThrusterLayout.Count || centreOfMass == null)
+            {
+                Debug.LogWarning("Squadra: the Dart's close-up model has no positioning thrusters or centre of mass, so "
+                    + "they won't fire. Run Squadra > Build Showcase Scene.", this);
+                return null;
+            }
+
+            var along = new double[ThrusterLayout.Count];
+            var across = new double[ThrusterLayout.Count];
+            for (int i = 0; i < ThrusterLayout.Count; i++)
+            {
+                if (thrusters[i] == null) return null;
+                Vector3 port = body.InverseTransformPoint(thrusters[i].transform.position);
+                along[i] = port.x;
+                across[i] = -port.y;
+            }
+
+            Vector3 mass = body.InverseTransformPoint(centreOfMass.position);
+            try
+            {
+                return new ThrusterLayout(along, across, mass.x, -mass.y);
+            }
+            catch (System.ArgumentException problem)
+            {
+                Debug.LogError("Squadra: the Dart's positioning thrusters won't fire: " + problem.Message, this);
+                return null;
+            }
         }
 
         static Plume[] MakePlumes(Renderer[] renderers, float seed)
@@ -427,6 +519,84 @@ namespace Squadra
                 block.SetVector(EmissionColorId, kind == SlotKind.EngineGlow ? engineGlow : retroGlow);
                 target.SetPropertyBlock(block, slotIndices[i]);
             }
+        }
+
+        // The motion reported since the last step, in the body's own frame (its top is -Z, its nose +X, its right wing
+        // -Y, one unit a Dart length), becomes a lift, a roll and a pitch, each paid out as a burst, and the thrusters
+        // share them.
+        void FireThrusters(float deltaTime)
+        {
+            if (thrusterLayout == null) return;
+
+            float burst = look.ThrusterBurstSeconds;
+            if (liftBurst == null || liftBurst.Length != burst)
+            {
+                // Made again only when the look's burst length is changed in the Inspector.
+                liftBurst = new ThrustBurst(burst);
+                rollBurst = new ThrustBurst(burst);
+                pitchBurst = new ThrustBurst(burst);
+            }
+
+            Vector3 speed = body.InverseTransformVector(reportedSpeed);
+            Vector3 turn = body.InverseTransformDirection(reportedTurn);
+            reportedSpeed = Vector3.zero;
+            reportedTurn = Vector3.zero;
+
+            // A turn about +X raises the right wing, one about +Y raises the nose (Quaternion.AngleAxis).
+            liftBurst.Advance(deltaTime, -speed.z);
+            rollBurst.Advance(deltaTime, turn.x);
+            pitchBurst.Advance(deltaTime, turn.y);
+            thrusterLayout.Split(liftBurst.Pending / look.ThrusterLiftAtFull, rollBurst.Pending / look.ThrusterRollAtFull,
+                pitchBurst.Pending / look.ThrusterPitchAtFull, thrusts);
+        }
+
+        // The jets, light rings and vanes as the thrusters fire now: each side shows only as it fires.
+        void DrawThrusters()
+        {
+            Vector4 owner = paintColor.linear;
+            for (int i = 0; i < jetPlumes.Length; i++)
+            {
+                float firing = Firing(i / 2, i % 2 == 0);
+                DrawPlume(jetPlumes[i], look.JetReach * firing, 1f, look.JetBrightness * firing, 0.3f, owner);
+            }
+
+            for (int i = 0; i < slotRenderers.Count; i++)
+            {
+                SlotKind kind = slotKinds[i];
+                Vector4 glow;
+                switch (kind)
+                {
+                    case SlotKind.ThrusterRingTop:
+                        glow = Vector4.Lerp(ringRestTop * look.RingGlowAtRest, owner * look.RingGlowAtFull,
+                            Firing(slotThrusters[i], true));
+                        break;
+                    case SlotKind.ThrusterRingUnder:
+                        glow = Vector4.Lerp(ringRestUnder * look.RingGlowAtRest, owner * look.RingGlowAtFull,
+                            Firing(slotThrusters[i], false));
+                        break;
+                    case SlotKind.ThrusterVanesTop:
+                    case SlotKind.ThrusterVanesUnder:
+                        glow = owner * Mathf.Lerp(look.VaneGlowAtRest, look.VaneGlowAtFull,
+                            Firing(slotThrusters[i], kind == SlotKind.ThrusterVanesTop));
+                        break;
+                    default:
+                        continue;
+                }
+
+                Renderer target = slotRenderers[i];
+                target.GetPropertyBlock(block, slotIndices[i]);
+                block.SetVector(EmissionColorId, glow);
+                target.SetPropertyBlock(block, slotIndices[i]);
+            }
+        }
+
+        // How hard a thruster fires out of its top or its underside, from 0 to 1: a push toward the Dart's top
+        // streams out underneath.
+        float Firing(int thruster, bool top)
+        {
+            if (thruster < 0 || thruster >= thrusts.Length) return 0f;
+            float thrust = (float)thrusts[thruster];
+            return top ? Mathf.Max(0f, -thrust) : Mathf.Max(0f, thrust);
         }
 
         // From 0 to 1 and back over one puff, on the puff's own beat; 0 between puffs.
