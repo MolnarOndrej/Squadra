@@ -13,7 +13,9 @@ namespace Squadra
     /// part tints.
     ///
     /// They run on the steps the close-up model takes, on its clock: still while a drill pauses, slow while it
-    /// slows. Everything is made with the model, and stays switched off until its first step, so a scene that
+    /// slows. Each particle given in a step is shown as old as it is at the step's end, where it has flown since it
+    /// was due (<see cref="ExhaustTally.AgeOf"/>), so a slow frame rate shows the same exhaust as a fast one, short
+    /// streaks included. Everything is made with the model, and stays switched off until its first step, so a scene that
     /// measures the model as it comes in measures the Dart, not empty particle systems; a step allocates nothing.
     /// </summary>
     public sealed class DartExhaust
@@ -37,6 +39,8 @@ namespace Squadra
         readonly ParticleSystem stream;
         readonly ExhaustTally[] jetTallies;
         readonly ExhaustTally streamTally = new ExhaustTally();
+        readonly Births streakBirths;
+        readonly Births streamBirths;
         readonly float[] lastFiring;
         Vector3 lastPosition;
         bool placed;
@@ -70,6 +74,8 @@ namespace Squadra
             streaks = NewSystem("Jet Streaks", MostStreaks, look.JetStreakStretch, look.JetStreakBrightness, Fading(1f, 0.4f), block);
             flashes = NewSystem("Jet Flashes", MostFlashes, 0f, look.FlashBrightness, Fading(0.7f, 1.4f), block);
             stream = NewSystem("Engine Stream", MostStream, look.StreamStretch, look.StreamBrightness, Fading(1f, 0.35f), block);
+            streakBirths = new Births(streaks, MostStreaks);
+            streamBirths = new Births(stream, MostStream);
             Paint(paint);
         }
 
@@ -111,17 +117,25 @@ namespace Squadra
                 placed = true;
             }
 
-            if (deltaTime > 0f)
-            {
-                float scale = owner.lossyScale.x;
-                Vector3 back = nozzle != null ? -nozzle.right : -owner.right;
-                FireJets(deltaTime, jetFiring, motion, back, scale);
-                FireEngine(deltaTime, plumeBrightness, motion, scale);
-            }
-
+            // What is out moves on first; what the step gives comes out after, as old as it is by the step's end.
             streaks.Simulate(deltaTime, false, false, false);
             flashes.Simulate(deltaTime, false, false, false);
             stream.Simulate(deltaTime, false, false, false);
+            if (deltaTime <= 0f) return;
+
+            float scale = owner.lossyScale.x;
+            Vector3 back = nozzle != null ? -nozzle.right : -owner.right;
+            streakBirths.Begin();
+            streamBirths.Begin();
+            FireJets(deltaTime, jetFiring, motion, back, scale);
+            FireEngine(deltaTime, plumeBrightness, motion, scale);
+            streakBirths.Finish();
+            streamBirths.Finish();
+
+            // Emitting wakes a system, and an awake one moves on by itself every frame: only the model's clock may.
+            streaks.Pause(false);
+            flashes.Pause(false);
+            stream.Pause(false);
         }
 
         /// <summary>Destroys the particles and what they were made with.</summary>
@@ -131,7 +145,8 @@ namespace Squadra
             Object.Destroy(dot);
         }
 
-        // Streaks out along each firing jet, and a flash and a handful at once as one lights.
+        // Streaks out along each firing jet, and a flash and a handful at once as one lights: as it shows lit at the
+        // step's end, those are new then.
         void FireJets(float deltaTime, float[] jetFiring, Vector3 motion, Vector3 back, float scale)
         {
             Vector3 carried = motion * look.JetKeepsMotion + back * (look.JetDrift * scale);
@@ -146,7 +161,7 @@ namespace Squadra
 
                 Vector3 along = jet.right;
                 Vector3 port = jet.position;
-                if (lights) Emit(flashes, port + along * (0.012f * scale), carried, look.FlashSeconds, look.FlashSize * scale, 1f, Random.value * 360f);
+                if (lights) flashes.Emit(Particle(port + along * (0.012f * scale), carried, look.FlashSeconds, look.FlashSize * scale, 1f, Random.value * 360f), 1);
 
                 if (firing <= look.JetStreaksFrom)
                 {
@@ -154,15 +169,17 @@ namespace Squadra
                     continue;
                 }
 
-                int streakCount = jetTallies[i].Take(look.JetStreaksPerSecond * firing, deltaTime, MostStreaks);
-                if (lights) streakCount += look.JetStreaksAtLighting;
+                ExhaustTally tally = jetTallies[i];
+                int due = tally.Take(look.JetStreaksPerSecond * firing, deltaTime, MostStreaks);
+                int streakCount = due + (lights ? look.JetStreaksAtLighting : 0);
                 float alpha = 0.63f + 0.37f * firing;
                 for (int s = 0; s < streakCount; s++)
                 {
+                    float age = s < due ? (float)tally.AgeOf(s) : 0f;
                     Vector3 direction = Cone(along, look.JetSpread);
-                    Emit(streaks, port + direction * (0.01f * scale * Random.value),
-                        carried + direction * (Between(look.JetStreakSpeed) * scale),
-                        Between(look.JetStreakSeconds), Between(look.JetStreakSize) * scale, alpha, 0f);
+                    Vector3 velocity = carried + direction * (Between(look.JetStreakSpeed) * scale);
+                    streakBirths.Add(Particle(port + direction * (0.01f * scale * Random.value) + (velocity - motion) * age,
+                        velocity, Between(look.JetStreakSeconds), Between(look.JetStreakSize) * scale, alpha, 0f), age);
                 }
             }
         }
@@ -182,10 +199,12 @@ namespace Squadra
             int count = streamTally.Take(look.StreamPerBrightness * plumeBrightness, deltaTime, MostStream);
             for (int s = 0; s < count; s++)
             {
+                float age = (float)streamTally.AgeOf(s);
                 Vector3 direction = Cone(back, look.StreamSpread);
                 Vector3 across = (nozzle.up * (Random.value * 2f - 1f) + nozzle.forward * (Random.value * 2f - 1f)) * (0.015f * scale);
-                Emit(stream, mouth + across, carried + direction * (Between(look.StreamSpeed) * scale),
-                    Between(look.StreamSeconds), Between(look.StreamSize) * scale, 0.63f, 0f);
+                Vector3 velocity = carried + direction * (Between(look.StreamSpeed) * scale);
+                streamBirths.Add(Particle(mouth + across + (velocity - motion) * age, velocity,
+                    Between(look.StreamSeconds), Between(look.StreamSize) * scale, 0.63f, 0f), age);
             }
         }
 
@@ -250,9 +269,11 @@ namespace Squadra
             return AnimationCurve.Linear(0f, from, 1f, to);
         }
 
-        static void Emit(ParticleSystem system, Vector3 position, Vector3 velocity, float seconds, float size, float alpha, float rotation)
+        // A new particle at <paramref name="position"/>: where it is by the step's end, it having left from where the
+        // model then stood and flown since.
+        static ParticleSystem.EmitParams Particle(Vector3 position, Vector3 velocity, float seconds, float size, float alpha, float rotation)
         {
-            var particle = new ParticleSystem.EmitParams
+            return new ParticleSystem.EmitParams
             {
                 position = position,
                 velocity = velocity,
@@ -261,7 +282,6 @@ namespace Squadra
                 rotation = rotation,
                 startColor = new Color(1f, 1f, 1f, alpha),
             };
-            system.Emit(particle, 1);
         }
 
         static float Between(Vector2 range)
@@ -278,6 +298,50 @@ namespace Squadra
             float reach = Mathf.Tan(degrees * Mathf.Deg2Rad) * Mathf.Sqrt(Random.value);
             float turn = Random.value * 2f * Mathf.PI;
             return (axis + (side * Mathf.Cos(turn) + up * Mathf.Sin(turn)) * reach).normalized;
+        }
+
+        // The particles one system is given in a step, each set as old as it is once they are all out: a system
+        // takes a new particle at no age, and adds it after those it has, so the step's births are its last ones.
+        sealed class Births
+        {
+            readonly ParticleSystem system;
+            readonly ParticleSystem.Particle[] particles;
+            readonly float[] ages;
+            int first;
+            int count;
+
+            public Births(ParticleSystem system, int most)
+            {
+                this.system = system;
+                particles = new ParticleSystem.Particle[most];
+                ages = new float[most];
+            }
+
+            public void Begin()
+            {
+                first = system.particleCount;
+                count = 0;
+            }
+
+            // A particle due <paramref name="age"/> seconds before the step's end; one already gone by then is not
+            // given.
+            public void Add(ParticleSystem.EmitParams particle, float age)
+            {
+                if (count == ages.Length || age >= particle.startLifetime) return;
+                system.Emit(particle, 1);
+                ages[count++] = age;
+            }
+
+            public void Finish()
+            {
+                // A full system takes no more, so only the first ones given made it in.
+                int added = Mathf.Min(system.particleCount - first, count);
+                if (added <= 0) return;
+                system.GetParticles(particles, added, first);
+                for (int i = 0; i < added; i++)
+                    particles[i].remainingLifetime = particles[i].startLifetime - ages[i];
+                system.SetParticles(particles, added, first);
+            }
         }
     }
 }

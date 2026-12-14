@@ -6,7 +6,9 @@ namespace Squadra.Tests
 {
     /// <summary>
     /// Exercises how an exhaust's rate becomes whole particles step by step: the fraction carried over, the same
-    /// count whatever the steps are, nothing for no rate or no time, and a capped step that owes nothing after.
+    /// count whatever the steps are, nothing for no rate or no time, and a capped step that owes nothing after; and
+    /// how old each particle is at the step's end, due evenly at the rate, so births fall at the same moments
+    /// whatever the steps are.
     /// </summary>
     public class ExhaustTallyTests
     {
@@ -80,6 +82,79 @@ namespace Squadra.Tests
 
             Assert.That(tally.Owed, Is.EqualTo(0));
             Assert.That(tally.Take(90, 0.01, Plenty), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Each_particle_is_as_old_as_how_long_before_the_steps_end_it_was_due()
+        {
+            var tally = new ExhaustTally();
+
+            Assert.That(tally.Take(100, 0.035, Plenty), Is.EqualTo(3));
+            Assert.That(tally.AgeOf(0), Is.EqualTo(0.005).Within(1e-9));
+            Assert.That(tally.AgeOf(1), Is.EqualTo(0.015).Within(1e-9));
+            Assert.That(tally.AgeOf(2), Is.EqualTo(0.025).Within(1e-9));
+        }
+
+        [Test]
+        public void A_particle_owed_from_the_last_step_is_due_early_in_the_next()
+        {
+            var tally = new ExhaustTally();
+            tally.Take(100, 0.007, Plenty);
+
+            Assert.That(tally.Take(100, 0.007, Plenty), Is.EqualTo(1));
+            Assert.That(tally.AgeOf(0), Is.EqualTo(0.004).Within(1e-9));
+        }
+
+        [Test]
+        public void A_long_frame_shows_its_particles_as_old_as_many_short_frames_do()
+        {
+            var once = new ExhaustTally();
+            var often = new ExhaustTally();
+            const double Rate = 310;
+            const double Step = 1.0 / 60.0;
+
+            int given = once.Take(Rate, 30 * Step, Plenty);
+            var inOneStep = new double[given];
+            for (int i = 0; i < given; i++)
+                inOneStep[i] = 30 * Step - once.AgeOf(i);
+            Array.Sort(inOneStep);
+
+            var inSteps = new System.Collections.Generic.List<double>();
+            for (int k = 1; k <= 30; k++)
+            {
+                int count = often.Take(Rate, Step, Plenty);
+                for (int i = 0; i < count; i++)
+                    inSteps.Add(k * Step - often.AgeOf(i));
+            }
+            inSteps.Sort();
+
+            int shared = Math.Min(inOneStep.Length, inSteps.Count);
+            Assert.That(shared, Is.GreaterThanOrEqualTo(154));
+            for (int i = 0; i < shared; i++)
+                Assert.That(inSteps[i], Is.EqualTo(inOneStep[i]).Within(1e-9), "birth " + i);
+        }
+
+        [Test]
+        public void A_capped_step_gives_its_youngest_particles()
+        {
+            var tally = new ExhaustTally();
+
+            Assert.That(tally.Take(1000, 2.0005, 64), Is.EqualTo(64));
+            Assert.That(tally.AgeOf(0), Is.EqualTo(0.0005).Within(1e-9));
+            Assert.That(tally.AgeOf(63), Is.EqualTo(0.0635).Within(1e-9));
+        }
+
+        [Test]
+        public void Only_the_particles_a_step_gave_have_an_age()
+        {
+            var tally = new ExhaustTally();
+            Assert.That(tally.Take(100, 0.025, Plenty), Is.EqualTo(2));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => tally.AgeOf(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => tally.AgeOf(2));
+
+            tally.Take(0, 0.025, Plenty);
+            Assert.Throws<ArgumentOutOfRangeException>(() => tally.AgeOf(0));
         }
 
         [Test]
