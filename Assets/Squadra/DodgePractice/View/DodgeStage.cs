@@ -212,10 +212,12 @@ namespace Squadra
         [SerializeField] float laserPulse = 0.8f;
         [Tooltip("How many times its threat's speed a laser's pulses race toward the Dart.")]
         [SerializeField] float laserPulseSpeedUp = 1.8f;
-        [Tooltip("How much wider a laser grows through its threat's last call.")]
-        [SerializeField] float lastCallWidening = 2f;
-        [SerializeField] float boltRadius = 0.022f;
-        [SerializeField] float boltLength = 0.24f;
+        [Tooltip("How much wider a laser grows through its threat's last call; a flared laser stays thinner than a bolt, so the shot stands out from its line.")]
+        [SerializeField] float lastCallWidening = 1.4f;
+        [Tooltip("A bolt's radius, the Dart being 1 long; a bolt stays wider than its laser, even through the last call.")]
+        [SerializeField] float boltRadius = 0.015f;
+        [Tooltip("A bolt's length, the Dart being 1 long: about a quarter of the Dart's span reads at a glance without crowding it.")]
+        [SerializeField] float boltLength = 0.17f;
         [Tooltip("How much thicker than a bolt a bar is.")]
         [SerializeField] float barThickness = 1.3f;
         [Tooltip("How far round its girdle an Orb's crystal reaches from its middle, the Dart being 1 long.")]
@@ -224,10 +226,10 @@ namespace Squadra
         [SerializeField] float tailSeconds = 0.2f;
         [Tooltip("How wide a bolt's tail starts, against the bolt.")]
         [SerializeField] float tailWidth = 1.6f;
-        [Tooltip("How much wider than a bolt or a bar its glow is.")]
-        [SerializeField] float haloWidth = 5f;
+        [Tooltip("How much wider than a bolt or a bar its glow is; much wider and, with the bloom, the glow swells into a cloud that hides the shot's shape.")]
+        [SerializeField] float haloWidth = 2.6f;
         [Tooltip("How much longer than a bolt its glow is.")]
-        [SerializeField] float haloLength = 1.6f;
+        [SerializeField] float haloLength = 1.35f;
         [Tooltip("How fast a bolt's glow flickers, in flickers a second.")]
         [SerializeField] float haloFlicker = 23f;
         [Tooltip("How far the light of a bolt or an Orb reaches.")]
@@ -248,13 +250,13 @@ namespace Squadra
         [Tooltip("Seconds a last-call dodge's golden streak takes to fade.")]
         [SerializeField] float streakSeconds = 0.55f;
         [Tooltip("How much wider than a laser the golden streak starts.")]
-        [SerializeField] float streakWidening = 3f;
+        [SerializeField] float streakWidening = 1.8f;
         [Tooltip("A laser as its threat appears.")]
         [SerializeField, ColorUsage(false, true)] Color laserFaint = new Color(0.35f, 0.02f, 0.02f);
         [Tooltip("A laser just before its threat's last call.")]
         [SerializeField, ColorUsage(false, true)] Color laserCue = new Color(1.6f, 0.08f, 0.06f);
         [Tooltip("A laser through its threat's last call.")]
-        [SerializeField, ColorUsage(false, true)] Color laserLastCall = new Color(5f, 0.6f, 0.4f);
+        [SerializeField, ColorUsage(false, true)] Color laserLastCall = new Color(3.6f, 0.45f, 0.3f);
         [SerializeField, ColorUsage(false, true)] Color boltColor = new Color(2.6f, 1.7f, 0.8f);
         [SerializeField, ColorUsage(false, true)] Color tailColor = new Color(1.8f, 0.32f, 0.07f);
         [SerializeField, ColorUsage(false, true)] Color haloColor = new Color(1.1f, 0.3f, 0.06f);

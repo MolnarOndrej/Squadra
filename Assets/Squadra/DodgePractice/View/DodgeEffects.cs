@@ -34,7 +34,7 @@ namespace Squadra
         [Header("Bolt embers")]
         [Tooltip("Embers a bolt sheds for each Dart length it flies.")]
         [SerializeField] float embersPerLength = 6f;
-        [SerializeField] float emberSize = 0.014f;
+        [SerializeField] float emberSize = 0.01f;
         [SerializeField] float emberSeconds = 0.3f;
         [Tooltip("How fast an ember drifts off its bolt's way.")]
         [SerializeField] float emberDrift = 0.35f;
