@@ -34,7 +34,6 @@ namespace Squadra.EditorTools
         // The scenery's planet is one of the game's own.
         const string PlanetPath = SquadraAssetBuilder.PlanetFolder + "/Aureole.mat";
         const string UnlitShader = "Universal Render Pipeline/Unlit";
-        const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
         const string LitShader = "Universal Render Pipeline/Lit";
         const string CrystalShader = "Squadra/OrbCrystal";
 
@@ -182,13 +181,7 @@ namespace Squadra.EditorTools
             string path = MaterialFolder + "/" + name + ".mat";
             if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
 
-            var material = new Material(Shader.Find(ParticleShader)) { name = name };
-            material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_Surface", 1f); // transparent
-            material.SetFloat("_Blend", 2f); // additive
-            material.SetFloat("_Cull", (float)CullMode.Off);
-            BaseShaderGUI.SetupMaterialBlendMode(material);
-            AssetDatabase.CreateAsset(material, path);
+            AssetDatabase.CreateAsset(GlowParticleMaterial.Make(name), path);
         }
 
         static void EnsureLitMaterial(string name, Color color, float smoothness)
