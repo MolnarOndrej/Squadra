@@ -5,7 +5,7 @@ namespace Squadra
 {
     /// <summary>
     /// The drill's tuning as the author edits it in the Inspector: the pulse and the spots it reaches, the cue and
-    /// the last call, the pace, salvos, bars, incoming Orbs, rewards and the streak's milestones. Distances are in Dart lengths and speeds in Dart lengths
+    /// the last call, the pace and its waves, salvos, bars, crossfires, incoming Orbs, rewards and the streak's milestones. Distances are in Dart lengths and speeds in Dart lengths
     /// per second. A run reads it when it starts, so an edit made while playing applies from the next entry into
     /// practice; an asset edited in Play Mode keeps the edit.
     /// </summary>
@@ -52,6 +52,20 @@ namespace Squadra
         [Tooltip("Seconds left free after the Dart is back from the latest valid response before the next launch asks for one.")]
         [SerializeField] float responseMargin = 0.15f;
 
+        [Header("Waves")]
+        [Tooltip("Launches in a calm stretch, between rushes.")]
+        [SerializeField] int calmLaunches = 6;
+        [Tooltip("Launches in a rush: closer together, faster, and threats only. 0 turns the waves off, for a steady pace.")]
+        [SerializeField] int rushLaunches = 5;
+        [Tooltip("Seconds a calm stretch adds to the streak's time between launches.")]
+        [SerializeField] float calmGapExtra = 0.3f;
+        [Tooltip("Seconds a rush takes off the streak's time between launches, down to the shortest.")]
+        [SerializeField] float rushGapCut = 0.8f;
+        [Tooltip("How much faster than the streak's speed a rush launches its threats, up to the fastest.")]
+        [SerializeField] float rushSpeedUp = 1f;
+        [Tooltip("Dodge experience for clearing a rush: none of its threats hit the Dart.")]
+        [SerializeField] int rushXp = 50;
+
         [Header("Salvos, Orbs and rewards")]
         [Tooltip("The chance that a threat is a salvo, with one way out, rather than a bolt.")]
         [SerializeField, Range(0f, 1f)] float salvoChance = 0.35f;
@@ -59,6 +73,11 @@ namespace Squadra
         [SerializeField, Range(0f, 1f)] float barChance = 0.6f;
         [Tooltip("The chance that a launch sends an Orb instead of a threat.")]
         [SerializeField, Range(0f, 1f)] float orbChance = 0.12f;
+        [Tooltip("The chance that a threat launched in a calm stretch comes as a crossfire: two threats along two lanes at "
+            + "once, which one move escapes.")]
+        [SerializeField, Range(0f, 1f)] float crossfireChance = 0.25f;
+        [Tooltip("The streak from which a calm stretch can send a crossfire.")]
+        [SerializeField] int crossfireFromStreak = 10;
         [Tooltip("How far into a manoeuvre the Dart may be, from 0 to 1, and still catch an incoming Orb. Keep it under the reach amount.")]
         [SerializeField, Range(0f, 0.99f)] float catchTolerance = 0.1f;
         [Tooltip("Dodge experience for every threat that misses the Dart.")]
@@ -101,6 +120,14 @@ namespace Squadra
                 MinGap = minGap,
                 GapPerStreak = gapPerStreak,
                 ResponseMargin = responseMargin,
+                CalmLaunches = calmLaunches,
+                RushLaunches = rushLaunches,
+                CalmGapExtra = calmGapExtra,
+                RushGapCut = rushGapCut,
+                RushSpeedUp = rushSpeedUp,
+                RushXp = rushXp,
+                CrossfireChance = crossfireChance,
+                CrossfireFromStreak = crossfireFromStreak,
                 SalvoChance = salvoChance,
                 BarChance = barChance,
                 OrbChance = orbChance,

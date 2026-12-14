@@ -21,6 +21,12 @@ namespace Squadra.DodgePractice
     /// together, but never so close that one asks for a response before the latest valid response to the one
     /// before could have returned the Dart to the middle.
     ///
+    /// With waves on, the pace alternates a calm stretch, launches a little further apart than the streak's pace,
+    /// and a rush, closer together and faster, that sends threats only. A rush is cleared, for its own experience,
+    /// when its last threat reaches the Dart and none of its threats has hit; a hit ends a rush at once and starts a
+    /// fresh calm stretch. A launch can send a crossfire, two threats along two lanes that reach the Dart together
+    /// and that one move escapes; each counts as its own outcome, and the two as one launch of their stretch.
+    ///
     /// Time only moves through <see cref="Advance"/> and <see cref="AdvanceTo"/>, and every event is taken at its
     /// own moment, so one large step gives the same outcomes as many small ones. Within one moment, outcomes come
     /// before launches. Experience and challenge credit go to the session's <see cref="DodgeProgress"/>; the
@@ -43,8 +49,12 @@ namespace Squadra.DodgePractice
         double nextLaunch;
         double lastLaunch;
         double freeFrom;
-        DodgeLaunch pending;
+        DodgeVolley pending;
         bool hasPending;
+        bool rushing;
+        int stretchLaunches;
+        int rushes;
+        int spoiledRush;
         bool paceReset;
         int launched;
         readonly int bestBefore;
@@ -80,8 +90,17 @@ namespace Squadra.DodgePractice
         /// <summary>True while the help for learning shows: below the streak that hides it.</summary>
         public bool ShowsHelp => Streak < tuning.HelpUntilStreak;
 
-        /// <summary>The speed the next threat would be launched at now: the base speed for the first after a hit.</summary>
-        public double NextSpeed => paceReset ? tuning.BaseSpeed : tuning.SpeedAt(Streak);
+        /// <summary>
+        /// The speed the next threat would be launched at now: the base speed for the first after a hit, faster in a
+        /// rush.
+        /// </summary>
+        public double NextSpeed => paceReset ? tuning.BaseSpeed : rushing ? tuning.RushSpeedAt(Streak) : tuning.SpeedAt(Streak);
+
+        /// <summary>
+        /// True while the launches to come belong to a rush: from the calm stretch's last launch until the rush's
+        /// last, or a hit, ends it.
+        /// </summary>
+        public bool Rushing => rushing;
 
         /// <summary>When the next launch is planned; a launch can be held back so it never crowds the one before.</summary>
         public double NextLaunch => nextLaunch;
@@ -107,8 +126,11 @@ namespace Squadra.DodgePractice
         /// </summary>
         public event Action<DodgeManoeuvre> PressDropped;
 
-        /// <summary>Raised when a bolt, a salvo or an Orb appears.</summary>
+        /// <summary>Raised when a bolt, a salvo or an Orb appears; twice for a crossfire, in launch order.</summary>
         public event Action<Incoming> Launched;
+
+        /// <summary>Raised when a calm stretch's last launch has gone out: the launches to come are a rush.</summary>
+        public event Action RushStarting;
 
         /// <summary>Raised once for each bolt, salvo or Orb, when it reaches the Dart, after the run has counted it.</summary>
         public event Action<DodgeOutcome> Resolved;
@@ -272,13 +294,13 @@ namespace Squadra.DodgePractice
         {
             if (!hasPending)
             {
-                pending = launches.Next(tuning);
+                pending = launches.Next(tuning, Streak, rushing);
                 hasPending = true;
             }
 
             double speed = NextSpeed;
             double spawnDistance = tuning.SpawnDistance(speed);
-            bool orb = pending.Kind == IncomingKind.Orb;
+            bool orb = pending.First.Kind == IncomingKind.Orb;
             double attention = orb ? spawnDistance / speed : spawnDistance / speed - tuning.LastCallLead(speed);
             double earliest = freeFrom - attention;
             if (earliest > Time)
@@ -289,8 +311,18 @@ namespace Squadra.DodgePractice
 
             hasPending = false;
             if (!orb) paceReset = false;
-            var incoming = new Incoming(++launched, pending, speed, Time, tuning);
+            int rush = rushing ? rushes : 0;
+            var incoming = new Incoming(++launched, pending.First, speed, Time, tuning, rush);
             inFlight.Add(incoming);
+            Incoming partner = null;
+            if (pending.IsCrossfire)
+            {
+                // Launched together at one speed, the two reach the Dart together: one response answers both.
+                partner = new Incoming(++launched, pending.Second, speed, Time, tuning, rush);
+                incoming.Partner = partner;
+                partner.Partner = incoming;
+                inFlight.Add(partner);
+            }
 
             // The latest valid dodge is pressed before the threat reaches the Dart, so its pulse is over a
             // pulse after the crossing at the latest. An Orb needs the Dart centered only as it arrives.
@@ -298,8 +330,52 @@ namespace Squadra.DodgePractice
                 ? incoming.CrossingTime + tuning.PulseSeconds + tuning.ResponseMargin
                 : incoming.CrossingTime + tuning.ResponseMargin;
             lastLaunch = Time;
-            nextLaunch = Time + tuning.GapAt(Streak);
+            bool rushStarts = CountLaunch(partner ?? incoming);
+            nextLaunch = Time + PlannedGap();
             Launched?.Invoke(incoming);
+            if (partner != null) Launched?.Invoke(partner);
+            if (rushStarts) RushStarting?.Invoke();
+        }
+
+        // Counts a launch toward the stretch under way, given the last threat or Orb it sent. True when it completes a
+        // calm stretch, so a rush comes next; one that completes a rush marks its last threat.
+        bool CountLaunch(Incoming last)
+        {
+            if (!tuning.HasWaves) return false;
+
+            stretchLaunches++;
+            if (rushing)
+            {
+                if (stretchLaunches < tuning.RushLaunches) return false;
+
+                last.EndsRush = true;
+                rushing = false;
+                stretchLaunches = 0;
+                return false;
+            }
+
+            if (stretchLaunches < tuning.CalmLaunches) return false;
+
+            rushing = true;
+            rushes++;
+            stretchLaunches = 0;
+            return true;
+        }
+
+        double PlannedGap()
+        {
+            if (!tuning.HasWaves) return tuning.GapAt(Streak);
+            return rushing ? tuning.RushGapAt(Streak) : tuning.CalmGapAt(Streak);
+        }
+
+        // A hit ends a rush at once and starts a fresh calm stretch. A crossfire waiting to launch comes as its first
+        // threat alone, as the streak that allowed it is gone.
+        void EndWave(Incoming hit)
+        {
+            if (hit.Rush > 0) spoiledRush = hit.Rush;
+            rushing = false;
+            stretchLaunches = 0;
+            if (hasPending && pending.IsCrossfire) pending = new DodgeVolley(pending.First);
         }
 
         void Resolve(Incoming incoming)
@@ -325,6 +401,7 @@ namespace Squadra.DodgePractice
                 // the starting gap after the latest launch.
                 paceReset = true;
                 nextLaunch = Math.Max(Time, lastLaunch + tuning.StartGap);
+                EndWave(incoming);
             }
             else
             {
@@ -343,6 +420,13 @@ namespace Squadra.DodgePractice
                 }
             }
 
+            bool rushCleared = incoming.EndsRush && result != DodgeResult.Hit && incoming.Rush != spoiledRush;
+            if (rushCleared)
+            {
+                progress.AddXp(tuning.RushXp);
+                xp += tuning.RushXp;
+            }
+
             int milestone = 0;
             bool newBest = false;
             if (Streak > streakBefore)
@@ -357,7 +441,7 @@ namespace Squadra.DodgePractice
                 beatBest |= newBest;
             }
 
-            Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak, milestone, newBest));
+            Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak, milestone, newBest, rushCleared));
         }
 
         int EarnOrb()

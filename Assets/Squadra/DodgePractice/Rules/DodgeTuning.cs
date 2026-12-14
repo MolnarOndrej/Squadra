@@ -5,8 +5,8 @@ using System.Globalization;
 namespace Squadra.DodgePractice
 {
     /// <summary>
-    /// Everything about the drill the author tunes: the pulse, the last call, the pace and its ramp, salvos and
-    /// incoming Orbs, and rewards. Distances are in Dart lengths, times in seconds and speeds in Dart lengths per
+    /// Everything about the drill the author tunes: the pulse, the last call, the pace, its ramp and its waves,
+    /// salvos, crossfires and incoming Orbs, and rewards. Distances are in Dart lengths, times in seconds and speeds in Dart lengths per
     /// second, along a lane.
     ///
     /// A manoeuvre counts as having taken the Dart to its spot once it is <see cref="ReachAmount"/> of the way
@@ -92,6 +92,23 @@ namespace Squadra.DodgePractice
         /// </summary>
         public double ResponseMargin { get; set; } = 0.15d;
 
+        // ------------------------------------------------------------------ waves
+
+        /// <summary>Launches in a calm stretch, between rushes.</summary>
+        public int CalmLaunches { get; set; } = 6;
+
+        /// <summary>Launches in a rush; 0 turns the waves off, for a steady pace at <see cref="GapAt"/>.</summary>
+        public int RushLaunches { get; set; } = 5;
+
+        /// <summary>Seconds a calm stretch adds to the streak's time between launches.</summary>
+        public double CalmGapExtra { get; set; } = 0.3d;
+
+        /// <summary>Seconds a rush takes off the streak's time between launches, down to the shortest.</summary>
+        public double RushGapCut { get; set; } = 0.8d;
+
+        /// <summary>How much faster than the streak's speed a rush launches its threats, up to the fastest.</summary>
+        public double RushSpeedUp { get; set; } = 1d;
+
         // ------------------------------------------------------------------ salvos, Orbs and rewards
 
         /// <summary>The chance that a threat is a salvo, with one way out, rather than a bolt, from 0 to 1.</summary>
@@ -103,8 +120,17 @@ namespace Squadra.DodgePractice
         /// </summary>
         public double BarChance { get; set; } = 0.6d;
 
-        /// <summary>The chance that a launch sends an Orb instead of a threat, from 0 to 1.</summary>
+        /// <summary>The chance that a launch sends an Orb instead of a threat, from 0 to 1; a rush sends none.</summary>
         public double OrbChance { get; set; } = 0.12d;
+
+        /// <summary>
+        /// The chance that a threat launched in a calm stretch comes as a crossfire, two threats at once that one
+        /// move escapes, from 0 to 1.
+        /// </summary>
+        public double CrossfireChance { get; set; } = 0.25d;
+
+        /// <summary>The streak from which a calm stretch can send a crossfire.</summary>
+        public int CrossfireFromStreak { get; set; } = 10;
 
         /// <summary>How far into a manoeuvre the Dart may be and still count as centered for an incoming Orb.</summary>
         public double CatchTolerance { get; set; } = 0.1d;
@@ -114,6 +140,9 @@ namespace Squadra.DodgePractice
 
         /// <summary>The bonus dodge experience every Orb brings.</summary>
         public int OrbXp { get; set; } = 25;
+
+        /// <summary>The dodge experience for clearing a rush: none of its threats hit the Dart.</summary>
+        public int RushXp { get; set; } = 50;
 
         /// <summary>
         /// The dodge experience each level takes to reach the next, from the first; the level after the last of them
@@ -171,10 +200,34 @@ namespace Squadra.DodgePractice
             return Math.Min(MaxSpeed, BaseSpeed + SpeedPerStreak * Math.Max(0, streak));
         }
 
-        /// <summary>The time planned between launches at <paramref name="streak"/>, down to the minimum.</summary>
+        /// <summary>
+        /// The time planned between launches at <paramref name="streak"/>, down to the minimum: the steady pace,
+        /// which the waves stretch and squeeze.
+        /// </summary>
         public double GapAt(int streak)
         {
             return Math.Max(MinGap, StartGap - GapPerStreak * Math.Max(0, streak));
+        }
+
+        /// <summary>True when the pace comes in waves, calm stretches and rushes: a rush has launches.</summary>
+        public bool HasWaves => RushLaunches > 0;
+
+        /// <summary>The time planned between launches in a calm stretch at <paramref name="streak"/>.</summary>
+        public double CalmGapAt(int streak)
+        {
+            return GapAt(streak) + CalmGapExtra;
+        }
+
+        /// <summary>The time planned between launches in a rush at <paramref name="streak"/>, down to the minimum.</summary>
+        public double RushGapAt(int streak)
+        {
+            return Math.Max(MinGap, GapAt(streak) - RushGapCut);
+        }
+
+        /// <summary>The speed of a threat a rush launches at <paramref name="streak"/>, up to the maximum.</summary>
+        public double RushSpeedAt(int streak)
+        {
+            return Math.Min(MaxSpeed, SpeedAt(streak) + RushSpeedUp);
         }
 
         /// <summary>How far before the Dart a threat at <paramref name="speed"/> appears.</summary>
@@ -284,12 +337,19 @@ namespace Squadra.DodgePractice
             if (!(StartGap >= MinGap)) problems.Add("Start gap must be at least the min gap.");
             NotNegative(GapPerStreak, "Gap per streak", problems);
             NotNegative(ResponseMargin, "Response margin", problems);
+            if (CalmLaunches < 1) problems.Add("A calm stretch must have at least one launch.");
+            if (RushLaunches < 0) problems.Add("The launches in a rush cannot be negative.");
+            NotNegative(CalmGapExtra, "Calm gap extra", problems);
+            NotNegative(RushGapCut, "Rush gap cut", problems);
+            NotNegative(RushSpeedUp, "Rush speed up", problems);
             if (!(SalvoChance >= 0d && SalvoChance <= 1d)) problems.Add("Salvo chance must be between 0 and 1.");
             if (!(BarChance >= 0d && BarChance <= 1d)) problems.Add("Bar chance must be between 0 and 1.");
             if (!(OrbChance >= 0d && OrbChance <= 1d)) problems.Add("Orb chance must be between 0 and 1.");
+            if (!(CrossfireChance >= 0d && CrossfireChance <= 1d)) problems.Add("Crossfire chance must be between 0 and 1.");
+            if (CrossfireFromStreak < 0) problems.Add("The streak that brings crossfires cannot be negative.");
             if (!(CatchTolerance >= 0d && CatchTolerance < ReachAmount))
                 problems.Add("Catch tolerance must be from 0 up to, not including, the reach amount.");
-            if (DodgeXp < 0 || OrbXp < 0) problems.Add("Experience awards cannot be negative.");
+            if (DodgeXp < 0 || OrbXp < 0 || RushXp < 0) problems.Add("Experience awards cannot be negative.");
             if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
             if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");
             if (StreakMilestone < 0) problems.Add("The streak between milestones cannot be negative.");

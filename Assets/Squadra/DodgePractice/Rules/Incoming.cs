@@ -3,12 +3,14 @@ namespace Squadra.DodgePractice
     /// <summary>
     /// A bolt, a bar, a salvo or an Orb on its way to the Dart along its lane, at the speed it was launched with, which
     /// it keeps. Its progress is its distance along the lane before the Dart, from where it appeared down to zero
-    /// where it reaches the Dart, and below zero once it has passed.
+    /// where it reaches the Dart, and below zero once it has passed. A threat of a crossfire knows its partner, and
+    /// one launched in a rush knows which.
     /// </summary>
     public sealed class Incoming
     {
-        internal Incoming(int id, DodgeLaunch launch, double speed, double launchTime, DodgeTuning tuning)
+        internal Incoming(int id, DodgeLaunch launch, double speed, double launchTime, DodgeTuning tuning, int rush)
         {
+            Rush = rush;
             Id = id;
             Lane = launch.Lane;
             Kind = launch.Kind;
@@ -53,6 +55,15 @@ namespace Squadra.DodgePractice
 
         /// <summary>True once a move that escapes it was started in its last call: it earns an Orb if it misses.</summary>
         public bool Qualified { get; internal set; }
+
+        /// <summary>The other threat of its crossfire, launched with it; null when it came alone.</summary>
+        public Incoming Partner { get; internal set; }
+
+        /// <summary>Which of the run's rushes launched it, counting from 1; 0 when a calm stretch did.</summary>
+        public int Rush { get; }
+
+        /// <summary>True for the last its rush launched: the rush is cleared if nothing it launched has hit.</summary>
+        public bool EndsRush { get; internal set; }
 
         /// <summary>True once it has reached the Dart and its outcome is decided.</summary>
         public bool Resolved { get; internal set; }
