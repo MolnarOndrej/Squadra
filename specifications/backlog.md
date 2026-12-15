@@ -46,7 +46,13 @@ Why: the Dart is the heart of the game, and the Dart look specifications ([stage
 
 Give single player a place to come back to between missions: an orbit base, a ship or a corner of the galaxy whose parts the player clicks to go somewhere. One of them leads to the campaign's missions (a ship's deck map could be the mission map), others to the training mini-games and upgrades of Dart progression. Single Player would open the hub instead of the mission map. The kind of feature Swords & Souls: Neverseen has in its town, with buildings that open their own scenes, is the inspiration, not something to copy.
 
-Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. Open questions for its specification: base, ship or galaxy; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
+Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. The author has settled on a base of operations for the trainings: they are flown at the base, where the player chooses what to train, and [Dodge Practice](dodge-practice-range-spec.md) already flies on the base's home range, the base out of view behind the camera. Open questions for its specification: whether the missions start from the same base, a ship or a galaxy view; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
+
+## Training drone look
+
+Give Dodge Practice's training drones a real model, made through the [concept-to-model](../docs/concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, with a lens or emitter its targeting laser comes from and a gun its shots leave, and maybe a few kinds as more drones join.
+
+Why: [Dodge Practice's home range](dodge-practice-range-spec.md) brought drones that fire the shots, drawn for now as a placeholder hull made in code, since there was no model for them. Other trainings may want shooters or targets of the same family.
 
 ## Per-Dart battles
 

@@ -38,6 +38,7 @@ From Dodge level 5 the pace comes in waves: a calm stretch, then a rush of threa
 - The rules guarantee the shared escape: a crossfire whose threats share a lane, include an Orb or have no move in common is refused.
 - While the help shows, the hints beside both lanes show only the keys that escape both threats.
 - A crossfire counts as one launch of its stretch.
+- Note: [Dodge Practice home range and training drones](dodge-practice-range-spec.md) sends every launch from a training drone, so a crossfire needs two of them.
 
 ### Looks
 
