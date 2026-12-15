@@ -68,13 +68,13 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - **Fairness:** every guarantee of the drill holds: the spacing between launches, the last call and the shared escape of a crossfire. Drones can only delay a launch.
   - **Off:** a tuning with no drone levels turns the drones off and leaves every lane open, as before.
 - **Where they fly:** each drone sits on its lane's line, where that lane's shots come into view.
-  - The drone ahead sits far ahead, at the far end of its lane, drifting further off as the pace rises.
-  - Those to the sides sit just inside the view's edges.
+  - The drone ahead sits far ahead, at the far end of its lane, drifting further off as the pace rises. It is drawn larger than the others, so it reads that far off.
+  - Those to the sides sit just inside the view's edges, all of each drone in view.
   - The one below sits just inside the bottom edge.
   - Its targeting laser runs from it, its shots leave it, and an Orb comes out of it.
   - Moving between lanes, a drone dashes out of the view past its edge and comes back in at its new lane, so it never crosses a lane, a hint or the Dart.
 - **Look:** a placeholder until a [model](backlog.md) is made through the [concept-to-model](../docs/concept-to-model.md) pipeline.
-  - A compact gunmetal hull, made in code like the rocks, about half the Dart's length: a faceted body, two short fins and a gun under a round lens.
+  - A compact gunmetal hull, made in code like the rocks, about two fifths of the Dart's length: a faceted body, two short fins and a gun under a round lens.
   - It hovers gently and turns to face the Dart.
   - Its lens glows a dim red at rest, brightens while one of its threats is cued, and flashes as it fires, when a hot flash bursts from its gun and it kicks back.
   - Red belongs to the threats, and a drone is where they come from. Nothing else about it is red, orange or gold, and it never passes for a shot: it stands still at its lane, while shots fly.
@@ -94,7 +94,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 
 ### Tuning
 
-- **The tuning asset** gains, under Drones:
+- **The tuning asset** gains, under Training drones:
   - the levels that bring drones;
   - the streaks that bring one more;
   - the launches a drone sends before moving;
