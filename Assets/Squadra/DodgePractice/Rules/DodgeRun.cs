@@ -27,6 +27,11 @@ namespace Squadra.DodgePractice
     /// fresh calm stretch. A launch can send a crossfire, two threats along two lanes that reach the Dart together
     /// and that one move escapes; each counts as its own outcome, and the two as one launch of their stretch.
     ///
+    /// With training drones, every launch comes along a lane that a drone holds and is ready to fire along: as many
+    /// drones fly as the level and the streak bring, each sending a few launches before it moves on to another lane,
+    /// sending nothing while it flies (<see cref="DodgeDrones"/>). A launch due while no drone is ready waits for one,
+    /// so drones only ever hold a launch back.
+    ///
     /// Time only moves through <see cref="Advance"/> and <see cref="AdvanceTo"/>, and every event is taken at its
     /// own moment, so one large step gives the same outcomes as many small ones. Within one moment, outcomes come
     /// before launches. Experience and challenge credit go to the session's <see cref="DodgeProgress"/>; the
@@ -37,6 +42,7 @@ namespace Squadra.DodgePractice
         readonly DodgeTuning tuning;
         readonly DodgeProgress progress;
         readonly IDodgeLaunches launches;
+        readonly DodgeDrones drones;
         readonly List<Incoming> inFlight = new List<Incoming>();
         readonly bool[] held = new bool[DodgeControls.Keys.Count];
 
@@ -47,6 +53,8 @@ namespace Squadra.DodgePractice
         DodgeManoeuvre waiting;
         bool hasWaiting;
         double nextLaunch;
+        double launchFloor;
+        bool waitingForDrone;
         double lastLaunch;
         double freeFrom;
         DodgeVolley pending;
@@ -67,7 +75,9 @@ namespace Squadra.DodgePractice
             this.progress = progress ?? throw new ArgumentNullException(nameof(progress));
             this.launches = launches ?? throw new ArgumentNullException(nameof(launches));
             nextLaunch = tuning.StartGap;
+            launchFloor = nextLaunch;
             bestBefore = progress.BestStreak;
+            drones = new DodgeDrones(tuning, progress.Level);
         }
 
         public DodgeTuning Tuning => tuning;
@@ -110,6 +120,12 @@ namespace Squadra.DodgePractice
 
         /// <summary>Bolts, salvos and Orbs on their way, in launch order. Each leaves the list once it reaches the Dart.</summary>
         public IReadOnlyList<Incoming> InFlight => inFlight;
+
+        /// <summary>
+        /// The run's training drones, by slot, whether in the drill or not (<see cref="DodgeDrone.InDrillAt"/>); none
+        /// is ever in it without drone levels.
+        /// </summary>
+        public IReadOnlyList<DodgeDrone> Drones => drones.All;
 
         /// <summary>The Dart's pose now.</summary>
         public DartPose Pose => PoseAt(Time);
@@ -292,12 +308,27 @@ namespace Squadra.DodgePractice
 
         // A launch is held back until whatever it sends would ask for attention no earlier than the latest valid
         // response to the one before leaves the Dart free: a threat asks from the opening of its last call, an Orb
-        // from the moment it reaches the Dart.
+        // from the moment it reaches the Dart. It is also held back until a drone is ready to send it; one drawn
+        // for a drone that has since been sent away is drawn again.
         void Launch()
         {
+            // A drone due to move that found no lane free at its last outcome may find one now.
+            drones.Settle(Time, tuning.DronesAt(progress.Level, Streak));
+            IReadOnlyList<DodgeLane> lanes = drones.ReadyLanes(Time);
+            if (hasPending && !Along(pending, lanes)) hasPending = false;
+            if (lanes.Count == 0)
+            {
+                waitingForDrone = true;
+                nextLaunch = WhenDroneReady();
+                return;
+            }
+
+            waitingForDrone = false;
             if (!hasPending)
             {
-                pending = launches.Next(tuning, Streak, rushing);
+                pending = launches.Next(tuning, Streak, rushing, lanes);
+                if (!Along(pending, lanes))
+                    throw new InvalidOperationException("A launch came along a lane no ready training drone holds.");
                 hasPending = true;
             }
 
@@ -316,12 +347,14 @@ namespace Squadra.DodgePractice
             if (!orb) paceReset = false;
             int rush = rushing ? rushes : 0;
             var incoming = new Incoming(++launched, pending.First, speed, Time, tuning, rush);
+            incoming.Drone = drones.Send(incoming.Lane, incoming.CrossingTime);
             inFlight.Add(incoming);
             Incoming partner = null;
             if (pending.IsCrossfire)
             {
                 // Launched together at one speed, the two reach the Dart together: one response answers both.
                 partner = new Incoming(++launched, pending.Second, speed, Time, tuning, rush);
+                partner.Drone = drones.Send(partner.Lane, partner.CrossingTime);
                 incoming.Partner = partner;
                 partner.Partner = incoming;
                 inFlight.Add(partner);
@@ -335,9 +368,34 @@ namespace Squadra.DodgePractice
             lastLaunch = Time;
             bool rushStarts = CountLaunch(partner ?? incoming);
             nextLaunch = Time + PlannedGap();
+            launchFloor = nextLaunch;
             Launched?.Invoke(incoming);
             if (partner != null) Launched?.Invoke(partner);
             if (rushStarts) RushStarting?.Invoke();
+        }
+
+        // True when everything the volley sends comes along one of the lanes.
+        static bool Along(DodgeVolley volley, IReadOnlyList<DodgeLane> lanes)
+        {
+            if (!Contains(lanes, volley.First.Lane)) return false;
+            return !volley.IsCrossfire || Contains(lanes, volley.Second.Lane);
+        }
+
+        static bool Contains(IReadOnlyList<DodgeLane> lanes, DodgeLane lane)
+        {
+            for (int i = 0; i < lanes.Count; i++)
+                if (lanes[i] == lane)
+                    return true;
+            return false;
+        }
+
+        // The next launch, held back for a drone: when the first can be ready, never before the pace allows. A drone
+        // is never ready now when none is, but should that ever fail, the launch waits for the next outcome rather
+        // than being tried again at this same moment forever.
+        double WhenDroneReady()
+        {
+            double ready = Math.Max(launchFloor, drones.ReadyAt(Time));
+            return ready > Time ? ready : double.PositiveInfinity;
         }
 
         // Counts a launch toward the stretch under way, given the last threat or Orb it sent. True when it completes a
@@ -404,6 +462,7 @@ namespace Squadra.DodgePractice
                 // the starting gap after the latest launch.
                 paceReset = true;
                 nextLaunch = Math.Max(Time, lastLaunch + tuning.StartGap);
+                launchFloor = nextLaunch;
                 EndWave(incoming);
             }
             else
@@ -443,6 +502,11 @@ namespace Squadra.DodgePractice
                 newBest = !beatBest && bestBefore > 0 && Streak > bestBefore;
                 beatBest |= newBest;
             }
+
+            // The drones follow the outcome: those free to move or leave go now, and the level and streak may bring
+            // or send away some. A launch waiting for a drone looks again at when one is ready.
+            drones.Settle(Time, tuning.DronesAt(progress.Level, Streak));
+            if (waitingForDrone) nextLaunch = WhenDroneReady();
 
             Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak, milestone, newBest, rushCleared));
         }

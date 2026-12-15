@@ -116,6 +116,24 @@ namespace Squadra.DodgePractice
         /// </summary>
         public int RushFromLevel { get; set; } = 5;
 
+        // ------------------------------------------------------------------ training drones
+
+        /// <summary>
+        /// The Dodge levels from which each drone of a run's standing count flies, rising from 1: with { 1, 3 }, one
+        /// drone at level 1 and two from level 3. None turns the drones off, and launches come along every lane, as
+        /// they do in a tuning made in code; the drill's tuning asset gives the levels.
+        /// </summary>
+        public IReadOnlyList<int> DroneLevels { get; set; } = Array.Empty<int>();
+
+        /// <summary>The streaks from each of which one more drone flies, for the run until a hit.</summary>
+        public IReadOnlyList<int> DroneStreaks { get; set; } = Array.Empty<int>();
+
+        /// <summary>Launches a drone sends along its lane before it moves to another, when one is free.</summary>
+        public int DroneVolleys { get; set; } = 3;
+
+        /// <summary>Seconds a drone flies to its lane, from another or into the drill, or out of the drill.</summary>
+        public double DroneMoveSeconds { get; set; } = 1.2d;
+
         // ------------------------------------------------------------------ salvos, Orbs and rewards
 
         /// <summary>The chance that a threat is a salvo, with one way out, rather than a bolt, from 0 to 1.</summary>
@@ -218,6 +236,28 @@ namespace Squadra.DodgePractice
 
         /// <summary>True when the pace comes in waves, calm stretches and rushes: a rush has launches.</summary>
         public bool HasWaves => RushLaunches > 0;
+
+        /// <summary>True when training drones fire the launches, each along the lane it holds.</summary>
+        public bool HasDrones => DroneLevels != null && DroneLevels.Count > 0;
+
+        /// <summary>
+        /// The drones that fly at <paramref name="level"/> with <paramref name="streak"/>: one for each drone level
+        /// reached and each drone streak reached, at most one for each lane; none without drones.
+        /// </summary>
+        public int DronesAt(int level, int streak)
+        {
+            if (!HasDrones) return 0;
+
+            int count = 0;
+            for (int i = 0; i < DroneLevels.Count; i++)
+                if (level >= DroneLevels[i])
+                    count++;
+            if (DroneStreaks != null)
+                for (int i = 0; i < DroneStreaks.Count; i++)
+                    if (streak >= DroneStreaks[i])
+                        count++;
+            return Math.Min(count, DodgeControls.Lanes.Count);
+        }
 
         /// <summary>The time planned between launches in a calm stretch at <paramref name="streak"/>.</summary>
         public double CalmGapAt(int streak)
@@ -361,6 +401,30 @@ namespace Squadra.DodgePractice
             if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
             if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");
             if (StreakMilestone < 0) problems.Add("The streak between milestones cannot be negative.");
+
+            if (DroneLevels == null) problems.Add("The levels that bring drones are missing.");
+            else if (DroneLevels.Count > 0)
+            {
+                if (DroneLevels[0] != 1) problems.Add("The first drone must fly from level 1, or no launch could come.");
+                for (int i = 1; i < DroneLevels.Count; i++)
+                    if (DroneLevels[i] < DroneLevels[i - 1])
+                    {
+                        problems.Add("The levels that bring drones must not fall.");
+                        break;
+                    }
+            }
+
+            if (DroneStreaks == null) problems.Add("The streaks that bring drones are missing.");
+            else
+                for (int i = 0; i < DroneStreaks.Count; i++)
+                    if (DroneStreaks[i] < 0)
+                    {
+                        problems.Add("The streaks that bring drones cannot be negative.");
+                        break;
+                    }
+
+            if (DroneVolleys < 1) problems.Add("A drone must send at least one launch before it moves.");
+            NotNegative(DroneMoveSeconds, "Drone move seconds", problems);
 
             IReadOnlyList<int> perLevel = XpPerLevel;
             if (perLevel == null) problems.Add("The experience per level is missing.");

@@ -59,6 +59,9 @@ namespace Squadra.DodgePractice
         /// <summary>The other threat of its crossfire, launched with it; null when it came alone.</summary>
         public Incoming Partner { get; internal set; }
 
+        /// <summary>The training drone that sent it, along the lane it holds; null without drones.</summary>
+        public DodgeDrone Drone { get; internal set; }
+
         /// <summary>Which of the run's rushes launched it, counting from 1; 0 when a calm stretch did.</summary>
         public int Rush { get; }
 

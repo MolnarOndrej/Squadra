@@ -96,15 +96,15 @@ namespace Squadra.Tests
 
             for (int i = 0; i < 300; i++)
             {
-                Assert.IsFalse(launches.Next(tuning, tuning.CrossfireFromStreak - 1, false).IsCrossfire);
-                Assert.IsFalse(launches.Next(tuning, tuning.CrossfireFromStreak + 5, true).IsCrossfire);
+                Assert.IsFalse(launches.Next(tuning, tuning.CrossfireFromStreak - 1, false, DodgeControls.Lanes).IsCrossfire);
+                Assert.IsFalse(launches.Next(tuning, tuning.CrossfireFromStreak + 5, true, DodgeControls.Lanes).IsCrossfire);
             }
 
             int crossfires = 0;
             var pairs = new HashSet<string>();
             for (int i = 0; i < 4000; i++)
             {
-                DodgeVolley volley = launches.Next(tuning, tuning.CrossfireFromStreak, false);
+                DodgeVolley volley = launches.Next(tuning, tuning.CrossfireFromStreak, false, DodgeControls.Lanes);
                 if (!volley.IsCrossfire) continue;
 
                 crossfires++;
@@ -126,7 +126,7 @@ namespace Squadra.Tests
             int crossfires = 0;
 
             for (int i = 0; i < 4000; i++)
-                if (launches.Next(tuning, 20, false).IsCrossfire)
+                if (launches.Next(tuning, 20, false, DodgeControls.Lanes).IsCrossfire)
                     crossfires++;
 
             // A quarter of the threats, less the few that find no partner.

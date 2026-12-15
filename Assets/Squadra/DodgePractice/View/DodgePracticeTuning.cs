@@ -68,6 +68,17 @@ namespace Squadra
         [Tooltip("The Dodge level from which the pace comes in waves; below it the pace is steady.")]
         [SerializeField] int rushFromLevel = 5;
 
+        [Header("Training drones")]
+        [Tooltip("The Dodge levels from which each drone of a run's standing count flies, rising from 1. Empty turns "
+            + "the drones off: launches then come along every lane.")]
+        [SerializeField] int[] droneLevels = { 1, 3, 5, 7 };
+        [Tooltip("The streaks from each of which one more drone flies, for the run until a hit; at most one drone a lane.")]
+        [SerializeField] int[] droneStreaks = { 10, 25 };
+        [Tooltip("Launches a drone sends along its lane before it moves to another, when one is free.")]
+        [SerializeField] int droneVolleys = 3;
+        [Tooltip("Seconds a drone flies to its lane, from another or into the drill, or out of the drill.")]
+        [SerializeField] float droneMoveSeconds = 1.2f;
+
         [Header("Salvos, Orbs and rewards")]
         [Tooltip("The chance that a threat is a salvo, with one way out, rather than a bolt.")]
         [SerializeField, Range(0f, 1f)] float salvoChance = 0.35f;
@@ -129,6 +140,10 @@ namespace Squadra
                 RushSpeedUp = rushSpeedUp,
                 RushXp = rushXp,
                 RushFromLevel = rushFromLevel,
+                DroneLevels = droneLevels != null ? (int[])droneLevels.Clone() : null,
+                DroneStreaks = droneStreaks != null ? (int[])droneStreaks.Clone() : null,
+                DroneVolleys = droneVolleys,
+                DroneMoveSeconds = droneMoveSeconds,
                 CrossfireChance = crossfireChance,
                 CrossfireFromStreak = crossfireFromStreak,
                 SalvoChance = salvoChance,

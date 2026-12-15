@@ -177,8 +177,8 @@ namespace Squadra.Tests
 
             for (int i = 0; i < 500; i++)
             {
-                Assert.AreNotEqual(IncomingKind.Orb, launches.Next(tuning, 30, true).First.Kind);
-                Assert.AreEqual(IncomingKind.Orb, launches.Next(tuning, 30, false).First.Kind);
+                Assert.AreNotEqual(IncomingKind.Orb, launches.Next(tuning, 30, true, DodgeControls.Lanes).First.Kind);
+                Assert.AreEqual(IncomingKind.Orb, launches.Next(tuning, 30, false, DodgeControls.Lanes).First.Kind);
             }
         }
 

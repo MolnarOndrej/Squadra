@@ -5,7 +5,7 @@ namespace Squadra.Tests
 {
     /// <summary>
     /// Launches in a fixed order, starting over at the end: lanes, kinds, salvo gaps and crossfires a test chooses,
-    /// whatever the streak and the wave.
+    /// whatever the streak, the wave and the lanes the drones hold.
     /// </summary>
     public sealed class ScriptedLaunches : IDodgeLaunches
     {
@@ -24,7 +24,7 @@ namespace Squadra.Tests
             this.script = script;
         }
 
-        public DodgeVolley Next(DodgeTuning tuning, int streak, bool rush)
+        public DodgeVolley Next(DodgeTuning tuning, int streak, bool rush, IReadOnlyList<DodgeLane> lanes)
         {
             DodgeVolley launch = script[next];
             next = (next + 1) % script.Count;

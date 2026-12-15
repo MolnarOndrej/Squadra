@@ -1,13 +1,15 @@
 using System;
+using System.Collections.Generic;
 
 namespace Squadra.DodgePractice
 {
     /// <summary>
-    /// The drill's launches: any lane; outside a rush, an Orb with the tuning's Orb chance; otherwise a salvo with
+    /// The drill's launches: any lane it may come along; outside a rush, an Orb with the tuning's Orb chance; otherwise a salvo with
     /// its salvo chance, leaving any gap its lane allows, else ahead sends a bar with the bar chance and any lane a
     /// bolt. A rush sends threats only. From the crossfire's starting streak, outside a rush, a threat comes as a
-    /// crossfire with the crossfire chance: a second threat along another lane, drawn the same way until one
-    /// shares an escape with the first; after a few draws without one, the first comes alone.
+    /// crossfire with the crossfire chance: a second threat along another of its lanes, drawn the same way until
+    /// one shares an escape with the first; after a few draws without one, or with no other lane, the first comes
+    /// alone.
     /// </summary>
     public sealed class RandomLaunches : IDodgeLaunches
     {
@@ -22,21 +24,25 @@ namespace Squadra.DodgePractice
             random = new Random(seed);
         }
 
-        public DodgeVolley Next(DodgeTuning tuning, int streak, bool rush)
+        public DodgeVolley Next(DodgeTuning tuning, int streak, bool rush, IReadOnlyList<DodgeLane> lanes)
         {
-            var lane = (DodgeLane)random.Next(DodgeControls.Lanes.Count);
+            if (lanes == null || lanes.Count == 0) throw new ArgumentException("A launch needs a lane to come along.", nameof(lanes));
+
+            int index = random.Next(lanes.Count);
+            DodgeLane lane = lanes[index];
             if (!rush && random.NextDouble() < tuning.OrbChance)
                 return new DodgeVolley(new DodgeLaunch(lane, IncomingKind.Orb));
 
             DodgeLaunch first = Threat(lane, tuning);
             if (rush || streak < tuning.CrossfireFromStreak || !(random.NextDouble() < tuning.CrossfireChance))
                 return new DodgeVolley(first);
+            if (lanes.Count < 2) return new DodgeVolley(first);
 
             for (int i = 0; i < CrossfireDraws; i++)
             {
-                int other = random.Next(DodgeControls.Lanes.Count - 1);
-                if (other >= (int)lane) other++;
-                DodgeLaunch second = Threat((DodgeLane)other, tuning);
+                int other = random.Next(lanes.Count - 1);
+                if (other >= index) other++;
+                DodgeLaunch second = Threat(lanes[other], tuning);
                 if (DodgeVolley.HaveCommonEscape(first, second)) return new DodgeVolley(first, second);
             }
 
