@@ -65,6 +65,8 @@ namespace Squadra
         [SerializeField] float rushSpeedUp = 1f;
         [Tooltip("Dodge experience for clearing a rush: none of its threats hit the Dart.")]
         [SerializeField] int rushXp = 50;
+        [Tooltip("The Dodge level from which the pace comes in waves; below it the pace is steady.")]
+        [SerializeField] int rushFromLevel = 5;
 
         [Header("Salvos, Orbs and rewards")]
         [Tooltip("The chance that a threat is a salvo, with one way out, rather than a bolt.")]
@@ -126,6 +128,7 @@ namespace Squadra
                 RushGapCut = rushGapCut,
                 RushSpeedUp = rushSpeedUp,
                 RushXp = rushXp,
+                RushFromLevel = rushFromLevel,
                 CrossfireChance = crossfireChance,
                 CrossfireFromStreak = crossfireFromStreak,
                 SalvoChance = salvoChance,

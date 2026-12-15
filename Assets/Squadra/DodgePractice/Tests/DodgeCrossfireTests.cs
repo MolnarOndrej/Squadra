@@ -35,7 +35,7 @@ namespace Squadra.Tests
         [Test]
         public void A_crossfires_threats_reach_the_Dart_together_and_count_as_one_launch_of_their_stretch()
         {
-            var driver = new DodgeDriver(new DodgeTuning(), SideBolts);
+            var driver = new DodgeDriver(new DodgeTuning { RushFromLevel = 1 }, SideBolts);
 
             Incoming first = driver.Next();
             Incoming second = driver.Next();

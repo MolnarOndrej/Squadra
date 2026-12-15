@@ -8,10 +8,13 @@ namespace Squadra.Tests
     /// <summary>
     /// The waves: calm stretches and rushes alternating with their gaps and speeds, a rush sending no Orbs, a hit
     /// ending a rush, and a rush cleared for its experience once, on its last threat, only when none of its threats
-    /// hit.
+    /// hit; and the waves held back until the Dodge level for rushes is reached.
     /// </summary>
     public class DodgeWaveTests
     {
+        // The waves from the first launch: the level for rushes is the first.
+        static DodgeTuning Waves() => new DodgeTuning { RushFromLevel = 1 };
+
         static readonly DodgeLaunch[] Threats =
         {
             ScriptedLaunches.Bolt(DodgeLane.Left), ScriptedLaunches.Salvo(DodgeLane.Front, DodgeSpot.Right),
@@ -35,7 +38,7 @@ namespace Squadra.Tests
         [Test]
         public void Calm_stretches_and_rushes_alternate_with_their_own_gaps_and_speeds()
         {
-            var driver = new DodgeDriver(new DodgeTuning(), Threats);
+            var driver = new DodgeDriver(Waves(), Threats);
             DodgeTuning tuning = driver.Tuning;
             Dictionary<int, int> streakAt = StreakAtLaunch(driver);
 
@@ -87,7 +90,7 @@ namespace Squadra.Tests
         [Test]
         public void The_rush_is_announced_as_the_calm_stretchs_last_launch_goes_out()
         {
-            var driver = new DodgeDriver(new DodgeTuning(), Threats);
+            var driver = new DodgeDriver(Waves(), Threats);
             var announced = new List<int>();
             var rushing = new List<bool>();
             driver.Run.RushStarting += () => announced.Add(driver.Launches[driver.Launches.Count - 1].Id);
@@ -102,9 +105,51 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Below_the_level_for_rushes_the_pace_is_steady()
+        {
+            var tuning = new DodgeTuning { RushFromLevel = 2, XpPerLevel = new[] { 100000 } };
+            var driver = new DodgeDriver(tuning, Threats);
+            Dictionary<int, int> streakAt = StreakAtLaunch(driver);
+            bool announced = false;
+            driver.Run.RushStarting += () => announced = true;
+
+            driver.Play(30, Safely);
+
+            Assert.IsFalse(announced);
+            Assert.IsFalse(driver.Run.Rushing);
+            for (int i = 1; i < driver.Launches.Count; i++)
+            {
+                Incoming incoming = driver.Launches[i];
+                Incoming before = driver.Launches[i - 1];
+                Assert.AreEqual(0, incoming.Rush);
+                double free = before.CrossingTime + tuning.PulseSeconds + tuning.ResponseMargin - tuning.CueLeadSeconds;
+                Assert.AreEqual(Math.Max(before.LaunchTime + tuning.GapAt(streakAt[before.Id]), free), incoming.LaunchTime, 1e-9);
+            }
+        }
+
+        [Test]
+        public void Reaching_the_level_for_rushes_partway_through_a_run_starts_a_calm_stretch_then_the_waves()
+        {
+            var tuning = new DodgeTuning { RushFromLevel = 2, XpPerLevel = new[] { 50, 100000 } };
+            var driver = new DodgeDriver(tuning, Threats);
+            var levelAt = new Dictionary<int, int>();
+            driver.Run.Launched += incoming => levelAt[incoming.Id] = driver.Run.Level.Number;
+
+            driver.Play(30, Safely);
+
+            List<Incoming> launches = driver.Launches;
+            int first = launches.FindIndex(incoming => levelAt[incoming.Id] >= 2);
+            Assert.That(first, Is.GreaterThan(0), "the level is reached partway through");
+            for (int i = 0; i < first + tuning.CalmLaunches; i++)
+                Assert.AreEqual(0, launches[i].Rush, "launch " + launches[i].Id);
+            for (int i = first + tuning.CalmLaunches; i < first + tuning.CalmLaunches + tuning.RushLaunches; i++)
+                Assert.AreEqual(1, launches[i].Rush, "launch " + launches[i].Id);
+        }
+
+        [Test]
         public void Without_launches_in_a_rush_the_pace_is_steady()
         {
-            var driver = new DodgeDriver(new DodgeTuning { RushLaunches = 0 }, Threats);
+            var driver = new DodgeDriver(new DodgeTuning { RushFromLevel = 1, RushLaunches = 0 }, Threats);
             DodgeTuning tuning = driver.Tuning;
             Dictionary<int, int> streakAt = StreakAtLaunch(driver);
             bool announced = false;
@@ -127,7 +172,7 @@ namespace Squadra.Tests
         [Test]
         public void The_drills_launches_send_no_Orbs_in_a_rush()
         {
-            var tuning = new DodgeTuning { OrbChance = 1d };
+            var tuning = new DodgeTuning { RushFromLevel = 1, OrbChance = 1d };
             var launches = new RandomLaunches(11);
 
             for (int i = 0; i < 500; i++)
@@ -140,7 +185,7 @@ namespace Squadra.Tests
         [Test]
         public void A_hit_ends_a_rush_and_starts_a_fresh_calm_stretch()
         {
-            var driver = new DodgeDriver(new DodgeTuning(), Threats);
+            var driver = new DodgeDriver(Waves(), Threats);
             DodgeTuning tuning = driver.Tuning;
 
             driver.Play(tuning.CalmLaunches + 2, Safely);
@@ -163,7 +208,7 @@ namespace Squadra.Tests
         [Test]
         public void Clearing_a_rush_earns_its_experience_once_on_its_last_threat()
         {
-            var driver = new DodgeDriver(new DodgeTuning(), Threats);
+            var driver = new DodgeDriver(Waves(), Threats);
             DodgeTuning tuning = driver.Tuning;
 
             driver.Play(tuning.CalmLaunches + tuning.RushLaunches + 2, Safely);
@@ -190,7 +235,7 @@ namespace Squadra.Tests
         [TestCase(4)]
         public void A_rush_any_of_whose_threats_hit_is_not_cleared(int struck)
         {
-            var driver = new DodgeDriver(new DodgeTuning(), Threats);
+            var driver = new DodgeDriver(Waves(), Threats);
             DodgeTuning tuning = driver.Tuning;
             driver.Play(tuning.CalmLaunches, Safely);
 
@@ -205,7 +250,7 @@ namespace Squadra.Tests
         [Test]
         public void The_rushes_keep_the_pace_fair_over_a_long_run()
         {
-            var driver = new DodgeDriver(new DodgeTuning(), Threats);
+            var driver = new DodgeDriver(Waves(), Threats);
             DodgeTuning tuning = driver.Tuning;
 
             driver.Play(300, incoming => incoming.LastCallCloses);

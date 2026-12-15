@@ -63,6 +63,7 @@ namespace Squadra.Tests
         [TestCase(nameof(DodgeTuning.RushGapCut))]
         [TestCase(nameof(DodgeTuning.RushSpeedUp))]
         [TestCase(nameof(DodgeTuning.RushXp))]
+        [TestCase(nameof(DodgeTuning.RushFromLevel))]
         [TestCase(nameof(DodgeTuning.CrossfireChance))]
         [TestCase(nameof(DodgeTuning.CrossfireFromStreak))]
         public void Values_out_of_range_are_reported(string value)
@@ -86,6 +87,7 @@ namespace Squadra.Tests
                 case nameof(DodgeTuning.RushGapCut): tuning.RushGapCut = -0.1d; break;
                 case nameof(DodgeTuning.RushSpeedUp): tuning.RushSpeedUp = -1d; break;
                 case nameof(DodgeTuning.RushXp): tuning.RushXp = -1; break;
+                case nameof(DodgeTuning.RushFromLevel): tuning.RushFromLevel = 0; break;
                 case nameof(DodgeTuning.CrossfireChance): tuning.CrossfireChance = 1.2d; break;
                 case nameof(DodgeTuning.CrossfireFromStreak): tuning.CrossfireFromStreak = -1; break;
                 default: tuning.XpPerLevel = new[] { 100, 0 }; break;

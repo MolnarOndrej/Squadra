@@ -102,6 +102,9 @@ namespace Squadra.DodgePractice
         /// </summary>
         public bool Rushing => rushing;
 
+        // The pace comes in waves once the session's Dodge level has reached the tuning's level for rushes.
+        bool Waves => tuning.HasWaves && progress.Level >= tuning.RushFromLevel;
+
         /// <summary>When the next launch is planned; a launch can be held back so it never crowds the one before.</summary>
         public double NextLaunch => nextLaunch;
 
@@ -341,7 +344,7 @@ namespace Squadra.DodgePractice
         // calm stretch, so a rush comes next; one that completes a rush marks its last threat.
         bool CountLaunch(Incoming last)
         {
-            if (!tuning.HasWaves) return false;
+            if (!Waves) return false;
 
             stretchLaunches++;
             if (rushing)
@@ -364,7 +367,7 @@ namespace Squadra.DodgePractice
 
         double PlannedGap()
         {
-            if (!tuning.HasWaves) return tuning.GapAt(Streak);
+            if (!Waves) return tuning.GapAt(Streak);
             return rushing ? tuning.RushGapAt(Streak) : tuning.CalmGapAt(Streak);
         }
 

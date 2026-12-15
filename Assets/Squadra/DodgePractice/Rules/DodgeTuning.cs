@@ -109,6 +109,13 @@ namespace Squadra.DodgePractice
         /// <summary>How much faster than the streak's speed a rush launches its threats, up to the fastest.</summary>
         public double RushSpeedUp { get; set; } = 1d;
 
+        /// <summary>
+        /// The Dodge level from which the pace comes in waves. Below it the pace is steady at <see cref="GapAt"/>, so
+        /// a new player learns the lanes before the first rush; once the level is reached, even partway through a
+        /// run, the next launch starts a calm stretch.
+        /// </summary>
+        public int RushFromLevel { get; set; } = 5;
+
         // ------------------------------------------------------------------ salvos, Orbs and rewards
 
         /// <summary>The chance that a threat is a salvo, with one way out, rather than a bolt, from 0 to 1.</summary>
@@ -342,6 +349,7 @@ namespace Squadra.DodgePractice
             NotNegative(CalmGapExtra, "Calm gap extra", problems);
             NotNegative(RushGapCut, "Rush gap cut", problems);
             NotNegative(RushSpeedUp, "Rush speed up", problems);
+            if (RushFromLevel < 1) problems.Add("The level that brings rushes must be at least 1.");
             if (!(SalvoChance >= 0d && SalvoChance <= 1d)) problems.Add("Salvo chance must be between 0 and 1.");
             if (!(BarChance >= 0d && BarChance <= 1d)) problems.Add("Bar chance must be between 0 and 1.");
             if (!(OrbChance >= 0d && OrbChance <= 1d)) problems.Add("Orb chance must be between 0 and 1.");
