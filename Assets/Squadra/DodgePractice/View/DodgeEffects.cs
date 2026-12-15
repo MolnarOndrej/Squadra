@@ -3,9 +3,10 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// Dodge Practice's passing effects, as particles: sparks thrown off a hit, embers a plasma bolt sheds along its
-    /// way, golden motes burst out of a last-call dodge or a caught Orb, and the dust streaming past that makes the
-    /// Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
+    /// Dodge Practice's passing effects, as particles: sparks thrown off a hit, and for a moment after it a thin
+    /// trail of vapor and the odd spark venting from the struck side of the hull, streaming back as the Dart flies
+    /// on; embers a plasma bolt sheds along its way, golden motes burst out of a last-call dodge or a caught Orb, and
+    /// the dust streaming past that makes the Dart's flight felt. They glow through one additive material, each system with its own tint, round soft dots
     /// (<see cref="GlowDot"/>).
     ///
     /// The dust comes in two layers: far specks filling the view, and fewer, larger, faster ones passing close round
@@ -31,6 +32,17 @@ namespace Squadra
         [SerializeField] float sparkSize = 0.025f;
         [SerializeField] float sparkSeconds = 0.45f;
         [SerializeField, ColorUsage(false, true)] Color sparkColor = new Color(5f, 1.8f, 0.4f);
+
+        [Header("Hit vent")]
+        [Tooltip("Seconds the struck hull vents after a hit, thinning out as it goes.")]
+        [SerializeField] float ventSeconds = 1.4f;
+        [SerializeField] float ventPerSecond = 60f;
+        [SerializeField] float ventSize = 0.06f;
+        [Tooltip("How fast the vapor streams back from the Dart, at the base pace.")]
+        [SerializeField] float ventDrift = 2.5f;
+        [SerializeField, ColorUsage(false, true)] Color ventColor = new Color(1.1f, 1.25f, 1.6f);
+        [Tooltip("Sparks the vent throws a second, at first.")]
+        [SerializeField] float ventSparksPerSecond = 24f;
 
         [Header("Bolt embers")]
         [Tooltip("Embers a bolt sheds for each Dart length it flies.")]
@@ -75,6 +87,7 @@ namespace Squadra
         [SerializeField] float rushStretch = 2.5f;
 
         ParticleSystem sparks;
+        ParticleSystem vapor;
         ParticleSystem embers;
         ParticleSystem motes;
         ParticleSystem dust;
@@ -86,6 +99,11 @@ namespace Squadra
         float dustStreak;
         float nearDustStreak;
         float nearDue;
+        Transform ventFrom;
+        Vector3 ventPoint;
+        float ventLeft;
+        float ventDue;
+        float ventSparkDue;
 
         /// <summary>Makes the effects; the dust starts already streaming, the near dust where <paramref name="room"/> leaves room.</summary>
         public void Build(DodgeStage room)
@@ -100,6 +118,7 @@ namespace Squadra
 
             dot = GlowDot.Make("Dodge Glow Dot");
             sparks = Burst("Hit Sparks", sparkColor, sparkCount * 2, true, 0.6f);
+            vapor = Burst("Hit Vapor", ventColor, 160, false, 3f);
             embers = Burst("Bolt Embers", emberColor, 600, true, 0.3f);
             motes = Burst("Orb Burst", moteColor, moteCount * 2, false, 0.4f);
             dust = Dust();
@@ -162,6 +181,7 @@ namespace Squadra
             if (dust == null) return;
 
             SetRate(sparks, rate);
+            SetRate(vapor, rate);
             SetRate(embers, rate);
             SetRate(motes, rate);
 
@@ -179,6 +199,51 @@ namespace Squadra
             nearDue += nearDustPerSecond * thickness * pace * (1f + (rushNearDust - 1f) * rush) * deltaTime;
             for (; nearDue >= 1f; nearDue -= 1f)
                 EmitNearDust(dustAhead);
+
+            Vent(deltaTime, pace);
+        }
+
+        /// <summary>
+        /// Starts the hull venting from <paramref name="point"/> on <paramref name="hull"/>, in its own space, for a
+        /// moment after a hit; a later hit starts it over from there.
+        /// </summary>
+        public void StartVent(Transform hull, Vector3 point)
+        {
+            ventFrom = hull;
+            ventPoint = point;
+            ventLeft = ventSeconds;
+        }
+
+        // Vapor and the odd spark from the vent, thinning out as it closes, streaming back at the world's pace.
+        void Vent(float deltaTime, float pace)
+        {
+            if (ventLeft <= 0f || ventFrom == null) return;
+
+            ventLeft -= deltaTime;
+            float strength = ventSeconds > 0f ? Mathf.Clamp01(ventLeft / ventSeconds) : 0f;
+            Vector3 at = ventFrom.TransformPoint(ventPoint);
+            Vector3 back = -transform.forward * (ventDrift * pace);
+
+            ventDue += ventPerSecond * strength * deltaTime;
+            var emit = new ParticleSystem.EmitParams { startColor = Color.white };
+            for (; ventDue >= 1f; ventDue -= 1f)
+            {
+                emit.position = at + Random.insideUnitSphere * 0.02f;
+                emit.velocity = back + Random.insideUnitSphere * 0.3f;
+                emit.startSize = ventSize * Random.Range(0.6f, 1.3f);
+                emit.startLifetime = Random.Range(0.4f, 0.8f);
+                vapor.Emit(emit, 1);
+            }
+
+            ventSparkDue += ventSparksPerSecond * strength * strength * deltaTime;
+            for (; ventSparkDue >= 1f; ventSparkDue -= 1f)
+            {
+                emit.position = at;
+                emit.velocity = back * 0.5f + Random.onUnitSphere * (sparkSpeed * 0.4f);
+                emit.startSize = sparkSize * Random.Range(0.5f, 1f);
+                emit.startLifetime = sparkSeconds * Random.Range(0.3f, 0.7f);
+                sparks.Emit(emit, 1);
+            }
         }
 
         float Thickness(float pace)

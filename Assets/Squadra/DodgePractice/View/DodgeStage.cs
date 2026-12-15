@@ -246,6 +246,10 @@ namespace Squadra
         [SerializeField] Vector3 shieldSize = new Vector3(0.55f, 0.28f, 0.72f);
         [Tooltip("Seconds the shield takes to ripple out from a hit and fade.")]
         [SerializeField] float shieldSeconds = 0.42f;
+        [Tooltip("How far from the Dart's middle, toward the side a hit came from, its hull vents afterwards.")]
+        [SerializeField] float ventOffset = 0.12f;
+        [Tooltip("How far above the Dart's middle it vents, so the vapor streams back over the hull in view.")]
+        [SerializeField] float ventLift = 0.05f;
         [Tooltip("How far a last-call dodge's golden ring spreads round the Dart.")]
         [SerializeField] float waveRadius = 0.9f;
         [Tooltip("Seconds a last-call dodge's golden ring takes to spread and fade.")]
@@ -533,7 +537,13 @@ namespace Squadra
                     knockAlong = -Direction(outcome.Incoming.Lane);
                     hitDirection = Direction(outcome.Incoming.Lane);
                     shield.gameObject.SetActive(true);
-                    if (effects != null) effects.Sparks(DartPoint, along);
+                    if (effects != null)
+                    {
+                        effects.Sparks(DartPoint, along);
+                        // The struck side vents for a moment: the side the bolt came from.
+                        if (pivot != null && along.sqrMagnitude > 1e-6f)
+                            effects.StartVent(pivot, pivot.InverseTransformDirection(-along.normalized) * ventOffset + Vector3.up * ventLift);
+                    }
                 }
                 else if (outcome.EarnedOrb && effects != null)
                 {

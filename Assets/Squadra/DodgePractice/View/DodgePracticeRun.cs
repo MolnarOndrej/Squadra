@@ -29,6 +29,10 @@ namespace Squadra
     /// A rush is called out and heard as it comes, and while it lasts the world takes on the rush's look, eased in
     /// and out on the drill's time: the dust draws out, the view widens and the grade closes a cool edge in. It
     /// eases out once the rush's last threat has passed.
+    ///
+    /// Each Dodge level has its sector of space (<see cref="DodgeSectors"/>), and fighting far off that grows with the
+    /// level (<see cref="DodgeSkirmish"/>). A run starts in its level's sector; reaching a level calls it out, with the
+    /// sector's name, and jumps the Dart to the next, the warp look coming in as in a rush.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
@@ -42,6 +46,8 @@ namespace Squadra
         [SerializeField] DodgeStage stage;
         [SerializeField] DodgeEffects effects;
         [SerializeField] DodgeScenery scenery;
+        [SerializeField] DodgeSectors sectors;
+        [SerializeField] DodgeSkirmish skirmish;
         [SerializeField] DodgeHud hud;
         [SerializeField] DodgeSounds sounds;
         [SerializeField] DodgeGrade grade;
@@ -64,6 +70,7 @@ namespace Squadra
         float slowLeft;
         float stopLeft;
         float rushLook;
+        int level;
 
         /// <summary>The run being played.</summary>
         public DodgeRun Run => run;
@@ -103,6 +110,9 @@ namespace Squadra
             run = new DodgeRun(rules, DodgeSession.ProgressWith(rules.XpPerLevel), new RandomLaunches(launchSeed));
             stage.Build(rules);
             if (scenery != null) scenery.Build(stage);
+            if (skirmish != null) skirmish.Build(stage);
+            level = run.Level.Number;
+            if (sectors != null) sectors.Build(stage, level);
             run.ManoeuvreStarted += OnManoeuvre;
             run.PressDropped += OnPressDropped;
             run.Launched += stage.Launch;
@@ -140,6 +150,7 @@ namespace Squadra
             if (outcome.EarnedOrb) sounds.OrbEarned();
             if (outcome.Milestone > 0 || outcome.NewBest) sounds.Milestone();
             if (outcome.RushCleared) sounds.RushCleared();
+            if (run.Level.Number > level) LevelUp(run.Level.Number);
             if (outcome.Result == DodgeResult.Hit)
             {
                 sounds.Hit(outcome.Incoming.Lane);
@@ -152,6 +163,15 @@ namespace Squadra
                 sounds.NearMiss(outcome.Incoming.Lane);
                 slowLeft = lastCallSlowSeconds;
             }
+        }
+
+        // A level reached: called out with the sector it brings, and the Dart jumps there.
+        void LevelUp(int reached)
+        {
+            level = reached;
+            hud.LevelUp(level, sectors != null ? sectors.NameAt(level) : null);
+            sounds.Jump();
+            if (sectors != null) sectors.Jump(level);
         }
 
         void Update()
@@ -176,16 +196,20 @@ namespace Squadra
 
             float rushTarget = RushUnderWay() ? 1f : 0f;
             rushLook = Mathf.MoveTowards(rushLook, rushTarget, rushLookSeconds > 0f ? deltaTime / rushLookSeconds : 1f);
+            if (sectors != null) sectors.Advance(deltaTime);
+            if (skirmish != null) skirmish.Advance(deltaTime, rate, level);
+            // A jump's warp looks as a rush does.
+            float warp = sectors != null ? Mathf.Max(rushLook, sectors.Warp) : rushLook;
 
             // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
             stage.WorldPace = pace;
-            stage.Rush = rushLook;
-            if (effects != null) effects.Flow(deltaTime, rate, pace, rushLook);
+            stage.Rush = warp;
+            if (effects != null) effects.Flow(deltaTime, rate, pace, warp);
             // The grade follows the slow motion as it eases back, and a hit's jolt runs on real time, through the
             // hit-stop; both hold still under the pause menu.
             if (grade != null)
-                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, rushLook);
-            sounds.Flow(deltaTime, rate, pace, rushLook, run.Streak);
+                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, warp);
+            sounds.Flow(deltaTime, rushLook, run.Streak);
             hud.Tick(deltaTime);
         }
 

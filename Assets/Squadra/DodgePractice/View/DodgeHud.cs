@@ -35,6 +35,7 @@ namespace Squadra
         const string MilestoneOnClass = "dodge-milestone--on";
         const string MilestoneBestClass = "dodge-milestone--best";
         const string MilestoneRushClass = "dodge-milestone--rush";
+        const string MilestoneLevelClass = "dodge-milestone--level";
 
         [SerializeField] UIDocument document;
         [Tooltip("Seconds an earned Orb takes to fly to the counter.")]
@@ -239,6 +240,15 @@ namespace Squadra
             CallOut("Rush", MilestoneRushClass);
         }
 
+        /// <summary>
+        /// A Dodge level reached, with the name of the sector the Dart jumps to: called out where the milestones are,
+        /// over a milestone or a cleared rush the same outcome reached.
+        /// </summary>
+        public void LevelUp(int level, string sector)
+        {
+            CallOut(string.IsNullOrEmpty(sector) ? "Level " + level : "Level " + level + " \u00B7 " + sector, MilestoneLevelClass);
+        }
+
         void CallOut(string text, string look)
         {
             if (milestone == null) return;
@@ -246,6 +256,7 @@ namespace Squadra
             milestone.text = text;
             milestone.EnableInClassList(MilestoneBestClass, look == MilestoneBestClass);
             milestone.EnableInClassList(MilestoneRushClass, look == MilestoneRushClass);
+            milestone.EnableInClassList(MilestoneLevelClass, look == MilestoneLevelClass);
             milestone.AddToClassList(MilestoneOnClass);
             milestoneAge = 0f;
         }

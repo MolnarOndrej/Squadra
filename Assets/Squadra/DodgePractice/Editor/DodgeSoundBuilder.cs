@@ -13,15 +13,15 @@ namespace Squadra.EditorTools
     {
         public const string Folder = "Assets/Squadra/DodgePractice/Sounds";
 
-        public const string EngineHum = "EngineHum";
         public const string ShieldImpact = "ShieldImpact";
         public const string HitThump = "HitThump";
         public const string Shimmer = "Shimmer";
         public const string MilestoneRun = "MilestoneRun";
         public const string RushRiser = "RushRiser";
         public const string RushCleared = "RushCleared";
+        public const string Jump = "Jump";
 
-        static readonly string[] All = { EngineHum, ShieldImpact, HitThump, Shimmer, MilestoneRun, RushRiser, RushCleared };
+        static readonly string[] All = { ShieldImpact, HitThump, Shimmer, MilestoneRun, RushRiser, RushCleared, Jump };
 
         /// <summary>True when every sound has been rendered.</summary>
         public static bool HasSounds
@@ -41,7 +41,7 @@ namespace Squadra.EditorTools
             Directory.CreateDirectory(Folder);
             AssetDatabase.Refresh(); // the source recordings are imported before they are read
 
-            int written = Write(EngineHum, DodgeSoundRecipes.EngineHum());
+            int written = 0;
             if (SquadraSoundBuilder.TryLoadSource(DodgeSoundRecipes.ShieldSource, out Recording forceField))
                 written += Write(ShieldImpact, DodgeSoundRecipes.ShieldImpact(forceField));
             written += Write(HitThump, DodgeSoundRecipes.HitThump());
@@ -49,13 +49,11 @@ namespace Squadra.EditorTools
             written += Write(MilestoneRun, DodgeSoundRecipes.MilestoneRun());
             written += Write(RushRiser, DodgeSoundRecipes.RushRiser());
             written += Write(RushCleared, DodgeSoundRecipes.RushCleared());
+            written += Write(Jump, DodgeSoundRecipes.Jump());
             AssetDatabase.Refresh();
 
             foreach (string name in All)
-            {
-                if (name == EngineHum) KeepWhole(ClipPath(name));
-                else SquadraSoundBuilder.Configure(ClipPath(name), AudioClipLoadType.DecompressOnLoad, 0.8f);
-            }
+                SquadraSoundBuilder.Configure(ClipPath(name), AudioClipLoadType.DecompressOnLoad, 0.8f);
 
             Debug.Log("Squadra: rebuilt Dodge Practice's sounds in " + Folder + " (" + written + " files changed)");
         }
@@ -73,22 +71,6 @@ namespace Squadra.EditorTools
         static int Write(string name, float[][] channels)
         {
             return SquadraSoundBuilder.Write(ClipPath(name), SoundSynth.EncodeWav(channels));
-        }
-
-        // The hum's loop stays plain samples: a compressed one can open a gap where its end meets its start.
-        static void KeepWhole(string path)
-        {
-            var importer = AssetImporter.GetAtPath(path) as AudioImporter;
-            if (importer == null) return;
-
-            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
-            if (settings.loadType == AudioClipLoadType.DecompressOnLoad && settings.compressionFormat == AudioCompressionFormat.PCM)
-                return;
-
-            settings.loadType = AudioClipLoadType.DecompressOnLoad;
-            settings.compressionFormat = AudioCompressionFormat.PCM;
-            importer.defaultSampleSettings = settings;
-            importer.SaveAndReimport();
         }
     }
 }

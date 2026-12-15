@@ -5,8 +5,8 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// Dodge Practice's own sounds, synthesized like the battlefield's (<see cref="SoundRecipes"/>) with the shared
-    /// <see cref="SoundSynth"/>: the Dart's engine hum, a seamless loop; the layers a hit, a last-call dodge and a
-    /// milestone add to their sounds; and a rush's rising sweep and the chord that clears it. Every recipe is
+    /// <see cref="SoundSynth"/>: the layers a hit, a last-call dodge and a milestone add to their sounds, and a
+    /// rush's rising sweep and the chord that clears it, and the jump to the next sector. Every recipe is
     /// deterministic, so rebuilding reproduces the same files.
     /// </summary>
     static class DodgeSoundRecipes
@@ -17,40 +17,6 @@ namespace Squadra.EditorTools
 
         /// <summary>The force-field recording the shield's impact is made from.</summary>
         public const string ShieldSource = "forceField_000";
-
-        // Seconds the engine hum's loop lasts. Every pitch and wobble in it makes whole cycles in this time and its
-        // noise repeats with it, so the loop's end meets its start.
-        const double HumSeconds = 2.0;
-
-        /// <summary>
-        /// The Dart's engine: a low, smooth hum of two slightly detuned saws under a soft octave that wobbles a
-        /// little, a breath of turbine air and a faint whine. A loop; the drill raises its pitch with the pace.
-        /// </summary>
-        public static float[][] EngineHum()
-        {
-            var rng = new Random(2201);
-            const double rendered = HumSeconds * 3;
-            float[] tone = Buffer(rendered);
-            Osc(tone, SynthWave.Saw, 0, rendered, t => 55, t => 0.5);
-            Osc(tone, SynthWave.Saw, 0, rendered, t => 55.5, t => 0.35, 0.3);
-            Svf(tone, SynthFilter.Low, t => 260, 0.9);
-            Osc(tone, SynthWave.Sine, 0, rendered, t => 110, t => 0.22 * (1 + 0.15 * Math.Sin(2 * Math.PI * 1.5 * t)));
-            Osc(tone, SynthWave.Sine, 0, rendered, t => 880, t => 0.02);
-
-            float[] once = Noise(rng, HumSeconds);
-            float[] air = Buffer(rendered);
-            for (int i = 0; i < air.Length; i++) air[i] = once[i % once.Length];
-            Svf(air, SynthFilter.Band, t => 650, 0.7);
-            Normalize(air, 1);
-            Mix(tone, air, 0, 0.12);
-
-            // The middle of three loops, long after the filters have settled, so it repeats exactly.
-            int length = once.Length;
-            var loop = new float[length];
-            Array.Copy(tone, length, loop, 0, length);
-            Normalize(loop, 0.7);
-            return new[] { loop };
-        }
 
         /// <summary>
         /// A shot striking the Dart's shield: the force field's hum quickened into a short crackling flare, a bright
@@ -151,6 +117,29 @@ namespace Squadra.EditorTools
             Mix(mix, tone, 0, 0.35);
 
             return Finish(OutputPeak, Reverb(mix, 0.8, 0.7, 0.4, 0.2));
+        }
+
+        /// <summary>
+        /// A jump to the next sector: a rush of air rising for most of a second, a deep boom falling away as the
+        /// sectors change, and a high chord shimmering out after it.
+        /// </summary>
+        public static float[][] Jump()
+        {
+            var rng = new Random(2206);
+            const double rise = 0.75;
+            float[] mix = Buffer(2.6);
+
+            float[] air = Noise(rng, 1.3);
+            Svf(air, SynthFilter.Band, t => Sweep(180, 5000, t / rise), 1.6);
+            Normalize(air, 1);
+            Shape(air, t => t < rise ? Math.Pow(t / rise, 2) : Math.Exp(-(t - rise) / 0.15));
+            Mix(mix, air, 0, 0.45);
+
+            Osc(mix, SynthWave.Sine, rise, 1.2, t => Sweep(85, 30, t / 0.6), t => 0.8 * Pluck(t, 0.004, 0.35));
+            foreach (double ratio in new[] { 1, Fifth, 2, 2 * MajorThird })
+                Bell(mix, rise + 0.05, 880 * ratio, 0.12, 0.7);
+
+            return Finish(OutputPeak, Reverb(mix, 1.6, 0.85, 0.35, 0.35));
         }
 
         /// <summary>A rush cleared: a bright C major chord struck as chimes over a pad that opens up.</summary>

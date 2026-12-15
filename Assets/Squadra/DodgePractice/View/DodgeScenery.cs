@@ -26,8 +26,9 @@ namespace Squadra
     /// speed new threats are launched at, easing toward it, so after a hit it slows over about a second rather than
     /// stopping short. The distant layer, the backdrop with the planet and the star, shifts very slightly with the
     /// Dart's moves and widens with the view's kicks as one, so nothing distant slides against anything else, and
-    /// the Dart is seen to move against something distant. Everything is made when the run starts; moving the rocks
-    /// allocates nothing.
+    /// the Dart is seen to move against something distant. Which planet and moon stand there is the sector's
+    /// (<see cref="DodgeSectors"/>), which can change them, and veil the star's flare while it does. Everything is made
+    /// when the run starts; moving the rocks allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgeScenery : MonoBehaviour
@@ -111,6 +112,7 @@ namespace Squadra
         DodgeStage stage;
         Transform planet;
         Transform moon;
+        LensFlareComponentSRP flare;
         Transform star;
         Transform spikes;
         Transform[] rocks;
@@ -250,14 +252,43 @@ namespace Squadra
             return t * t * (3f - 2f * t);
         }
 
+        /// <summary>
+        /// Shows <paramref name="planetLook"/> and <paramref name="moonLook"/>, worlds' surface materials, as the
+        /// planet and the moon, at their places and sizes; a missing one leaves its world as it is.
+        /// </summary>
+        public void ShowWorlds(Material planetLook, Material moonLook)
+        {
+            Show(planet, planetLook, planetRadius);
+            Show(moon, moonLook, moonRadius);
+        }
+
+        /// <summary>Dims the star's flare by <paramref name="amount"/>, from 0 for none to 1 for all of it, as a veil hides the star.</summary>
+        public void Veil(float amount)
+        {
+            if (flare != null) flare.intensity = flareIntensity * (1f - Mathf.Clamp01(amount));
+        }
+
+        static void Show(Transform globe, Material look, float radius)
+        {
+            if (globe == null || look == null) return;
+
+            globe.GetComponent<MeshRenderer>().sharedMaterial = look;
+            Fit(globe, look, radius);
+        }
+
         // The globe fills the material's body radius of its quad, so the quad is sized to give it the world's radius.
+        static void Fit(Transform globe, Material material, float radius)
+        {
+            float body = material.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, material.GetFloat(BodyRadiusId)) : 1f;
+            globe.localScale = Vector3.one * (radius * 2f / body);
+        }
+
         Transform BuildGlobe(string name, Material material, Mesh quad, Vector3 position, float radius, Vector3 eye)
         {
             var globe = new GameObject(name);
             globe.transform.SetParent(transform, false);
             globe.transform.SetLocalPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
-            float body = material.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, material.GetFloat(BodyRadiusId)) : 1f;
-            globe.transform.localScale = Vector3.one * (radius * 2f / body);
+            Fit(globe.transform, material, radius);
 
             globe.AddComponent<MeshFilter>().sharedMesh = quad;
             var renderer = globe.AddComponent<MeshRenderer>();
@@ -284,7 +315,7 @@ namespace Squadra
                 },
             };
 
-            var flare = star.AddComponent<LensFlareComponentSRP>();
+            flare = star.AddComponent<LensFlareComponentSRP>();
             flare.lensFlareData = data;
             flare.intensity = flareIntensity;
             flare.attenuationByLightShape = false;

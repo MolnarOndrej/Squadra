@@ -6,16 +6,16 @@ namespace Squadra
     /// <summary>
     /// Dodge Practice's sounds: one as each manoeuvre begins, a soft tick for a press that starts none, one when
     /// an Orb is earned, one each for a safe dodge, a last-call near miss and a hit, one as the streak reaches a
-    /// milestone or beats the session's best, a rising sweep as a rush comes and a chord as it is cleared. A hit
+    /// milestone or beats the session's best, a rising sweep as a rush comes and a chord as it is cleared, and a
+    /// jump's rush of air, boom and shimmer as a level is reached and the Dart jumps to the next sector. A hit
     /// layers its explosion with the shield's impact and a low thump, a near miss its whoosh with a shimmer, and a
     /// milestone its chime with a run of notes. Some are takes of the battlefield's effects and menus, the rest the
     /// drill's own, synthesized in the editor.
     ///
-    /// The Dart's engine hums throughout, higher as the world's pace rises and a little more in a rush; it sinks as
-    /// the drill slows for a last-call dodge and further while it stands still for a hit. The music is a little
-    /// muffled at the start of a run and opens up as the streak grows, fully from a long enough streak and through
-    /// every rush; a hit muffles it for a moment. While practice is paused every sound holds where it is and none
-    /// starts; levels follow the Sound Effects setting as it is now.
+    /// The music builds with the run: a little muffled and at its own pace at the start, it opens up and quickens a
+    /// touch as the streak grows, fully open from a long enough streak, and quickens a little more through every
+    /// rush; a hit muffles it for a moment, and it eases back to its own pace with the streak. While practice is
+    /// paused every sound holds where it is and none starts; levels follow the Sound Effects setting as it is now.
     ///
     /// Sounds are placed by lane: a threat from the left is heard on the left and one from the right on the right,
     /// those from ahead and below in the middle. A dodged shot sweeps across to the other side as it passes, a hit
@@ -24,8 +24,6 @@ namespace Squadra
     public sealed class DodgeSounds : MonoBehaviour
     {
         const int VoiceCount = 14;
-        // Real seconds the engine's pitch takes to follow the pace and the drill's rate.
-        const float EnginePitchSeconds = 0.06f;
 
         [SerializeField, Range(0f, 1f)] float volume = 0.85f;
         [Tooltip("Played once as each manoeuvre begins.")]
@@ -52,6 +50,8 @@ namespace Squadra
         [SerializeField] SoundCue rushRiser = new SoundCue(0.5f, 0f);
         [Tooltip("Played as a rush is cleared: a bright chord.")]
         [SerializeField] SoundCue rushCleared = new SoundCue(0.55f, 0f);
+        [Tooltip("Played as a level is reached and the Dart jumps to the next sector.")]
+        [SerializeField] SoundCue jump = new SoundCue(0.55f, 0f);
 
         [Header("Layers")]
         [Tooltip("Layered over a hit: the shield's impact.")]
@@ -63,17 +63,6 @@ namespace Squadra
         [Tooltip("Layered over the milestone's chime: a quick run of notes.")]
         [SerializeField] SoundCue milestoneRun = new SoundCue(0.4f, 0f);
 
-        [Header("Engine")]
-        [Tooltip("The Dart's engine hum: a loop.")]
-        [SerializeField] AudioClip engineHum;
-        [SerializeField, Range(0f, 1f)] float engineVolume = 0.22f;
-        [Tooltip("How much higher the hum plays for each step of the world's pace above the base: 0.3 is 30 % higher at twice the base pace.")]
-        [SerializeField, Range(0f, 1f)] float enginePitchPerPace = 0.3f;
-        [Tooltip("How much higher and louder the hum is at the height of a rush.")]
-        [SerializeField, Range(0f, 1f)] float engineRush = 0.12f;
-        [Tooltip("How far the hum's pitch sinks while the drill stands still, as for a hit, from 0 for not at all to 1 for all the way.")]
-        [SerializeField, Range(0f, 0.9f)] float engineSink = 0.5f;
-
         [Header("Music")]
         [Tooltip("How muffled the music is with no streak, from 0 for open to 1 for as dull as it gets; it opens up as the streak grows.")]
         [SerializeField, Range(0f, 1f)] float musicMuffle = 0.35f;
@@ -83,6 +72,12 @@ namespace Squadra
         [SerializeField, Range(0f, 1f)] float hitMuffle = 0.75f;
         [Tooltip("Seconds of the drill the music takes to come back from a hit's muffling, or to follow the streak all the way.")]
         [SerializeField] float musicEaseSeconds = 1.2f;
+        [Tooltip("How much quicker the music plays once the streak has opened it fully: 0.04 is 4 % quicker. Its pitch rises with it.")]
+        [SerializeField, Range(0f, 0.2f)] float musicStreakPace = 0.04f;
+        [Tooltip("How much quicker again the music plays at the height of a rush.")]
+        [SerializeField, Range(0f, 0.2f)] float musicRushPace = 0.04f;
+        [Tooltip("Seconds of the drill the music's pace takes to go all the way from its own pace to its quickest, or back.")]
+        [SerializeField] float musicPaceSeconds = 2f;
 
         [Header("Stereo")]
         [Tooltip("How far to the side a sound from a side lane is heard: 0 in the middle, 1 all the way.")]
@@ -93,9 +88,8 @@ namespace Squadra
         [SerializeField] float sweepSeconds = 0.3f;
 
         AudioSource[] voices;
-        AudioSource engine;
-        float enginePitch = 1f;
         float muffled;
+        float musicPace = 1f;
         float[] gains;
         float[] sweepFrom;
         float[] sweepTo;
@@ -158,36 +152,29 @@ namespace Squadra
 
         public void RushCleared() => Play(rushCleared, 1f, 0f, 0f);
 
+        public void Jump() => Play(jump, 1f, 0f, 0f);
+
         /// <summary>
-        /// Moves the drill's lasting sounds on through <paramref name="deltaTime"/> seconds of the drill. The engine
-        /// hums at the world's <paramref name="pace"/>, higher by how far into a rush's look the drill is,
-        /// <paramref name="rush"/>, and sinks as the drill's <paramref name="rate"/> falls below 1. The music opens
-        /// up with the run's <paramref name="streak"/> and through a rush.
+        /// Moves the music on through <paramref name="deltaTime"/> seconds of the drill: it opens up and quickens
+        /// with the run's <paramref name="streak"/>, and opens fully and quickens more by how far into a rush's look
+        /// the drill is, <paramref name="rush"/>.
         /// </summary>
-        public void Flow(float deltaTime, float rate, float pace, float rush, int streak)
+        public void Flow(float deltaTime, float rush, int streak)
         {
             if (paused || voices == null) return;
-
-            if (engineHum != null)
-            {
-                if (!engine.isPlaying)
-                {
-                    engine.clip = engineHum;
-                    engine.Play();
-                }
-
-                // Eased on real time, so the hit's moment standing still bends the pitch rather than jumping it.
-                float lift = enginePitchPerPace * Mathf.Max(0f, pace - 1f) + engineRush * rush;
-                float pitch = (1f + lift) * (1f - engineSink * (1f - Mathf.Clamp01(rate)));
-                enginePitch = Mathf.Lerp(enginePitch, pitch, 1f - Mathf.Exp(-Time.unscaledDeltaTime / EnginePitchSeconds));
-                engine.pitch = enginePitch;
-                engine.volume = volume * engineVolume * (1f + engineRush * rush) * GameSettings.SfxVolume;
-            }
 
             float open = musicOpenStreak > 0 ? Mathf.Clamp01((float)streak / musicOpenStreak) : 1f;
             float target = musicMuffle * (1f - Mathf.Max(open, rush));
             muffled = Mathf.MoveTowards(muffled, target, musicEaseSeconds > 0f ? deltaTime / musicEaseSeconds : 1f);
             MusicPlayer.SetMuffle(muffled);
+
+            // Eased slowly, so the pace glides rather than steps: a run of dodges lifts it a little at a time, and
+            // a hit lets it sink back over a couple of seconds.
+            float quickest = musicStreakPace + musicRushPace;
+            float paceTarget = 1f + musicStreakPace * open + musicRushPace * rush;
+            float step = musicPaceSeconds > 0f && quickest > 0f ? quickest * deltaTime / musicPaceSeconds : 1f;
+            musicPace = Mathf.MoveTowards(musicPace, paceTarget, step);
+            MusicPlayer.SetPace(musicPace);
         }
 
         float PanOf(DodgeLane lane)
@@ -211,9 +198,6 @@ namespace Squadra
                 if (value) voice.Pause();
                 else voice.UnPause();
             }
-
-            if (value) engine.Pause();
-            else engine.UnPause();
         }
 
         void Awake()
@@ -225,15 +209,14 @@ namespace Squadra
             sweepTime = new float[VoiceCount];
             for (int i = 0; i < voices.Length; i++)
                 voices[i] = AddVoice();
-            engine = AddVoice();
-            engine.loop = true;
             muffled = musicMuffle;
         }
 
         void OnDisable()
         {
-            // However practice ends, the music plays open again.
+            // However practice ends, the music plays open and at its own pace again.
             MusicPlayer.SetMuffle(0f);
+            MusicPlayer.SetPace(1f);
         }
 
         AudioSource AddVoice()

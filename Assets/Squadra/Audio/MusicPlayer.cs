@@ -7,8 +7,8 @@ namespace Squadra
 {
     /// <summary>
     /// Plays the menu and gameplay playlists through one source that survives scene loads. A scene can muffle the
-    /// music, as Dodge Practice does until its streak builds up; choosing a playlist, as every scene does as it
-    /// opens, plays it open again.
+    /// music and quicken it, as Dodge Practice does as its streak builds up; choosing a playlist, as every scene
+    /// does as it opens, plays it open and at its own pace again.
     /// </summary>
     [AutoStaticsCleanup]
     public sealed partial class MusicPlayer : MonoBehaviour
@@ -111,6 +111,7 @@ namespace Squadra
             ducked = false;
             paused = false;
             Muffle(0f);
+            source.pitch = 1f;
             if (!restart && requested == playlist) return;
 
             requested = playlist;
@@ -172,6 +173,15 @@ namespace Squadra
         public static void SetMuffle(float amount)
         {
             if (current != null) current.Muffle(amount);
+        }
+
+        /// <summary>
+        /// Plays the music at <paramref name="pace"/> times its own speed, its pitch rising or falling with it, at
+        /// once: the caller eases it. Choosing a playlist plays it at its own pace again.
+        /// </summary>
+        public static void SetPace(float pace)
+        {
+            if (current != null) current.source.pitch = Mathf.Clamp(pace, 0.5f, 2f);
         }
 
         void Muffle(float amount)

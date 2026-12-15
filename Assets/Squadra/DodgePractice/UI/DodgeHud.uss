@@ -264,6 +264,10 @@
     color: var(--blue);
 }
 
+.dodge-milestone--level {
+    color: var(--white);
+}
+
 /* ------------------------------------------------------------------ controls */
 
 /* The controls as keys, WASD or the arrows, at the bottom: when practice starts and for a moment after a hit. */
