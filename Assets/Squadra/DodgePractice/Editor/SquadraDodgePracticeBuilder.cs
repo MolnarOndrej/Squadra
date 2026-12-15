@@ -16,9 +16,9 @@ namespace Squadra.EditorTools
     /// post-processing and the practice's own on top (a deeper vignette), and the grade's looks for a hit, a
     /// last call and a rush, weighted in by the drill as they happen; lights and studio
     /// reflections for the close-up Dart, the rim light coming from the scenery's star; the stage with the Dart look's
-    /// close-up model, its effects, its wingtip trails, its scenery, the sectors each level flies through with the
-    /// jump's veil, and the fighting far off; the display, the sounds, the run and the shared pause menu. The sectors'
-    /// list is filled with the game's own worlds when it is empty. From then on the scene is the author's, as the Showcase is: a later
+    /// close-up model, its effects, its wingtip trails, its scenery, the training drones, the orbit each level moves
+    /// the base round its world, and the base's traffic; the display, the sounds, the run and the shared pause menu.
+    /// The orbit's points are filled when its list is empty. From then on the scene is the author's, as the Showcase is: a later
     /// run adds only what is missing and points it at the shared looks, the tuning and the materials again, and keeps
     /// the lights and every value tuned in the scene. The tuning and the materials are made when missing and left as
     /// edited otherwise. To start over, delete the scene and run it again.
@@ -41,11 +41,11 @@ namespace Squadra.EditorTools
         const string PlanetPath = SquadraAssetBuilder.PlanetFolder + "/Aureole.mat";
         const string MoonPath = SquadraAssetBuilder.MoonFolder + "/Lune.mat";
         const string UnlitShader = "Universal Render Pipeline/Unlit";
+        const string LitShader = "Universal Render Pipeline/Lit";
         const string CrystalShader = "Squadra/OrbCrystal";
         const string BeamShader = "Squadra/DodgeBeam";
         const string ShieldShader = "Squadra/DodgeShield";
         const string RockShader = "Squadra/DodgeRock";
-        const string JumpShader = "Squadra/DodgeJump";
 
         // Far beyond the backdrop camera's far plane, so neither camera draws what the other shows.
         static readonly Vector3 StagePosition = new Vector3(0f, 0f, 100f);
@@ -71,7 +71,7 @@ namespace Squadra.EditorTools
             EnsureGlowMaterial("Glow");
             EnsureShaderMaterial("Rock", RockShader);
             EnsureShaderMaterial("OrbCrystal", CrystalShader);
-            EnsureShaderMaterial("Veil", JumpShader);
+            EnsureMetalMaterial("Drone", new Color(0.46f, 0.49f, 0.54f), 0.4f, 0.6f);
             EnsureLook();
             EnsureHitLook();
             EnsureLastCallLook();
@@ -147,21 +147,26 @@ namespace Squadra.EditorTools
             Wire(scenery, "rockMaterial", LoadMaterial("Rock"));
             Wire(scenery, "backdrop", rig);
 
-            DodgeSkirmish skirmish = stage.GetComponent<DodgeSkirmish>();
-            if (skirmish == null) skirmish = stage.gameObject.AddComponent<DodgeSkirmish>();
-            Wire(skirmish, "effects", effects);
+            DodgeTraffic traffic = stage.GetComponent<DodgeTraffic>();
+            if (traffic == null) traffic = stage.gameObject.AddComponent<DodgeTraffic>();
+            Wire(traffic, "effects", effects);
 
-            DodgeSectors sectors = stage.GetComponent<DodgeSectors>();
-            if (sectors == null) sectors = stage.gameObject.AddComponent<DodgeSectors>();
-            Wire(sectors, "scenery", scenery);
-            Wire(sectors, "skirmish", skirmish);
-            Wire(sectors, "sky", Object.FindAnyObjectByType<Backdrop>());
-            Wire(sectors, "veilMaterial", LoadMaterial("Veil"));
-            Light fill = FindLight("Fill Light");
-            if (fill != null) Wire(sectors, "fill", fill);
-            FillSectors(sectors);
+            TrainingDrones drones = stage.GetComponentInChildren<TrainingDrones>();
+            if (drones == null) drones = BuildDrones(stage);
+            Wire(drones, "hullMaterial", LoadMaterial("Drone"));
+            Wire(drones, "lensMaterial", LoadMaterial("Bolt"));
+            Wire(drones, "flashMaterial", LoadMaterial("Halo"));
 
             if (Object.FindAnyObjectByType<Light>() == null) BuildLights();
+            DodgeOrbit orbit = stage.GetComponent<DodgeOrbit>();
+            if (orbit == null) orbit = stage.gameObject.AddComponent<DodgeOrbit>();
+            Wire(orbit, "scenery", scenery);
+            Light fill = FindLight("Fill Light");
+            if (fill != null) Wire(orbit, "fill", fill);
+            Light starLight = FindLight("Star Light");
+            if (starLight != null) Wire(orbit, "starLight", starLight);
+            FillOrbit(orbit);
+
             if (Object.FindAnyObjectByType<ReflectionProbe>() == null) BuildReflections();
             if (!exists) LightScene();
 
@@ -183,8 +188,9 @@ namespace Squadra.EditorTools
             Wire(run, "stage", stage);
             Wire(run, "effects", effects);
             Wire(run, "scenery", scenery);
-            Wire(run, "sectors", sectors);
-            Wire(run, "skirmish", skirmish);
+            Wire(run, "orbit", orbit);
+            Wire(run, "drones", drones);
+            Wire(run, "traffic", traffic);
             Wire(run, "hud", hud);
             Wire(run, "sounds", sounds);
             Wire(run, "grade", grade);
@@ -241,6 +247,19 @@ namespace Squadra.EditorTools
             if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
 
             AssetDatabase.CreateAsset(GlowParticleMaterial.Make(name), path);
+        }
+
+        // A lit metal with the given color, metalness and smoothness.
+        static void EnsureMetalMaterial(string name, Color color, float metallic, float smoothness)
+        {
+            string path = MaterialFolder + "/" + name + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+
+            var material = new Material(Shader.Find(LitShader)) { name = name };
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Smoothness", smoothness);
+            AssetDatabase.CreateAsset(material, path);
         }
 
         // A material on one of the practice's own shaders, with the shader's defaults.
@@ -371,6 +390,14 @@ namespace Squadra.EditorTools
 
         // ------------------------------------------------------------------ scene objects
 
+        // The drones fly round the stage, on an object of their own so their bodies stay apart from the stage's parts.
+        static TrainingDrones BuildDrones(DodgeStage stage)
+        {
+            var go = new GameObject("Training Drones");
+            go.transform.SetParent(stage.transform, false);
+            return go.AddComponent<TrainingDrones>();
+        }
+
         static DodgeStage BuildStage()
         {
             var go = new GameObject("Stage");
@@ -491,28 +518,28 @@ namespace Squadra.EditorTools
             WireCue(sounds, "milestoneRun", Own(DodgeSoundBuilder.MilestoneRun));
             WireCue(sounds, "rushRiser", Own(DodgeSoundBuilder.RushRiser));
             WireCue(sounds, "rushCleared", Own(DodgeSoundBuilder.RushCleared));
-            WireCue(sounds, "jump", Own(DodgeSoundBuilder.Jump));
+            WireCue(sounds, "levelUp", Own(DodgeSoundBuilder.LevelUp));
         }
 
-        // The sectors a run flies through, a level each, among the game's own worlds: kept to the cooler planets and
-        // the gray and icy moons, and nebulae kept dark and clear of red, orange and gold, so nothing distant
-        // competes with a threat or an Orb. Only an empty list is filled: the author's sectors stay.
-        static void FillSectors(DodgeSectors sectors)
+        // The orbit's points, a level each, from day through dusk and night to dawn: the light on the worlds turning
+        // round from in front of them to behind and back, the star setting and rising, and the fill warm cream by
+        // day, cooler and bluer at night. Only an empty list is filled: the author's points stay.
+        static void FillOrbit(DodgeOrbit orbit)
         {
-            var serialized = new SerializedObject(sectors);
-            SerializedProperty list = Property(serialized, "sectors");
+            var serialized = new SerializedObject(orbit);
+            SerializedProperty list = Property(serialized, "points");
             if (list.arraySize > 0) return;
 
             var entries = new[]
             {
-                Sector("Aureole Reach", "Aureole", "Lune", (0.137f, 0.165f, 0.42f), (0.29f, 0.137f, 0.439f), (0.071f, 0.349f, 0.42f), (0.02f, 0.024f, 0.059f), (0.88f, 0.84f, 0.8f)),
-                Sector("Pelagos Drift", "Pelagos", "Floe", (0.05f, 0.2f, 0.4f), (0.1f, 0.13f, 0.36f), (0.04f, 0.36f, 0.42f), (0.01f, 0.03f, 0.055f), (0.6f, 0.8f, 1f)),
-                Sector("Vesper Haze", "Vesper", "Cirque", (0.24f, 0.12f, 0.42f), (0.36f, 0.13f, 0.44f), (0.14f, 0.18f, 0.46f), (0.03f, 0.018f, 0.055f), (0.8f, 0.66f, 1f)),
-                Sector("Rime Expanse", "Rime", "Mare", (0.14f, 0.24f, 0.4f), (0.2f, 0.22f, 0.38f), (0.26f, 0.4f, 0.48f), (0.018f, 0.028f, 0.048f), (0.76f, 0.9f, 1f)),
-                Sector("Virelia Verge", "Virelia", "Floe", (0.05f, 0.24f, 0.26f), (0.12f, 0.14f, 0.34f), (0.1f, 0.34f, 0.24f), (0.01f, 0.03f, 0.035f), (0.66f, 0.9f, 0.76f)),
-                Sector("Sahra Wastes", "Sahra", "Mare", (0.2f, 0.16f, 0.26f), (0.13f, 0.12f, 0.3f), (0.22f, 0.2f, 0.32f), (0.028f, 0.024f, 0.036f), (1f, 0.86f, 0.68f)),
-                Sector("Thalassa Gate", "Thalassa", "Lune", (0.07f, 0.15f, 0.46f), (0.16f, 0.12f, 0.4f), (0.05f, 0.3f, 0.5f), (0.01f, 0.02f, 0.06f), (0.64f, 0.82f, 1f)),
-                Sector("Halite Deep", "Halite", "Cirque", (0.1f, 0.1f, 0.22f), (0.18f, 0.1f, 0.27f), (0.07f, 0.16f, 0.24f), (0.008f, 0.01f, 0.025f), (0.84f, 0.84f, 0.9f)),
+                new DodgeOrbitPoint("Dayside", 40f, 1f, Rgb((0.88f, 0.84f, 0.8f))),
+                new DodgeOrbitPoint("Afternoon", 75f, 1f, Rgb((0.92f, 0.83f, 0.74f))),
+                new DodgeOrbitPoint("Dusk", 110f, 0.7f, Rgb((0.9f, 0.74f, 0.72f))),
+                new DodgeOrbitPoint("Twilight", 145f, 0.35f, Rgb((0.7f, 0.7f, 0.92f))),
+                new DodgeOrbitPoint("Nightside", 172f, 0f, Rgb((0.55f, 0.66f, 1f))),
+                new DodgeOrbitPoint("First light", 140f, 0.3f, Rgb((0.64f, 0.76f, 1f))),
+                new DodgeOrbitPoint("Dawn", 100f, 0.7f, Rgb((0.84f, 0.82f, 0.94f))),
+                new DodgeOrbitPoint("Morning", 62f, 1f, Rgb((0.9f, 0.86f, 0.82f))),
             };
 
             list.arraySize = entries.Length;
@@ -520,25 +547,12 @@ namespace Squadra.EditorTools
             {
                 SerializedProperty entry = list.GetArrayElementAtIndex(i);
                 entry.FindPropertyRelative("name").stringValue = entries[i].Name;
-                entry.FindPropertyRelative("planet").objectReferenceValue = entries[i].Planet;
-                entry.FindPropertyRelative("moon").objectReferenceValue = entries[i].Moon;
-                entry.FindPropertyRelative("nebulaA").colorValue = entries[i].NebulaA;
-                entry.FindPropertyRelative("nebulaB").colorValue = entries[i].NebulaB;
-                entry.FindPropertyRelative("nebulaC").colorValue = entries[i].NebulaC;
-                entry.FindPropertyRelative("voidColor").colorValue = entries[i].VoidColor;
-                entry.FindPropertyRelative("shine").colorValue = entries[i].Shine;
+                entry.FindPropertyRelative("lightAngle").floatValue = entries[i].LightAngle;
+                entry.FindPropertyRelative("star").floatValue = entries[i].Star;
+                entry.FindPropertyRelative("fill").colorValue = entries[i].Fill;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static DodgeSector Sector(string name, string planet, string moon, (float, float, float) a, (float, float, float) b,
-            (float, float, float) c, (float, float, float) space, (float, float, float) shine)
-        {
-            return new DodgeSector(name,
-                AssetDatabase.LoadAssetAtPath<Material>(SquadraAssetBuilder.PlanetFolder + "/" + planet + ".mat"),
-                AssetDatabase.LoadAssetAtPath<Material>(SquadraAssetBuilder.MoonFolder + "/" + moon + ".mat"),
-                Rgb(a), Rgb(b), Rgb(c), Rgb(space), Rgb(shine));
         }
 
         static Light FindLight(string name)

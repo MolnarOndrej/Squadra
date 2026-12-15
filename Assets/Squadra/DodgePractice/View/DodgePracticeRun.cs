@@ -30,9 +30,10 @@ namespace Squadra
     /// and out on the drill's time: the dust draws out, the view widens and the grade closes a cool edge in. It
     /// eases out once the rush's last threat has passed.
     ///
-    /// Each Dodge level has its sector of space (<see cref="DodgeSectors"/>), and fighting far off that grows with the
-    /// level (<see cref="DodgeSkirmish"/>). A run starts in its level's sector; reaching a level calls it out, with the
-    /// sector's name, and jumps the Dart to the next, the warp look coming in as in a rush.
+    /// The drill flies on the home base's range: training drones fire its launches (<see cref="TrainingDrones"/>), each
+    /// Dodge level is a point of the base's orbit round its world (<see cref="DodgeOrbit"/>), and the base's traffic
+    /// grows with the level (<see cref="DodgeTraffic"/>). A run starts at its level's orbit point; reaching a level
+    /// calls it out, with the point's name and a fanfare, and the world glides on to the next.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
@@ -46,8 +47,9 @@ namespace Squadra
         [SerializeField] DodgeStage stage;
         [SerializeField] DodgeEffects effects;
         [SerializeField] DodgeScenery scenery;
-        [SerializeField] DodgeSectors sectors;
-        [SerializeField] DodgeSkirmish skirmish;
+        [SerializeField] DodgeOrbit orbit;
+        [SerializeField] TrainingDrones drones;
+        [SerializeField] DodgeTraffic traffic;
         [SerializeField] DodgeHud hud;
         [SerializeField] DodgeSounds sounds;
         [SerializeField] DodgeGrade grade;
@@ -110,12 +112,13 @@ namespace Squadra
             run = new DodgeRun(rules, DodgeSession.ProgressWith(rules.XpPerLevel), new RandomLaunches(launchSeed));
             stage.Build(rules);
             if (scenery != null) scenery.Build(stage);
-            if (skirmish != null) skirmish.Build(stage);
+            if (traffic != null) traffic.Build(stage);
+            if (drones != null) drones.Build(stage, run);
             level = run.Level.Number;
-            if (sectors != null) sectors.Build(stage, level);
+            if (orbit != null) orbit.Build(level);
             run.ManoeuvreStarted += OnManoeuvre;
             run.PressDropped += OnPressDropped;
-            run.Launched += stage.Launch;
+            run.Launched += OnLaunched;
             run.Resolved += OnResolved;
             run.RushStarting += OnRushStarting;
             hud.Bind(run, stage);
@@ -130,6 +133,12 @@ namespace Squadra
         {
             sounds.Manoeuvre(manoeuvre);
             stage.Manoeuvre(manoeuvre);
+        }
+
+        // Seen from where its drone fires it on.
+        void OnLaunched(Incoming incoming)
+        {
+            stage.Launch(incoming, drones != null ? drones.ShotStart(incoming) : (float)incoming.SpawnDistance);
         }
 
         void OnPressDropped(DodgeManoeuvre manoeuvre)
@@ -165,13 +174,13 @@ namespace Squadra
             }
         }
 
-        // A level reached: called out with the sector it brings, and the Dart jumps there.
+        // A level reached: called out with the orbit point it brings, and the world glides there.
         void LevelUp(int reached)
         {
             level = reached;
-            hud.LevelUp(level, sectors != null ? sectors.NameAt(level) : null);
-            sounds.Jump();
-            if (sectors != null) sectors.Jump(level);
+            hud.LevelUp(level, orbit != null ? orbit.NameAt(level) : null);
+            sounds.LevelUp();
+            if (orbit != null) orbit.Glide(level);
         }
 
         void Update()
@@ -186,6 +195,7 @@ namespace Squadra
             float deltaTime = realTime * rate;
             run.Advance(deltaTime);
             stage.Show(run);
+            if (drones != null) drones.Show(run);
             // The world flies past at the pace new threats are launched at.
             float pace = 1f;
             if (scenery != null)
@@ -196,19 +206,17 @@ namespace Squadra
 
             float rushTarget = RushUnderWay() ? 1f : 0f;
             rushLook = Mathf.MoveTowards(rushLook, rushTarget, rushLookSeconds > 0f ? deltaTime / rushLookSeconds : 1f);
-            if (sectors != null) sectors.Advance(deltaTime);
-            if (skirmish != null) skirmish.Advance(deltaTime, rate, level);
-            // A jump's warp looks as a rush does.
-            float warp = sectors != null ? Mathf.Max(rushLook, sectors.Warp) : rushLook;
+            if (orbit != null) orbit.Advance(deltaTime);
+            if (traffic != null) traffic.Advance(deltaTime, rate, level);
 
             // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
             stage.WorldPace = pace;
-            stage.Rush = warp;
-            if (effects != null) effects.Flow(deltaTime, rate, pace, warp);
+            stage.Rush = rushLook;
+            if (effects != null) effects.Flow(deltaTime, rate, pace, rushLook);
             // The grade follows the slow motion as it eases back, and a hit's jolt runs on real time, through the
             // hit-stop; both hold still under the pause menu.
             if (grade != null)
-                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, warp);
+                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, rushLook);
             sounds.Flow(deltaTime, rushLook, run.Streak);
             hud.Tick(deltaTime);
         }

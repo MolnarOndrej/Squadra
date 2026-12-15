@@ -241,12 +241,12 @@ namespace Squadra
         }
 
         /// <summary>
-        /// A Dodge level reached, with the name of the sector the Dart jumps to: called out where the milestones are,
+        /// A Dodge level reached, with the name of the orbit point it brings: called out where the milestones are,
         /// over a milestone or a cleared rush the same outcome reached.
         /// </summary>
-        public void LevelUp(int level, string sector)
+        public void LevelUp(int level, string orbitPoint)
         {
-            CallOut(string.IsNullOrEmpty(sector) ? "Level " + level : "Level " + level + " \u00B7 " + sector, MilestoneLevelClass);
+            CallOut(string.IsNullOrEmpty(orbitPoint) ? "Level " + level : "Level " + level + " \u00B7 " + orbitPoint, MilestoneLevelClass);
         }
 
         void CallOut(string text, string look)

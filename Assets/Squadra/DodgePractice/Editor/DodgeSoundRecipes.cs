@@ -6,7 +6,7 @@ namespace Squadra.EditorTools
     /// <summary>
     /// Dodge Practice's own sounds, synthesized like the battlefield's (<see cref="SoundRecipes"/>) with the shared
     /// <see cref="SoundSynth"/>: the layers a hit, a last-call dodge and a milestone add to their sounds, and a
-    /// rush's rising sweep and the chord that clears it, and the jump to the next sector. Every recipe is
+    /// rush's rising sweep and the chord that clears it, and the level-up's fanfare. Every recipe is
     /// deterministic, so rebuilding reproduces the same files.
     /// </summary>
     static class DodgeSoundRecipes
@@ -120,26 +120,31 @@ namespace Squadra.EditorTools
         }
 
         /// <summary>
-        /// A jump to the next sector: a rush of air rising for most of a second, a deep boom falling away as the
-        /// sectors change, and a high chord shimmering out after it.
+        /// A level reached: a soft swell of air under a run of bells rising through a D major arpeggio, landing on a
+        /// bright chord that rings out. Brighter and longer than a milestone's run, without the rush's pad.
         /// </summary>
-        public static float[][] Jump()
+        public static float[][] LevelUp()
         {
-            var rng = new Random(2206);
-            const double rise = 0.75;
-            float[] mix = Buffer(2.6);
+            var rng = new Random(2207);
+            const double root = 587.33; // D5
+            const double step = 0.085;
+            float[] mix = Buffer(2.4);
 
-            float[] air = Noise(rng, 1.3);
-            Svf(air, SynthFilter.Band, t => Sweep(180, 5000, t / rise), 1.6);
+            float[] air = Noise(rng, 1.1);
+            Svf(air, SynthFilter.Band, t => Sweep(500, 3500, t / 0.5), 1.2);
             Normalize(air, 1);
-            Shape(air, t => t < rise ? Math.Pow(t / rise, 2) : Math.Exp(-(t - rise) / 0.15));
-            Mix(mix, air, 0, 0.45);
+            Shape(air, t => t < 0.45 ? Math.Pow(t / 0.45, 1.5) : Math.Exp(-(t - 0.45) / 0.25));
+            Mix(mix, air, 0, 0.22);
 
-            Osc(mix, SynthWave.Sine, rise, 1.2, t => Sweep(85, 30, t / 0.6), t => 0.8 * Pluck(t, 0.004, 0.35));
-            foreach (double ratio in new[] { 1, Fifth, 2, 2 * MajorThird })
-                Bell(mix, rise + 0.05, 880 * ratio, 0.12, 0.7);
+            double[] run = { 0.5, 0.5 * MajorThird, 0.5 * Fifth, 1, MajorThird };
+            for (int i = 0; i < run.Length; i++)
+                Bell(mix, 0.02 + i * step, root * run[i], 0.16, 0.35);
 
-            return Finish(OutputPeak, Reverb(mix, 1.6, 0.85, 0.35, 0.35));
+            double chord = 0.02 + run.Length * step;
+            foreach (double ratio in new[] { 1, MajorThird, Fifth, 2 })
+                Bell(mix, chord, root * ratio, 0.2, 0.9);
+
+            return Finish(OutputPeak, Reverb(mix, 1.5, 0.82, 0.3, 0.35));
         }
 
         /// <summary>A rush cleared: a bright C major chord struck as chimes over a pad that opens up.</summary>

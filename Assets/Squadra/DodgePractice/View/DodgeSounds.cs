@@ -7,7 +7,7 @@ namespace Squadra
     /// Dodge Practice's sounds: one as each manoeuvre begins, a soft tick for a press that starts none, one when
     /// an Orb is earned, one each for a safe dodge, a last-call near miss and a hit, one as the streak reaches a
     /// milestone or beats the session's best, a rising sweep as a rush comes and a chord as it is cleared, and a
-    /// jump's rush of air, boom and shimmer as a level is reached and the Dart jumps to the next sector. A hit
+    /// fanfare as a level is reached. A hit
     /// layers its explosion with the shield's impact and a low thump, a near miss its whoosh with a shimmer, and a
     /// milestone its chime with a run of notes. Some are takes of the battlefield's effects and menus, the rest the
     /// drill's own, synthesized in the editor.
@@ -50,8 +50,8 @@ namespace Squadra
         [SerializeField] SoundCue rushRiser = new SoundCue(0.5f, 0f);
         [Tooltip("Played as a rush is cleared: a bright chord.")]
         [SerializeField] SoundCue rushCleared = new SoundCue(0.55f, 0f);
-        [Tooltip("Played as a level is reached and the Dart jumps to the next sector.")]
-        [SerializeField] SoundCue jump = new SoundCue(0.55f, 0f);
+        [Tooltip("Played as a level is reached: a fanfare.")]
+        [SerializeField] SoundCue levelUp = new SoundCue(0.55f, 0f);
 
         [Header("Layers")]
         [Tooltip("Layered over a hit: the shield's impact.")]
@@ -152,7 +152,7 @@ namespace Squadra
 
         public void RushCleared() => Play(rushCleared, 1f, 0f, 0f);
 
-        public void Jump() => Play(jump, 1f, 0f, 0f);
+        public void LevelUp() => Play(levelUp, 1f, 0f, 0f);
 
         /// <summary>
         /// Moves the music on through <paramref name="deltaTime"/> seconds of the drill: it opens up and quickens

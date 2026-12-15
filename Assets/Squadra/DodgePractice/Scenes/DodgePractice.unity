@@ -760,6 +760,69 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1068197414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1068197416}
+  - component: {fileID: 1068197415}
+  m_Layer: 0
+  m_Name: Training Drones
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1068197415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1068197414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 159edcbb7a37b1644ad65d9b0d90c5c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.TrainingDrones
+  hullMaterial: {fileID: 2100000, guid: c3f8386a207ad7f4dab77132992c532a, type: 2}
+  lensMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
+  flashMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
+  edgeMargin: 0.03
+  swingOut: 1.7
+  driftSeconds: 0.4
+  length: 0.42
+  aheadSize: 1.8
+  hoverDistance: 0.025
+  hoverSeconds: 2.1
+  turnSeconds: 0.25
+  lensRest: {r: 0.4, g: 0.02, b: 0.02, a: 1}
+  lensCued: {r: 1.5, g: 0.09, b: 0.05, a: 1}
+  lensFire: {r: 6, g: 1.6, b: 0.8, a: 1}
+  flashColor: {r: 4, g: 2.2, b: 1, a: 1}
+  flashSize: 0.1
+  flashSeconds: 0.14
+  recoilDistance: 0.05
+  recoilSeconds: 0.3
+--- !u!4 &1068197416
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1068197414}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1088746735}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1088746731
 GameObject:
   m_ObjectHideFlags: 0
@@ -981,7 +1044,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 100}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1068197416}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1088746736
@@ -1015,14 +1079,12 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c3b47cd631adc424d9f049de4bd462f4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeSkirmish
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeTraffic
   effects: {fileID: 1088746733}
-  patrolFromLevel: 2
-  fightFromLevel: 4
+  flightsPerMinute: {x: 3, y: 12}
   fullFromLevel: 8
-  patrolsPerMinute: {x: 5, y: 10}
-  fightsPerMinute: {x: 4, y: 16}
-  depth: {x: 33, y: 42}
+  outboundChance: 0.5
+  depth: {x: 12, y: 40}
   rightPatch:
     serializedVersion: 2
     x: 0.57
@@ -1035,20 +1097,11 @@ MonoBehaviour:
     y: 0.6
     width: 0.21
     height: 0.3
-  shipSize: 0.2
-  shipSpeed: 5
-  spacing: 0.9
-  friendColor: {r: 1.4, g: 2.4, b: 4.5, a: 1}
-  enemyColor: {r: 2.6, g: 1.1, b: 4, a: 1}
-  tracerSize: 0.07
-  tracerSpeed: 28
-  tracersPerSide: 7
-  lossChance: 0.6
-  flashSize: 1.4
-  flashSeconds: 0.45
-  flashColor: {r: 5, g: 5, b: 5.5, a: 1}
-  debrisCount: 10
-  debrisColor: {r: 2.2, g: 2, b: 2.6, a: 1}
+  overEdge: 0.15
+  shipSize: 0.45
+  shipSpeed: 9
+  spacing: 1.4
+  shipColor: {r: 1.4, g: 2.4, b: 4.5, a: 1}
 --- !u!114 &1088746738
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1060,80 +1113,45 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 005d3dda87ee6e647853281708e47b50, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeSectors
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeOrbit
   scenery: {fileID: 1088746732}
-  skirmish: {fileID: 1088746737}
-  sky: {fileID: 26587725}
   fill: {fileID: 1401046615}
-  veilMaterial: {fileID: 2100000, guid: 5b3a25e0c3bf199468edbae2244fa94e, type: 2}
-  sectors:
-  - name: Aureole Reach
-    planet: {fileID: 2100000, guid: 9026599d843343a4a5880f622130a5d8, type: 2}
-    moon: {fileID: 2100000, guid: cb2c4a442be4c1e459013b9ba868a9ff, type: 2}
-    nebulaA: {r: 0.137, g: 0.165, b: 0.42, a: 1}
-    nebulaB: {r: 0.29, g: 0.137, b: 0.439, a: 1}
-    nebulaC: {r: 0.071, g: 0.349, b: 0.42, a: 1}
-    voidColor: {r: 0.02, g: 0.024, b: 0.059, a: 1}
-    shine: {r: 0.88, g: 0.84, b: 0.8, a: 1}
-  - name: Pelagos Drift
-    planet: {fileID: 2100000, guid: 0f4025cbe65b4040a212755fa1ca12d8, type: 2}
-    moon: {fileID: 2100000, guid: 48e91b2930b54377ad0e044327a7e46b, type: 2}
-    nebulaA: {r: 0.05, g: 0.2, b: 0.4, a: 1}
-    nebulaB: {r: 0.1, g: 0.13, b: 0.36, a: 1}
-    nebulaC: {r: 0.04, g: 0.36, b: 0.42, a: 1}
-    voidColor: {r: 0.01, g: 0.03, b: 0.055, a: 1}
-    shine: {r: 0.6, g: 0.8, b: 1, a: 1}
-  - name: Vesper Haze
-    planet: {fileID: 2100000, guid: 2517710585574811af40f056fd1d774a, type: 2}
-    moon: {fileID: 2100000, guid: 26df6978c9b343c88239b52e296c4c1e, type: 2}
-    nebulaA: {r: 0.24, g: 0.12, b: 0.42, a: 1}
-    nebulaB: {r: 0.36, g: 0.13, b: 0.44, a: 1}
-    nebulaC: {r: 0.14, g: 0.18, b: 0.46, a: 1}
-    voidColor: {r: 0.03, g: 0.018, b: 0.055, a: 1}
-    shine: {r: 0.8, g: 0.66, b: 1, a: 1}
-  - name: Rime Expanse
-    planet: {fileID: 2100000, guid: 5725e4a8be12454bbcbac6a4f45752a1, type: 2}
-    moon: {fileID: 2100000, guid: 969886f957fe4538a42a40a20105b75d, type: 2}
-    nebulaA: {r: 0.14, g: 0.24, b: 0.4, a: 1}
-    nebulaB: {r: 0.2, g: 0.22, b: 0.38, a: 1}
-    nebulaC: {r: 0.26, g: 0.4, b: 0.48, a: 1}
-    voidColor: {r: 0.018, g: 0.028, b: 0.048, a: 1}
-    shine: {r: 0.76, g: 0.9, b: 1, a: 1}
-  - name: Virelia Verge
-    planet: {fileID: 2100000, guid: 9283084860744dc5a872c5c1e86dd90e, type: 2}
-    moon: {fileID: 2100000, guid: 48e91b2930b54377ad0e044327a7e46b, type: 2}
-    nebulaA: {r: 0.05, g: 0.24, b: 0.26, a: 1}
-    nebulaB: {r: 0.12, g: 0.14, b: 0.34, a: 1}
-    nebulaC: {r: 0.1, g: 0.34, b: 0.24, a: 1}
-    voidColor: {r: 0.01, g: 0.03, b: 0.035, a: 1}
-    shine: {r: 0.66, g: 0.9, b: 0.76, a: 1}
-  - name: Sahra Wastes
-    planet: {fileID: 2100000, guid: 50f5a662374343a8a7a7bcbd17d0f1cf, type: 2}
-    moon: {fileID: 2100000, guid: 969886f957fe4538a42a40a20105b75d, type: 2}
-    nebulaA: {r: 0.2, g: 0.16, b: 0.26, a: 1}
-    nebulaB: {r: 0.13, g: 0.12, b: 0.3, a: 1}
-    nebulaC: {r: 0.22, g: 0.2, b: 0.32, a: 1}
-    voidColor: {r: 0.028, g: 0.024, b: 0.036, a: 1}
-    shine: {r: 1, g: 0.86, b: 0.68, a: 1}
-  - name: Thalassa Gate
-    planet: {fileID: 2100000, guid: f2b46c0e2372994489439d5dfd5c3845, type: 2}
-    moon: {fileID: 2100000, guid: cb2c4a442be4c1e459013b9ba868a9ff, type: 2}
-    nebulaA: {r: 0.07, g: 0.15, b: 0.46, a: 1}
-    nebulaB: {r: 0.16, g: 0.12, b: 0.4, a: 1}
-    nebulaC: {r: 0.05, g: 0.3, b: 0.5, a: 1}
-    voidColor: {r: 0.01, g: 0.02, b: 0.06, a: 1}
-    shine: {r: 0.64, g: 0.82, b: 1, a: 1}
-  - name: Halite Deep
-    planet: {fileID: 2100000, guid: 76dd8fd276fa41f7980b3278e5279d7a, type: 2}
-    moon: {fileID: 2100000, guid: 26df6978c9b343c88239b52e296c4c1e, type: 2}
-    nebulaA: {r: 0.1, g: 0.1, b: 0.22, a: 1}
-    nebulaB: {r: 0.18, g: 0.1, b: 0.27, a: 1}
-    nebulaC: {r: 0.07, g: 0.16, b: 0.24, a: 1}
-    voidColor: {r: 0.008, g: 0.01, b: 0.025, a: 1}
-    shine: {r: 0.84, g: 0.84, b: 0.9, a: 1}
-  jumpSeconds: 2
-  veilDistance: 30
-  veilMargin: 3
+  starLight: {fileID: 444171574}
+  points:
+  - name: Dayside
+    lightAngle: 40
+    star: 1
+    fill: {r: 0.88, g: 0.84, b: 0.8, a: 1}
+  - name: Afternoon
+    lightAngle: 75
+    star: 1
+    fill: {r: 0.92, g: 0.83, b: 0.74, a: 1}
+  - name: Dusk
+    lightAngle: 110
+    star: 0.7
+    fill: {r: 0.9, g: 0.74, b: 0.72, a: 1}
+  - name: Twilight
+    lightAngle: 145
+    star: 0.35
+    fill: {r: 0.7, g: 0.7, b: 0.92, a: 1}
+  - name: Nightside
+    lightAngle: 172
+    star: 0
+    fill: {r: 0.55, g: 0.66, b: 1, a: 1}
+  - name: First light
+    lightAngle: 140
+    star: 0.3
+    fill: {r: 0.64, g: 0.76, b: 1, a: 1}
+  - name: Dawn
+    lightAngle: 100
+    star: 0.7
+    fill: {r: 0.84, g: 0.82, b: 0.94, a: 1}
+  - name: Morning
+    lightAngle: 62
+    star: 1
+    fill: {r: 0.9, g: 0.86, b: 0.82, a: 1}
+  glideSeconds: 6
+  lightRise: 0.5
 --- !u!1 &1092362385
 GameObject:
   m_ObjectHideFlags: 0
@@ -1543,8 +1561,9 @@ MonoBehaviour:
   stage: {fileID: 1088746734}
   effects: {fileID: 1088746733}
   scenery: {fileID: 1088746732}
-  sectors: {fileID: 1088746738}
-  skirmish: {fileID: 1088746737}
+  orbit: {fileID: 1088746738}
+  drones: {fileID: 1068197415}
+  traffic: {fileID: 1088746737}
   hud: {fileID: 1235223117}
   sounds: {fileID: 1769044412}
   grade: {fileID: 1271215469}
@@ -1661,9 +1680,9 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e6c6aa77383844246891f451a17e9f1b, type: 3}
     volume: 0.55
     pitchJitter: 0
-  jump:
+  levelUp:
     clips:
-    - {fileID: 8300000, guid: a429e93241182084daa128d7b6771760, type: 3}
+    - {fileID: 8300000, guid: 42e26f130bdb11746a5645ee6b5a3d5e, type: 3}
     volume: 0.55
     pitchJitter: 0
   shieldImpact:

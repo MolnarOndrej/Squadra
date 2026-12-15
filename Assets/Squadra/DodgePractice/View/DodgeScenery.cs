@@ -26,9 +26,10 @@ namespace Squadra
     /// speed new threats are launched at, easing toward it, so after a hit it slows over about a second rather than
     /// stopping short. The distant layer, the backdrop with the planet and the star, shifts very slightly with the
     /// Dart's moves and widens with the view's kicks as one, so nothing distant slides against anything else, and
-    /// the Dart is seen to move against something distant. Which planet and moon stand there is the sector's
-    /// (<see cref="DodgeSectors"/>), which can change them, and veil the star's flare while it does. Everything is made
-    /// when the run starts; moving the rocks allocates nothing.
+    /// the Dart is seen to move against something distant. How the star's light falls on the planet and the moon,
+    /// and how much of the star is up, is the orbit's (<see cref="DodgeOrbit"/>), which sets them through
+    /// <see cref="Daylight"/> on these globes only, leaving the worlds' materials alone. Everything is made when the
+    /// run starts; moving the rocks allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgeScenery : MonoBehaviour
@@ -38,6 +39,7 @@ namespace Squadra
         const int SpikeTextureSize = 256;
         static readonly int BodyRadiusId = Shader.PropertyToID("_BodyRadius");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int LightDirId = Shader.PropertyToID("_LightDir");
 
         [Tooltip("Lends its glowing dot to the star.")]
         [SerializeField] DodgeEffects effects;
@@ -112,6 +114,9 @@ namespace Squadra
         DodgeStage stage;
         Transform planet;
         Transform moon;
+        MeshRenderer planetRenderer;
+        MeshRenderer moonRenderer;
+        MaterialPropertyBlock light;
         LensFlareComponentSRP flare;
         Transform star;
         Transform spikes;
@@ -150,6 +155,9 @@ namespace Squadra
             Mesh quad = BuildQuad();
             planet = BuildGlobe("Planet", planetMaterial, quad, planetPosition, planetRadius, eye);
             if (moonMaterial != null) moon = BuildGlobe("Moon", moonMaterial, quad, moonPosition, moonRadius, eye);
+            planetRenderer = planet.GetComponent<MeshRenderer>();
+            moonRenderer = moon != null ? moon.GetComponent<MeshRenderer>() : null;
+            light = new MaterialPropertyBlock();
             GameObject glow = Glow("Star", quad, starPosition, starSize, starColor, eye);
             AddFlare(glow);
             star = glow.transform;
@@ -253,42 +261,36 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Shows <paramref name="planetLook"/> and <paramref name="moonLook"/>, worlds' surface materials, as the
-        /// planet and the moon, at their places and sizes; a missing one leaves its world as it is.
+        /// Lights the planet and the moon from <paramref name="direction"/>, in their globes' own terms (right, up and
+        /// toward the eye), and shows <paramref name="starUp"/> of the star, from 0, set and hidden, to 1, full: its
+        /// glow, glint and flare shrink and dim with it.
         /// </summary>
-        public void ShowWorlds(Material planetLook, Material moonLook)
+        public void Daylight(Vector3 direction, float starUp)
         {
-            Show(planet, planetLook, planetRadius);
-            Show(moon, moonLook, moonRadius);
-        }
+            if (planetRenderer == null) return;
 
-        /// <summary>Dims the star's flare by <paramref name="amount"/>, from 0 for none to 1 for all of it, as a veil hides the star.</summary>
-        public void Veil(float amount)
-        {
-            if (flare != null) flare.intensity = flareIntensity * (1f - Mathf.Clamp01(amount));
-        }
+            light.SetVector(LightDirId, direction);
+            planetRenderer.SetPropertyBlock(light);
+            if (moonRenderer != null) moonRenderer.SetPropertyBlock(light);
 
-        static void Show(Transform globe, Material look, float radius)
-        {
-            if (globe == null || look == null) return;
+            float up = Mathf.Clamp01(starUp);
+            if (star != null)
+            {
+                star.gameObject.SetActive(up > 0.01f);
+                star.localScale = Vector3.one * (starSize * Mathf.Lerp(0.35f, 1f, up));
+            }
 
-            globe.GetComponent<MeshRenderer>().sharedMaterial = look;
-            Fit(globe, look, radius);
+            if (flare != null) flare.intensity = flareIntensity * up;
         }
 
         // The globe fills the material's body radius of its quad, so the quad is sized to give it the world's radius.
-        static void Fit(Transform globe, Material material, float radius)
-        {
-            float body = material.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, material.GetFloat(BodyRadiusId)) : 1f;
-            globe.localScale = Vector3.one * (radius * 2f / body);
-        }
-
         Transform BuildGlobe(string name, Material material, Mesh quad, Vector3 position, float radius, Vector3 eye)
         {
             var globe = new GameObject(name);
             globe.transform.SetParent(transform, false);
             globe.transform.SetLocalPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
-            Fit(globe.transform, material, radius);
+            float body = material.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, material.GetFloat(BodyRadiusId)) : 1f;
+            globe.transform.localScale = Vector3.one * (radius * 2f / body);
 
             globe.AddComponent<MeshFilter>().sharedMesh = quad;
             var renderer = globe.AddComponent<MeshRenderer>();

@@ -24,8 +24,9 @@ namespace Squadra
     /// fly, ending just past the spot it covers nearest the Dart, so the lasers from ahead and from below, which the
     /// camera sees along one line, point in from opposite ends; a salvo's gap has none. A laser brightens as the threat comes, flares
     /// through its last call, when a move that escapes it earns an Orb, and goes out as the threat arrives. A
-    /// threat from the side or below is seen only over the end of its lane, so its lasers are its cue. The camera
-    /// holds its framing whatever the Dart does.
+    /// threat from the side or below is seen only over the end of its lane, so its lasers are its cue. With training
+    /// drones (<see cref="TrainingDrones"/>), a threat or an Orb is seen only from the drone that fires it on, out of
+    /// its gun, and its lasers run from there. The camera holds its framing whatever the Dart does.
     ///
     /// The lasers are beams of soft red light, hottest along their middle (<c>Squadra/DodgeBeam</c>), with pulses
     /// racing down them toward the Dart, so each says which way its threat comes and that it is on its way. A bolt
@@ -107,6 +108,7 @@ namespace Squadra
             public OrbModel OrbModel;
             public Light Glow;
             public Incoming Incoming;
+            public float From;
             public DodgeResult Result;
             public bool Resolved;
         }
@@ -376,6 +378,12 @@ namespace Squadra
             return transform.TransformPoint(Direction(lane) * hintDistance + Outward(lane) * hintOffset);
         }
 
+        /// <summary>A point <paramref name="distance"/> along <paramref name="lane"/> from the Dart's middle at rest, in the world.</summary>
+        public Vector3 LanePoint(DodgeLane lane, float distance)
+        {
+            return transform.TransformPoint(Direction(lane) * distance);
+        }
+
         /// <summary>
         /// Makes the Dart, the pool of bolts, lasers and Orbs, and the effects for a run with <paramref name="rules"/>.
         /// </summary>
@@ -407,12 +415,22 @@ namespace Squadra
         /// <summary>A threat or an Orb appears at the far end of its lane.</summary>
         public void Launch(Incoming incoming)
         {
+            Launch(incoming, (float)incoming.SpawnDistance);
+        }
+
+        /// <summary>
+        /// A threat or an Orb is launched, to be seen from <paramref name="from"/> along its lane on, where the drone
+        /// that fires it sits, and its lasers run from there.
+        /// </summary>
+        public void Launch(Incoming incoming, float from)
+        {
             for (int i = 0; i < slots.Length; i++)
             {
                 Slot slot = slots[i];
                 if (slot.Incoming != null) continue;
 
                 slot.Incoming = incoming;
+                slot.From = Mathf.Clamp(from, 0f, (float)incoming.SpawnDistance);
                 slot.Resolved = false;
                 slot.StruckBolt = -1;
                 Vector3 direction = Direction(incoming.Lane);
@@ -465,9 +483,9 @@ namespace Squadra
                 slot.Glow.color = incoming.IsThreat ? boltLight : orbLight;
                 slot.Glow.intensity = 0f;
 
-                // Each laser runs from where the threat appears, through its line's spot, on past the Dart. A bar has
-                // one, through its middle: from the chase camera three stacked ones would make one bright pillar.
-                float far = (float)incoming.SpawnDistance;
+                // Each laser runs from where the threat comes into sight, through its line's spot, on past the Dart. A
+                // bar has one, through its middle: from the chase camera three stacked ones would make one bright pillar.
+                float far = slot.From;
                 slot.LaserLength = far + laserPast;
                 slot.LaserCount = slot.IsBar ? 1 : slot.BoltCount;
                 Vector3 barLine = Vector3.zero;
@@ -774,6 +792,10 @@ namespace Squadra
             slot.Root.localPosition = Direction(incoming.Lane) * distance;
             bool done = fade <= 0f;
 
+            // Not out of its drone's gun yet: unseen, and shedding nothing.
+            bool unseen = distance > slot.From;
+            if (unseen) fade = 0f;
+
             if (slot.Resolved && slot.Result == DodgeResult.Caught)
             {
                 float t = (float)((now - incoming.CrossingTime) / CatchSeconds);
@@ -802,7 +824,8 @@ namespace Squadra
                 slot.Bar.localScale = BarScale(fade);
                 slot.BarHalo.localScale = BarHaloScale(fade);
                 ShowHalos(slot);
-                ShedEmbers(slot);
+                if (unseen) slot.EmberStarted = false;
+                else ShedEmbers(slot);
                 if (!slot.Resolved) ShowLasers(slot);
                 else if (slot.Result == DodgeResult.LastCallDodged) done = ShowStreak(slot) && done;
             }

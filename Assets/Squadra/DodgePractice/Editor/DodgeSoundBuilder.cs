@@ -19,9 +19,9 @@ namespace Squadra.EditorTools
         public const string MilestoneRun = "MilestoneRun";
         public const string RushRiser = "RushRiser";
         public const string RushCleared = "RushCleared";
-        public const string Jump = "Jump";
+        public const string LevelUp = "LevelUp";
 
-        static readonly string[] All = { ShieldImpact, HitThump, Shimmer, MilestoneRun, RushRiser, RushCleared, Jump };
+        static readonly string[] All = { ShieldImpact, HitThump, Shimmer, MilestoneRun, RushRiser, RushCleared, LevelUp };
 
         /// <summary>True when every sound has been rendered.</summary>
         public static bool HasSounds
@@ -49,7 +49,7 @@ namespace Squadra.EditorTools
             written += Write(MilestoneRun, DodgeSoundRecipes.MilestoneRun());
             written += Write(RushRiser, DodgeSoundRecipes.RushRiser());
             written += Write(RushCleared, DodgeSoundRecipes.RushCleared());
-            written += Write(Jump, DodgeSoundRecipes.Jump());
+            written += Write(LevelUp, DodgeSoundRecipes.LevelUp());
             AssetDatabase.Refresh();
 
             foreach (string name in All)
