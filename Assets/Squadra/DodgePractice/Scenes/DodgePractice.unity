@@ -1091,8 +1091,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeTraffic
   dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
-  flightsPerMinute: {x: 3, y: 12}
+  flightsPerMinute: {x: 2, y: 6}
   fullFromLevel: 8
+  passingChance: 0.3
   outboundChance: 0.5
   depth: {x: 16, y: 50}
   rightPatch:
@@ -1108,8 +1109,12 @@ MonoBehaviour:
     width: 0
     height: 0
   overEdge: 0.15
+  sideChance: 0.4
+  bend: 1
+  bankPerTurn: 1.5
   dartSize: 1.6
   shipSpeed: 9
+  speedSpread: 0.2
   spacing: 1.4
   fadeShare: 0.3
   brakeFrom: 0.55

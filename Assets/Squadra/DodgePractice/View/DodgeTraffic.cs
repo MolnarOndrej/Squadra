@@ -7,12 +7,15 @@ namespace Squadra
 {
     /// <summary>
     /// The home base at work round Dodge Practice's range, beyond the rocks: flights of two to four Darts in a V
-    /// behind their lead, heading out from the base or coming home. Each is the game's own Dart model, painted the
-    /// home blue the player's Dart flies in. A flight heading out comes in over the top edge of the view from the base
-    /// behind the camera and flies off into the distance on long, bright plumes, shrinking away to nothing at the far
-    /// end; a patrol coming home grows out of the distance on a steady plume, cuts its engine and fires its retro jets
-    /// to brake as it nears the base, and passes out over the top edge. More fly as the Dodge level rises, from a few a
-    /// minute at the first level to the most from the eighth. No enemy comes near the base.
+    /// behind their lead, heading out from the base, coming home or passing across. Each is the game's own Dart model,
+    /// painted the home blue the player's Dart flies in. A flight heading out comes in over the top or the side edge
+    /// of the view from the base behind the camera and flies off into the distance on long, bright plumes, shrinking
+    /// away to nothing at the far end; a patrol coming home grows out of the distance on a steady plume, cuts its
+    /// engine and fires its retro jets to brake as it nears the base, and passes out over one of those edges; a patrol
+    /// passing across comes in over one, swoops down in front of the planet and leaves over the other. Each flight
+    /// picks its own ends, bends its way a little, banking into the turn, and flies a little faster or slower than the
+    /// last, so no two fly the same line. More fly as the Dodge level rises, from a couple a minute at the first level
+    /// to the most from the eighth. No enemy comes near the base.
     ///
     /// Flying almost straight toward or away from the camera, close to its eye line, the Darts are seen nearly edge on,
     /// their unpainted rears or undersides toward it, so they show as dark Dart shapes with glowing engines. So the
@@ -42,15 +45,19 @@ namespace Squadra
 
         [Header("How many")]
         [Tooltip("Flights a minute: at the first Dodge level, and from the fullest level on.")]
-        [SerializeField] Vector2 flightsPerMinute = new Vector2(3f, 12f);
+        [SerializeField] Vector2 flightsPerMinute = new Vector2(2f, 6f);
         [Tooltip("The Dodge level from which as many fly as ever do.")]
         [SerializeField] int fullFromLevel = 8;
-        [Tooltip("The chance that a flight is heading out rather than coming home.")]
+        [Tooltip("The chance that a flight passes across, in over one edge and out over the other, rather than heading "
+            + "out or coming home.")]
+        [SerializeField, Range(0f, 1f)] float passingChance = 0.3f;
+        [Tooltip("The chance that a flight not passing across is heading out rather than coming home.")]
         [SerializeField, Range(0f, 1f)] float outboundChance = 0.5f;
 
         [Header("Where")]
-        [Tooltip("How far ahead of the camera a flight passes the top edge, and how far off it is at its farthest: "
-            + "beyond the rocks, short of the planet.")]
+        [Tooltip("How far ahead of the camera a flight passes the edge of the view, at the least, and how far off it is "
+            + "at its farthest: beyond the rocks, short of the planet. Each flight's near end lies up to 40% further "
+            + "off, and its far end up to 30% nearer.")]
         [SerializeField] Vector2 depth = new Vector2(16f, 50f);
         [Tooltip("The patch of the view on the right it keeps to, in shares of the view across and up: in front of the "
             + "planet, where the Darts stand out against its disc, above the right drone and right of the hints.")]
@@ -58,8 +65,17 @@ namespace Squadra
         [Tooltip("A patch of the view on the left it may keep to as well, clear of the display's card; an empty one is "
             + "left out. None by default: there the Darts pass the hints and the drone ahead, against dark space.")]
         [SerializeField] Rect leftPatch = new Rect(0f, 0f, 0f, 0f);
-        [Tooltip("How far above the top edge, as a share of the view, a flight starts or ends, so it comes in unseen.")]
+        [Tooltip("How far past the edge, as a share of the view, a flight starts or ends, so it comes in unseen.")]
         [SerializeField] float overEdge = 0.15f;
+        [Tooltip("The chance that a flight heading out or coming home uses the side edge beside its patch rather than "
+            + "the top edge.")]
+        [SerializeField, Range(0f, 1f)] float sideChance = 0.4f;
+        [Tooltip("How far a flight's way may bend: 0 flies straight, 1 lets the middle of its way stray anywhere in its "
+            + "patch.")]
+        [SerializeField, Range(0f, 1f)] float bend = 1f;
+        [Tooltip("How far the Darts bank into a turn: degrees of bank for each degree a second they turn, up to the "
+            + "most the Dart look allows.")]
+        [SerializeField] float bankPerTurn = 1.5f;
 
         [Header("Darts")]
         [Tooltip("How large the Darts are: 1 is the true size of the player's Dart. Drawn larger, as games draw "
@@ -67,6 +83,8 @@ namespace Squadra
         [SerializeField] float dartSize = 1.6f;
         [Tooltip("How fast the Darts fly, in units a second.")]
         [SerializeField] float shipSpeed = 9f;
+        [Tooltip("How much faster or slower than that a flight may fly, as a share of it.")]
+        [SerializeField, Range(0f, 0.5f)] float speedSpread = 0.2f;
         [Tooltip("How far apart the Darts of a flight fly.")]
         [SerializeField] float spacing = 1.4f;
         [Tooltip("The share of a flight's way, at its far end, over which a Dart shrinks away to nothing, or grows out of it.")]
@@ -77,15 +95,27 @@ namespace Squadra
             + "rather than going out at once.")]
         [SerializeField] float lingerSeconds = 0.8f;
 
-        // One Dart of the pool and the flight it is on.
+        // Which way a flight goes: off into the distance, home out of it, or across.
+        enum Course
+        {
+            Outbound,
+            Homebound,
+            Passing,
+        }
+
+        // One Dart of the pool and the flight it is on: a curve from Start to End, bent toward Bend, that the lead
+        // flies over Seconds. The others fly it Lag behind, as a share of the way, and Offset to its side.
         sealed class Flier
         {
             public DartCloseUp Model;
-            public Vector3 From;
-            public Vector3 Way;
+            public Vector3 Start;
+            public Vector3 Bend;
+            public Vector3 End;
+            public float Lag;
+            public float Offset;
             public float Seconds;
             public float Age;
-            public bool Outbound;
+            public Course Course;
             public bool Flying;
             public EngineState Engine;
         }
@@ -163,7 +193,8 @@ namespace Squadra
             return true;
         }
 
-        // A flight between the top edge, near, and a point far off in one patch: heading out or coming home.
+        // A flight of its own: between an edge, near, and a point far off in one patch, heading out or coming home,
+        // or across that patch from one edge to the other; its ends, bend and speed picked at random.
         void Flight()
         {
             int count = Random.Range(2, 5);
@@ -172,21 +203,43 @@ namespace Squadra
             bool left = Usable(leftPatch), right = Usable(rightPatch);
             if (!left && !right) return;
             Rect patch = left && (!right || Random.value < 0.5f) ? leftPatch : rightPatch;
-            float across = Random.value;
-            Vector3 near = view.ViewportToWorldPoint(new Vector3(patch.x + patch.width * across, 1f + overEdge, depth.x));
-            Vector3 far = view.ViewportToWorldPoint(new Vector3(
-                patch.x + patch.width * Mathf.Clamp01(across + Random.Range(-0.3f, 0.3f)),
-                patch.y + patch.height * Random.Range(0f, 0.6f), depth.y));
-            bool outbound = Random.value < outboundChance;
-            Vector3 from = outbound ? near : far;
-            Vector3 to = outbound ? far : near;
 
-            Vector3 way = to - from;
-            float length = way.magnitude;
-            Vector3 heading = length > 1e-4f ? way / length : Vector3.forward;
-            Vector3 side = view.transform.right;
-            Quaternion turn = Quaternion.LookRotation(heading, view.transform.up) * ModelTurn;
-            float seconds = Mathf.Max(0.1f, length / Mathf.Max(0.1f, shipSpeed));
+            float near = depth.x * Random.Range(1f, 1.4f);
+            float far = Mathf.Max(near, depth.y * Random.Range(0.7f, 1f));
+            Vector3 top = view.ViewportToWorldPoint(new Vector3(PatchX(patch, Random.value), 1f + overEdge, near));
+            Vector3 side = view.ViewportToWorldPoint(new Vector3(SideX(patch), PatchY(patch, Random.value), near));
+            Vector3 start, bent, end;
+            Course course;
+            if (Random.value < passingChance)
+            {
+                // Across: in over one edge, down in front of the planet, toward its inner lower part, and out over the
+                // other.
+                course = Course.Passing;
+                bent = view.ViewportToWorldPoint(new Vector3(
+                    PatchX(patch, patch.center.x >= 0.5f ? Random.Range(0f, 0.5f) : Random.Range(0.5f, 1f)),
+                    PatchY(patch, Random.Range(0f, 0.5f)), Mathf.Lerp(near, far, Random.Range(0.1f, 0.5f))));
+                bool fromTop = Random.value < 0.5f;
+                start = fromTop ? top : side;
+                end = fromTop ? side : top;
+            }
+            else
+            {
+                course = Random.value < outboundChance ? Course.Outbound : Course.Homebound;
+                Vector3 edge = Random.value < sideChance ? side : top;
+                Vector3 distant = view.ViewportToWorldPoint(new Vector3(
+                    PatchX(patch, Random.value), PatchY(patch, Random.Range(0f, 0.6f)), far));
+                Vector3 stray = view.ViewportToWorldPoint(new Vector3(
+                    PatchX(patch, Random.value), PatchY(patch, Random.value), (near + far) * 0.5f));
+                start = course == Course.Outbound ? edge : distant;
+                end = course == Course.Outbound ? distant : edge;
+                bent = Vector3.Lerp((start + end) * 0.5f, stray, bend);
+            }
+
+            // About the curve's length: halfway between its chord and the two legs through the bend.
+            float length = ((end - start).magnitude + (bent - start).magnitude + (end - bent).magnitude) * 0.5f;
+            float speed = Mathf.Max(0.1f, shipSpeed * Random.Range(1f - speedSpread, 1f + speedSpread));
+            float seconds = Mathf.Max(0.1f, length / speed);
+            float lag = spacing / Mathf.Max(0.1f, length);
 
             int placed = 0;
             for (int i = 0; i < fliers.Length && placed < count; i++)
@@ -197,22 +250,36 @@ namespace Squadra
                 // In a V behind the lead.
                 int rank = (placed + 1) / 2;
                 float wing = placed == 0 ? 0f : (placed % 2 == 0 ? 1f : -1f);
-                flier.From = from - heading * (rank * spacing) + side * (wing * rank * spacing * 0.7f);
-                flier.Way = way;
+                flier.Start = start;
+                flier.Bend = bent;
+                flier.End = end;
+                flier.Lag = rank * lag;
+                flier.Offset = wing * rank * spacing * 0.7f;
                 flier.Seconds = seconds;
                 flier.Age = 0f;
-                flier.Outbound = outbound;
+                flier.Course = course;
                 flier.Flying = true;
-                flier.Engine = outbound ? EngineState.Pushing : EngineState.Cruising;
+                flier.Engine = course == Course.Outbound ? EngineState.Pushing : EngineState.Cruising;
 
                 DartCloseUp dart = flier.Model;
                 dart.gameObject.SetActive(true);
-                dart.Place(flier.From, turn);
-                dart.transform.localScale = Vector3.one * Size(flier);
+                float t = -flier.Lag;
+                Vector3 heading = Heading(flier, t);
+                dart.Place(Point(flier, t) + Side(heading) * flier.Offset, Turn(heading));
+                dart.transform.localScale = Vector3.one * Size(flier, t);
                 dart.Engine = flier.Engine;
+                dart.Bank = 0f;
                 placed++;
             }
         }
+
+        // Across a patch, and up it, by a share of it.
+        static float PatchX(Rect patch, float share) => patch.x + patch.width * share;
+        static float PatchY(Rect patch, float share) => patch.y + patch.height * share;
+
+        // Just past the side edge beside a patch: the right for one on the right of the view, the left for one on the
+        // left.
+        float SideX(Rect patch) => patch.center.x >= 0.5f ? 1f + overEdge : -overEdge;
 
         static bool Usable(Rect patch) => patch.width > 0f && patch.height > 0f;
 
@@ -224,7 +291,8 @@ namespace Squadra
             return free;
         }
 
-        // On along its way, past its end while it lingers out of sight; a patrol brakes as it nears the base.
+        // On along its way, past its end while it lingers out of sight, banking into its turn; a patrol coming home
+        // brakes as it nears the base.
         void Fly(Flier flier, float deltaTime)
         {
             if (!flier.Flying) return;
@@ -237,11 +305,14 @@ namespace Squadra
                 return;
             }
 
-            float t = flier.Age / flier.Seconds;
+            float t = flier.Age / flier.Seconds - flier.Lag;
+            Vector3 heading = Heading(flier, t);
+            Vector3 side = Side(heading);
             Transform dart = flier.Model.transform;
-            dart.position = flier.From + flier.Way * t;
-            dart.localScale = Vector3.one * Size(flier);
-            if (!flier.Outbound)
+            dart.SetPositionAndRotation(Point(flier, t) + side * flier.Offset, Turn(heading));
+            dart.localScale = Vector3.one * Size(flier, t);
+            flier.Model.Bank = Bank(flier, t, heading, side);
+            if (flier.Course == Course.Homebound)
             {
                 EngineState engine = t >= brakeFrom ? EngineState.Braking : EngineState.Cruising;
                 if (engine != flier.Engine)
@@ -254,11 +325,59 @@ namespace Squadra
             flier.Model.Advance(deltaTime);
         }
 
-        // Full size but for the far end of its way, where it shrinks away to nothing, or grows out of it.
-        float Size(Flier flier)
+        // Where the curve is t of the way along: before its start and past its end it runs on straight.
+        static Vector3 Point(Flier flier, float t)
         {
-            float t = flier.Age / flier.Seconds;
-            float fromFar = flier.Outbound ? 1f - t : t;
+            if (t < 0f) return flier.Start + 2f * t * (flier.Bend - flier.Start);
+            if (t > 1f) return flier.End + 2f * (t - 1f) * (flier.End - flier.Bend);
+            float u = 1f - t;
+            return u * u * flier.Start + 2f * u * t * flier.Bend + t * t * flier.End;
+        }
+
+        // How fast and which way the curve runs t of the way along, in units a share of the way.
+        static Vector3 Heading(Flier flier, float t)
+        {
+            t = Mathf.Clamp01(t);
+            return 2f * (1f - t) * (flier.Bend - flier.Start) + 2f * t * (flier.End - flier.Bend);
+        }
+
+        // The Dart's right, level with the view, for a heading.
+        Vector3 Side(Vector3 heading)
+        {
+            Vector3 side = Vector3.Cross(view.transform.up, heading);
+            float size = side.magnitude;
+            return size > 1e-4f ? side / size : view.transform.right;
+        }
+
+        // Nose along the heading, top up the view, or toward the camera when it flies straight up or down it.
+        Quaternion Turn(Vector3 heading)
+        {
+            if (heading.sqrMagnitude < 1e-8f) heading = view.transform.forward;
+            Vector3 up = Vector3.Cross(heading, view.transform.up).sqrMagnitude > 1e-6f * heading.sqrMagnitude
+                ? view.transform.up
+                : -view.transform.forward;
+            return Quaternion.LookRotation(heading, up) * ModelTurn;
+        }
+
+        // Into the turn, by how fast it turns there: none on the straight before its start and past its end.
+        float Bank(Flier flier, float t, Vector3 heading, Vector3 side)
+        {
+            if (t <= 0f || t >= 1f) return 0f;
+
+            float pace = heading.magnitude;
+            if (pace < 1e-4f) return 0f;
+            Vector3 swing = 2f * (flier.Start - 2f * flier.Bend + flier.End);
+            float degreesPerSecond = Vector3.Dot(swing, side) / pace / flier.Seconds * Mathf.Rad2Deg;
+            return degreesPerSecond * bankPerTurn;
+        }
+
+        // Full size but for the far end of its way, where it shrinks away to nothing, or grows out of it; a patrol
+        // passing across keeps its size, both its ends out of view.
+        float Size(Flier flier, float t)
+        {
+            if (flier.Course == Course.Passing) return dartSize;
+
+            float fromFar = flier.Course == Course.Outbound ? 1f - t : t;
             float grown = Mathf.Clamp01(fromFar / Mathf.Max(0.01f, fadeShare));
             return dartSize * grown * grown * (3f - 2f * grown);
         }
