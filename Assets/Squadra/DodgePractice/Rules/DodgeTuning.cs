@@ -157,7 +157,9 @@ namespace Squadra.DodgePractice
         /// <summary>The streak from which a calm stretch can send a crossfire.</summary>
         public int CrossfireFromStreak { get; set; } = 10;
 
-        /// <summary>How far into a manoeuvre the Dart may be and still count as centered for an incoming Orb.</summary>
+        /// <summary>
+        /// How far off an incoming Orb's line the Dart may be, as a share of a move's travel, and still catch it.
+        /// </summary>
         public double CatchTolerance { get; set; } = 0.1d;
 
         /// <summary>Dodge experience for every threat that misses the Dart.</summary>
@@ -322,6 +324,29 @@ namespace Squadra.DodgePractice
         public DodgeSpot SpotOf(DartPose pose)
         {
             return pose.Amount >= ReachAmount - ReachSlack ? DodgeControls.SpotOf(pose.Manoeuvre) : DodgeSpot.Center;
+        }
+
+        /// <summary>
+        /// True when a Dart in <paramref name="pose"/> catches an Orb from <paramref name="lane"/> as it arrives: when
+        /// it is no further off the Orb's line than <see cref="CatchTolerance"/> of a move's travel. An Orb flies a
+        /// bolt's line through the Dart's middle: from the side along the middle row, which a roll slides along and
+        /// only a lift or a lower leaves; from below up the middle column, which only a roll leaves; from ahead to the
+        /// middle alone, which any move leaves. What is left of a cut return counts by where it puts the Dart, as drawn.
+        /// </summary>
+        public bool Catches(DodgeLane lane, DartPose pose)
+        {
+            double offRow = Math.Abs(pose.Lift) / LiftTravel;
+            double offColumn = Math.Abs(pose.Slide) / SlideTravel;
+            switch (lane)
+            {
+                case DodgeLane.Left:
+                case DodgeLane.Right:
+                    return offRow <= CatchTolerance;
+                case DodgeLane.Below:
+                    return offColumn <= CatchTolerance;
+                default:
+                    return Math.Max(offRow, offColumn) <= CatchTolerance;
+            }
         }
 
         // Out at full speed, easing into the spot.

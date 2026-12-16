@@ -17,7 +17,7 @@ namespace Squadra.DodgePractice
     /// a salvo only by the move into its gap. A miss earns dodge experience and one more in the streak, or two and
     /// an Orb when a move that escapes it was started in its last call, the moment just before it arrives; a hit resets the streak and the
     /// pace for new launches (the next threat comes at base speed after the starting gap, while those already on
-    /// their way keep theirs); an Orb is caught by a centered Dart. As the streak rises, launches come faster and closer
+    /// their way keep theirs); an Orb is caught by a Dart still on its line. As the streak rises, launches come faster and closer
     /// together, but never so close that one asks for a response before the latest valid response to the one
     /// before could have returned the Dart to the middle.
     ///
@@ -450,8 +450,8 @@ namespace Squadra.DodgePractice
             int xp = 0;
             if (incoming.Kind == IncomingKind.Orb)
             {
-                // Caught only by a Dart truly centered: what is left of a cut return counts too.
-                result = Math.Max(pose.Amount, pose.Trailing) <= tuning.CatchTolerance ? DodgeResult.Caught : DodgeResult.Missed;
+                // Caught by a Dart still on the Orb's line, wherever a move along it has taken it.
+                result = tuning.Catches(incoming.Lane, pose) ? DodgeResult.Caught : DodgeResult.Missed;
                 if (result == DodgeResult.Caught) xp = EarnOrb();
             }
             else if (incoming.Covers(tuning.SpotOf(pose)))

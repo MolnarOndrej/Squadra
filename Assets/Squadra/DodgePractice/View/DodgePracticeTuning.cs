@@ -91,7 +91,8 @@ namespace Squadra
         [SerializeField, Range(0f, 1f)] float crossfireChance = 0.25f;
         [Tooltip("The streak from which a calm stretch can send a crossfire.")]
         [SerializeField] int crossfireFromStreak = 10;
-        [Tooltip("How far into a manoeuvre the Dart may be, from 0 to 1, and still catch an incoming Orb. Keep it under the reach amount.")]
+        [Tooltip("How far off an incoming Orb's line the Dart may be, as a share of a move's travel from 0 to 1, and still catch it. "
+            + "A move along its line, such as a roll for one from the side, does not count. Keep it under the reach amount.")]
         [SerializeField, Range(0f, 0.99f)] float catchTolerance = 0.1f;
         [Tooltip("Dodge experience for every threat that misses the Dart.")]
         [SerializeField] int dodgeXp = 10;
