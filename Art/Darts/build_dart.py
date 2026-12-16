@@ -9,7 +9,8 @@ Options after `--`: `--no-render` only saves the .blend file, the export and the
 renders into another folder, with the maps in its `textures` folder, without saving the .blend, the export or
 the textures (for looking before replacing them); `--compare <dir>` only renders the views compared with the concept into that
 folder, from the model before its detail and bakes, which is quick; `--map-picture` only renders the picture the
-detail map is drawn on (renders/detail/model-top.png, or under `--renders`), also quick.
+detail map is drawn on (renders/detail/model-top.png, or under `--renders`), also quick; `--bake-cache <file>`
+also saves what the bake gives the finish, so dart_finish.py can compose the maps again in seconds without baking.
 
 The surface detail comes from detail-map-model.json, drawn on that picture with
 Art/ConceptToModel/part_map_editor.py.
@@ -22,8 +23,10 @@ What it writes (see Art/Darts/README.md for how to read the pictures):
     Art/Darts/renders/a/*.png             close-ups, parts, gameplay-size colors, banking, the comparison with
                                           today's Darts, and the comparisons with the concept
     Assets/Squadra/Visuals/Models/Dart/Dart.fbx
-    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask}.png
-                                          the close-up model and its maps, for the Dart look
+    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask,Normal,Finish}.png
+                                          the close-up model and its maps, for the Dart look; the finish
+                                          (wear, grime, markings) is composed by dart_finish.py, the markings
+                                          drawn by make_markings.py
 
 The specifications are specifications/dart-look-stage-1-concept-spec.md (the design) and
 specifications/dart-look-stage-2-close-up-model-spec.md (the close-up model). A change made by hand in the
@@ -49,6 +52,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # cache, so nothing is left beside it in the repository.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(HERE, "..", "ConceptToModel"))
+sys.path.insert(0, HERE)
+import dart_finish  # noqa: E402
 from blender_model import (PLAYER_COLORS, STUDIO_BACKGROUND, VOID, Part, add_camera, battlefield_rig,  # noqa: E402
                            bmesh_object, carve, compare_with_concept, empty, enlarge, hex_linear, join,
                            load_rgb, make_material, mirror_y, mirrored, oriented_box, render, render_cell,
@@ -94,6 +99,10 @@ BAKE_MARGIN = TEXTURE_SIZE * 6 // 2048
 PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLOW, SHIELD_NODE, MARKER, \
     LABEL, LEADER, THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER, THRUSTER_VANES_TOP, THRUSTER_VANES_UNDER = range(16)
 MATERIAL_COUNT = 16
+# The finish (dart_finish.py) knows the surfaces by these numbers.
+assert (dart_finish.PAINT, dart_finish.GUNMETAL, dart_finish.GRAPHITE, dart_finish.HEAT_RIM, dart_finish.NOZZLE_INSIDE,
+        dart_finish.SHIELD_NODE, dart_finish.SURFACE_COUNT) == (PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE,
+                                                               SHIELD_NODE, MATERIAL_COUNT)
 
 # The guns' charge glow has a color of its own: not an owner's, not the sensor eye's cyan, not the engine's
 # hot white. Per-Dart battles will give shots one look and the charge glow follows it; until then this
@@ -1165,11 +1174,16 @@ def build_plume(name, materials, parent, location, turn, radius, shape):
                 loop[uv].uv = (u / segments, v / rings)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     # The root's cap, so a plume seen from behind is filled: on vertices of its own, so it stays flat and never
-    # shows as a bright line seen edge on.
-    cap = bm.faces.new([bm.verts.new(v.co) for v in reversed(grid[0])])
-    cap.material_index = PLUME_INDEX
-    for loop in cap.loops:
-        loop[uv].uv = (0.5, 0.0)
+    # shows as a bright line seen edge on. A fan round a middle vertex, its u running from 0 in the middle to 1 at
+    # the rim and its v at -1, which marks it as the cap: the plume's shader shades it from a hot core in the
+    # middle out to nothing at the rim, as a plume seen down its length glows, not as one even disc.
+    middle = bm.verts.new((0.0, 0.0, 0.0))
+    rim = [bm.verts.new(v.co) for v in grid[0]]
+    for s in range(segments):
+        cap = bm.faces.new((middle, rim[(s + 1) % segments], rim[s]))
+        cap.material_index = PLUME_INDEX
+        for loop, u in zip(cap.loops, (0.0, 1.0, 1.0)):
+            loop[uv].uv = (u, -1.0)
     bm.normal_update()
     obj = bmesh_object(name, bm, materials + [plume_material()])
     for polygon in obj.data.polygons:
@@ -1834,9 +1848,10 @@ def bake_maps(root, edges):
         images[quantity] = bake_occlusion(lows, quantity, distance)
     print("Squadra: baked the occlusion in %.0f s" % (time.time() - started))
 
-    # Where each texel lies on the model and which way its face looks, for the light edges.
+    # Where each texel lies on the model, which way its face looks and which surface it is: for the light edges
+    # and the finish (dart_finish.py).
     setup_bake(1)
-    for quantity in ("position", "normal"):
+    for quantity in ("position", "normal", "surface"):
         image = images[quantity] = bake_image("Bake." + quantity)
         materials = []
         for index in range(MATERIAL_COUNT):
@@ -1846,8 +1861,10 @@ def bake_maps(root, edges):
             # Both kept positive, as an emission's color.
             if quantity == "position":
                 n.emit(n.vector("ADD", geometry.outputs["Position"], (POSITION_OFFSET,) * 3))
-            else:
+            elif quantity == "normal":
                 n.emit(n.vector("ADD", n.scale(geometry.outputs["True Normal"], 0.5), (0.5, 0.5, 0.5)))
+            else:
+                n.emit((index + 0.5) / MATERIAL_COUNT)
             n.target(image)
             materials.append(material)
         saved = with_materials(lows, materials)
@@ -1864,8 +1881,9 @@ def bake_maps(root, edges):
         arrays[quantity] = pixels.reshape(TEXTURE_SIZE, TEXTURE_SIZE, 4)[::-1].copy()
         bpy.data.images.remove(image)
     print("Squadra: baked the positions in %.0f s" % (time.time() - started))
-    arrays["edge_light"] = edge_light(arrays.pop("position")[:, :, :3] - POSITION_OFFSET, arrays.pop("normal"),
-                                      visible_edges(edges, lows))
+    arrays["position"] = arrays["position"][:, :, :3] - POSITION_OFFSET
+    arrays["edge_light"], arrays["edge_distance"] = edge_light(arrays["position"], arrays["normal"],
+                                                               visible_edges(edges, lows))
     print("Squadra: baked the maps in %.0f s" % (time.time() - started))
     return arrays
 
@@ -1917,6 +1935,9 @@ EDGE_FACE_MATCH = 0.97
 # piece) carries no light: there the contact shading darkens instead.
 EDGE_CLEARANCE = 0.0015
 EDGE_CANDIDATES = 48         # how many of a texel's nearest edge points are tried
+# How far from an edge the finish looks for it, wearing the paint off (dart_finish.py): chips 2 to 5 mm across are
+# 2 to 3 pixels in Dodge Practice and over a dozen at the Showcase's closest view.
+WEAR_REACH = dart_finish.WEAR_REACH
 
 
 def convex_edges(objects):
@@ -1976,17 +1997,20 @@ def cells_near(points, size):
 
 
 def edge_light(position, normal, points):
-    """The light edges' mask over the atlas (rows from the top), from each texel's position and face normal."""
+    """The light edges' mask over the atlas (rows from the top), from each texel's position and face normal; and
+    each texel's distance to that edge, out to WEAR_REACH (WEAR_REACH where none is nearer), where the finish
+    wears the paint off (dart_finish.py)."""
     tree = KDTree(len(points))
     for i, (p, _, _) in enumerate(points):
         tree.insert(p, i)
     tree.balance()
     mask = np.zeros((TEXTURE_SIZE, TEXTURE_SIZE), np.float32)
+    reach = np.full((TEXTURE_SIZE, TEXTURE_SIZE), WEAR_REACH, np.float32)
     facing = normal[:, :, :3] * 2.0 - 1.0
     # Only the texels on the model (an empty texel's normal is not a unit vector) and within reach of an edge, found
-    # first through a grid of cells EDGE_LIGHT_FADE wide: the tree is slow to answer for a point far from every edge.
-    near = cells_near([p for p, _, _ in points], EDGE_LIGHT_FADE)
-    keys = cell_keys(np.floor(position / EDGE_LIGHT_FADE).astype(np.int64))
+    # first through a grid of cells WEAR_REACH wide: the tree is slow to answer for a point far from every edge.
+    near = cells_near([p for p, _, _ in points], WEAR_REACH)
+    keys = cell_keys(np.floor(position / WEAR_REACH).astype(np.int64))
     rows, cols = np.nonzero((np.abs(np.linalg.norm(facing, axis=2) - 1.0) < 0.05) & np.isin(keys, near))
     for row, col, co, n in zip(rows.tolist(), cols.tolist(), position[rows, cols].tolist(),
                                facing[rows, cols].tolist()):
@@ -1994,36 +2018,44 @@ def edge_light(position, normal, points):
         # The nearest edge this texel's face belongs to, among the nearest points (in order of distance): the
         # points within reach can number hundreds round a small part, so not all of them.
         for _, index, distance in tree.find_n(co, EDGE_CANDIDATES):
-            if distance >= EDGE_LIGHT_FADE:
+            if distance >= WEAR_REACH:
                 break
             _, n1, n2 = points[index]
             out = (n1 + n2).normalized()
             if max(n.dot(n1), n.dot(n2)) >= EDGE_FACE_MATCH or n.dot(out) >= n1.dot(out) - 0.01:
                 t = min(max((distance - EDGE_LIGHT_FULL) / (EDGE_LIGHT_FADE - EDGE_LIGHT_FULL), 0.0), 1.0)
                 mask[row, col] = 1.0 - t * t * (3.0 - 2.0 * t)
+                reach[row, col] = distance
                 break
-    return mask
+    return mask, reach
 
 
 def textures(arrays):
-    """The three maps the Dart look's hull material reads, as linear arrays (rows from the top):
+    """The four maps the Dart look's hull material reads, as linear arrays (rows from the top), with the finish
+    composed over the surfaces (dart_finish.textures says what each channel holds):
 
     - base color: RGB the base color (white where painted), A the paint;
     - mask: R metallic, G ambient occlusion (the broad and the contact shading together), B the light edges, A
       smoothness (as URP's Lit reads metallic and smoothness);
-    - normal: the detail map's grooves and screw heads, in tangent space (Y up, as Unity reads it).
+    - normal: the detail map's grooves and screw heads, in tangent space (Y up, as Unity reads it);
+    - finish: R wear, G grime, B the light stencils, A the hazard chevrons' yellow.
 
     The edges' bevels are not in the normal map: they are in the mesh itself, where they stay crisp."""
-    base = arrays["color"].copy()
-    base[:, :, 3] = arrays["paint"][:, :, 0]
-    mask = np.zeros_like(base)
-    mask[:, :, 0] = arrays["metallic"][:, :, 0]
-    mask[:, :, 1] = arrays["occlusion"][:, :, 0] * arrays["contact"][:, :, 0]
-    mask[:, :, 2] = arrays["edge_light"]
-    mask[:, :, 3] = 1.0 - arrays["roughness"][:, :, 0]
-    normal = np.ones_like(base)
-    normal[:, :, :3] = arrays["relief"][:, :, :3]
-    return {"BaseColor": base, "Mask": mask, "Normal": normal}
+    return dart_finish.textures(arrays, read_markings())
+
+
+MARKINGS = os.path.join(HERE, "markings.png")
+
+
+def read_markings():
+    """The markings picture (make_markings.py) as an array, rows from the top, in 0..1."""
+    image = bpy.data.images.load(MARKINGS)
+    image.colorspace_settings.name = "Non-Color"
+    width, height = image.size
+    pixels = np.empty(width * height * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    bpy.data.images.remove(image)
+    return pixels.reshape(height, width, 4)[::-1, :, :3].copy()
 
 
 def encode_srgb(rgb):
@@ -2058,6 +2090,14 @@ def preview_images(maps, saved):
     return images
 
 
+# The finish's colors at the hull shader's defaults (DartHull.shader), linear.
+FINISH_STENCIL = hex_linear(0xD9D6CC)
+FINISH_HAZARD = hex_linear(0xF2B31A)
+FINISH_WEAR = hex_linear(0xBFC2C7)
+FINISH_GRIME = hex_linear(0x1F1C1A)
+FINISH_GRIME_STRENGTH = 0.7
+
+
 def hull_material(images):
     """The hull's material in Blender, reading the maps as the Dart look's shader does: the base color
     multiplied by the paint where the paint shows, metallic and smoothness from the mask, its occlusion
@@ -2071,17 +2111,31 @@ def hull_material(images):
         n.link(uv, node.inputs["Vector"])
         return node
 
-    base, mask = texture("BaseColor"), texture("Mask")
+    base, mask, finish = texture("BaseColor"), texture("Mask"), texture("Finish")
     paint = n.node("ShaderNodeRGB", name="Paint")
     paint.outputs[0].default_value = (*hex_linear(0x3FA9FF), 1.0)
     channels = n.node("ShaderNodeSeparateColor")
     n.link(mask.outputs["Color"], channels.inputs["Color"])
+    layers = n.node("ShaderNodeSeparateColor")
+    n.link(finish.outputs["Color"], layers.inputs["Color"])
     tint = n.mix((1.0, 1.0, 1.0), paint.outputs[0], base.outputs["Alpha"])
-    albedo = n.scale(n.vector("MULTIPLY", base.outputs["Color"], tint), channels.outputs["Green"])
+    albedo = n.vector("MULTIPLY", base.outputs["Color"], tint)
+    # The finish as the hull's shader lays it on, at its default colors: the stencils, the chevrons' yellow, the
+    # wear down to bare metal (half as much on the bare metal) and the grime over all.
+    albedo = n.mix(albedo, FINISH_STENCIL, layers.outputs["Blue"])
+    albedo = n.mix(albedo, FINISH_HAZARD, finish.outputs["Alpha"])
+    wear = n.math("MULTIPLY", layers.outputs["Red"], n.math("MULTIPLY_ADD", base.outputs["Alpha"], 0.5, 0.5))
+    albedo = n.mix(albedo, FINISH_WEAR, wear)
+    grime = n.math("MULTIPLY", layers.outputs["Green"], FINISH_GRIME_STRENGTH)
+    albedo = n.scale(n.mix(albedo, FINISH_GRIME, grime), channels.outputs["Green"])
+    metallic = n.math("ADD", channels.outputs["Red"],
+                      n.math("MULTIPLY", wear, n.math("SUBTRACT", 1.0, channels.outputs["Red"])))
+    roughness = n.math("SUBTRACT", 1.0, mask.outputs["Alpha"])
+    roughness = n.math("MINIMUM", n.math("MULTIPLY_ADD", grime, 0.3, roughness), 1.0)
     bsdf = n.node("ShaderNodeBsdfPrincipled")
     n.link(albedo, bsdf.inputs["Base Color"])
-    n.link(channels.outputs["Red"], bsdf.inputs["Metallic"])
-    n.link(n.math("SUBTRACT", 1.0, mask.outputs["Alpha"]), bsdf.inputs["Roughness"])
+    n.link(metallic, bsdf.inputs["Metallic"])
+    n.link(roughness, bsdf.inputs["Roughness"])
     normal = n.node("ShaderNodeNormalMap", space="TANGENT", uv_map="UVMap")
     n.link(texture("Normal").outputs["Color"], normal.inputs["Color"])
     n.link(normal.outputs["Normal"], bsdf.inputs["Normal"])
@@ -2335,6 +2389,28 @@ def export_dart(root):
                              add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
 
 
+def save_bake_cache(baked, path):
+    """What the bake gives the finish (dart_finish.py), saved so the finish can be composed again in seconds with
+    plain Python, without baking: `python Art/Darts/dart_finish.py <cache> <dir>`."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    np.savez(path, **{name: (array if name == "position" else array.astype(np.float16))
+                      for name, array in cache_arrays(baked).items()})
+    print("Squadra: saved the bake for the finish in " + path)
+
+
+def cache_arrays(baked):
+    """The baked arrays the maps are made of, one channel each where one is enough."""
+    arrays = {}
+    for name, array in baked.items():
+        if array.ndim == 2:
+            arrays[name] = array
+        elif name in ("color", "relief", "normal", "position"):
+            arrays[name] = array[:, :, :3]
+        else:
+            arrays[name] = array[:, :, 0]
+    return arrays
+
+
 def count_vertices(root):
     meshes = [o for o in root.children_recursive if o.type == "MESH"]
     return {o.name: len(o.data.vertices) for o in meshes}
@@ -2357,7 +2433,10 @@ def main():
     edges = convex_edges(lows)
     finish_low(lows)
     unwrap(lows)
-    maps = textures(bake_maps(root, edges))
+    baked = bake_maps(root, edges)
+    if "--bake-cache" in args:
+        save_bake_cache(baked, args[args.index("--bake-cache") + 1])
+    maps = textures(baked)
     saving = "--renders" not in args
     # Beside the trial renders, the trial maps, to look at; otherwise the maps for Unity.
     save_textures(maps, TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"))

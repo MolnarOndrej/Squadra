@@ -1,0 +1,295 @@
+"""The Dart's finish: a working drone's painted metal, used but well maintained, as the finish concept
+(reference/dart-finish-concept-*.png) paints it. Composed from what build_dart.py's bake gives about every texel
+of the atlas (where it lies on the model, which way it faces, which surface it is, how occluded it is, how far it
+is from a convex edge) and from the markings picture (make_markings.py).
+
+It makes the maps the Dart look's hull material reads (build_dart.textures calls `textures`):
+
+- base color: RGB the surface's color (white where painted, so the owner's paint shows as chosen) with its tone
+  varied across panels, the metal's brushed streaks, the heat's tempering colors round the engine and the black of
+  the hazard chevrons; A the paint;
+- mask: R metallic (none under the stencil paint), G ambient occlusion, B the light edges, A smoothness (varied
+  across the surface, matte under the stencils);
+- normal: the detail's grooves and screw heads;
+- finish: R wear (the paint and the stencils worn to bare metal along exposed edges; on the bare metal, its edges
+  polished), G grime (dirt in the recesses, streaks running back over the top, soot behind the engine and at the
+  muzzles), B the light stencils, A the yellow of the hazard chevrons. The hull's shader lays these on (the
+  stencils' and the wear's colors are its own), so they are tuned in Unity without baking again.
+
+Every effect is sized for the views the player has: chips and streaks at least 2 mm across, 2 to 3 pixels where
+Dodge Practice shows the Dart about 400 pixels wide, so they read as wear and not as grain.
+
+Run alone, from the repository root with Python, numpy and Pillow, it composes the maps again from a bake saved
+by `build_dart.py -- --bake-cache <file>`, in seconds, to tune the finish:
+
+    python Art/Darts/dart_finish.py <cache.npz> <output dir>
+"""
+
+import os
+import sys
+
+import numpy as np
+
+# The surfaces, in build_dart.py's order (it checks they match).
+PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLOW, SHIELD_NODE = range(9)
+SURFACE_COUNT = 16
+WORN = (PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, SHIELD_NODE)      # what wears and gathers dirt
+MARKED = (PAINT, GUNMETAL, GRAPHITE)                           # what the stencils are painted on
+
+# As build_dart.py places them.
+ENGINE_FRONT = -0.377        # the engine collar's front, on the axis
+BELL_RIM = ENGINE_FRONT - 0.0845     # the bell's rim
+# The engine's tempered bands, from the collar's front (0) to the bell's rim (1), linear: dark bronze, copper over
+# the collar, bronze where the bell comes out of it, purple, blue, the lip's darker bronze.
+TEMPER_AT = [0.0, 0.30, 0.58, 0.72, 0.88, 1.0]
+TEMPER = [(0.20, 0.12, 0.06), (0.40, 0.21, 0.08), (0.30, 0.15, 0.07), (0.17, 0.08, 0.22), (0.07, 0.11, 0.32),
+          (0.16, 0.09, 0.05)]
+MUZZLES = [(0.290, 0.047, 0.0070), (0.290, -0.047, 0.0070)]
+
+# The markings picture (make_markings.py): its area, (left x, top y, width, height), and scale.
+MARKINGS_AREA = (-0.53, 0.34, 1.06, 0.68)
+MARKINGS_SCALE = 4000
+MARKINGS_FACING = 0.35       # projected from above onto faces whose normal leans up at least this much
+
+WEAR_REACH = 0.0060          # as build_dart.WEAR_REACH: edge distances stop here
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Noise in the model's own space, so it keeps one size over the whole hull whatever the atlas does, and the same
+# on every run.
+
+def _hash(ix, iy, iz, seed):
+    h = (ix.astype(np.uint32) * np.uint32(374761393) + iy.astype(np.uint32) * np.uint32(668265263)
+         + iz.astype(np.uint32) * np.uint32(2246822519) + np.uint32(seed * 3266489917 & 0xFFFFFFFF))
+    h = (h ^ (h >> np.uint32(13))) * np.uint32(1274126177)
+    h = h ^ (h >> np.uint32(16))
+    return (h & np.uint32(0xFFFFFF)).astype(np.float32) / np.float32(0xFFFFFF)
+
+
+def value_noise(points, frequency, seed):
+    """Smooth value noise in [0, 1] at the points (N×3, model units); frequency per unit, one or per axis."""
+    p = points * np.asarray(frequency, np.float32)
+    i = np.floor(p)
+    f = p - i
+    u = f * f * (3.0 - 2.0 * f)
+    i = i.astype(np.int64)
+    ix, iy, iz = i[:, 0], i[:, 1], i[:, 2]
+    ux, uy, uz = u[:, 0], u[:, 1], u[:, 2]
+    result = np.zeros(len(points), np.float32)
+    for dx in (0, 1):
+        wx = ux if dx else 1.0 - ux
+        for dy in (0, 1):
+            wy = uy if dy else 1.0 - uy
+            for dz in (0, 1):
+                wz = uz if dz else 1.0 - uz
+                result += wx * wy * wz * _hash(ix + dx, iy + dy, iz + dz, seed)
+    return result
+
+
+def fbm(points, frequency, seed, octaves=3):
+    """Value noise over several octaves, each twice as fine and half as strong, in [0, 1]."""
+    total = np.zeros(len(points), np.float32)
+    weight, norm = 1.0, 0.0
+    frequency = np.asarray(frequency, np.float32)
+    for octave in range(octaves):
+        total += weight * value_noise(points, frequency * (2 ** octave), seed + 17 * octave)
+        norm += weight
+        weight *= 0.5
+    return total / norm
+
+
+def smoothstep(edge0, edge1, x):
+    t = np.clip((x - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# The finish
+
+def sample_markings(markings, position):
+    """The markings picture (H×W×3, 0..1) at each point's place from above, bilinear."""
+    height, width = markings.shape[:2]
+    col = (position[:, 0] - MARKINGS_AREA[0]) * MARKINGS_SCALE - 0.5
+    row = (MARKINGS_AREA[1] - position[:, 1]) * MARKINGS_SCALE - 0.5
+    c0 = np.clip(np.floor(col).astype(np.int64), 0, width - 2)
+    r0 = np.clip(np.floor(row).astype(np.int64), 0, height - 2)
+    fc = np.clip(col - c0, 0.0, 1.0)[:, None]
+    fr = np.clip(row - r0, 0.0, 1.0)[:, None]
+    top = markings[r0, c0] * (1.0 - fc) + markings[r0, c0 + 1] * fc
+    bottom = markings[r0 + 1, c0] * (1.0 - fc) + markings[r0 + 1, c0 + 1] * fc
+    inside = ((col >= 0) & (col < width - 1) & (row >= 0) & (row < height - 1))[:, None]
+    return np.where(inside, top * (1.0 - fr) + bottom * fr, 0.0)
+
+
+def compose(baked, markings):
+    """The finish's layers over the atlas, from the bake (H×W arrays, or H×W×3 for color, position and normal):
+    tone and heat (RGB multipliers of the base color), black, gloss shift, stencil (metallic and gloss under it)
+    and the finish map's four channels."""
+    size = baked["paint"].shape[:2]
+    facing = baked["normal"][:, :, :3].astype(np.float32) * 2.0 - 1.0
+    on = np.abs(np.linalg.norm(facing, axis=2) - 1.0) < 0.05
+    surface = np.clip((baked["surface"].astype(np.float32) * SURFACE_COUNT).astype(np.int64), 0, SURFACE_COUNT - 1)
+    rows, cols = np.nonzero(on)
+    pos = baked["position"][rows, cols, :3].astype(np.float32)
+    nrm = facing[rows, cols]
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    kind = surface[rows, cols]
+    paint = baked["paint"][rows, cols].astype(np.float32)
+    occlusion = (baked["occlusion"][rows, cols] * baked["contact"][rows, cols]).astype(np.float32)
+    edge = np.clip(baked["edge_distance"][rows, cols].astype(np.float32) / WEAR_REACH, 0.0, 1.0)
+    worn = np.isin(kind, WORN)
+    metal = worn & (kind != PAINT)
+
+    # The paint's tone: a soft unevenness from panel to panel and within each, and a little lighter and more
+    # faded where it faces up, toward the light it has stood in.
+    tone = np.ones(len(pos), np.float32)
+    broad = fbm(pos, 3.5, 11, 2)
+    fine = fbm(pos, 16.0, 23, 2)
+    up = np.clip(nrm[:, 2], 0.0, 1.0)
+    # The paint's base color is white, so its tone only darkens: it stays at or below 1.
+    paint_tone = 0.76 + 0.21 * broad + 0.05 * (fine - 0.5) + 0.02 * up
+    # The bare metal: a broader unevenness and fine streaks along the length, as brushed and handled metal.
+    brushed = fbm(pos, (4.0, 90.0, 90.0), 31, 2)
+    metal_tone = 0.86 + 0.24 * fbm(pos, 7.0, 37, 2) + 0.12 * (brushed - 0.5)
+    tone = np.where(kind == PAINT, paint_tone, np.where(metal, metal_tone, 1.0))
+
+    # Heat round the engine: the housing's metal tempered from straw and bronze to blue and purple the nearer the
+    # bell, as hot steel colors (the collar and the bell take bands of their own, below).
+    radius = np.linalg.norm(pos[:, 1:3], axis=1)
+    heat = smoothstep(ENGINE_FRONT + 0.035, ENGINE_FRONT - 0.07, pos[:, 0]) * (1.0 - smoothstep(0.045, 0.085, radius))
+    heat *= metal & (kind != HEAT_RIM)
+    heat *= 0.75 + 0.5 * fbm(pos, 30.0, 41, 2)
+    straw = np.array([1.18, 1.0, 0.78], np.float32)
+    temper = np.array([0.88, 0.80, 1.20], np.float32)
+    tint = np.where((heat > 0.55)[:, None], straw + (temper - straw) * smoothstep(0.55, 1.0, heat)[:, None],
+                    1.0 + (straw - 1.0) * smoothstep(0.0, 0.55, heat)[:, None])
+    tint = np.where((heat > 0.0)[:, None], tint, 1.0)
+
+    # The collar and the bell's outside tempered in bands as the concept paints them: dark bronze at the collar's
+    # front, copper over it, then purple and blue down the bell toward the rim, the lip itself darker bronze. Their
+    # own colors, not a tint, as their metal is too dark for a tint to show; uneven, so the bands are never rings
+    # drawn with a compass.
+    along = np.clip((ENGINE_FRONT - pos[:, 0]) / (ENGINE_FRONT - BELL_RIM), 0.0, 1.0)
+    along = np.clip(along + 0.12 * (fbm(pos, 70.0, 43, 2) - 0.5), 0.0, 1.0)
+    outward = np.sum(nrm[:, 1:3] * pos[:, 1:3], axis=1) / np.maximum(radius, 1e-6) > 0.2
+    # Within the collar's radius (0.070), so the clamps and the hull's housing beside the engine keep their metal.
+    bell = (pos[:, 0] < ENGINE_FRONT) & (radius > 0.050) & (radius < 0.0712) & outward
+    bell &= np.isin(kind, (HEAT_RIM, GRAPHITE, GUNMETAL))
+    temper = np.empty((len(pos), 3), np.float32)
+    for channel in range(3):
+        temper[:, channel] = np.interp(along, TEMPER_AT, [stop[channel] for stop in TEMPER])
+    tempered = np.where(bell, np.where(kind == HEAT_RIM, 0.9, 0.55), 0.0).astype(np.float32)
+
+    # The gloss: a little unevenness everywhere, so no surface has one even sheen.
+    gloss = (0.10 * (fbm(pos, 9.0, 47, 2) - 0.5) + 0.04 * (fine - 0.5)) * worn
+
+    # Wear: paint chipped along the exposed edges down to bare metal, in broken runs of chips rather than a line,
+    # more on the leading edges and on some stretches than others, so most of an edge keeps its paint; on the
+    # bare metal, the same chips rubbed bright. Plus a few scuffs on the open panels. A line of wear along every
+    # edge reads as an outline drawn round each part, the look of a cheap model.
+    close = (1.0 - edge) ** 2.0
+    leading = 0.8 + 0.4 * np.clip(nrm[:, 0], 0.0, 1.0)
+    amount = smoothstep(0.28, 0.68, fbm(pos, 9.0, 53, 2)) * leading
+    chips = fbm(pos, 230.0, 59, 3)
+    runs = smoothstep(0.36, 0.56, fbm(pos, 45.0, 57, 2))
+    wear = smoothstep(0.54, 0.60, close * amount * runs + 0.55 * (chips - 0.5))
+    scuffs = smoothstep(0.74, 0.80, fbm(pos, 70.0, 61, 3)) * smoothstep(0.62, 0.78, fbm(pos, 5.0, 67, 2)) * up
+    wear = np.maximum(wear, 0.7 * scuffs * (kind == PAINT))
+    # Fine scratches over the open paint, along the airflow, in patches: lines in the Showcase's close views, and
+    # in Dodge Practice, too fine to see one by one, only the paint a little lighter where they gather.
+    scratches = smoothstep(0.78, 0.84, value_noise(pos, (30.0, 420.0, 420.0), 91)) * smoothstep(0.45, 0.75,
+                                                                                                fbm(pos, 6.0, 93, 2))
+    wear = np.maximum(wear, 0.35 * scratches * up * (kind == PAINT))
+    wear *= worn
+
+    # Grime: dirt gathered in the recesses and along the foot of every step, uneven; faint streaks running back
+    # over the top faces from the nose; soot behind the engine's bell and round the muzzles.
+    cavity = 1.0 - occlusion
+    grime = smoothstep(0.05, 0.45, cavity) * (0.30 + 0.95 * fbm(pos, 24.0, 71, 3))
+    streak = smoothstep(0.58, 0.88, value_noise(pos, (6.0, 150.0, 150.0), 73)) * fbm(pos, 5.0, 79, 2)
+    grime += 0.45 * streak * smoothstep(0.3, 0.7, up)
+    # Faint smudges over the open surfaces, where hands and tools have been: what keeps the paint from looking
+    # factory new from the chase camera, where single chips and streaks are a pixel or two.
+    grime += 0.22 * smoothstep(0.55, 0.85, fbm(pos, 12.0, 95, 3))
+    soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
+    grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2))
+    for muzzle in MUZZLES:
+        distance = np.linalg.norm(pos - np.asarray(muzzle, np.float32), axis=1)
+        grime += 0.9 * np.exp(-distance / 0.007) * (pos[:, 0] < muzzle[0] + 0.002)
+    grime = np.clip(grime, 0.0, 1.0) * worn
+
+    # The stencils, projected from above.
+    stencil = np.zeros((len(pos), 3), np.float32)
+    marked = np.isin(kind, MARKED) & (nrm[:, 2] >= MARKINGS_FACING)
+    if markings is not None and marked.any():
+        stencil[marked] = sample_markings(markings, pos[marked])
+    light = stencil[:, 0] * (0.86 + 0.14 * fbm(pos, 110.0, 89, 2))
+    yellow, black = stencil[:, 1], stencil[:, 2]
+    painted = np.clip(light + yellow + black, 0.0, 1.0)
+
+    def full(values, fill):
+        out = np.full(size + values.shape[1:], fill, np.float32)
+        out[rows, cols] = values
+        return out
+
+    return {
+        "tone": full((tone[:, None] * tint) * (1.0 - 0.94 * black)[:, None], 1.0),
+        "temper": full(temper, 0.0),
+        "tempered": full(tempered, 0.0),
+        "gloss": full(gloss, 0.0),
+        "stencil": full(painted, 0.0),
+        "finish": np.stack([full(wear, 0.0), full(grime, 0.0), full(light, 0.0), full(yellow, 0.0)], axis=2),
+    }
+
+
+STENCIL_SMOOTHNESS = 0.30    # stencil paint is matte
+
+
+def textures(arrays, markings):
+    """The four maps the Dart look's hull material reads, as linear arrays (rows from the top), from the bake's
+    arrays (H×W×4 or H×W) and the markings picture (H×W×3 in 0..1, or None)."""
+    baked = {name: (array if array.ndim == 2 or name in ("color", "relief", "normal", "position")
+                    else array[:, :, 0]) for name, array in arrays.items()}
+    layers = compose(baked, markings)
+    size = baked["paint"].shape[:2]
+    base = np.ones(size + (4,), np.float32)
+    base[:, :, :3] = baked["color"][:, :, :3] * layers["tone"]
+    tempered = layers["tempered"][:, :, None]
+    base[:, :, :3] += (layers["temper"] - base[:, :, :3]) * tempered
+    base[:, :, 3] = baked["paint"]
+    mask = np.zeros(size + (4,), np.float32)
+    stencil = layers["stencil"]
+    mask[:, :, 0] = baked["metallic"] * (1.0 - stencil)
+    mask[:, :, 1] = baked["occlusion"] * baked["contact"]
+    mask[:, :, 2] = baked["edge_light"]
+    smoothness = np.clip(1.0 - baked["roughness"] + layers["gloss"], 0.0, 1.0)
+    mask[:, :, 3] = smoothness + (STENCIL_SMOOTHNESS - smoothness) * stencil
+    normal = np.ones(size + (4,), np.float32)
+    normal[:, :, :3] = baked["relief"][:, :, :3]
+    return {"BaseColor": base, "Mask": mask, "Normal": normal, "Finish": layers["finish"].copy()}
+
+
+def encode_srgb(rgb):
+    rgb = np.clip(rgb, 0.0, 1.0)
+    return np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(rgb, 1.0 / 2.4) - 0.055)
+
+
+def main():
+    from PIL import Image
+    cache, out = sys.argv[1], sys.argv[2]
+    baked = dict(np.load(cache))
+    here = os.path.dirname(os.path.abspath(__file__))
+    markings = np.asarray(Image.open(os.path.join(here, "markings.png")).convert("RGB"), np.float32) / 255.0
+    maps = textures(baked, markings)
+    os.makedirs(out, exist_ok=True)
+    for name, array in maps.items():
+        array = array.copy()
+        if name == "BaseColor":
+            array[:, :, :3] = encode_srgb(array[:, :, :3])
+        pixels = np.clip(np.round(array * 255.0), 0, 255).astype(np.uint8)
+        Image.fromarray(pixels, "RGBA").save(os.path.join(out, "Dart" + name + ".png"))
+        print("wrote", name)
+
+
+if __name__ == "__main__":
+    main()

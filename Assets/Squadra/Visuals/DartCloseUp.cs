@@ -31,6 +31,7 @@ namespace Squadra
     {
         static readonly int PaintColorId = Shader.PropertyToID("_PaintColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+        static readonly int EngineHeatId = Shader.PropertyToID("_EngineHeat");
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         static readonly int FlickerId = Shader.PropertyToID("_Flicker");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
@@ -564,11 +565,14 @@ namespace Squadra
             for (int i = 0; i < slotRenderers.Count; i++)
             {
                 SlotKind kind = slotKinds[i];
-                if (kind != SlotKind.EngineGlow && kind != SlotKind.RetroGlow) continue;
-
                 Renderer target = slotRenderers[i];
+                // The engine's own hull slot takes the nozzle's glow as its heat: its bell glows from inside.
+                bool bell = kind == SlotKind.Paint && target == engine;
+                if (kind != SlotKind.EngineGlow && kind != SlotKind.RetroGlow && !bell) continue;
+
                 target.GetPropertyBlock(block, slotIndices[i]);
-                block.SetVector(EmissionColorId, kind == SlotKind.EngineGlow ? engineGlow : retroGlow);
+                if (bell) block.SetFloat(EngineHeatId, nozzleGlow * pulseShare);
+                else block.SetVector(EmissionColorId, kind == SlotKind.EngineGlow ? engineGlow : retroGlow);
                 target.SetPropertyBlock(block, slotIndices[i]);
             }
         }

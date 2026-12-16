@@ -1,0 +1,3344 @@
+fileFormatVersion: 2
+guid: 2ddd56c50addd504a8f99638be79cbce
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4984306143893905332
+    second: DartFinish_0
+  - first:
+      213: 5221614939537147175
+    second: DartFinish_1
+  - first:
+      213: 3005853637237912384
+    second: DartFinish_2
+  - first:
+      213: -7414933487590596392
+    second: DartFinish_3
+  - first:
+      213: -6276895207813969923
+    second: DartFinish_4
+  - first:
+      213: -1593297012954514443
+    second: DartFinish_5
+  - first:
+      213: -7113343977947501245
+    second: DartFinish_6
+  - first:
+      213: -8609597408485156597
+    second: DartFinish_7
+  - first:
+      213: -2980259765485134705
+    second: DartFinish_8
+  - first:
+      213: 7174256981254494839
+    second: DartFinish_9
+  - first:
+      213: -7523066505975855531
+    second: DartFinish_10
+  - first:
+      213: -3301398222649560348
+    second: DartFinish_11
+  - first:
+      213: -7106617875425064318
+    second: DartFinish_12
+  - first:
+      213: 874970734673748757
+    second: DartFinish_13
+  - first:
+      213: 7239600209123450609
+    second: DartFinish_14
+  - first:
+      213: 5487231516609829644
+    second: DartFinish_15
+  - first:
+      213: 7425731196782967077
+    second: DartFinish_16
+  - first:
+      213: 3082568229957661866
+    second: DartFinish_17
+  - first:
+      213: -4690616533685552589
+    second: DartFinish_18
+  - first:
+      213: -7159877075452825721
+    second: DartFinish_19
+  - first:
+      213: 7457031549575859577
+    second: DartFinish_20
+  - first:
+      213: 4572779392173861394
+    second: DartFinish_21
+  - first:
+      213: -7768955608751879210
+    second: DartFinish_22
+  - first:
+      213: 486853531784046153
+    second: DartFinish_23
+  - first:
+      213: 8670391717492626911
+    second: DartFinish_24
+  - first:
+      213: -5188051180206173820
+    second: DartFinish_25
+  - first:
+      213: -3528931858442506370
+    second: DartFinish_26
+  - first:
+      213: 6804628151669876686
+    second: DartFinish_27
+  - first:
+      213: -6479531965976974432
+    second: DartFinish_28
+  - first:
+      213: 4149879526853935951
+    second: DartFinish_29
+  - first:
+      213: -494004058225386411
+    second: DartFinish_30
+  - first:
+      213: 4642835324710682969
+    second: DartFinish_31
+  - first:
+      213: 5250713958021468601
+    second: DartFinish_32
+  - first:
+      213: 8808571078425820143
+    second: DartFinish_33
+  - first:
+      213: -5767708886169791129
+    second: DartFinish_34
+  - first:
+      213: 8352047364455560435
+    second: DartFinish_35
+  - first:
+      213: -2767913239159824020
+    second: DartFinish_36
+  - first:
+      213: -7859780303265340895
+    second: DartFinish_37
+  - first:
+      213: -1719708269291041465
+    second: DartFinish_38
+  - first:
+      213: -3206140972635418995
+    second: DartFinish_39
+  - first:
+      213: 4145529357631357608
+    second: DartFinish_40
+  - first:
+      213: 2949864577758066691
+    second: DartFinish_41
+  - first:
+      213: 498088105208844847
+    second: DartFinish_42
+  - first:
+      213: 3893474757284713160
+    second: DartFinish_43
+  - first:
+      213: 7335741756221984655
+    second: DartFinish_44
+  - first:
+      213: -7901865442273141551
+    second: DartFinish_45
+  - first:
+      213: -8022993686427004097
+    second: DartFinish_46
+  - first:
+      213: 3272773435365334560
+    second: DartFinish_47
+  - first:
+      213: -3792199385831383080
+    second: DartFinish_48
+  - first:
+      213: 7906774928038811339
+    second: DartFinish_49
+  - first:
+      213: -2069892401852091886
+    second: DartFinish_50
+  - first:
+      213: -5231238638585684593
+    second: DartFinish_51
+  - first:
+      213: 7463094191503419820
+    second: DartFinish_52
+  - first:
+      213: 2960819818631072791
+    second: DartFinish_53
+  - first:
+      213: 847746130620841975
+    second: DartFinish_54
+  - first:
+      213: -9192258657956483411
+    second: DartFinish_55
+  - first:
+      213: 158976283001624896
+    second: DartFinish_56
+  - first:
+      213: -259856057352209219
+    second: DartFinish_57
+  - first:
+      213: 2168054785291959359
+    second: DartFinish_58
+  - first:
+      213: -6659539648398081243
+    second: DartFinish_59
+  - first:
+      213: -5758934462872468224
+    second: DartFinish_60
+  - first:
+      213: 6862670356996897968
+    second: DartFinish_61
+  - first:
+      213: -4537977313610007662
+    second: DartFinish_62
+  - first:
+      213: -4133238548153610886
+    second: DartFinish_63
+  - first:
+      213: -2122718257185982642
+    second: DartFinish_64
+  - first:
+      213: 2077130663506449241
+    second: DartFinish_65
+  - first:
+      213: 8077619525856726807
+    second: DartFinish_66
+  - first:
+      213: -7840147506051140714
+    second: DartFinish_67
+  - first:
+      213: -5061981773794609503
+    second: DartFinish_68
+  - first:
+      213: 999152681202717801
+    second: DartFinish_69
+  - first:
+      213: -885093739769163000
+    second: DartFinish_70
+  - first:
+      213: -3577705415598342847
+    second: DartFinish_71
+  - first:
+      213: 1805735479915955362
+    second: DartFinish_72
+  - first:
+      213: 4752789379252041471
+    second: DartFinish_73
+  - first:
+      213: -8476994066463886963
+    second: DartFinish_74
+  - first:
+      213: 1987822905645616629
+    second: DartFinish_75
+  - first:
+      213: 3499464159017125922
+    second: DartFinish_76
+  - first:
+      213: -5241882923820229146
+    second: DartFinish_77
+  - first:
+      213: -2866307237298547046
+    second: DartFinish_78
+  - first:
+      213: -3873860767857072692
+    second: DartFinish_79
+  - first:
+      213: -5344087639563258397
+    second: DartFinish_80
+  - first:
+      213: -3232370599136404209
+    second: DartFinish_81
+  - first:
+      213: -1839504751378004001
+    second: DartFinish_82
+  - first:
+      213: 7500648817687118096
+    second: DartFinish_83
+  - first:
+      213: 75452938202409283
+    second: DartFinish_84
+  - first:
+      213: -6801046476734254659
+    second: DartFinish_85
+  - first:
+      213: -5044389757811818742
+    second: DartFinish_86
+  - first:
+      213: -8413922792714380884
+    second: DartFinish_87
+  - first:
+      213: 3437706553378910023
+    second: DartFinish_88
+  - first:
+      213: 334742365433436291
+    second: DartFinish_89
+  - first:
+      213: -3603264385961112599
+    second: DartFinish_90
+  - first:
+      213: -1056586892375127510
+    second: DartFinish_91
+  - first:
+      213: 136864646121230156
+    second: DartFinish_92
+  - first:
+      213: -8927890133042290239
+    second: DartFinish_93
+  - first:
+      213: 2182348815382883107
+    second: DartFinish_94
+  - first:
+      213: 5225679201599635127
+    second: DartFinish_95
+  - first:
+      213: -2979566064639824578
+    second: DartFinish_96
+  - first:
+      213: 3763499691940411556
+    second: DartFinish_97
+  - first:
+      213: -6442377505492568953
+    second: DartFinish_98
+  - first:
+      213: -8673803049993691827
+    second: DartFinish_99
+  - first:
+      213: -851639222787405794
+    second: DartFinish_100
+  - first:
+      213: -4289559443972912871
+    second: DartFinish_101
+  - first:
+      213: 6195722838690662670
+    second: DartFinish_102
+  - first:
+      213: 9106531842157604491
+    second: DartFinish_103
+  - first:
+      213: -7171047655829482532
+    second: DartFinish_104
+  - first:
+      213: 285821555700047877
+    second: DartFinish_105
+  - first:
+      213: -5663894341905265315
+    second: DartFinish_106
+  - first:
+      213: -1453809730899414078
+    second: DartFinish_107
+  - first:
+      213: 5905213770267645968
+    second: DartFinish_108
+  - first:
+      213: -8293133739572131913
+    second: DartFinish_109
+  - first:
+      213: -817929448623977282
+    second: DartFinish_110
+  - first:
+      213: 4211282935336522983
+    second: DartFinish_111
+  - first:
+      213: 5442977273017502274
+    second: DartFinish_112
+  - first:
+      213: 6508645267493635675
+    second: DartFinish_113
+  - first:
+      213: 4778720128845271481
+    second: DartFinish_114
+  - first:
+      213: 2097337518417444216
+    second: DartFinish_115
+  - first:
+      213: 5462056557646102249
+    second: DartFinish_116
+  - first:
+      213: -6543681299687288067
+    second: DartFinish_117
+  - first:
+      213: -8950322406666453015
+    second: DartFinish_118
+  - first:
+      213: 8473550775223038088
+    second: DartFinish_119
+  - first:
+      213: 8006593666106093869
+    second: DartFinish_120
+  - first:
+      213: -3527514627459511873
+    second: DartFinish_121
+  - first:
+      213: 8715749649139951828
+    second: DartFinish_122
+  - first:
+      213: 6481460698123394151
+    second: DartFinish_123
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DartFinish_0
+      rect:
+        serializedVersion: 2
+        x: 1727
+        y: 3843
+        width: 17
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bfd796a700db2540800000000000000
+      internalID: 4984306143893905332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_1
+      rect:
+        serializedVersion: 2
+        x: 1833
+        y: 3844
+        width: 17
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7250cf84f17e67840800000000000000
+      internalID: 5221614939537147175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_2
+      rect:
+        serializedVersion: 2
+        x: 1935
+        y: 3837
+        width: 21
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 043b16615ffe6b920800000000000000
+      internalID: 3005853637237912384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_3
+      rect:
+        serializedVersion: 2
+        x: 1940
+        y: 3855
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d0a30f674dd81990800000000000000
+      internalID: -7414933487590596392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_4
+      rect:
+        serializedVersion: 2
+        x: 3356
+        y: 3797
+        width: 28
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df785ed901df3e8a0800000000000000
+      internalID: -6276895207813969923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_5
+      rect:
+        serializedVersion: 2
+        x: 3363
+        y: 3817
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fbb721fec873e9e0800000000000000
+      internalID: -1593297012954514443
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_6
+      rect:
+        serializedVersion: 2
+        x: 1707
+        y: 3544
+        width: 29
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34d66451753584d90800000000000000
+      internalID: -7113343977947501245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_7
+      rect:
+        serializedVersion: 2
+        x: 2191
+        y: 3539
+        width: 30
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b095e18c5c0948880800000000000000
+      internalID: -8609597408485156597
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_8
+      rect:
+        serializedVersion: 2
+        x: 2191
+        y: 3536
+        width: 28
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8c9edb888df3a6d0800000000000000
+      internalID: -2980259765485134705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_9
+      rect:
+        serializedVersion: 2
+        x: 2196
+        y: 3546
+        width: 27
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77a5a0fa6b4109360800000000000000
+      internalID: 7174256981254494839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_10
+      rect:
+        serializedVersion: 2
+        x: 381
+        y: 3536
+        width: 37
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5568ba92fd2b89790800000000000000
+      internalID: -7523066505975855531
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_11
+      rect:
+        serializedVersion: 2
+        x: 836
+        y: 3474
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e2fddcdec31f22d0800000000000000
+      internalID: -3301398222649560348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_12
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 3465
+        width: 26
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28a09dcd1b8306d90800000000000000
+      internalID: -7106617875425064318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_13
+      rect:
+        serializedVersion: 2
+        x: 856
+        y: 3463
+        width: 12
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51367155f35842c00800000000000000
+      internalID: 874970734673748757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_14
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 3420
+        width: 31
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fe95ac780a387460800000000000000
+      internalID: 7239600209123450609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_15
+      rect:
+        serializedVersion: 2
+        x: 850
+        y: 3423
+        width: 30
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0b5bd3edff862c40800000000000000
+      internalID: 5487231516609829644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_16
+      rect:
+        serializedVersion: 2
+        x: 850
+        y: 3417
+        width: 30
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 529f8c52e2f7d0760800000000000000
+      internalID: 7425731196782967077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_17
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 3412
+        width: 31
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa4f786197b77ca20800000000000000
+      internalID: 3082568229957661866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_18
+      rect:
+        serializedVersion: 2
+        x: 850
+        y: 3412
+        width: 30
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33a39145d1597eeb0800000000000000
+      internalID: -4690616533685552589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_19
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 3350
+        width: 23
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78feb2a0cb103ac90800000000000000
+      internalID: -7159877075452825721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_20
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 3343
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97d895f6fa2bc7760800000000000000
+      internalID: 7457031549575859577
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_21
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 3358
+        width: 15
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21aefba21a6c57f30800000000000000
+      internalID: 4572779392173861394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_22
+      rect:
+        serializedVersion: 2
+        x: 1203
+        y: 3359
+        width: 16
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6dbc09819002f2490800000000000000
+      internalID: -7768955608751879210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_23
+      rect:
+        serializedVersion: 2
+        x: 1203
+        y: 3352
+        width: 16
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 946e1ab25b6a1c600800000000000000
+      internalID: 486853531784046153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_24
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 3336
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd513a0545b635870800000000000000
+      internalID: 8670391717492626911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_25
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 3351
+        width: 15
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 481d34760f65008b0800000000000000
+      internalID: -5188051180206173820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_26
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 3345
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7fa9fcfb27b60fc0800000000000000
+      internalID: -3528931858442506370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_27
+      rect:
+        serializedVersion: 2
+        x: 1203
+        y: 3345
+        width: 16
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec7e7e06045ee6e50800000000000000
+      internalID: 6804628151669876686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_28
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 3329
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ab6729c1041416a0800000000000000
+      internalID: -6479531965976974432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_29
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 3322
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f438bc25175579930800000000000000
+      internalID: 4149879526853935951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_30
+      rect:
+        serializedVersion: 2
+        x: 174
+        y: 3315
+        width: 25
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55cdfd72de1f429f0800000000000000
+      internalID: -494004058225386411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_31
+      rect:
+        serializedVersion: 2
+        x: 3484
+        y: 3123
+        width: 11
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9510408012aae6040800000000000000
+      internalID: 4642835324710682969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_32
+      rect:
+        serializedVersion: 2
+        x: 3494
+        y: 3125
+        width: 10
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b11e0d76884ed840800000000000000
+      internalID: 5250713958021468601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_33
+      rect:
+        serializedVersion: 2
+        x: 3503
+        y: 3134
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: febb95cd9b45e3a70800000000000000
+      internalID: 8808571078425820143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_34
+      rect:
+        serializedVersion: 2
+        x: 2302
+        y: 3080
+        width: 33
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7655cff935bf4ffa0800000000000000
+      internalID: -5767708886169791129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_35
+      rect:
+        serializedVersion: 2
+        x: 2303
+        y: 3070
+        width: 34
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f47c91b3de68e370800000000000000
+      internalID: 8352047364455560435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_36
+      rect:
+        serializedVersion: 2
+        x: 2307
+        y: 3062
+        width: 17
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6127c2f2956699d0800000000000000
+      internalID: -2767913239159824020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_37
+      rect:
+        serializedVersion: 2
+        x: 3311
+        y: 2929
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 122e14305737ce290800000000000000
+      internalID: -7859780303265340895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_38
+      rect:
+        serializedVersion: 2
+        x: 3318
+        y: 2929
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74d0b93c07e5228e0800000000000000
+      internalID: -1719708269291041465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_39
+      rect:
+        serializedVersion: 2
+        x: 3325
+        y: 2929
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8e8d32b5cf7183d0800000000000000
+      internalID: -3206140972635418995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_40
+      rect:
+        serializedVersion: 2
+        x: 3332
+        y: 2929
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a2029f9cf0e78930800000000000000
+      internalID: 4145529357631357608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_41
+      rect:
+        serializedVersion: 2
+        x: 3339
+        y: 2929
+        width: 22
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 308f6c4543600f820800000000000000
+      internalID: 2949864577758066691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_42
+      rect:
+        serializedVersion: 2
+        x: 3346
+        y: 2931
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f2212d12e7099e600800000000000000
+      internalID: 498088105208844847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_43
+      rect:
+        serializedVersion: 2
+        x: 3252
+        y: 2606
+        width: 32
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c2d7e9c9a6680630800000000000000
+      internalID: 3893474757284713160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_44
+      rect:
+        serializedVersion: 2
+        x: 3253
+        y: 2613
+        width: 13
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8f8c97c24acdc560800000000000000
+      internalID: 7335741756221984655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_45
+      rect:
+        serializedVersion: 2
+        x: 3254
+        y: 2588
+        width: 29
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1dcdf520f3fe65290800000000000000
+      internalID: -7901865442273141551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_46
+      rect:
+        serializedVersion: 2
+        x: 3474
+        y: 2499
+        width: 18
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f331155ffb998a090800000000000000
+      internalID: -8022993686427004097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_47
+      rect:
+        serializedVersion: 2
+        x: 878
+        y: 2471
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02e194d791a3b6d20800000000000000
+      internalID: 3272773435365334560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_48
+      rect:
+        serializedVersion: 2
+        x: 879
+        y: 2464
+        width: 20
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dfd01220c66f5bc0800000000000000
+      internalID: -3792199385831383080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_49
+      rect:
+        serializedVersion: 2
+        x: 1608
+        y: 2460
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc6d7b8b7e18abd60800000000000000
+      internalID: 7906774928038811339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_50
+      rect:
+        serializedVersion: 2
+        x: 1614
+        y: 2466
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2127358c3d34643e0800000000000000
+      internalID: -2069892401852091886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_51
+      rect:
+        serializedVersion: 2
+        x: 3469
+        y: 2466
+        width: 18
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8d5dcbac28e667b0800000000000000
+      internalID: -5231238638585684593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_52
+      rect:
+        serializedVersion: 2
+        x: 881
+        y: 2457
+        width: 20
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca9a7d140ac329760800000000000000
+      internalID: 7463094191503419820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_53
+      rect:
+        serializedVersion: 2
+        x: 884
+        y: 2451
+        width: 20
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71c017d10f1f61920800000000000000
+      internalID: 2960819818631072791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_54
+      rect:
+        serializedVersion: 2
+        x: 1603
+        y: 2450
+        width: 17
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fffd5f3d9cc3cb00800000000000000
+      internalID: 847746130620841975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_55
+      rect:
+        serializedVersion: 2
+        x: 1605
+        y: 2453
+        width: 17
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: daeaef804798e6080800000000000000
+      internalID: -9192258657956483411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_56
+      rect:
+        serializedVersion: 2
+        x: 3414
+        y: 2407
+        width: 7
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 049160c461cc43200800000000000000
+      internalID: 158976283001624896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_57
+      rect:
+        serializedVersion: 2
+        x: 3421
+        y: 2407
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbcb9c8ea4ec46cf0800000000000000
+      internalID: -259856057352209219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_58
+      rect:
+        serializedVersion: 2
+        x: 3412
+        y: 2354
+        width: 12
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3cb9e2275a761e10800000000000000
+      internalID: 2168054785291959359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_59
+      rect:
+        serializedVersion: 2
+        x: 3421
+        y: 2354
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5234a9939ff8493a0800000000000000
+      internalID: -6659539648398081243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_60
+      rect:
+        serializedVersion: 2
+        x: 3412
+        y: 2279
+        width: 7
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0054bbf3e972410b0800000000000000
+      internalID: -5758934462872468224
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_61
+      rect:
+        serializedVersion: 2
+        x: 3416
+        y: 2279
+        width: 11
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bc3767645a1d3f50800000000000000
+      internalID: 6862670356996897968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_62
+      rect:
+        serializedVersion: 2
+        x: 3423
+        y: 2279
+        width: 9
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29b7e7f2dadd501c0800000000000000
+      internalID: -4537977313610007662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_63
+      rect:
+        serializedVersion: 2
+        x: 3412
+        y: 2242
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7d4a557079c3a6c0800000000000000
+      internalID: -4133238548153610886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_64
+      rect:
+        serializedVersion: 2
+        x: 3419
+        y: 2242
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e477132edf69a82e0800000000000000
+      internalID: -2122718257185982642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_65
+      rect:
+        serializedVersion: 2
+        x: 3426
+        y: 2242
+        width: 6
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9539f56555373dc10800000000000000
+      internalID: 2077130663506449241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_66
+      rect:
+        serializedVersion: 2
+        x: 3116
+        y: 2097
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71f03756928791070800000000000000
+      internalID: 8077619525856726807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_67
+      rect:
+        serializedVersion: 2
+        x: 3117
+        y: 2080
+        width: 19
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6933823d163323390800000000000000
+      internalID: -7840147506051140714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_68
+      rect:
+        serializedVersion: 2
+        x: 3124
+        y: 2081
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a67871756a30c9b0800000000000000
+      internalID: -5061981773794609503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_69
+      rect:
+        serializedVersion: 2
+        x: 3136
+        y: 2081
+        width: 6
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 964977fd114bddd00800000000000000
+      internalID: 999152681202717801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_70
+      rect:
+        serializedVersion: 2
+        x: 2761
+        y: 2038
+        width: 16
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8031320eee387b3f0800000000000000
+      internalID: -885093739769163000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_71
+      rect:
+        serializedVersion: 2
+        x: 2765
+        y: 2032
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14df44841ef695ec0800000000000000
+      internalID: -3577705415598342847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_72
+      rect:
+        serializedVersion: 2
+        x: 3
+        y: 1937
+        width: 26
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a4c5be0ad24f0910800000000000000
+      internalID: 1805735479915955362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_73
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 1936
+        width: 16
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff6319252cc45f140800000000000000
+      internalID: 4752789379252041471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_74
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 1936
+        width: 18
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8173514fcaab5a80800000000000000
+      internalID: -8476994066463886963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_75
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 1935
+        width: 18
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fd4467966a269b10800000000000000
+      internalID: 1987822905645616629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_76
+      rect:
+        serializedVersion: 2
+        x: 38
+        y: 1934
+        width: 19
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2284d669c18909030800000000000000
+      internalID: 3499464159017125922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_77
+      rect:
+        serializedVersion: 2
+        x: 44
+        y: 1933
+        width: 20
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ed5283e0471147b0800000000000000
+      internalID: -5241882923820229146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_78
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 1935
+        width: 15
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9650b701c4d838d0800000000000000
+      internalID: -2866307237298547046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_79
+      rect:
+        serializedVersion: 2
+        x: 55
+        y: 1945
+        width: 11
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc5ae8ef7284d3ac0800000000000000
+      internalID: -3873860767857072692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_80
+      rect:
+        serializedVersion: 2
+        x: 3548
+        y: 1953
+        width: 10
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e5b6432b9cf5d5b0800000000000000
+      internalID: -5344087639563258397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_81
+      rect:
+        serializedVersion: 2
+        x: 3556
+        y: 1953
+        width: 18
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0dde00e0105423d0800000000000000
+      internalID: -3232370599136404209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_82
+      rect:
+        serializedVersion: 2
+        x: 2809
+        y: 1929
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd7887bbc24c876e0800000000000000
+      internalID: -1839504751378004001
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_83
+      rect:
+        serializedVersion: 2
+        x: 2811
+        y: 1923
+        width: 16
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 011c13b0c58a71860800000000000000
+      internalID: 7500648817687118096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_84
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1391
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34960da2c001c0100800000000000000
+      internalID: 75452938202409283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_85
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1384
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db1355d4344dd91a0800000000000000
+      internalID: -6801046476734254659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_86
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1267
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0ff109dd3abef9b0800000000000000
+      internalID: -5044389757811818742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_87
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1260
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca952b48ccdbb3b80800000000000000
+      internalID: -8413922792714380884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_88
+      rect:
+        serializedVersion: 2
+        x: 3313
+        y: 1056
+        width: 13
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74fae2485ef25bf20800000000000000
+      internalID: 3437706553378910023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_89
+      rect:
+        serializedVersion: 2
+        x: 3319
+        y: 1056
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3881fe6686e35a400800000000000000
+      internalID: 334742365433436291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_90
+      rect:
+        serializedVersion: 2
+        x: 3329
+        y: 1056
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ebc8f2c122aefdc0800000000000000
+      internalID: -3603264385961112599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_91
+      rect:
+        serializedVersion: 2
+        x: 2467
+        y: 990
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2a85a5c1df3651f0800000000000000
+      internalID: -1056586892375127510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_92
+      rect:
+        serializedVersion: 2
+        x: 2475
+        y: 992
+        width: 9
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4f8d56abad36e100800000000000000
+      internalID: 136864646121230156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_93
+      rect:
+        serializedVersion: 2
+        x: 2482
+        y: 995
+        width: 10
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c1ac4ad933c91480800000000000000
+      internalID: -8927890133042290239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_94
+      rect:
+        serializedVersion: 2
+        x: 2488
+        y: 1003
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32b24ec5fa2494e10800000000000000
+      internalID: 2182348815382883107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_95
+      rect:
+        serializedVersion: 2
+        x: 2450
+        y: 887
+        width: 10
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7be3e790c87558840800000000000000
+      internalID: 5225679201599635127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_96
+      rect:
+        serializedVersion: 2
+        x: 2453
+        y: 884
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3da55c537476a6d0800000000000000
+      internalID: -2979566064639824578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_97
+      rect:
+        serializedVersion: 2
+        x: 2460
+        y: 881
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a8766aa703aa3430800000000000000
+      internalID: 3763499691940411556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_98
+      rect:
+        serializedVersion: 2
+        x: 2466
+        y: 879
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 784f52cbac31896a0800000000000000
+      internalID: -6442377505492568953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_99
+      rect:
+        serializedVersion: 2
+        x: 3097
+        y: 892
+        width: 16
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4d1d61f41670a780800000000000000
+      internalID: -8673803049993691827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_100
+      rect:
+        serializedVersion: 2
+        x: 3102
+        y: 891
+        width: 22
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1887f893ae5e24f0800000000000000
+      internalID: -851639222787405794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_101
+      rect:
+        serializedVersion: 2
+        x: 3112
+        y: 890
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 919821ba96c6874c0800000000000000
+      internalID: -4289559443972912871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_102
+      rect:
+        serializedVersion: 2
+        x: 1111
+        y: 850
+        width: 20
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e098eee6811abf550800000000000000
+      internalID: 6195722838690662670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_103
+      rect:
+        serializedVersion: 2
+        x: 1118
+        y: 850
+        width: 20
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8e66934676e06e70800000000000000
+      internalID: 9106531842157604491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_104
+      rect:
+        serializedVersion: 2
+        x: 1249
+        y: 866
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd3d2ee96225b7c90800000000000000
+      internalID: -7171047655829482532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_105
+      rect:
+        serializedVersion: 2
+        x: 1250
+        y: 850
+        width: 19
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 500a6a8c03177f300800000000000000
+      internalID: 285821555700047877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_106
+      rect:
+        serializedVersion: 2
+        x: 1257
+        y: 850
+        width: 19
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5d4469ca1ec561b0800000000000000
+      internalID: -5663894341905265315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_107
+      rect:
+        serializedVersion: 2
+        x: 1122
+        y: 198
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c3fbba90c703dbe0800000000000000
+      internalID: -1453809730899414078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_108
+      rect:
+        serializedVersion: 2
+        x: 1122
+        y: 191
+        width: 19
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0185c8b03a883f150800000000000000
+      internalID: 5905213770267645968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_109
+      rect:
+        serializedVersion: 2
+        x: 1122
+        y: 184
+        width: 19
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b70ff18dced8ec80800000000000000
+      internalID: -8293133739572131913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_110
+      rect:
+        serializedVersion: 2
+        x: 1122
+        y: 177
+        width: 19
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebccf63008126a4f0800000000000000
+      internalID: -817929448623977282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_111
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 198
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e4d561748b717a30800000000000000
+      internalID: 4211282935336522983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_112
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 191
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24a8bbeddf6598b40800000000000000
+      internalID: 5442977273017502274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_113
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 184
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b564cf1f26a535a50800000000000000
+      internalID: 6508645267493635675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_114
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 177
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b1d4d073ac615240800000000000000
+      internalID: 4778720128845271481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_115
+      rect:
+        serializedVersion: 2
+        x: 1122
+        y: 170
+        width: 19
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87dfe5f5c5d3b1d10800000000000000
+      internalID: 2097337518417444216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_116
+      rect:
+        serializedVersion: 2
+        x: 1122
+        y: 151
+        width: 19
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9eeb69dff7f1dcb40800000000000000
+      internalID: 5462056557646102249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_117
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 170
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df2d5c0278c2035a0800000000000000
+      internalID: -6543681299687288067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_118
+      rect:
+        serializedVersion: 2
+        x: 1246
+        y: 151
+        width: 19
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ef3d6521311ac380800000000000000
+      internalID: -8950322406666453015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_119
+      rect:
+        serializedVersion: 2
+        x: 2105
+        y: 27
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 880b7670989189570800000000000000
+      internalID: 8473550775223038088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_120
+      rect:
+        serializedVersion: 2
+        x: 2107
+        y: 18
+        width: 20
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d217521c4822d1f60800000000000000
+      internalID: 8006593666106093869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_121
+      rect:
+        serializedVersion: 2
+        x: 2110
+        y: 8
+        width: 31
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb9084ac220cb0fc0800000000000000
+      internalID: -3527514627459511873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_122
+      rect:
+        serializedVersion: 2
+        x: 2116
+        y: 6
+        width: 25
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d8e83cb02094f870800000000000000
+      internalID: 8715749649139951828
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DartFinish_123
+      rect:
+        serializedVersion: 2
+        x: 2123
+        y: 4
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76cdc492a26c2f950800000000000000
+      internalID: 6481460698123394151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DartFinish_0: 4984306143893905332
+      DartFinish_1: 5221614939537147175
+      DartFinish_10: -7523066505975855531
+      DartFinish_100: -851639222787405794
+      DartFinish_101: -4289559443972912871
+      DartFinish_102: 6195722838690662670
+      DartFinish_103: 9106531842157604491
+      DartFinish_104: -7171047655829482532
+      DartFinish_105: 285821555700047877
+      DartFinish_106: -5663894341905265315
+      DartFinish_107: -1453809730899414078
+      DartFinish_108: 5905213770267645968
+      DartFinish_109: -8293133739572131913
+      DartFinish_11: -3301398222649560348
+      DartFinish_110: -817929448623977282
+      DartFinish_111: 4211282935336522983
+      DartFinish_112: 5442977273017502274
+      DartFinish_113: 6508645267493635675
+      DartFinish_114: 4778720128845271481
+      DartFinish_115: 2097337518417444216
+      DartFinish_116: 5462056557646102249
+      DartFinish_117: -6543681299687288067
+      DartFinish_118: -8950322406666453015
+      DartFinish_119: 8473550775223038088
+      DartFinish_12: -7106617875425064318
+      DartFinish_120: 8006593666106093869
+      DartFinish_121: -3527514627459511873
+      DartFinish_122: 8715749649139951828
+      DartFinish_123: 6481460698123394151
+      DartFinish_13: 874970734673748757
+      DartFinish_14: 7239600209123450609
+      DartFinish_15: 5487231516609829644
+      DartFinish_16: 7425731196782967077
+      DartFinish_17: 3082568229957661866
+      DartFinish_18: -4690616533685552589
+      DartFinish_19: -7159877075452825721
+      DartFinish_2: 3005853637237912384
+      DartFinish_20: 7457031549575859577
+      DartFinish_21: 4572779392173861394
+      DartFinish_22: -7768955608751879210
+      DartFinish_23: 486853531784046153
+      DartFinish_24: 8670391717492626911
+      DartFinish_25: -5188051180206173820
+      DartFinish_26: -3528931858442506370
+      DartFinish_27: 6804628151669876686
+      DartFinish_28: -6479531965976974432
+      DartFinish_29: 4149879526853935951
+      DartFinish_3: -7414933487590596392
+      DartFinish_30: -494004058225386411
+      DartFinish_31: 4642835324710682969
+      DartFinish_32: 5250713958021468601
+      DartFinish_33: 8808571078425820143
+      DartFinish_34: -5767708886169791129
+      DartFinish_35: 8352047364455560435
+      DartFinish_36: -2767913239159824020
+      DartFinish_37: -7859780303265340895
+      DartFinish_38: -1719708269291041465
+      DartFinish_39: -3206140972635418995
+      DartFinish_4: -6276895207813969923
+      DartFinish_40: 4145529357631357608
+      DartFinish_41: 2949864577758066691
+      DartFinish_42: 498088105208844847
+      DartFinish_43: 3893474757284713160
+      DartFinish_44: 7335741756221984655
+      DartFinish_45: -7901865442273141551
+      DartFinish_46: -8022993686427004097
+      DartFinish_47: 3272773435365334560
+      DartFinish_48: -3792199385831383080
+      DartFinish_49: 7906774928038811339
+      DartFinish_5: -1593297012954514443
+      DartFinish_50: -2069892401852091886
+      DartFinish_51: -5231238638585684593
+      DartFinish_52: 7463094191503419820
+      DartFinish_53: 2960819818631072791
+      DartFinish_54: 847746130620841975
+      DartFinish_55: -9192258657956483411
+      DartFinish_56: 158976283001624896
+      DartFinish_57: -259856057352209219
+      DartFinish_58: 2168054785291959359
+      DartFinish_59: -6659539648398081243
+      DartFinish_6: -7113343977947501245
+      DartFinish_60: -5758934462872468224
+      DartFinish_61: 6862670356996897968
+      DartFinish_62: -4537977313610007662
+      DartFinish_63: -4133238548153610886
+      DartFinish_64: -2122718257185982642
+      DartFinish_65: 2077130663506449241
+      DartFinish_66: 8077619525856726807
+      DartFinish_67: -7840147506051140714
+      DartFinish_68: -5061981773794609503
+      DartFinish_69: 999152681202717801
+      DartFinish_7: -8609597408485156597
+      DartFinish_70: -885093739769163000
+      DartFinish_71: -3577705415598342847
+      DartFinish_72: 1805735479915955362
+      DartFinish_73: 4752789379252041471
+      DartFinish_74: -8476994066463886963
+      DartFinish_75: 1987822905645616629
+      DartFinish_76: 3499464159017125922
+      DartFinish_77: -5241882923820229146
+      DartFinish_78: -2866307237298547046
+      DartFinish_79: -3873860767857072692
+      DartFinish_8: -2980259765485134705
+      DartFinish_80: -5344087639563258397
+      DartFinish_81: -3232370599136404209
+      DartFinish_82: -1839504751378004001
+      DartFinish_83: 7500648817687118096
+      DartFinish_84: 75452938202409283
+      DartFinish_85: -6801046476734254659
+      DartFinish_86: -5044389757811818742
+      DartFinish_87: -8413922792714380884
+      DartFinish_88: 3437706553378910023
+      DartFinish_89: 334742365433436291
+      DartFinish_9: 7174256981254494839
+      DartFinish_90: -3603264385961112599
+      DartFinish_91: -1056586892375127510
+      DartFinish_92: 136864646121230156
+      DartFinish_93: -8927890133042290239
+      DartFinish_94: 2182348815382883107
+      DartFinish_95: 5225679201599635127
+      DartFinish_96: -2979566064639824578
+      DartFinish_97: 3763499691940411556
+      DartFinish_98: -6442377505492568953
+      DartFinish_99: -8673803049993691827
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

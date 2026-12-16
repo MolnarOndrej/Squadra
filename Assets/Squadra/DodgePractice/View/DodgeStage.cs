@@ -196,9 +196,11 @@ namespace Squadra
         [Tooltip("The engine light's color.")]
         [SerializeField] Color engineLightColor = new Color(0.55f, 0.75f, 1f);
         [Tooltip("How far the engine light reaches.")]
-        [SerializeField] float engineLightReach = 2.4f;
+        [SerializeField] float engineLightReach = 2.8f;
+        // Nearer, it washes the Dart's tail pale and hides its finish: the tail and the wings' trailing edges should
+        // only catch it.
         [Tooltip("How far behind the engine's nozzle the light sits, in the plume.")]
-        [SerializeField] float engineLightBack = 0.3f;
+        [SerializeField] float engineLightBack = 0.7f;
         [Tooltip("How much the engine light flickers with the plume, as a share of its brightness.")]
         [SerializeField, Range(0f, 0.5f)] float engineFlicker = 0.15f;
 

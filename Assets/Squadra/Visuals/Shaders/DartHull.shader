@@ -11,6 +11,11 @@
 // the maps again.
 // _GrainMap (made by Art/Darts/make_grain.py) gives every surface a fine grain and a slight unevenness in tone and
 // gloss, projected from the model's axes; without it each surface has one even gloss and tone and reads as plastic.
+// _FinishMap (Art/Darts/dart_finish.py) is a working drone's finish: wear (r) taking the paint, the stencils and the
+// clear coat down to bare metal along exposed edges and rubbing the bare metal's edges bright, grime (g), the light
+// stencils (b) and the hazard chevrons' yellow (a). Their colors are set here, so they are tuned without baking;
+// the stencils turn dark on a light owner's paint, so they read in every player's color.
+// _EngineHeat, set each frame on the engine's own renderer by DartCloseUp, lights the engine bell from inside.
 Shader "Squadra/DartHull"
 {
     Properties
@@ -22,11 +27,24 @@ Shader "Squadra/DartHull"
         _BumpScale ("Groove depth scale", Range(0, 2)) = 1
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
         _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
+        _PaintDepth ("Paint brightness (weathered)", Range(0, 1.5)) = 1
+        _PaintGrey ("Paint greyed (weathered)", Range(0, 1)) = 0
+        _PaintGreyTint ("The grey it fades toward, at the paint's lightness", Color) = (1, 1, 1, 1)
+        [PerRendererData] _EngineHeat ("Engine heat (the engine's own, set each frame)", Float) = 0
+        _BellGlow ("Engine bell glow", Range(0, 8)) = 1.5
+        _BellRimColor ("Engine bell toward the rim (bronze)", Color) = (0.9, 0.45, 0.18, 1)
+        _BellMidColor ("Engine bell midway (purple)", Color) = (0.5, 0.25, 0.75, 1)
+        _BellThroatColor ("Engine bell at the throat (blue)", Color) = (0.35, 0.5, 1, 1)
+        _BellRim ("Engine bell rim, along the engine's X", Float) = -0.0845
+        _BellThroat ("Engine bell throat, along the engine's X", Float) = -0.015
+        _BellRimRadius ("Engine bell's inner radius at the rim", Float) = 0.062
+        _BellThroatRadius ("Engine bell's inner radius at the throat", Float) = 0.032
         _OcclusionStrength ("Occlusion strength", Range(0, 1)) = 1
         _ClearCoatMask ("Paint clear coat", Range(0, 1)) = 1
         _ClearCoatSmoothness ("Paint clear coat smoothness", Range(0, 1)) = 0.7
         _StructureBrightness ("Unpainted brightness", Range(0, 3)) = 0.45
         _StructureSmoothness ("Unpainted smoothness scale", Range(0, 2)) = 0.7
+        _StructureMetallic ("Unpainted metallic scale", Range(0, 1)) = 1
         _OcclusionColor ("Occlusion in the color", Range(0, 1)) = 1
         _OcclusionGloss ("Occlusion in the gloss", Range(0, 1)) = 0.5
         _EdgeLight ("Light edges: unpainted", Range(0, 3)) = 0.8
@@ -41,6 +59,18 @@ Shader "Squadra/DartHull"
         _MottleTone ("Mottling: tone change", Range(0, 1)) = 0.06
         _MottleSmoothness ("Mottling: smoothness change", Range(0, 1)) = 0.1
         _PaintUnevenness ("Speckle and mottling under the paint", Range(0, 1)) = 0.35
+        [NoScaleOffset] _FinishMap ("Finish: wear (r), grime (g), stencils (b), hazard yellow (a)", 2D) = "black" {}
+        _WearStrength ("Wear", Range(0, 1)) = 1
+        _WearOnMetal ("Wear on the bare metal", Range(0, 1)) = 0.5
+        _WearColor ("Bare metal under the paint", Color) = (0.75, 0.76, 0.78, 1)
+        _WearSmoothness ("Bare metal smoothness", Range(0, 1)) = 0.55
+        _GrimeStrength ("Grime", Range(0, 1)) = 0.7
+        _GrimeColor ("Grime color", Color) = (0.12, 0.11, 0.10, 1)
+        _GrimeGloss ("Grime dulls the gloss by", Range(0, 1)) = 0.6
+        _StencilLight ("Stencils on a dark paint", Color) = (0.85, 0.84, 0.80, 1)
+        _StencilDark ("Stencils on a light paint", Color) = (0.10, 0.10, 0.11, 1)
+        _StencilSwitch ("Paint lightness from which the stencils are dark", Range(0, 1)) = 0.35
+        _HazardColor ("Hazard yellow", Color) = (0.95, 0.70, 0.10, 1)
 
         // The rest of what URP's Lit reads, at Lit's own defaults.
         [HideInInspector][MainColor] _BaseColor ("Base color", Color) = (1, 1, 1, 1)
@@ -117,6 +147,19 @@ Shader "Squadra/DartHull"
             // material out of the SRP batcher.
             half _StructureBrightness;
             half _StructureSmoothness;
+            half _StructureMetallic;
+            half _PaintDepth;
+            half _PaintGrey;
+            half4 _PaintGreyTint;
+            float _EngineHeat;
+            half _BellGlow;
+            half4 _BellRimColor;
+            half4 _BellMidColor;
+            half4 _BellThroatColor;
+            float _BellRim;
+            float _BellThroat;
+            float _BellRimRadius;
+            float _BellThroatRadius;
             half _OcclusionColor;
             half _OcclusionGloss;
             half _EdgeLight;
@@ -132,6 +175,19 @@ Shader "Squadra/DartHull"
             half _MottleTone;
             half _MottleSmoothness;
             half _PaintUnevenness;
+            TEXTURE2D(_FinishMap);
+            SAMPLER(sampler_FinishMap);
+            half _WearStrength;
+            half _WearOnMetal;
+            half4 _WearColor;
+            half _WearSmoothness;
+            half _GrimeStrength;
+            half4 _GrimeColor;
+            half _GrimeGloss;
+            half4 _StencilLight;
+            half4 _StencilDark;
+            half _StencilSwitch;
+            half4 _HazardColor;
 
             // The grain map projected along the model's three axes and blended by how the surface faces them, so it
             // needs no UVs, keeps one size over the whole hull and moves with the model.
@@ -201,13 +257,37 @@ Shader "Squadra/DartHull"
                 InitializeStandardLitSurfaceData(input.uv, surfaceData);
                 half paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
                 half4 mask = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv);
+                // The owner's shade weathered as a working drone's paint is: a little deeper and greyer than fresh,
+                // toward a cool steel grey of the same lightness. A neutral grey turns a blue with little green in it
+                // violet.
+                half3 paintColor = _PaintColor.rgb;
+                half paintLightness = dot(paintColor, half3(0.2126, 0.7152, 0.0722));
+                paintColor = lerp(paintColor, paintLightness * _PaintGreyTint.rgb, _PaintGrey) * _PaintDepth;
                 surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
-                    _PaintColor.rgb, paint);
+                    paintColor, paint);
                 // The paint's smoothness takes Lit's own scale; the bare metal and structure have a scale of their
                 // own, so the frame can be made rougher or smoother without changing the paint. Too smooth, and
                 // its edges flash as mirror-white streaks as the Dart turns.
                 half bareSmoothness = saturate(mask.a * _StructureSmoothness);
                 surfaceData.smoothness = lerp(bareSmoothness, surfaceData.smoothness, paint);
+                // Less of a mirror than its bake: in space, with little round it to reflect, a fully metallic frame
+                // reads black whatever its color; worn, coated metal shows the lights on itself as well.
+                surfaceData.metallic *= _StructureMetallic;
+
+                // The finish: the stencils and the chevrons painted over the paint and the metal (the bake already
+                // made them matte and not metallic); then the wear, down to bare metal; then the grime over all.
+                half4 finish = SAMPLE_TEXTURE2D(_FinishMap, sampler_FinishMap, input.uv);
+                half3 stencil = paintLightness >= _StencilSwitch ? _StencilDark.rgb : _StencilLight.rgb;
+                surfaceData.albedo = lerp(surfaceData.albedo, stencil, finish.b);
+                surfaceData.albedo = lerp(surfaceData.albedo, _HazardColor.rgb, finish.a);
+                half wear = finish.r * _WearStrength * lerp(_WearOnMetal, half(1.0), paint);
+                surfaceData.albedo = lerp(surfaceData.albedo, _WearColor.rgb, wear);
+                surfaceData.metallic = lerp(surfaceData.metallic, half(1.0), wear);
+                surfaceData.smoothness = lerp(surfaceData.smoothness, _WearSmoothness, wear);
+                half grime = finish.g * _GrimeStrength;
+                surfaceData.albedo = lerp(surfaceData.albedo, _GrimeColor.rgb, grime);
+                surfaceData.smoothness *= 1.0 - grime * _GrimeGloss;
+                surfaceData.clearCoatSmoothness *= 1.0 - grime * _GrimeGloss;
 
                 // Lit darkens only the ambient light and the reflections by the occlusion, and the Showcase's light
                 // is nearly all direct: the recesses and the foot of every step get it in their color and gloss too,
@@ -218,7 +298,7 @@ Shader "Squadra/DartHull"
                 surfaceData.clearCoatSmoothness *= dull;
                 surfaceData.albedo = min(surfaceData.albedo * (1.0 + mask.b * lerp(_EdgeLight, _EdgePaintLight, paint)),
                     half(1.0));
-                surfaceData.clearCoatMask *= paint;
+                surfaceData.clearCoatMask *= paint * (1.0 - wear);
                 surfaceData.alpha = half(1.0);
 
                 // The normal with the normal map's grooves and screw heads on it.
@@ -237,6 +317,24 @@ Shader "Squadra/DartHull"
                 surfaceData.smoothness = saturate(surfaceData.smoothness + glossShift);
                 surfaceData.clearCoatSmoothness = saturate(surfaceData.clearCoatSmoothness + glossShift);
                 inputData.normalWS = normalize(TransformObjectToWorldNormal(grain.normalOS));
+
+                // The main engine's bell lit from inside by its burning core, as tempered steel shows it: bronze toward
+                // the rim, purple then blue deeper in, brighter the deeper. Only the engine's own renderer is given
+                // its heat (DartCloseUp, each frame, with the nozzle's glow), so every other part reads 0. The bell
+                // in the engine's own space: along X from its rim to its throat, the inner wall narrowing between.
+                if (_EngineHeat > 0.0)
+                {
+                    float3 positionOS = TransformWorldToObject(input.positionWS);
+                    half3 normalOS = normalize(TransformWorldToObjectNormal(inputData.normalWS));
+                    float radius = length(positionOS.yz);
+                    half depth = saturate((positionOS.x - _BellRim) / (_BellThroat - _BellRim));
+                    half inward = saturate(-dot(normalOS.yz, positionOS.yz / max(radius, 1e-4)) * 2.0);
+                    half inside = 1.0 - smoothstep(0.0, 0.004, radius - lerp(_BellRimRadius, _BellThroatRadius, depth));
+                    half3 tint = depth < 0.5 ? lerp(_BellRimColor.rgb, _BellMidColor.rgb, depth * 2.0)
+                        : lerp(_BellMidColor.rgb, _BellThroatColor.rgb, depth * 2.0 - 1.0);
+                    surfaceData.emission += tint * (_EngineHeat * _BellGlow * inward * inside * (1.0 - paint)
+                        * (0.15 + 0.85 * depth * depth));
+                }
 
                 // Widened where the normal turns within a pixel: at the bevels, and at the grooves' walls.
                 surfaceData.smoothness = SpecularAntialiased(surfaceData.smoothness, inputData.normalWS);

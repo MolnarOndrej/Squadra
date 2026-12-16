@@ -1,5 +1,6 @@
 // A Dart's engine plume, retro-jet flame or thruster puff: a soft cone of hot gas added over whatever is behind
-// it. Its mesh runs from the root (v = 0) to the tip (v = 1); the Dart look stretches it to what an engine state
+// it. Its mesh runs from the root (v = 0) to the tip (v = 1), with a cap over the root (v = -1, u from 0 in its
+// middle to 1 at its rim); the Dart look stretches it to what an engine state
 // asks for and sets per renderer how bright it burns (_Intensity, high enough for the game's bloom), how much it
 // flickers (_Flicker), a seed so two plumes never flicker together (_Seed) and the owner's color hinted at its
 // edge (_EdgeColor, linear). It flickers on the shader's time unless the model's owner has taken its clock
@@ -12,6 +13,7 @@ Shader "Squadra/DartPlume"
         _EdgeTint ("How much the edge takes the owner's color", Range(0, 1)) = 0.7
         _Softness ("How fast it fades toward its outline", Range(0.5, 12)) = 4
         _Falloff ("Fade toward the tip (power)", Range(0.3, 4)) = 1.4
+        _CapTightness ("How tight the root's glow is, seen down the plume", Range(1, 6)) = 2
         _FlickerSpeed ("Flicker speed", Float) = 30
         [PerRendererData] _EdgeColor ("Edge color (linear)", Vector) = (0.25, 0.65, 1, 1)
         [PerRendererData] _Intensity ("Brightness", Float) = 0
@@ -48,6 +50,7 @@ Shader "Squadra/DartPlume"
                 half _Softness;
                 half _Falloff;
                 half _FlickerSpeed;
+                half _CapTightness;
             CBUFFER_END
 
             // Per renderer.
@@ -91,7 +94,12 @@ Shader "Squadra/DartPlume"
                 // glows softly out to the outline, with a narrow white-hot core near the root.
                 float facing = abs(dot(normal, view));
                 float off = 1.0 - facing * facing;
-                float along = input.uv.y;
+                // The root's cap (v = -1), seen down the plume's length: as far off the middle as the eye looks
+                // through it there, from its middle (u = 0) to its rim (u = 1), as the side seen across it gives,
+                // tightened, so the hot core stays a spot inside the bell and the bell shows round it. Shaded by its
+                // facing, it would glow as one even disc, the whole nozzle white.
+                if (input.uv.y < -0.5) off = saturate(input.uv.x * input.uv.x * _CapTightness);
+                float along = max(input.uv.y, 0.0);
                 // Gaussian falloffs that reach nothing at the outline, so the cone's edge never shows.
                 float body = saturate((exp(-off * _Softness) - exp(-_Softness)) / (1.0 - exp(-_Softness)));
                 float core = exp(-off * _Softness * 6.0) * pow(saturate(1.0 - along * 1.6), 2.0);

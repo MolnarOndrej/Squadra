@@ -95,7 +95,16 @@ namespace Squadra
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.6f, 0.4f), new GradientAlphaKey(0f, 1f) });
             SetFade(streaks, fade);
             SetFade(flashes, fade);
-            SetFade(stream, fade);
+
+            // The engine's streaks come in once clear of the bell, their tails drawn back along their flight with
+            // them, rather than at their birth inside it: seen from behind, the newest of them lie over one another
+            // on the nozzle and, at full, pile up into one white disc that hides the bell's glow and the plume's
+            // core. They stay white-hot longer instead.
+            var streamFade = new Gradient();
+            streamFade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 0.3f), new GradientColorKey(hot, 0.6f), new GradientColorKey(hot, 1f) },
+                new[] { new GradientAlphaKey(0f, 0.1f), new GradientAlphaKey(1f, 0.35f), new GradientAlphaKey(0.6f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            SetFade(stream, streamFade);
         }
 
         /// <summary>

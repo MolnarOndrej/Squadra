@@ -59,11 +59,13 @@ namespace Squadra.EditorTools
         // charge glow's brightness comes from the look at runtime. The engine glow's base is the nozzles' dark
         // inside, which is what shows while it is off, as in a retro jet's throat when the jet isn't firing. The
         // thrusters' light rings glow faintly at rest, which their own glow sets, and their vanes are bare metal;
-        // firing, both burn in the owner's color at the look's brightness.
+        // firing, both burn in the owner's color at the look's brightness. The engine glow is a cool white and not
+        // so bright that the bloom spreads it over the whole bell: seen from behind, it is the hot centre of the
+        // nozzle, and the bell glowing round it shows.
         static readonly (string name, int color, float metallic, float smoothness, int glow, float intensity)[] Glows =
         {
             (SensorEyeName, 0x7FEFFF, 0f, 0.7f, 0x5CE6FF, 3f),
-            (EngineGlowName, 0x1C1D22, 0f, 0.6f, 0xFFD7A0, 5f),
+            (EngineGlowName, 0x1C1D22, 0f, 0.6f, 0xD8E6FF, 1f),
             (ChargeGlowName, 0xB07848, 0.9f, 0.65f, 0x000000, 0f),
             (ThrusterGlowTopName, 0x1C1D22, 0f, 0.6f, 0x5CE6FF, 1f),
             (ThrusterGlowUnderName, 0x1C1D22, 0f, 0.6f, 0x5CE6FF, 1f),
@@ -130,6 +132,7 @@ namespace Squadra.EditorTools
             Texture2D baseMap = EnsureTexture("DartBaseColor", TextureImporterType.Default, true);
             Texture2D mask = EnsureTexture("DartMask", TextureImporterType.Default, false);
             Texture2D normal = EnsureTexture("DartNormal", TextureImporterType.NormalMap, false);
+            Texture2D finish = EnsureTexture("DartFinish", TextureImporterType.Default, false);
 
             var materials = new Dictionary<string, Material>
             {
@@ -142,6 +145,13 @@ namespace Squadra.EditorTools
                 }),
                 [PlumeName] = EnsureMaterial(PlumeName, PlumeShader, null),
             };
+            // A hull made before the finish gets its map beside the others.
+            Material hull = materials[HullName];
+            if (hull.GetTexture("_FinishMap") == null && finish != null)
+            {
+                hull.SetTexture("_FinishMap", finish);
+                EditorUtility.SetDirty(hull);
+            }
             foreach (var glow in Glows)
             {
                 materials[glow.name] = EnsureMaterial(glow.name, LitShader, material =>
