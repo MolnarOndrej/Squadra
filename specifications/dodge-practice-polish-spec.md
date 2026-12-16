@@ -27,7 +27,7 @@ The rules of the [Dart Dodge Practice](dart-dodge-practice-spec.md) look hold fo
 
 ### Threats
 
-- **Lasers.** A laser is a soft beam: its edges fade out, its core burns hotter and whiter, and pulses of light run down it toward the Dart, faster than the threat behind them, so the beam shows which way the threat will come. The pulses start faint and strengthen as the threat nears. The colors stay as they are; the beam is a little wider, since its soft edges make it read thinner. Its flare through the last call is narrower and a little dimmer than before, so a flared laser stays thinner than its shot: the line marks where the shot will fly, and the shot itself stays the thing to watch. The golden streak after a last-call dodge keeps the width it had.
+- **Lasers.** A laser is a soft beam: its edges fade out, its core burns hotter and whiter, and pulses of light run down it toward the Dart, faster than the threat behind them, so the beam shows which way the threat will come. The pulses start faint and strengthen as the threat nears. The colors stay as they are; the beam is a little wider, since its soft edges make it read thinner. Its flare through the last call is narrower and a little dimmer than before, so a flared laser stays thinner than its shot: the line marks where the shot will fly, and the shot itself stays the thing to watch.
 - **Bolts and bars.** A bolt keeps its white-hot core and tail, inside a glow of orange plasma that flickers, each threat out of step with the others. The shots are smaller than before, visible without crowding the Dart: a bolt is about a quarter of the Dart's span long, and its glow stays close, at most a few times its width, so the bloom does not swell it into a cloud that hides its shape. It sheds small orange embers that drift off along its way and die. A bar gets a glow of its own round the whole bar. The struck shot's glow goes out with it.
 
 ### Hit
@@ -40,9 +40,9 @@ The hit-stop, the knock, the hull flash, the sparks, the shake and the red edges
 
 ### Last call
 
-The slow motion, the golden lasers, the motes and the whoosh stay. Added to them:
+The slow motion, the golden lasers, the motes and the whoosh stay; the [home range](dodge-practice-range-spec.md) later drops the golden lasers. Added to them:
 
-- While the drill is slowed, the picture cools, loses some of its color and darkens at the edges, and comes back as the drill speeds back up, so the golden streaks stand out.
+- While the drill is slowed, the picture cools, loses some of its color and darkens at the edges, and comes back as the drill speeds back up, so the golden ring and motes stand out.
 - A thin golden ring spreads out from the Dart, turned to the camera, and fades.
 
 ### The Dart in flight

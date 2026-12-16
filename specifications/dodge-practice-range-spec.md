@@ -23,7 +23,9 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 7. As a player, I want to see the base busy round me, so that the range feels part of a squadron at war.
 8. As a player, I want a hit to leave its mark on the Dart for a moment, so that it feels like damage, not only a reset.
 9. As a player, I want none of this to hide a threat, a lane or a hint, so that the drill stays fair.
-10. As the author, I want the orbit, the drones, the traffic and the vent tunable, so that I can balance them by playing.
+10. As a player, I want about as long to see a shot from the side or below as one from ahead, so that no lane is harder only because of where the camera sits.
+11. As a player, I want a last-call dodge to leave nothing over the lanes, so that I can read the next threat at once.
+12. As the author, I want the orbit, the drones, the traffic and the vent tunable, so that I can balance them by playing.
 
 ## Implementation Decisions
 
@@ -75,10 +77,17 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - Those to the sides and the one below sit mostly outside the view, only their barrels' mouths reaching in over the edge. A drone need not be seen whole, and one tucked further out must not cost any time to react. The shots come into view from the edge as they did before drones, and their lasers are the cue.
   - Its targeting lasers run from its barrels, its shots leave them, and an Orb comes out of the middle one.
   - Moving between lanes, a drone dashes out of the view past its edge and comes back in at its new lane, so it never crosses a lane, a hint or the Dart. It turns on the way to face down its new lane.
+- **Time to react from the sides and below:** a shot from ahead is in view its whole flight. The lanes to the sides and below run only about 1.7 and 1.2 Dart lengths from the Dart to the view's edge, so a shot at the drill's speed crossed them in a fifth to a third of a second.
+  - Such a shot now flies slower on screen, at one steady speed from its barrel to the Dart, so it is in view for about half its flight. It still reaches the Dart exactly when the rules say, and past the Dart it flies on as before.
+  - The rules, the lasers, the last call and the hints are unchanged. Shots from ahead are unchanged.
+  - Moving the drones in or drawing them smaller cannot do this: the length of a lane in view is set by the camera, and the barrels must stay on the shot lines.
 - **Look:** a placeholder until a [model](backlog.md) is made through the [concept-to-model](../docs/concept-to-model.md) pipeline.
   - A gunmetal gun platform made in code like the rocks: a faceted core with four arms out to the four outer barrels, each barrel in a pod.
   - It hovers gently.
-  - Each barrel has a lens in its mouth that glows a dim red at rest and brightens while a shot of its own is cued. It flashes as the shot leaves, when a hot flash bursts from that barrel and the drone kicks back. A cued Orb lights the middle lens amber instead. A cued bar also lights the rail along the upright arm.
+  - Each barrel has a lens in its mouth that glows a dim red at rest and brightens while a shot of its own is cued. A cued Orb lights the middle lens amber instead. A cued bar also lights the rail along the upright arm.
+  - **Charge-up:** over the last third of a second before its shot leaves, the lens swells and burns hotter and a small red glow gathers at the barrel's mouth, so the moment it fires reads at a glance, amber for an Orb.
+  - It flashes as the shot leaves: a hot flash bursts from that barrel, drawn out forward along it, and the drone kicks back.
+  - **Detail:** cooling fins ring each barrel behind its collar, a pale trim band rings each pod and the core, and a small cool-white running light on each pod blinks slowly, each drone out of step.
   - Red belongs to the threats, and a drone is where they come from. Nothing else about it is red, orange or gold, and it never passes for a shot: it stands still at its lane, while shots fly.
 
 ### Base traffic
@@ -89,6 +98,11 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 - They keep to the upper corners, either side of the lane ahead and above the side lanes, clear of the card and the pause button.
 - About 3 flights a minute at level 1, rising to 12 from level 8.
 - No enemy comes near the base: the distant battles tried with the sectors are dropped.
+
+### The last call
+
+- A last-call dodge no longer turns the dodged threat's lasers into golden streaks. They go out as it passes, like any dodged threat's, so nothing lingers over the lines of the threats still coming.
+- The slow motion, the cooled picture, the golden ring, the motes and the whoosh stay.
 
 ### Hit vent
 
@@ -105,11 +119,12 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   Each joins the range checks: the drone levels must start at 1 and rise.
 - **The scene:**
   - `Dodge Orbit`: the orbit points (name, light angle, star, fill color) and the glide's length.
-  - `Training Drones`: how far the drones reach into the view, their flights, hover, lenses and firing flash.
+  - `Stage`: how much of their flight shots from the sides and below are in view.
+  - `Training Drones`: how far the drones reach into the view, their flights, hover, lenses, charge-up, running lights and firing flash. Their trim is `DroneTrim.mat`.
   - `Dodge Traffic`: the traffic.
   - `Dodge Effects`: the vent, where it starts on the `Stage`.
   - `Sounds`: the fanfare.
-- **The builder** adds what is missing, fills the orbit's list only when it is empty, and keeps the values tuned in the scene.
+- **The builder** adds what is missing, `DroneTrim.mat` included, fills the orbit's list only when it is empty, and keeps the values tuned in the scene.
 
 ### Shared parts and their users
 
@@ -141,7 +156,9 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 - **Play** `DodgePractice/Scenes/DodgePractice.unity`, raising the level partway through runs:
   - every orbit point, and the glide at a level-up with threats in flight;
   - one drone touring the lanes at level 1, drones joining with the streak and leaving after a hit, and four at level 7;
-  - each kind of shot leaving the right barrels from each lane: bolts, salvos, bars and Orbs, with their lenses and flashes;
+  - each kind of shot leaving the right barrels from each lane: bolts, salvos, bars and Orbs, with their lenses, charge-up and flashes;
+  - shots from the sides and below in view about half their flight and reaching the Dart on time;
+  - a last-call dodge leaving no golden lines;
   - the traffic at levels 1 and 8, and the vent;
   - the pause menu holding all of it.
 
@@ -157,5 +174,6 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 - One drone touring the lanes three launches at a time teaches each lane without dragging, and its breathers while it moves feel like a rhythm, not a stall.
 - A drone mostly outside the view, its barrels reaching in, reads as the shooter, and its shots leaving it look right though they come from further out.
 - The drone ahead, far off, is clear enough to watch, and its five barrels read as where each kind of threat comes from.
+- Shots from the sides and below, slower on screen, still read as fast threats, and seeing them for half their flight makes those lanes about as fair as the lane ahead.
 - The orbit's turning light reads as the same place at another time, and the night points stay bright enough to read the Dart and the threats.
 - The traffic reads as the base at work and never draws the eye from a lane.
