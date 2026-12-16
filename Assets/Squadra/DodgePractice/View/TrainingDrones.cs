@@ -6,84 +6,107 @@ using UnityEngine.Rendering;
 namespace Squadra
 {
     /// <summary>
-    /// Dodge Practice's training drones on stage, as the run has them (<see cref="DodgeDrone"/>): each sits on its
-    /// lane's line where that lane's shots come into view and fires them from its gun. The drone ahead sits at the
-    /// far end of its lane, where the shots from ahead appear, drifting further off as the pace rises, and is drawn
-    /// larger so it reads that far off; those to the sides sit just inside the view's edges, and the one below just
-    /// inside the bottom edge, all of each in view. Moving between lanes,
-    /// joining or leaving, a drone dashes out of the view past the edge nearest it, swings round outside the view and
-    /// comes back in at its new lane, so it never crosses a lane, a hint or the Dart.
+    /// Dodge Practice's training drones on stage, as the run has them (<see cref="DodgeDrone"/>). Each faces straight
+    /// down its lane with the mouths of its five barrels on the lines that lane's shots fly along, one through each
+    /// spot the Dart can be in (<see cref="DroneShape"/>), where that lane's shots come into view, and fires each shot
+    /// from the barrel on its line: a bolt from one, a salvo from several, a bar from the upright arm, its three
+    /// barrels and the rail between them together, and an Orb from the middle. The drone ahead sits at the far end
+    /// of its lane, where the shots from ahead appear, drifting further off as the pace rises. Those to the sides and
+    /// the one below stay mostly outside the view, only their barrels' mouths reaching in over the edge, so they take
+    /// nothing from the view and the shots come into it from its edge, their lasers the cue. Moving between lanes,
+    /// joining or leaving, a drone dashes out of the view past the edge nearest it, swings round outside the view,
+    /// turning to its new lane, and comes back in, so it never crosses a lane, a hint or the Dart. The arms whose
+    /// barrels its lane never uses fold back along its core, out of sight: from the side a drone shows the upright
+    /// three, from below the level three, and ahead the whole plus.
     ///
-    /// The look is a placeholder until a model is made (<see cref="DroneShape"/>): a gunmetal hull about half the
-    /// Dart's length that hovers gently and turns to face the Dart, with a round lens over its gun. The lens glows a
-    /// dim red at rest, brightens while a shot of its own is on its way to the gun, and flashes as the shot leaves it,
-    /// when a hot flash bursts from the muzzle and the drone kicks back.
+    /// The look is a placeholder until a model is made: a gunmetal gun platform that hovers gently, with a lens in
+    /// each barrel's mouth. A lens glows a dim red at rest, brightens while a shot of its own is on its way to it,
+    /// amber for an Orb, and flashes as the shot leaves, when a hot flash bursts from that barrel and the drone kicks
+    /// back. A bar on its way lights the rail too.
     ///
     /// The shots fly the rules' lanes from where the rules launch them; the stage shows each only from where its
-    /// drone sits (<see cref="ShotStart"/>), so it leaves the gun. Everything runs on the drill's time and is made
+    /// drone sits (<see cref="ShotStart"/>), so it leaves the barrel. Everything runs on the drill's time and is made
     /// when the run starts; nothing it does per frame allocates.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TrainingDrones : MonoBehaviour
     {
-        const int Shots = 6;
+        const int MaxShots = 6;
+        const int Middle = 0;
+        static readonly Quaternion FoldTurn = Quaternion.Euler(-90f, 0f, 0f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int PulseStrengthId = Shader.PropertyToID("_PulseStrength");
         static readonly int PulseOffsetId = Shader.PropertyToID("_PulseOffset");
         static readonly int LengthId = Shader.PropertyToID("_Length");
 
-        // One drone's parts and the moments its shots leave the gun.
+        // The meshes every drone shares.
+        struct Parts
+        {
+            public Mesh Core;
+            public Mesh UpArm;
+            public Mesh SideArm;
+            public Mesh Rail;
+            public Mesh Sphere;
+        }
+
+        // A shot of a drone's: when it leaves, from which barrels, and what it is.
+        struct Shot
+        {
+            public double FiresAt;
+            public int Barrels;
+            public bool Orb;
+            public bool Bar;
+        }
+
+        // One drone's parts and its shots on their way or lately gone.
         sealed class Body
         {
             public Transform Root;
-            public Transform Hull;
-            public Renderer Lens;
-            public Transform Flash;
-            public Renderer FlashRenderer;
-            public readonly double[] FiresAt = new double[Shots];
-            public int FireCount;
-            public Quaternion Facing = Quaternion.identity;
+            public readonly Transform[] Arms = new Transform[DroneShape.Barrels];
+            public readonly Renderer[] Lenses = new Renderer[DroneShape.Barrels];
+            public readonly Renderer[] Flashes = new Renderer[DroneShape.Barrels];
+            public readonly Renderer[] Rails = new Renderer[2];
+            public readonly Shot[] Shots = new Shot[MaxShots];
+            public int ShotCount;
             public float Phase;
             public bool Shown;
         }
 
         [Tooltip("The drones' hull: a lit gunmetal.")]
         [SerializeField] Material hullMaterial;
-        [Tooltip("An unlit material tinted through its base color: the lens.")]
+        [Tooltip("An unlit material tinted through its base color: the lenses and the bar's rail.")]
         [SerializeField] Material lensMaterial;
-        [Tooltip("A soft glow (Squadra/DodgeBeam): the muzzle's flash.")]
+        [Tooltip("A soft glow (Squadra/DodgeBeam): a barrel's flash.")]
         [SerializeField] Material flashMaterial;
 
         [Header("Places")]
-        [Tooltip("How far inside the view's edge the tail of a drone to the side or below stays, as a share of the "
-            + "view: the whole drone in view.")]
-        [SerializeField, Range(0f, 0.3f)] float edgeMargin = 0.03f;
+        [Tooltip("How far into the view the barrels' mouths of a drone to the side or below reach, as a share of the "
+            + "view: 0 at its edge, below 0 out of sight. The rest of the drone stays outside.")]
+        [SerializeField, Range(-0.2f, 0.3f)] float reach = 0.04f;
         [Tooltip("How far out round the view a moving drone swings, past the view's edge: 1 is the edge's middle, "
             + "1.42 just clears its corners.")]
-        [SerializeField] float swingOut = 1.7f;
+        [SerializeField] float swingOut = 1.9f;
         [Tooltip("Seconds the drone ahead takes to drift to where the shots from ahead appear as the pace changes.")]
         [SerializeField] float driftSeconds = 0.4f;
 
         [Header("Look")]
-        [Tooltip("A drone's length, the Dart being 1 long.")]
-        [SerializeField] float length = 0.42f;
-        [Tooltip("How much larger the drone ahead is drawn than the others, so it reads at the far end of its lane.")]
-        [SerializeField] float aheadSize = 1.8f;
         [Tooltip("How far a drone drifts as it hovers.")]
         [SerializeField] float hoverDistance = 0.025f;
         [Tooltip("Seconds one slow drift of the hover takes.")]
         [SerializeField] float hoverSeconds = 2.1f;
-        [Tooltip("Seconds a drone takes to turn to face the Dart from where it is.")]
-        [SerializeField] float turnSeconds = 0.25f;
         [SerializeField, ColorUsage(false, true)] Color lensRest = new Color(0.4f, 0.02f, 0.02f);
-        [Tooltip("The lens while a shot of its own is on its way to the gun.")]
+        [Tooltip("A lens while a shot of its own is on its way to its barrel, and the rail while a bar is.")]
         [SerializeField, ColorUsage(false, true)] Color lensCued = new Color(1.5f, 0.09f, 0.05f);
-        [Tooltip("The lens as a shot leaves the gun.")]
+        [Tooltip("A lens and the rail as a shot leaves.")]
         [SerializeField, ColorUsage(false, true)] Color lensFire = new Color(6f, 1.6f, 0.8f);
+        [Tooltip("The middle lens while an Orb is on its way to it.")]
+        [SerializeField, ColorUsage(false, true)] Color lensOrb = new Color(1.6f, 0.95f, 0.12f);
         [SerializeField, ColorUsage(false, true)] Color flashColor = new Color(4f, 2.2f, 1f);
-        [Tooltip("How far across the muzzle's flash spreads, the Dart being 1 long.")]
+        [Tooltip("The middle barrel's flash as an Orb leaves it.")]
+        [SerializeField, ColorUsage(false, true)] Color orbFlashColor = new Color(3.2f, 2.2f, 0.5f);
+        [Tooltip("How far out from its barrel's mouth a barrel's flash spreads, the Dart being 1 long.")]
         [SerializeField] float flashSize = 0.1f;
-        [Tooltip("Seconds the muzzle's flash and the lens's flare last.")]
+        [Tooltip("Seconds a barrel's flash and its lens's flare last.")]
         [SerializeField] float flashSeconds = 0.14f;
         [Tooltip("How far a drone kicks back as it fires.")]
         [SerializeField] float recoilDistance = 0.05f;
@@ -95,6 +118,14 @@ namespace Squadra
         Body[] bodies;
         MaterialPropertyBlock block;
         readonly float[] sideDistance = new float[4];
+        readonly Quaternion[] laneFacing = new Quaternion[4];
+        readonly Vector3[] barrels = new Vector3[DroneShape.Barrels];
+        readonly Pose[] hinges = new Pose[DroneShape.Barrels];
+        readonly Vector3[] lines = new Vector3[DroneShape.Barrels];
+        readonly bool[] cued = new bool[DroneShape.Barrels];
+        readonly bool[] orbCued = new bool[DroneShape.Barrels];
+        readonly double[] firedAt = new double[DroneShape.Barrels];
+        readonly bool[] orbFired = new bool[DroneShape.Barrels];
         float frontDistance;
         Vector3 eye;
         Quaternion eyeTurn;
@@ -124,25 +155,40 @@ namespace Squadra
             eyeTurn = view.transform.rotation;
             tanHalf = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
             aspect = view.aspect;
+            float lift = (float)tuning.LiftTravel;
+            float slide = (float)tuning.SlideTravel;
+            for (int b = 0; b < barrels.Length; b++)
+            {
+                barrels[b] = DroneShape.Barrel(b, lift, slide);
+                if (b != Middle) hinges[b] = DroneShape.Hinge(b, lift, slide);
+            }
+
             for (int i = 0; i < DodgeControls.Lanes.Count; i++)
             {
                 DodgeLane lane = DodgeControls.Lanes[i];
+                laneFacing[(int)lane] = FacingDown(lane);
                 if (lane != DodgeLane.Front) sideDistance[(int)lane] = Entry(lane, view);
             }
 
             frontDistance = (float)tuning.SpawnDistance(run.NextSpeed);
 
-            Mesh hull = DroneShape.Make();
-            Mesh sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            var parts = new Parts
+            {
+                Core = DroneShape.Make(),
+                UpArm = DroneShape.MakeArm(lift),
+                SideArm = DroneShape.MakeArm(slide),
+                Rail = DroneShape.MakeRail(lift),
+                Sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx"),
+            };
             IReadOnlyList<DodgeDrone> drones = run.Drones;
             bodies = new Body[drones.Count];
             for (int i = 0; i < bodies.Length; i++)
-                bodies[i] = BuildBody(i, hull, sphere);
+                bodies[i] = BuildBody(i, parts);
         }
 
         /// <summary>
-        /// Where along its lane, from the Dart, <paramref name="incoming"/> comes into sight: out of its drone's gun,
-        /// or where it was launched without drones. Counts the shot for its drone's lens and flash.
+        /// Where along its lane, from the Dart, <paramref name="incoming"/> comes into sight: out of its drone's
+        /// barrels, or where it was launched without drones. Counts the shot for its barrels' lenses and flashes.
         /// </summary>
         public float ShotStart(Incoming incoming)
         {
@@ -151,16 +197,23 @@ namespace Squadra
             if (bodies == null || drone == null || drone.Slot >= bodies.Length) return far;
 
             float from = Mathf.Min(far, PostDistance(incoming.Lane));
+            var shot = new Shot
+            {
+                FiresAt = incoming.LaunchTime + (far - from) / incoming.Speed,
+                Barrels = BarrelsOf(incoming),
+                Orb = !incoming.IsThreat,
+                Bar = incoming.Kind == IncomingKind.Bar,
+            };
+
             Body body = bodies[drone.Slot];
-            double fires = incoming.LaunchTime + (far - from) / incoming.Speed;
-            if (body.FireCount < Shots) body.FiresAt[body.FireCount++] = fires;
+            if (body.ShotCount < MaxShots) body.Shots[body.ShotCount++] = shot;
             else
             {
-                // The earliest of its shots makes room: it has long left the gun.
+                // The earliest of its shots makes room: it has long left its barrel.
                 int earliest = 0;
-                for (int s = 1; s < Shots; s++)
-                    if (body.FiresAt[s] < body.FiresAt[earliest]) earliest = s;
-                body.FiresAt[earliest] = fires;
+                for (int s = 1; s < MaxShots; s++)
+                    if (body.Shots[s].FiresAt < body.Shots[earliest].FiresAt) earliest = s;
+                body.Shots[earliest] = shot;
             }
 
             return from;
@@ -180,94 +233,183 @@ namespace Squadra
 
             IReadOnlyList<DodgeDrone> drones = run.Drones;
             for (int i = 0; i < bodies.Length && i < drones.Count; i++)
-                ShowDrone(bodies[i], drones[i], deltaTime);
+                ShowDrone(bodies[i], drones[i]);
         }
 
-        void ShowDrone(Body body, DodgeDrone drone, float deltaTime)
+        void ShowDrone(Body body, DodgeDrone drone)
         {
             bool shown = drone.InDrillAt(now);
             if (shown != body.Shown)
             {
                 body.Root.gameObject.SetActive(shown);
                 body.Shown = shown;
-                if (shown) body.FireCount = 0;
+                if (shown) body.ShotCount = 0;
             }
 
             if (!shown) return;
 
-            float flight = (float)drone.FlightAt(now);
+            // Where it is and which way it faces: down its lane, or turning on its way round to the next while out
+            // of the view, its arms folding and unfolding for it.
+            float flight = Smooth((float)drone.FlightAt(now));
             Vector3 at;
-            float size;
-            if (!drone.HasLane)
-            {
-                at = Swing(Post(drone.From), Post(drone.From), Smooth(flight), true, false);
-                size = SizeAt(drone.From);
-            }
+            DodgeLane was = drone.HasLane ? drone.Lane : drone.From;
+            DodgeLane next = was;
+            float turn = 0f;
+            if (!drone.HasLane) at = Swing(Post(drone.From), Post(drone.From), flight, true, false);
             else if (flight >= 1f || !drone.FromLane)
-            {
-                at = flight >= 1f ? Post(drone.Lane) : Swing(Post(drone.Lane), Post(drone.Lane), Smooth(flight), false, true);
-                size = SizeAt(drone.Lane);
-            }
+                at = flight >= 1f ? Post(drone.Lane) : Swing(Post(drone.Lane), Post(drone.Lane), flight, false, true);
             else
             {
-                at = Swing(Post(drone.From), Post(drone.Lane), Smooth(flight), true, true);
-                size = Mathf.Lerp(SizeAt(drone.From), SizeAt(drone.Lane), Smooth(flight));
+                at = Swing(Post(drone.From), Post(drone.Lane), flight, true, true);
+                was = drone.From;
+                next = drone.Lane;
+                turn = Smooth((flight - 0.3f) / 0.4f);
             }
 
-            // Its shots: the latest to have left the gun, and whether another is still on its way to it.
-            double fired = double.NegativeInfinity;
-            bool cued = false;
-            for (int s = 0; s < body.FireCount; s++)
+            Quaternion facing = Quaternion.Slerp(laneFacing[(int)was], laneFacing[(int)next], turn);
+            for (int b = 0; b < DroneShape.Barrels; b++)
             {
-                double fires = body.FiresAt[s];
-                if (fires > now) cued = true;
-                else if (fires > fired) fired = fires;
+                if (b == Middle) continue;
+
+                float fold = Mathf.Lerp(Folded(was, b), Folded(next, b), turn);
+                Quaternion open = hinges[b].rotation;
+                body.Arms[b].localRotation = Quaternion.Slerp(open, open * FoldTurn, fold);
             }
 
-            float since = (float)(now - fired);
-            float flash = flashSeconds > 0f && since >= 0f && since < flashSeconds ? 1f - since / flashSeconds : 0f;
-            float kick = recoilSeconds > 0f && since >= 0f && since < recoilSeconds ? 1f - since / recoilSeconds : 0f;
+            // Its shots, barrel by barrel: whether one is on its way to each, and the latest each has fired.
+            double fired = double.NegativeInfinity;
+            double railFired = double.NegativeInfinity;
+            bool railCued = false;
+            for (int b = 0; b < DroneShape.Barrels; b++)
+            {
+                cued[b] = false;
+                orbCued[b] = false;
+                firedAt[b] = double.NegativeInfinity;
+                orbFired[b] = false;
+            }
 
-            // It hovers, each drone out of step, and turns to face the Dart.
+            for (int s = 0; s < body.ShotCount; s++)
+            {
+                Shot shot = body.Shots[s];
+                bool coming = shot.FiresAt > now;
+                if (!coming && shot.FiresAt > fired) fired = shot.FiresAt;
+                if (shot.Bar)
+                {
+                    if (coming) railCued = true;
+                    else if (shot.FiresAt > railFired) railFired = shot.FiresAt;
+                }
+
+                for (int b = 0; b < DroneShape.Barrels; b++)
+                {
+                    if ((shot.Barrels & (1 << b)) == 0) continue;
+
+                    if (coming)
+                    {
+                        if (shot.Orb) orbCued[b] = true;
+                        else cued[b] = true;
+                    }
+                    else if (shot.FiresAt > firedAt[b])
+                    {
+                        firedAt[b] = shot.FiresAt;
+                        orbFired[b] = shot.Orb;
+                    }
+                }
+            }
+
+            // It hovers, each drone out of step, and kicks back down its lane as it fires.
             float swing = (float)(now / Mathf.Max(0.1f, hoverSeconds) * Mathf.PI * 2d) + body.Phase;
             Vector3 hover = stage.transform.TransformDirection(new Vector3(Mathf.Sin(swing * 0.73f), Mathf.Sin(swing), 0f))
                 * hoverDistance;
-            Vector3 toDart = stage.DartPoint - at;
-            Quaternion facing = Face(toDart);
-            body.Facing = turnSeconds > 0f && deltaTime > 0f
-                ? Quaternion.Slerp(body.Facing, facing, 1f - Mathf.Exp(-deltaTime / turnSeconds))
-                : facing;
+            float kick = Fading((float)(now - fired), recoilSeconds);
+            Vector3 back = facing * Vector3.back * (recoilDistance * kick * kick);
+            body.Root.SetPositionAndRotation(at + hover + back, facing);
 
-            // The muzzle stands where the shots leave it; the drone kicks back from there as it fires.
-            Vector3 muzzle = body.Facing * (DroneShape.Muzzle * (length * size));
-            Vector3 back = body.Facing * Vector3.back * (recoilDistance * size * kick * kick);
-            body.Root.SetPositionAndRotation(at - muzzle + hover + back, body.Facing);
-            body.Root.localScale = Vector3.one * size;
-
-            Color lens = Color.Lerp(cued ? lensCued : lensRest, lensFire, flash);
-            block.Clear();
-            block.SetColor(BaseColorId, lens);
-            body.Lens.SetPropertyBlock(block);
-
-            body.Flash.gameObject.SetActive(flash > 0f);
-            if (flash > 0f)
+            for (int b = 0; b < DroneShape.Barrels; b++)
             {
-                body.Flash.localScale = Vector3.one * (flashSize * (0.6f + 0.4f * flash));
+                float flash = Fading((float)(now - firedAt[b]), flashSeconds);
+                Color rest = orbCued[b] ? lensOrb : cued[b] ? lensCued : lensRest;
+                Tint(body.Lenses[b], Color.Lerp(rest, lensFire, flash));
+
+                Renderer burst = body.Flashes[b];
+                burst.gameObject.SetActive(flash > 0f);
+                if (flash <= 0f) continue;
+
+                burst.transform.localScale = Vector3.one * (flashSize * (0.6f + 0.4f * flash));
                 block.Clear();
-                block.SetColor(BaseColorId, flashColor * (flash * flash));
+                block.SetColor(BaseColorId, (orbFired[b] ? orbFlashColor : flashColor) * (flash * flash));
                 block.SetFloat(PulseStrengthId, 0f);
                 block.SetFloat(PulseOffsetId, 0f);
                 block.SetFloat(LengthId, 2f);
-                body.FlashRenderer.SetPropertyBlock(block);
+                burst.SetPropertyBlock(block);
             }
+
+            float railFlash = Fading((float)(now - railFired), flashSeconds);
+            Color rail = Color.Lerp(railCued ? lensCued : lensRest, lensFire, railFlash);
+            for (int r = 0; r < body.Rails.Length; r++)
+                Tint(body.Rails[r], rail);
         }
 
-        // Turned to face along <paramref name="toDart"/>, its top toward the stage's up, or toward the camera for
-        // the drone below, which faces straight up.
-        Quaternion Face(Vector3 toDart)
+        void Tint(Renderer part, Color color)
         {
-            if (toDart.sqrMagnitude < 1e-6f) return stage.transform.rotation;
+            block.Clear();
+            block.SetColor(BaseColorId, color);
+            part.SetPropertyBlock(block);
+        }
 
+        // From 1 as something happens down to 0 after <paramref name="seconds"/>; 0 before it happens.
+        static float Fading(float since, float seconds)
+        {
+            return seconds > 0f && since >= 0f && since < seconds ? 1f - since / seconds : 0f;
+        }
+
+        // ------------------------------------------------------------------ barrels
+
+        // Whether barrel <paramref name="barrel"/>'s arm is folded away at the lane: the side lanes' lines run one
+        // above another, and those from below side by side, so neither uses the other arms.
+        static float Folded(DodgeLane lane, int barrel)
+        {
+            bool upright = barrel == 1 || barrel == 2;
+            bool level = barrel == 3 || barrel == 4;
+            if (lane == DodgeLane.Below) return upright ? 1f : 0f;
+            if (lane == DodgeLane.Left || lane == DodgeLane.Right) return level ? 1f : 0f;
+            return 0f;
+        }
+
+        // The barrels <paramref name="incoming"/> leaves, one bit each: those on its shots' lines, or the middle one
+        // for an Orb.
+        int BarrelsOf(Incoming incoming)
+        {
+            int count = stage.ShotLines(incoming, lines);
+            if (count == 0) return 1 << Middle;
+
+            int mask = 0;
+            Quaternion toDrone = Quaternion.Inverse(laneFacing[(int)incoming.Lane]);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 line = toDrone * stage.transform.TransformDirection(lines[i]);
+                int nearest = Middle;
+                float best = float.PositiveInfinity;
+                for (int b = 0; b < barrels.Length; b++)
+                {
+                    float x = line.x - barrels[b].x;
+                    float y = line.y - barrels[b].y;
+                    float d = x * x + y * y;
+                    if (d >= best) continue;
+                    best = d;
+                    nearest = b;
+                }
+
+                mask |= 1 << nearest;
+            }
+
+            return mask;
+        }
+
+        // Facing straight down the lane toward the Dart, its top toward the stage's up, or toward the camera for the
+        // drone below, which faces straight up.
+        Quaternion FacingDown(DodgeLane lane)
+        {
+            Vector3 toDart = stage.LanePoint(lane, 0f) - stage.LanePoint(lane, 1f);
             Vector3 up = stage.transform.up;
             if (Mathf.Abs(Vector3.Dot(toDart.normalized, up)) > 0.9f) up = -stage.transform.forward;
             return Quaternion.LookRotation(toDart, up);
@@ -275,13 +417,7 @@ namespace Squadra
 
         // ------------------------------------------------------------------ places
 
-        // How large a drone at the lane is drawn, against its length.
-        float SizeAt(DodgeLane lane)
-        {
-            return lane == DodgeLane.Front ? aheadSize : 1f;
-        }
-
-        // How far from the Dart along its lane a drone at the lane sits.
+        // How far from the Dart along its lane a drone at the lane sits: where its barrels' mouths are.
         float PostDistance(DodgeLane lane)
         {
             return lane == DodgeLane.Front ? frontDistance : sideDistance[(int)lane];
@@ -292,19 +428,26 @@ namespace Squadra
             return stage.LanePoint(lane, PostDistance(lane));
         }
 
-        // How far along a lane from the Dart a drone can sit with all of it in the view at rest, its tail inside by
-        // the edge margin: the farthest such point, found by halving.
+        // How far along a lane from the Dart a drone can sit at rest with the mouths of the barrels its lane uses
+        // inside the view's edge by the reach: the farthest such point, found by halving.
         float Entry(DodgeLane lane, Camera view)
         {
-            float tail = length * (DroneShape.Muzzle.z + 0.55f);
             float inside = 0.3f;
             float outside = 40f;
             for (int i = 0; i < 30; i++)
             {
                 float middle = (inside + outside) * 0.5f;
-                Vector3 point = view.WorldToViewportPoint(stage.LanePoint(lane, middle + tail));
-                bool seen = point.z > 0f && point.x >= edgeMargin && point.x <= 1f - edgeMargin
-                    && point.y >= edgeMargin && point.y <= 1f - edgeMargin;
+                Vector3 post = stage.LanePoint(lane, middle);
+                bool seen = true;
+                for (int b = 0; b < barrels.Length && seen; b++)
+                {
+                    if (Folded(lane, b) > 0f) continue;
+
+                    Vector3 point = view.WorldToViewportPoint(post + laneFacing[(int)lane] * barrels[b]);
+                    seen = point.z > 0f && point.x >= reach && point.x <= 1f - reach
+                        && point.y >= reach && point.y <= 1f - reach;
+                }
+
                 if (seen) inside = middle;
                 else outside = middle;
             }
@@ -361,20 +504,38 @@ namespace Squadra
 
         // ------------------------------------------------------------------ building
 
-        Body BuildBody(int index, Mesh hull, Mesh sphere)
+        Body BuildBody(int index, Parts parts)
         {
             var root = new GameObject("Drone " + index).transform;
             root.SetParent(transform, false);
             var body = new Body { Root = root, Phase = index * 1.7f };
 
-            Renderer shell = Part("Hull", root, hull, hullMaterial, Vector3.zero, Vector3.one * length);
-            shell.shadowCastingMode = ShadowCastingMode.Off;
-            body.Hull = shell.transform;
-            body.Lens = Part("Lens", root, sphere, lensMaterial, DroneShape.Lens * length,
-                Vector3.one * (DroneShape.LensRadius * 2f * length));
-            body.FlashRenderer = Part("Muzzle Flash", root, sphere, flashMaterial, DroneShape.Muzzle * length, Vector3.one);
-            body.Flash = body.FlashRenderer.transform;
-            body.Flash.gameObject.SetActive(false);
+            Part("Core", root, parts.Core, hullMaterial, Vector3.zero, Vector3.one);
+            for (int b = 0; b < DroneShape.Barrels; b++)
+            {
+                // The middle barrel is the core's; each other is on its own arm, hinged to the core.
+                Transform holder = root;
+                Vector3 mouth = barrels[b];
+                if (b != Middle)
+                {
+                    bool upright = b == 1 || b == 2;
+                    holder = new GameObject("Arm " + b).transform;
+                    holder.SetParent(root, false);
+                    holder.SetLocalPositionAndRotation(hinges[b].position, hinges[b].rotation);
+                    Part("Arm", holder, upright ? parts.UpArm : parts.SideArm, hullMaterial, Vector3.zero, Vector3.one);
+                    if (upright) body.Rails[b - 1] = Part("Rail", holder, parts.Rail, lensMaterial, Vector3.zero, Vector3.one);
+                    mouth = DroneShape.MouthOnArm(barrels[b].magnitude);
+                    body.Arms[b] = holder;
+                }
+
+                // The built-in sphere is 1 in radius.
+                body.Lenses[b] = Part("Lens " + b, holder, parts.Sphere, lensMaterial,
+                    mouth + Vector3.back * DroneShape.LensDepth, Vector3.one * DroneShape.LensRadius);
+                body.Flashes[b] = Part("Flash " + b, holder, parts.Sphere, flashMaterial, mouth + Vector3.forward * 0.03f,
+                    Vector3.one);
+                body.Flashes[b].gameObject.SetActive(false);
+            }
+
             root.gameObject.SetActive(false);
             return body;
         }

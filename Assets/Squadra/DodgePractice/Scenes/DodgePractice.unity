@@ -792,18 +792,17 @@ MonoBehaviour:
   hullMaterial: {fileID: 2100000, guid: c3f8386a207ad7f4dab77132992c532a, type: 2}
   lensMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
   flashMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
-  edgeMargin: 0.03
-  swingOut: 1.7
+  reach: 0.04
+  swingOut: 1.9
   driftSeconds: 0.4
-  length: 0.42
-  aheadSize: 1.8
   hoverDistance: 0.025
   hoverSeconds: 2.1
-  turnSeconds: 0.25
   lensRest: {r: 0.4, g: 0.02, b: 0.02, a: 1}
   lensCued: {r: 1.5, g: 0.09, b: 0.05, a: 1}
   lensFire: {r: 6, g: 1.6, b: 0.8, a: 1}
+  lensOrb: {r: 1.6, g: 0.95, b: 0.12, a: 1}
   flashColor: {r: 4, g: 2.2, b: 1, a: 1}
+  orbFlashColor: {r: 3.2, g: 2.2, b: 0.5, a: 1}
   flashSize: 0.1
   flashSeconds: 0.14
   recoilDistance: 0.05

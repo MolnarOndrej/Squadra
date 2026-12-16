@@ -4,59 +4,137 @@ using UnityEngine;
 namespace Squadra
 {
     /// <summary>
-    /// The placeholder shape of Dodge Practice's training drones, until a model is made for them: a compact faceted
-    /// hull, a hexagon round with a flat top and belly tapering to a blunt nose, two short swept fins at its sides,
-    /// and a gun under the nose whose muzzle stands at <see cref="Muzzle"/>. One unit long along +Z, its nose forward
-    /// and its top along +Y; flat shaded, every face its own, so the facets catch the light. Made when a run starts,
-    /// never per frame.
+    /// The placeholder shape of Dodge Practice's training drones, until a model is made for them: a gun platform
+    /// with five barrels in a plus, one for each spot the Dart can be in, so every line a threat's shots fly along
+    /// has a barrel. A faceted core (<see cref="Make"/>) carries the middle barrel, and four arms
+    /// (<see cref="MakeArm"/>) hinged to it carry pods with the others: one above and one below the middle by the
+    /// Dart's lift, one either side by its slide. Each arm folds back along the core on its hinge
+    /// (<see cref="Hinge"/>), its barrel then pointing out to the side. Along the upright arms' faces runs the rail a
+    /// bar leaves (<see cref="MakeRail"/>). The barrels point along +Z with their mouths at Z = 0, everything else
+    /// behind them, its top along +Y; flat shaded, every face its own, so the facets catch the light. Measured in the
+    /// stage's units, the Dart being 1 long. Made when a run starts, never per frame.
     /// </summary>
     public static class DroneShape
     {
-        /// <summary>The gun's muzzle, where the drone's shots leave it, in the shape's own space.</summary>
-        public static readonly Vector3 Muzzle = new Vector3(0f, -0.09f, 0.66f);
+        /// <summary>How many barrels a drone has: the middle, above, below, right and left.</summary>
+        public const int Barrels = 5;
 
-        /// <summary>The middle of the round lens over the gun, in the shape's own space.</summary>
-        public static readonly Vector3 Lens = new Vector3(0f, 0.03f, 0.47f);
+        /// <summary>The radius of the lens in each barrel's mouth.</summary>
+        public const float LensRadius = 0.034f;
 
-        /// <summary>The lens's radius, in the shape's own units.</summary>
-        public const float LensRadius = 0.045f;
+        /// <summary>How far behind its barrel's mouth a lens's middle sits, so it bulges out of the mouth.</summary>
+        public const float LensDepth = 0.01f;
 
-        // The hull's cross-sections from nose to tail: how far along, how wide and how tall.
-        static readonly Vector3[] Stations =
+        const int Sides = 8;
+        const float BarrelRadius = 0.042f;
+        const float CollarRadius = 0.056f;
+        const float CollarLength = 0.06f;
+        const float PodRadius = 0.085f;
+        const float CoreRadius = 0.18f;
+        const float ArmFrom = CoreRadius * 0.8f;
+        const float HingeZ = -0.42f;
+
+        /// <summary>
+        /// The mouth of barrel <paramref name="index"/>, from the middle one: 0 the middle, 1 above, 2 below,
+        /// 3 right and 4 left, the outer ones <paramref name="lift"/> up or down and <paramref name="slide"/> aside.
+        /// </summary>
+        public static Vector3 Barrel(int index, float lift, float slide)
         {
-            new Vector3(0.5f, 0.14f, 0.09f),
-            new Vector3(0.28f, 0.4f, 0.2f),
-            new Vector3(-0.12f, 0.44f, 0.22f),
-            new Vector3(-0.5f, 0.3f, 0.15f),
-        };
+            switch (index)
+            {
+                case 1: return new Vector3(0f, lift, 0f);
+                case 2: return new Vector3(0f, -lift, 0f);
+                case 3: return new Vector3(slide, 0f, 0f);
+                case 4: return new Vector3(-slide, 0f, 0f);
+                default: return Vector3.zero;
+            }
+        }
 
+        /// <summary>
+        /// Where outer barrel <paramref name="index"/>'s arm is hinged to the core, and its turn there, open: the arm
+        /// running out along its own +Y. Turned a further quarter back about its own X, it lies folded along the core.
+        /// </summary>
+        public static Pose Hinge(int index, float lift, float slide)
+        {
+            Vector3 mouth = Barrel(index, lift, slide);
+            Vector3 way = new Vector3(mouth.x, mouth.y, 0f).normalized;
+            return new Pose(way * ArmFrom + new Vector3(0f, 0f, HingeZ), Quaternion.LookRotation(Vector3.forward, way));
+        }
+
+        /// <summary>The mouth of an arm's barrel <paramref name="reach"/> out from the middle, in the arm's own space.</summary>
+        public static Vector3 MouthOnArm(float reach)
+        {
+            return new Vector3(0f, reach - ArmFrom, -HingeZ);
+        }
+
+        /// <summary>The core, with the middle barrel and the fins round its tail.</summary>
         public static Mesh Make()
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
 
-            // The hull: a hexagon round from station to station, capped at both ends.
-            for (int s = 0; s + 1 < Stations.Length; s++)
+            // The core, an octagon round tapering at both ends, the middle barrel out of its front.
+            Prism(vertices, triangles, Vector2.zero, new[]
             {
-                var axis = new Vector3(0f, 0f, (Stations[s].x + Stations[s + 1].x) * 0.5f);
-                for (int k = 0; k < 6; k++)
-                    Quad(vertices, triangles, Ring(Stations[s], k), Ring(Stations[s], k + 1), Ring(Stations[s + 1], k + 1),
-                        Ring(Stations[s + 1], k), axis);
+                new Vector2(-0.9f, 0.1f), new Vector2(-0.8f, CoreRadius), new Vector2(-0.3f, CoreRadius),
+                new Vector2(-0.2f, 0.1f),
+            });
+            Gun(vertices, triangles, Vector2.zero, -0.24f);
+
+            // Four short fins round the core's tail, between the arms.
+            for (int f = 0; f < 4; f++)
+            {
+                float angle = (45f + 90f * f) * Mathf.Deg2Rad;
+                var out2 = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
+                Vector3 side = Vector3.Cross(out2, Vector3.forward);
+                Slab(vertices, triangles, out2 * 0.15f + Vector3.forward * -0.55f, out2 * 0.32f + Vector3.forward * -0.86f,
+                    out2 * 0.09f + Vector3.forward * -0.9f, side, 0.025f);
             }
 
-            Cap(vertices, triangles, Stations[0], 0.04f);
-            Cap(vertices, triangles, Stations[Stations.Length - 1], -0.02f);
+            return Finish("Training Drone", vertices, triangles, Vector3.zero);
+        }
 
-            // Two short fins swept back from the hull's sides.
-            for (int side = -1; side <= 1; side += 2)
-                Slab(vertices, triangles, new Vector3(side * 0.19f, -0.01f, 0.06f), new Vector3(side * 0.5f, -0.05f, -0.36f),
-                    new Vector3(side * 0.17f, -0.01f, -0.4f), 0.035f);
+        /// <summary>
+        /// An arm out from its hinge to a pod carrying a barrel <paramref name="reach"/> out from the middle, in the
+        /// arm's own space.
+        /// </summary>
+        public static Mesh MakeArm(float reach)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            float to = Mathf.Max(ArmFrom + 0.02f, reach - PodRadius * 0.8f);
+            Box(vertices, triangles, new Vector3(0f, (ArmFrom + to) * 0.5f, HingeZ), new Vector3(0.065f, to - ArmFrom, 0.2f));
 
-            // The gun under the nose, a square barrel with its muzzle at the front, in a housing where it meets the hull.
-            Box(vertices, triangles, new Vector3(0f, -0.09f, 0.36f), new Vector3(0.07f, 0.07f, 0.6f));
-            Box(vertices, triangles, new Vector3(0f, -0.08f, 0.14f), new Vector3(0.13f, 0.1f, 0.18f));
+            var across = new Vector2(0f, reach);
+            Prism(vertices, triangles, across, new[]
+            {
+                new Vector2(-0.56f, 0.05f), new Vector2(-0.48f, PodRadius), new Vector2(-0.2f, PodRadius),
+                new Vector2(-0.13f, 0.06f),
+            });
+            Gun(vertices, triangles, across, -0.15f);
+            return Finish("Training Drone Arm", vertices, triangles, new Vector3(0f, ArmFrom, HingeZ));
+        }
 
-            var mesh = new Mesh { name = "Training Drone" };
+        /// <summary>
+        /// The rail a bar leaves along an upright arm's face, from the hinge to the pod <paramref name="reach"/> out,
+        /// in the arm's own space.
+        /// </summary>
+        public static Mesh MakeRail(float reach)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            float to = Mathf.Max(ArmFrom + 0.02f, reach - PodRadius);
+            Box(vertices, triangles, new Vector3(0f, (ArmFrom + to) * 0.5f, -0.31f), new Vector3(0.035f, to - ArmFrom, 0.03f));
+            return Finish("Training Drone Rail", vertices, triangles, new Vector3(0f, ArmFrom, HingeZ));
+        }
+
+        // A mesh of the vertices less <paramref name="origin"/>, so it turns about that point.
+        static Mesh Finish(string name, List<Vector3> vertices, List<int> triangles, Vector3 origin)
+        {
+            for (int i = 0; i < vertices.Count; i++)
+                vertices[i] -= origin;
+
+            var mesh = new Mesh { name = name };
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
@@ -64,26 +142,54 @@ namespace Squadra
             return mesh;
         }
 
-        // The k-th corner of a station's hexagon, going round from the right: flat along the top and the belly.
-        static Vector3 Ring(Vector3 station, int k)
+        // A barrel from <paramref name="back"/> to its mouth at Z = 0, thickening into a collar at the mouth.
+        static void Gun(List<Vector3> vertices, List<int> triangles, Vector2 across, float back)
         {
-            float angle = 60f * (k % 6) * Mathf.Deg2Rad;
-            float sin60 = Mathf.Sin(60f * Mathf.Deg2Rad);
-            return new Vector3(Mathf.Cos(angle) * station.y * 0.5f, Mathf.Sin(angle) * station.z * 0.5f / sin60, station.x);
+            Prism(vertices, triangles, across, new[]
+            {
+                new Vector2(back, BarrelRadius), new Vector2(-CollarLength, BarrelRadius),
+                new Vector2(-CollarLength, CollarRadius), new Vector2(0f, CollarRadius),
+            });
         }
 
-        // An end of the hull, its middle drawn out by <paramref name="bulge"/> along the hull.
-        static void Cap(List<Vector3> vertices, List<int> triangles, Vector3 station, float bulge)
+        // An octagon round along Z at <paramref name="across"/>, through rings of (Z, radius), capped at both ends.
+        static void Prism(List<Vector3> vertices, List<int> triangles, Vector2 across, Vector2[] rings)
         {
-            var middle = new Vector3(0f, 0f, station.x + bulge);
-            for (int k = 0; k < 6; k++)
-                Triangle(vertices, triangles, Ring(station, k), Ring(station, k + 1), middle, Vector3.zero);
+            var inside = new Vector3(across.x, across.y, (rings[0].x + rings[rings.Length - 1].x) * 0.5f);
+            for (int r = 0; r + 1 < rings.Length; r++)
+            {
+                // A step out at one Z faces back or forward; its inside lies on that side.
+                Vector3 here = inside;
+                if (Mathf.Approximately(rings[r].x, rings[r + 1].x))
+                    here = new Vector3(across.x, across.y, rings[r].x + (rings[r + 1].y > rings[r].y ? 1f : -1f));
+                for (int k = 0; k < Sides; k++)
+                    Quad(vertices, triangles, Corner(across, rings[r], k), Corner(across, rings[r], k + 1),
+                        Corner(across, rings[r + 1], k + 1), Corner(across, rings[r + 1], k), here);
+            }
+
+            Fan(vertices, triangles, across, rings[0], inside);
+            Fan(vertices, triangles, across, rings[rings.Length - 1], inside);
         }
 
-        // A thin flat slab of the given thickness over the triangle root, tip, back.
-        static void Slab(List<Vector3> vertices, List<int> triangles, Vector3 root, Vector3 tip, Vector3 back, float thickness)
+        // The k-th corner of an octagon ring, turned so its flats face up, down and aside.
+        static Vector3 Corner(Vector2 across, Vector2 ring, int k)
         {
-            Vector3 up = Vector3.up * (thickness * 0.5f);
+            float angle = (22.5f + 45f * (k % Sides)) * Mathf.Deg2Rad;
+            return new Vector3(across.x + Mathf.Cos(angle) * ring.y, across.y + Mathf.Sin(angle) * ring.y, ring.x);
+        }
+
+        static void Fan(List<Vector3> vertices, List<int> triangles, Vector2 across, Vector2 ring, Vector3 inside)
+        {
+            var middle = new Vector3(across.x, across.y, ring.x);
+            for (int k = 0; k < Sides; k++)
+                Triangle(vertices, triangles, Corner(across, ring, k), Corner(across, ring, k + 1), middle, inside);
+        }
+
+        // A thin flat slab over the triangle root, tip, back, <paramref name="thickness"/> through along <paramref name="normal"/>.
+        static void Slab(List<Vector3> vertices, List<int> triangles, Vector3 root, Vector3 tip, Vector3 back,
+            Vector3 normal, float thickness)
+        {
+            Vector3 up = normal.normalized * (thickness * 0.5f);
             Vector3 inside = (root + tip + back) / 3f;
             Triangle(vertices, triangles, root + up, tip + up, back + up, inside);
             Triangle(vertices, triangles, root - up, tip - up, back - up, inside);

@@ -385,6 +385,16 @@ namespace Squadra
         }
 
         /// <summary>
+        /// The lines across its lane that <paramref name="incoming"/>'s shots fly along, one through each spot it
+        /// covers, written into <paramref name="lines"/> as offsets from the lane's line in the stage's own space; how
+        /// many there are. An Orb has none: it flies down the lane's line.
+        /// </summary>
+        public int ShotLines(Incoming incoming, Vector3[] lines)
+        {
+            return incoming.IsThreat ? LinesOf(incoming, Direction(incoming.Lane), lines) : 0;
+        }
+
+        /// <summary>
         /// Makes the Dart, the pool of bolts, lasers and Orbs, and the effects for a run with <paramref name="rules"/>.
         /// </summary>
         public void Build(DodgeTuning rules)
