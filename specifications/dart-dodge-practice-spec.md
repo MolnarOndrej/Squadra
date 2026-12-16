@@ -71,6 +71,8 @@ The drill looks like flight through space rather than a diagram, following the c
 
 > **Note:** [Dodge Practice home range](dodge-practice-range-spec.md) drops the golden lasers after a last-call dodge (Last call): the dodged threat's lasers go out as it passes.
 
+> **Note:** [Dodge Practice home range](dodge-practice-range-spec.md) changes how an Orb is caught (Moves and Pickup): a Dart still on the Orb's line catches it, so a roll catches one from the side and a lift or a lower one from below; only a move off its line lets it pass.
+
 - **Threats.** A bolt is plasma: a white-hot core, a fiery tail behind it, and a light that glints on the hull as it passes. A bar is the same plasma, one tall capsule standing across the middle column. An incoming Orb carries a golden light.
 - **Moves.** Each move puffs thruster gas out on the side the Dart moves away from, and the engine surges through it. The Dart leans into each move: its nose pitches up into a lift and down into a lower, and it turns slightly toward a roll's slide. On the way back it passes neutral by a little and settles, and a cut return eases out under the next move. The camera's view widens a touch with each move, and more with a last-call dodge, keeping its heading and horizon. The lean, the overshoot and the widening are drawn only: what the rules decide stays where the moves take the Dart.
 - **Hit.** The drill stops dead for an instant (hit-stop, about 70 ms), as the slow motion does on the drill's own clock, so every rule holds. A shield ring flashes round the Dart, its hull flashes white, sparks fly off along the bolt's way, the Dart is knocked back along the bolt's way and wobbles back into place, the camera shakes briefly, and the screen's edges flash red.

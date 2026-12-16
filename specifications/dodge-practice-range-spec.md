@@ -26,7 +26,8 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 10. As a player, I want about as long to see a shot from the side or below as one from ahead, so that no lane is harder only because of where the camera sits.
 11. As a player, I want a last-call dodge to leave nothing over the lanes, so that I can read the next threat at once.
 12. As a player, I want the base's traffic to look like Darts, so that I can tell what it is at a glance.
-13. As the author, I want the orbit, the drones, the traffic and the vent tunable, so that I can balance them by playing.
+13. As a player, I want a move that keeps the Dart in an Orb's path to still catch it, so that I catch every Orb I am seen to meet.
+14. As the author, I want the orbit, the drones, the traffic and the vent tunable, so that I can balance them by playing.
 
 ## Implementation Decisions
 
@@ -91,6 +92,17 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - It flashes as the shot leaves: a hot flash bursts from that barrel, drawn out forward along it, and the drone kicks back.
   - **Detail:** cooling fins ring each barrel behind its collar, a pale trim band rings each pod and the core, and a small cool-white running light on each pod blinks slowly, each drone out of step.
   - Red belongs to the threats, and a drone is where they come from. Nothing else about it is red, orange or gold, and it never passes for a shot: it stands still at its lane, while shots fly.
+
+### Catching an Orb
+
+- An Orb flies a bolt's line from the drone's middle barrel through the Dart's middle: from the left or the right along the middle row, from below up the middle column, from ahead to the middle alone. It is caught by a Dart on that line as it arrives, and passes a Dart that has left it.
+  - **From the left or the right:** a roll either way slides the Dart along the row, so it still meets the Orb and catches it. A lift or a lower leaves the row and lets the Orb pass.
+  - **From below:** a lift or a lower moves the Dart along the column and still catches it. A roll either way lets it pass.
+  - **From ahead:** any move lets it pass, as before.
+- **On the line:** the Dart may be off the Orb's line by up to the catch tolerance, a tenth of a move's travel, as before. A move along the line counts for nothing, however far it has gone. What is left of a cut return counts by where it puts the Dart, as drawn: off the line it counts against the catch, along it not.
+- **Drawn where it is caught:** an Orb meets the Dart wherever a move along its line has taken it. Its way stretches or shortens by the Dart's own move, so it never flies through a Dart that rolled toward it and on to the middle, then jumps back once caught.
+- This replaces the drill's first rule, which caught an Orb only with a Dart truly centered, whatever its lane. The Orb hint keeps saying "Stay centered": a centered Dart still catches every Orb.
+- The catch tolerance keeps its name and value in the tuning asset; its help text says it is measured off the Orb's line.
 
 ### Base traffic
 
@@ -162,10 +174,12 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
     - A scripted launch along a lane no ready drone holds is refused.
     - One large time step gives the same launches and drones as many small ones.
     - The new tuning values join the range checks.
+  - **Catching an Orb:** from the left and the right a roll either way catches it and a lift or a lower misses it; from below a lift or a lower catches it and a roll misses it; from ahead every move misses it. What is left of a cut return along the Orb's line still catches it, across the line it misses.
 - **Play** `DodgePractice/Scenes/DodgePractice.unity`, raising the level partway through runs:
   - every orbit point, and the glide at a level-up with threats in flight;
   - one drone touring the lanes at level 1, drones joining with the streak and leaving after a hit, and four at level 7;
   - each kind of shot leaving the right barrels from each lane: bolts, salvos, bars and Orbs, with their lenses, charge-up and flashes;
+  - an Orb from the side caught by a roll, and one from below by a lift or a lower;
   - shots from the sides and below in view about half their flight and reaching the Dart on time;
   - a last-call dodge leaving no golden lines;
   - the traffic at levels 1 and 8: Darts heading out on bright plumes and patrols braking home, none crossing a lane or passing for a threat; and the vent;
