@@ -34,8 +34,8 @@ namespace Squadra
     /// light that glints on the hull as it passes; an Orb, a small cut amber crystal (<see cref="OrbModel"/>),
     /// carries a golden light. A hit bursts into a soft ball of light, lights the Dart's shield, a bubble of
     /// hexagonal cells (<c>Squadra/DodgeShield</c>) flaring where the bolt struck and rippling out from there,
-    /// throws sparks and shakes the camera; a last-call dodge turns the dodged threat's lasers into a golden streak,
-    /// sends a golden ring out from the Dart and bursts an Orb out of the near miss. Each move opens up the Dart's
+    /// throws sparks and shakes the camera; a last-call dodge sends a golden ring out from the Dart and bursts an Orb
+    /// out of the near miss, while the dodged threat's lasers go out as for any dodge. Each move opens up the Dart's
     /// engine, and its wingtips draw thin vapor trails as fast as they move (<see cref="WingTrails"/>). The camera
     /// trails a little of the Dart's move, a moment late, and keeps its heading; its view widens a little as the
     /// world's pace rises.
@@ -109,6 +109,7 @@ namespace Squadra
             public Light Glow;
             public Incoming Incoming;
             public float From;
+            public float Pace;
             public DodgeResult Result;
             public bool Resolved;
         }
@@ -189,6 +190,11 @@ namespace Squadra
         [SerializeField] float hullFlashSeconds = 0.15f;
 
         [Header("Lanes")]
+        [Tooltip("How much of its flight a shot or an Orb from the side or below spends in view, from its drone's "
+            + "barrel to the Dart: it moves slower on screen to stay in view that long, and reaches the Dart on time. "
+            + "Those lanes run only a short way into the view; 0 shows such a shot at its own speed, over the last of "
+            + "its lane only.")]
+        [SerializeField, Range(0f, 0.9f)] float sideSeen = 0.5f;
         [Tooltip("How many times its own speed a shot or a missed Orb flies on at once past the Dart, to clear the view.")]
         [SerializeField] float flyOnSpeedUp = 2.5f;
         [Tooltip("How far past the Dart a shot or a missed Orb flies on, well off screen, before it is gone.")]
@@ -256,10 +262,6 @@ namespace Squadra
         [SerializeField] float waveRadius = 0.9f;
         [Tooltip("Seconds a last-call dodge's golden ring takes to spread and fade.")]
         [SerializeField] float waveSeconds = 0.45f;
-        [Tooltip("Seconds a last-call dodge's golden streak takes to fade.")]
-        [SerializeField] float streakSeconds = 0.55f;
-        [Tooltip("How much wider than a laser the golden streak starts.")]
-        [SerializeField] float streakWidening = 1.8f;
         [Tooltip("A laser as its threat appears.")]
         [SerializeField, ColorUsage(false, true)] Color laserFaint = new Color(0.35f, 0.02f, 0.02f);
         [Tooltip("A laser just before its threat's last call.")]
@@ -273,7 +275,6 @@ namespace Squadra
         [SerializeField] Color orbLight = new Color(1f, 0.78f, 0.3f);
         [SerializeField, ColorUsage(false, true)] Color hitColor = new Color(6f, 1.4f, 0.6f);
         [SerializeField, ColorUsage(false, true)] Color shieldColor = new Color(0.35f, 1.05f, 2.4f);
-        [SerializeField, ColorUsage(false, true)] Color streakColor = new Color(6f, 3.6f, 1.2f);
         [SerializeField, ColorUsage(false, true)] Color waveColor = new Color(4f, 2.6f, 0.8f);
 
         readonly Slot[] slots = new Slot[Slots];
@@ -422,6 +423,20 @@ namespace Squadra
 
         // ------------------------------------------------------------------ the run
 
+        /// <summary>
+        /// How fast <paramref name="incoming"/> moves on screen before it reaches the Dart, against its own speed, if
+        /// it is seen from <paramref name="from"/> along its lane on: 1 from ahead, where it is in view all its flight,
+        /// and slower from the side or below, so it stays in view for the share of its flight kept for those lanes.
+        /// It is seen leaving <paramref name="from"/> once the rules have it that far divided by this.
+        /// </summary>
+        public float ShownPace(Incoming incoming, float from)
+        {
+            float far = (float)incoming.SpawnDistance;
+            if (incoming.Lane == DodgeLane.Front || sideSeen <= 0f || far <= 0f) return 1f;
+
+            return Mathf.Clamp(from / (sideSeen * far), 0.05f, 1f);
+        }
+
         /// <summary>A threat or an Orb appears at the far end of its lane.</summary>
         public void Launch(Incoming incoming)
         {
@@ -441,6 +456,7 @@ namespace Squadra
 
                 slot.Incoming = incoming;
                 slot.From = Mathf.Clamp(from, 0f, (float)incoming.SpawnDistance);
+                slot.Pace = ShownPace(incoming, slot.From);
                 slot.Resolved = false;
                 slot.StruckBolt = -1;
                 Vector3 direction = Direction(incoming.Lane);
@@ -532,10 +548,10 @@ namespace Squadra
                 slot.Resolved = true;
                 slot.Result = outcome.Result;
 
-                // A last-call dodge keeps its lasers a moment longer, as the golden streak.
-                bool streak = outcome.Result == DodgeResult.LastCallDodged;
+                // Its lasers go out as it passes, a last-call dodge's too, so nothing lingers over the lines of
+                // the threats still coming.
                 for (int b = 0; b < MaxBolts; b++)
-                    slot.Lasers[b].gameObject.SetActive(streak && b < slot.LaserCount);
+                    slot.Lasers[b].gameObject.SetActive(false);
 
                 Vector3 along = transform.TransformDirection(-Direction(outcome.Incoming.Lane));
                 if (outcome.Result == DodgeResult.Hit)
@@ -786,9 +802,12 @@ namespace Squadra
             // away over the last of the way.
             // A shot from ahead or from below flies on toward the camera behind and above the Dart, so it is gone
             // before it gets near, where it would fill the view.
-            float boost = 1f;
+            // Before it, a shot from the side or below moves slower on screen than it flies, so it is in view longer;
+            // it reaches the Dart on time all the same.
+            float boost = slot.Pace;
             float fade = 1f;
-            if (distance < 0f)
+            if (distance >= 0f) distance *= slot.Pace;
+            else
             {
                 boost = flyOnSpeedUp;
                 distance *= flyOnSpeedUp;
@@ -837,7 +856,6 @@ namespace Squadra
                 if (unseen) slot.EmberStarted = false;
                 else ShedEmbers(slot);
                 if (!slot.Resolved) ShowLasers(slot);
-                else if (slot.Result == DodgeResult.LastCallDodged) done = ShowStreak(slot) && done;
             }
 
             // The light brightens as the threat nears, so it glints on the hull as it passes, and fades with it.
@@ -861,23 +879,6 @@ namespace Squadra
             slot.Incoming = null;
             slot.Root.gameObject.SetActive(false);
             slot.Burst.gameObject.SetActive(false);
-        }
-
-        // A threat's lasers burn gold for a moment after a last-call dodge and fade out; true once they have.
-        bool ShowStreak(Slot slot)
-        {
-            float t = (float)((now - slot.Incoming.CrossingTime) / streakSeconds);
-            bool over = t >= 1f;
-            float left = Mathf.Clamp01(1f - t);
-            Vector3 scale = LaserScale(slot.LaserLength, 1f + (streakWidening - 1f) * left);
-            for (int b = 0; b < slot.LaserCount; b++)
-            {
-                slot.Lasers[b].gameObject.SetActive(!over);
-                slot.Lasers[b].localScale = scale;
-                SetBeam(slot.LaserRenderers[b], streakColor * (left * left), 0f, 0f, slot.LaserLength);
-            }
-
-            return over;
         }
 
         // The glow round a threat's bolts or bar flickers, as plasma does; each threat flickers out of step.

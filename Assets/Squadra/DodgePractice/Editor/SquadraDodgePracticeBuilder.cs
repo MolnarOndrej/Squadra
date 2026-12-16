@@ -72,6 +72,7 @@ namespace Squadra.EditorTools
             EnsureShaderMaterial("Rock", RockShader);
             EnsureShaderMaterial("OrbCrystal", CrystalShader);
             EnsureMetalMaterial("Drone", new Color(0.46f, 0.49f, 0.54f), 0.4f, 0.6f);
+            EnsureMetalMaterial("DroneTrim", new Color(0.8f, 0.85f, 0.9f), 0.15f, 0.5f);
             EnsureLook();
             EnsureHitLook();
             EnsureLastCallLook();
@@ -156,6 +157,7 @@ namespace Squadra.EditorTools
             Wire(drones, "hullMaterial", LoadMaterial("Drone"));
             Wire(drones, "lensMaterial", LoadMaterial("Bolt"));
             Wire(drones, "flashMaterial", LoadMaterial("Halo"));
+            Wire(drones, "trimMaterial", LoadMaterial("DroneTrim"));
 
             if (Object.FindAnyObjectByType<Light>() == null) BuildLights();
             DodgeOrbit orbit = stage.GetComponent<DodgeOrbit>();

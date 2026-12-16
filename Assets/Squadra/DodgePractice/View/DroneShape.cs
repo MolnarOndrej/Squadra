@@ -10,9 +10,11 @@ namespace Squadra
     /// (<see cref="MakeArm"/>) hinged to it carry pods with the others: one above and one below the middle by the
     /// Dart's lift, one either side by its slide. Each arm folds back along the core on its hinge
     /// (<see cref="Hinge"/>), its barrel then pointing out to the side. Along the upright arms' faces runs the rail a
-    /// bar leaves (<see cref="MakeRail"/>). The barrels point along +Z with their mouths at Z = 0, everything else
-    /// behind them, its top along +Y; flat shaded, every face its own, so the facets catch the light. Measured in the
-    /// stage's units, the Dart being 1 long. Made when a run starts, never per frame.
+    /// bar leaves (<see cref="MakeRail"/>). Cooling fins ring each barrel behind its collar, and a band of trim rings
+    /// each pod and the core: the core's and the arms' meshes draw their trim as a second submesh, for a second
+    /// material. The barrels point along +Z with their mouths at Z = 0, everything else behind them, its top along
+    /// +Y; flat shaded, every face its own, so the facets catch the light. Measured in the stage's units, the Dart
+    /// being 1 long. Made when a run starts, never per frame.
     /// </summary>
     public static class DroneShape
     {
@@ -33,6 +35,12 @@ namespace Squadra
         const float CoreRadius = 0.18f;
         const float ArmFrom = CoreRadius * 0.8f;
         const float HingeZ = -0.42f;
+        const float FinRadius = 0.06f;
+        const float FinThickness = 0.012f;
+        const float TrimWidth = 0.035f;
+
+        /// <summary>Where the running light on the core sits: on top of its front, where it tapers to the barrel.</summary>
+        public static readonly Vector3 CoreLight = new Vector3(0f, 0.13f, -0.265f);
 
         /// <summary>
         /// The mouth of barrel <paramref name="index"/>, from the middle one: 0 the middle, 1 above, 2 below,
@@ -67,19 +75,31 @@ namespace Squadra
             return new Vector3(0f, reach - ArmFrom, -HingeZ);
         }
 
-        /// <summary>The core, with the middle barrel and the fins round its tail.</summary>
+        /// <summary>
+        /// Where the running light on an arm's pod sits, in the arm's own space: on the outer edge of its front, where
+        /// it faces the Dart's way and so the camera, whichever lane the drone holds.
+        /// </summary>
+        public static Vector3 LightOnArm(float reach)
+        {
+            return new Vector3(0f, reach - ArmFrom + PodRadius * 0.72f, -0.245f - HingeZ);
+        }
+
+        /// <summary>The core, with the middle barrel and the fins round its tail, its trim the second submesh.</summary>
         public static Mesh Make()
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
+            var trim = new List<int>();
 
             // The core, an octagon round tapering at both ends, the middle barrel out of its front.
             Prism(vertices, triangles, Vector2.zero, new[]
             {
                 new Vector2(-0.9f, 0.1f), new Vector2(-0.8f, CoreRadius), new Vector2(-0.3f, CoreRadius),
-                new Vector2(-0.2f, 0.1f),
+                new Vector2(-0.22f, 0.1f),
             });
-            Gun(vertices, triangles, Vector2.zero, -0.24f);
+            Gun(vertices, triangles, Vector2.zero, -0.26f);
+            Band(vertices, trim, Vector2.zero, -0.72f, CoreRadius);
+            Band(vertices, trim, Vector2.zero, -0.4f, CoreRadius);
 
             // Four short fins round the core's tail, between the arms.
             for (int f = 0; f < 4; f++)
@@ -91,7 +111,7 @@ namespace Squadra
                     out2 * 0.09f + Vector3.forward * -0.9f, side, 0.025f);
             }
 
-            return Finish("Training Drone", vertices, triangles, Vector3.zero);
+            return Finish("Training Drone", vertices, triangles, trim, Vector3.zero);
         }
 
         /// <summary>
@@ -102,17 +122,19 @@ namespace Squadra
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
+            var trim = new List<int>();
             float to = Mathf.Max(ArmFrom + 0.02f, reach - PodRadius * 0.8f);
             Box(vertices, triangles, new Vector3(0f, (ArmFrom + to) * 0.5f, HingeZ), new Vector3(0.065f, to - ArmFrom, 0.2f));
 
             var across = new Vector2(0f, reach);
             Prism(vertices, triangles, across, new[]
             {
-                new Vector2(-0.56f, 0.05f), new Vector2(-0.48f, PodRadius), new Vector2(-0.2f, PodRadius),
-                new Vector2(-0.13f, 0.06f),
+                new Vector2(-0.6f, 0.05f), new Vector2(-0.52f, PodRadius), new Vector2(-0.27f, PodRadius),
+                new Vector2(-0.21f, 0.06f),
             });
-            Gun(vertices, triangles, across, -0.15f);
-            return Finish("Training Drone Arm", vertices, triangles, new Vector3(0f, ArmFrom, HingeZ));
+            Gun(vertices, triangles, across, -0.25f);
+            Band(vertices, trim, across, -0.34f, PodRadius);
+            return Finish("Training Drone Arm", vertices, triangles, trim, new Vector3(0f, ArmFrom, HingeZ));
         }
 
         /// <summary>
@@ -125,24 +147,28 @@ namespace Squadra
             var triangles = new List<int>();
             float to = Mathf.Max(ArmFrom + 0.02f, reach - PodRadius);
             Box(vertices, triangles, new Vector3(0f, (ArmFrom + to) * 0.5f, -0.31f), new Vector3(0.035f, to - ArmFrom, 0.03f));
-            return Finish("Training Drone Rail", vertices, triangles, new Vector3(0f, ArmFrom, HingeZ));
+            return Finish("Training Drone Rail", vertices, triangles, null, new Vector3(0f, ArmFrom, HingeZ));
         }
 
-        // A mesh of the vertices less <paramref name="origin"/>, so it turns about that point.
-        static Mesh Finish(string name, List<Vector3> vertices, List<int> triangles, Vector3 origin)
+        // A mesh of the vertices less <paramref name="origin"/>, so it turns about that point; its trim, if any, the
+        // second submesh.
+        static Mesh Finish(string name, List<Vector3> vertices, List<int> triangles, List<int> trim, Vector3 origin)
         {
             for (int i = 0; i < vertices.Count; i++)
                 vertices[i] -= origin;
 
             var mesh = new Mesh { name = name };
             mesh.SetVertices(vertices);
+            mesh.subMeshCount = trim != null ? 2 : 1;
             mesh.SetTriangles(triangles, 0);
+            if (trim != null) mesh.SetTriangles(trim, 1);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
         }
 
-        // A barrel from <paramref name="back"/> to its mouth at Z = 0, thickening into a collar at the mouth.
+        // A barrel from <paramref name="back"/> to its mouth at Z = 0, thickening into a collar at the mouth, with
+        // three cooling fins round it behind the collar.
         static void Gun(List<Vector3> vertices, List<int> triangles, Vector2 across, float back)
         {
             Prism(vertices, triangles, across, new[]
@@ -150,6 +176,19 @@ namespace Squadra
                 new Vector2(back, BarrelRadius), new Vector2(-CollarLength, BarrelRadius),
                 new Vector2(-CollarLength, CollarRadius), new Vector2(0f, CollarRadius),
             });
+
+            for (int f = 0; f < 3; f++)
+            {
+                float z = -CollarLength - 0.03f - f * 0.035f;
+                Prism(vertices, triangles, across, new[] { new Vector2(z - FinThickness, FinRadius), new Vector2(z, FinRadius) });
+            }
+        }
+
+        // A band of trim a little proud of a round of the given radius, from <paramref name="back"/> forward.
+        static void Band(List<Vector3> vertices, List<int> triangles, Vector2 across, float back, float radius)
+        {
+            float proud = radius * 1.04f;
+            Prism(vertices, triangles, across, new[] { new Vector2(back, proud), new Vector2(back + TrimWidth, proud) });
         }
 
         // An octagon round along Z at <paramref name="across"/>, through rings of (Z, radius), capped at both ends.

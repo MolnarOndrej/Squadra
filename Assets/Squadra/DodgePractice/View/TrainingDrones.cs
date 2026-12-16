@@ -19,10 +19,12 @@ namespace Squadra
     /// barrels its lane never uses fold back along its core, out of sight: from the side a drone shows the upright
     /// three, from below the level three, and ahead the whole plus.
     ///
-    /// The look is a placeholder until a model is made: a gunmetal gun platform that hovers gently, with a lens in
-    /// each barrel's mouth. A lens glows a dim red at rest, brightens while a shot of its own is on its way to it,
-    /// amber for an Orb, and flashes as the shot leaves, when a hot flash bursts from that barrel and the drone kicks
-    /// back. A bar on its way lights the rail too.
+    /// The look is a placeholder until a model is made: a gunmetal gun platform with pale trim and cooling fins on
+    /// its barrels that hovers gently, a small cool-white running light on each pod blinking slowly, and a lens in
+    /// each barrel's mouth. A lens glows a dim red at rest and brightens while a shot of its own is on its way to it,
+    /// amber for an Orb. Over the last moment before the shot leaves it charges: it swells and burns hotter and a
+    /// small glow gathers at the mouth, so the moment it fires reads at a glance. It flashes as the shot leaves, when
+    /// a hot flash bursts forward from that barrel and the drone kicks back. A bar on its way lights the rail too.
     ///
     /// The shots fly the rules' lanes from where the rules launch them; the stage shows each only from where its
     /// drone sits (<see cref="ShotStart"/>), so it leaves the barrel. Everything runs on the drill's time and is made
@@ -33,6 +35,7 @@ namespace Squadra
     {
         const int MaxShots = 6;
         const int Middle = 0;
+        const float LightRadius = 0.018f;
         static readonly Quaternion FoldTurn = Quaternion.Euler(-90f, 0f, 0f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int PulseStrengthId = Shader.PropertyToID("_PulseStrength");
@@ -66,6 +69,7 @@ namespace Squadra
             public readonly Renderer[] Lenses = new Renderer[DroneShape.Barrels];
             public readonly Renderer[] Flashes = new Renderer[DroneShape.Barrels];
             public readonly Renderer[] Rails = new Renderer[2];
+            public readonly Renderer[] Lights = new Renderer[DroneShape.Barrels];
             public readonly Shot[] Shots = new Shot[MaxShots];
             public int ShotCount;
             public float Phase;
@@ -76,8 +80,10 @@ namespace Squadra
         [SerializeField] Material hullMaterial;
         [Tooltip("An unlit material tinted through its base color: the lenses and the bar's rail.")]
         [SerializeField] Material lensMaterial;
-        [Tooltip("A soft glow (Squadra/DodgeBeam): a barrel's flash.")]
+        [Tooltip("A soft glow (Squadra/DodgeBeam): a barrel's flash and charge.")]
         [SerializeField] Material flashMaterial;
+        [Tooltip("The drones' trim: a pale lit band round each pod and the core.")]
+        [SerializeField] Material trimMaterial;
 
         [Header("Places")]
         [Tooltip("How far into the view the barrels' mouths of a drone to the side or below reach, as a share of the "
@@ -101,6 +107,18 @@ namespace Squadra
         [SerializeField, ColorUsage(false, true)] Color lensFire = new Color(6f, 1.6f, 0.8f);
         [Tooltip("The middle lens while an Orb is on its way to it.")]
         [SerializeField, ColorUsage(false, true)] Color lensOrb = new Color(1.6f, 0.95f, 0.12f);
+        [Tooltip("Seconds before its shot leaves that a barrel starts to charge.")]
+        [SerializeField] float chargeSeconds = 0.33f;
+        [Tooltip("How much a charging lens swells, at its fullest: 1 doubles it.")]
+        [SerializeField] float chargeSwell = 0.6f;
+        [Tooltip("How much of the way to the firing flare a charging lens burns, at its fullest.")]
+        [SerializeField, Range(0f, 1f)] float chargeHeat = 0.4f;
+        [Tooltip("How large the glow gathering at a charging barrel's mouth grows, against its flash.")]
+        [SerializeField] float chargeSize = 0.55f;
+        [Tooltip("The glow gathering at a charging barrel's mouth.")]
+        [SerializeField, ColorUsage(false, true)] Color chargeColor = new Color(2.4f, 0.14f, 0.06f);
+        [Tooltip("The glow gathering at the middle barrel's mouth before an Orb leaves it.")]
+        [SerializeField, ColorUsage(false, true)] Color orbChargeColor = new Color(2.2f, 1.3f, 0.16f);
         [SerializeField, ColorUsage(false, true)] Color flashColor = new Color(4f, 2.2f, 1f);
         [Tooltip("The middle barrel's flash as an Orb leaves it.")]
         [SerializeField, ColorUsage(false, true)] Color orbFlashColor = new Color(3.2f, 2.2f, 0.5f);
@@ -108,10 +126,20 @@ namespace Squadra
         [SerializeField] float flashSize = 0.1f;
         [Tooltip("Seconds a barrel's flash and its lens's flare last.")]
         [SerializeField] float flashSeconds = 0.14f;
+        [Tooltip("How many times longer than it is wide a barrel's flash bursts forward along the barrel.")]
+        [SerializeField] float flashStretch = 2.4f;
         [Tooltip("How far a drone kicks back as it fires.")]
         [SerializeField] float recoilDistance = 0.05f;
         [Tooltip("Seconds a drone takes to come back from its kick.")]
         [SerializeField] float recoilSeconds = 0.3f;
+        [Tooltip("The running lights at their brightest, as they blink. Cool and white: red belongs to the threats.")]
+        [SerializeField, ColorUsage(false, true)] Color lightColor = new Color(1.6f, 1.8f, 2.2f);
+        [Tooltip("How bright the running lights stay between blinks, against their blink.")]
+        [SerializeField, Range(0f, 1f)] float lightRest = 0.3f;
+        [Tooltip("Seconds from one blink of a running light to its next.")]
+        [SerializeField] float blinkSeconds = 2.2f;
+        [Tooltip("Seconds a blink of a running light lasts.")]
+        [SerializeField] float blinkOnSeconds = 0.16f;
 
         DodgeStage stage;
         DodgeTuning tuning;
@@ -126,6 +154,10 @@ namespace Squadra
         readonly bool[] orbCued = new bool[DroneShape.Barrels];
         readonly double[] firedAt = new double[DroneShape.Barrels];
         readonly bool[] orbFired = new bool[DroneShape.Barrels];
+        readonly double[] firesNext = new double[DroneShape.Barrels];
+        readonly bool[] orbNext = new bool[DroneShape.Barrels];
+        readonly Vector3[] mouths = new Vector3[DroneShape.Barrels];
+        Material[] hullMaterials;
         float frontDistance;
         Vector3 eye;
         Quaternion eyeTurn;
@@ -141,7 +173,8 @@ namespace Squadra
         {
             stage = room;
             Camera view = room != null ? room.View : null;
-            if (view == null || run == null || hullMaterial == null || lensMaterial == null || flashMaterial == null)
+            if (view == null || run == null || hullMaterial == null || lensMaterial == null || flashMaterial == null
+                || trimMaterial == null)
             {
                 Debug.LogError("Squadra: Dodge Practice's training drones are missing their view or materials. "
                     + "Run Squadra > Build Dodge Practice Scene.", this);
@@ -161,7 +194,12 @@ namespace Squadra
             {
                 barrels[b] = DroneShape.Barrel(b, lift, slide);
                 if (b != Middle) hinges[b] = DroneShape.Hinge(b, lift, slide);
+
+                // The middle barrel is the core's; each other is on its own arm.
+                mouths[b] = b == Middle ? barrels[b] : DroneShape.MouthOnArm(barrels[b].magnitude);
             }
+
+            hullMaterials = new[] { hullMaterial, trimMaterial };
 
             for (int i = 0; i < DodgeControls.Lanes.Count; i++)
             {
@@ -197,9 +235,13 @@ namespace Squadra
             if (bodies == null || drone == null || drone.Slot >= bodies.Length) return far;
 
             float from = Mathf.Min(far, PostDistance(incoming.Lane));
+
+            // It leaves the barrel once the rules have it as far off as the stage first shows it, slower on screen
+            // from the side or below.
+            float leaves = Mathf.Min(far, from / stage.ShownPace(incoming, from));
             var shot = new Shot
             {
-                FiresAt = incoming.LaunchTime + (far - from) / incoming.Speed,
+                FiresAt = incoming.LaunchTime + (far - leaves) / incoming.Speed,
                 Barrels = BarrelsOf(incoming),
                 Orb = !incoming.IsThreat,
                 Bar = incoming.Kind == IncomingKind.Bar,
@@ -286,6 +328,8 @@ namespace Squadra
                 orbCued[b] = false;
                 firedAt[b] = double.NegativeInfinity;
                 orbFired[b] = false;
+                firesNext[b] = double.PositiveInfinity;
+                orbNext[b] = false;
             }
 
             for (int s = 0; s < body.ShotCount; s++)
@@ -307,6 +351,11 @@ namespace Squadra
                     {
                         if (shot.Orb) orbCued[b] = true;
                         else cued[b] = true;
+                        if (shot.FiresAt < firesNext[b])
+                        {
+                            firesNext[b] = shot.FiresAt;
+                            orbNext[b] = shot.Orb;
+                        }
                     }
                     else if (shot.FiresAt > firedAt[b])
                     {
@@ -326,21 +375,52 @@ namespace Squadra
 
             for (int b = 0; b < DroneShape.Barrels; b++)
             {
+                // A barrel charges over the last moment before its next shot leaves, and flashes as one does.
                 float flash = Fading((float)(now - firedAt[b]), flashSeconds);
+                float charge = chargeSeconds > 0f && firesNext[b] < double.PositiveInfinity
+                    ? Mathf.Clamp01(1f - (float)(firesNext[b] - now) / chargeSeconds)
+                    : 0f;
                 Color rest = orbCued[b] ? lensOrb : cued[b] ? lensCued : lensRest;
-                Tint(body.Lenses[b], Color.Lerp(rest, lensFire, flash));
+                Tint(body.Lenses[b], Color.Lerp(rest, lensFire, Mathf.Max(flash, chargeHeat * charge)));
+                body.Lenses[b].transform.localScale = Vector3.one * (DroneShape.LensRadius * (1f + chargeSwell * charge * charge));
 
                 Renderer burst = body.Flashes[b];
-                burst.gameObject.SetActive(flash > 0f);
-                if (flash <= 0f) continue;
+                bool lit = flash > 0f || charge > 0f;
+                burst.gameObject.SetActive(lit);
+                if (!lit) continue;
 
-                burst.transform.localScale = Vector3.one * (flashSize * (0.6f + 0.4f * flash));
+                // The flash bursts forward from the mouth along the barrel; the charge gathers round the mouth.
+                Transform glow = burst.transform;
+                Color color;
+                if (flash > 0f)
+                {
+                    float size = flashSize * (0.6f + 0.4f * flash);
+                    glow.localScale = new Vector3(size, size, size * flashStretch);
+                    glow.localPosition = mouths[b] + Vector3.forward * (size * flashStretch * 0.55f);
+                    color = (orbFired[b] ? orbFlashColor : flashColor) * (flash * flash);
+                }
+                else
+                {
+                    glow.localScale = Vector3.one * (flashSize * chargeSize * charge);
+                    glow.localPosition = mouths[b];
+                    color = (orbNext[b] ? orbChargeColor : chargeColor) * (charge * charge);
+                }
+
                 block.Clear();
-                block.SetColor(BaseColorId, (orbFired[b] ? orbFlashColor : flashColor) * (flash * flash));
+                block.SetColor(BaseColorId, color);
                 block.SetFloat(PulseStrengthId, 0f);
                 block.SetFloat(PulseOffsetId, 0f);
                 block.SetFloat(LengthId, 2f);
                 burst.SetPropertyBlock(block);
+            }
+
+            // The running lights blink slowly, each out of step with the others.
+            for (int l = 0; l < body.Lights.Length; l++)
+            {
+                double beat = now / Mathf.Max(0.1f, blinkSeconds) + body.Phase * 0.29d + l * 0.37d;
+                float into = (float)(beat - System.Math.Floor(beat)) * blinkSeconds;
+                float blink = blinkOnSeconds > 0f && into < blinkOnSeconds ? 1f - into / blinkOnSeconds : 0f;
+                Tint(body.Lights[l], lightColor * Mathf.Lerp(lightRest, 1f, blink));
             }
 
             float railFlash = Fading((float)(now - railFired), flashSeconds);
@@ -510,21 +590,24 @@ namespace Squadra
             root.SetParent(transform, false);
             var body = new Body { Root = root, Phase = index * 1.7f };
 
-            Part("Core", root, parts.Core, hullMaterial, Vector3.zero, Vector3.one);
+            Part("Core", root, parts.Core, hullMaterials, Vector3.zero, Vector3.one);
+            body.Lights[Middle] = Part("Light", root, parts.Sphere, lensMaterial, DroneShape.CoreLight,
+                Vector3.one * LightRadius);
             for (int b = 0; b < DroneShape.Barrels; b++)
             {
                 // The middle barrel is the core's; each other is on its own arm, hinged to the core.
                 Transform holder = root;
-                Vector3 mouth = barrels[b];
+                Vector3 mouth = mouths[b];
                 if (b != Middle)
                 {
                     bool upright = b == 1 || b == 2;
                     holder = new GameObject("Arm " + b).transform;
                     holder.SetParent(root, false);
                     holder.SetLocalPositionAndRotation(hinges[b].position, hinges[b].rotation);
-                    Part("Arm", holder, upright ? parts.UpArm : parts.SideArm, hullMaterial, Vector3.zero, Vector3.one);
+                    Part("Arm", holder, upright ? parts.UpArm : parts.SideArm, hullMaterials, Vector3.zero, Vector3.one);
                     if (upright) body.Rails[b - 1] = Part("Rail", holder, parts.Rail, lensMaterial, Vector3.zero, Vector3.one);
-                    mouth = DroneShape.MouthOnArm(barrels[b].magnitude);
+                    body.Lights[b] = Part("Light", holder, parts.Sphere, lensMaterial,
+                        DroneShape.LightOnArm(barrels[b].magnitude), Vector3.one * LightRadius);
                     body.Arms[b] = holder;
                 }
 
@@ -542,13 +625,20 @@ namespace Squadra
 
         static Renderer Part(string name, Transform parent, Mesh mesh, Material material, Vector3 position, Vector3 scale)
         {
+            Renderer renderer = Part(name, parent, mesh, (Material[])null, position, scale);
+            renderer.sharedMaterial = material;
+            return renderer;
+        }
+
+        static Renderer Part(string name, Transform parent, Mesh mesh, Material[] materials, Vector3 position, Vector3 scale)
+        {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = position;
             go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
+            if (materials != null) renderer.sharedMaterials = materials;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return renderer;

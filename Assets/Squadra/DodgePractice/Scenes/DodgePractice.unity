@@ -792,6 +792,7 @@ MonoBehaviour:
   hullMaterial: {fileID: 2100000, guid: c3f8386a207ad7f4dab77132992c532a, type: 2}
   lensMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
   flashMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
+  trimMaterial: {fileID: 2100000, guid: 1788b0293552f5143b177bbc6342cd7b, type: 2}
   reach: 0.04
   swingOut: 1.9
   driftSeconds: 0.4
@@ -801,12 +802,23 @@ MonoBehaviour:
   lensCued: {r: 1.5, g: 0.09, b: 0.05, a: 1}
   lensFire: {r: 6, g: 1.6, b: 0.8, a: 1}
   lensOrb: {r: 1.6, g: 0.95, b: 0.12, a: 1}
+  chargeSeconds: 0.33
+  chargeSwell: 0.6
+  chargeHeat: 0.4
+  chargeSize: 0.55
+  chargeColor: {r: 2.4, g: 0.14, b: 0.06, a: 1}
+  orbChargeColor: {r: 2.2, g: 1.3, b: 0.16, a: 1}
   flashColor: {r: 4, g: 2.2, b: 1, a: 1}
   orbFlashColor: {r: 3.2, g: 2.2, b: 0.5, a: 1}
   flashSize: 0.1
   flashSeconds: 0.14
+  flashStretch: 2.4
   recoilDistance: 0.05
   recoilSeconds: 0.3
+  lightColor: {r: 1.6, g: 1.8, b: 2.2, a: 1}
+  lightRest: 0.3
+  blinkSeconds: 2.2
+  blinkOnSeconds: 0.16
 --- !u!4 &1068197416
 Transform:
   m_ObjectHideFlags: 0
@@ -985,6 +997,7 @@ MonoBehaviour:
   hoverSeconds: 2.6
   hullFlash: 5
   hullFlashSeconds: 0.15
+  sideSeen: 0.5
   flyOnSpeedUp: 2.5
   flyOnDistance: 14
   laserPast: 0.25
@@ -1017,8 +1030,6 @@ MonoBehaviour:
   ventLift: 0.05
   waveRadius: 0.9
   waveSeconds: 0.45
-  streakSeconds: 0.55
-  streakWidening: 1.8
   laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
   laserCue: {r: 1.6, g: 0.08, b: 0.06, a: 1}
   laserLastCall: {r: 3.6, g: 0.45, b: 0.3, a: 1}
@@ -1029,7 +1040,6 @@ MonoBehaviour:
   orbLight: {r: 1, g: 0.78, b: 0.3, a: 1}
   hitColor: {r: 6, g: 1.4, b: 0.6, a: 1}
   shieldColor: {r: 0.35, g: 1.05, b: 2.4, a: 1}
-  streakColor: {r: 6, g: 3.6, b: 1.2, a: 1}
   waveColor: {r: 4, g: 2.6, b: 0.8, a: 1}
 --- !u!4 &1088746735
 Transform:
