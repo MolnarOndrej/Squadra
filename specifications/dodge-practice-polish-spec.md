@@ -28,7 +28,7 @@ The rules of the [Dart Dodge Practice](dart-dodge-practice-spec.md) look hold fo
 ### Threats
 
 - **Lasers.** A laser is a soft beam: its edges fade out, its core burns hotter and whiter, and pulses of light run down it toward the Dart, faster than the threat behind them, so the beam shows which way the threat will come. The pulses start faint and strengthen as the threat nears. The colors stay as they are; the beam is a little wider, since its soft edges make it read thinner. Its flare through the last call is narrower and a little dimmer than before, so a flared laser stays thinner than its shot: the line marks where the shot will fly, and the shot itself stays the thing to watch.
-- **Bolts and bars.** A bolt keeps its white-hot core and tail, inside a glow of orange plasma that flickers, each threat out of step with the others. The shots are smaller than before, visible without crowding the Dart: a bolt is about a quarter of the Dart's span long, and its glow stays close, at most a few times its width, so the bloom does not swell it into a cloud that hides its shape. It sheds small orange embers that drift off along its way and die. A bar gets a glow of its own round the whole bar. The struck shot's glow goes out with it.
+- **Bolts and bars.** A bolt keeps its white-hot core and tail, inside a glow of orange plasma that flickers, each threat out of step with the others. The core burns pale yellow-white in its middle and deepens to orange at its outline, so it reads as a glowing volume with a crisp edge rather than a flat pill. The training drones' lenses and lights share it. The shots are smaller than before, visible without crowding the Dart: a bolt is about a quarter of the Dart's span long, and its glow stays close, at most a few times its width, so the bloom does not swell it into a cloud that hides its shape. It sheds small orange embers that drift off along its way and die. A bar gets a glow of its own round the whole bar. The struck shot's glow goes out with it.
 
 ### Hit
 
@@ -71,7 +71,7 @@ Every new effect is tuned on the scene, like the rest of the look: the beams, gl
 
 ### Shared parts and their users
 
-None changed. The drill uses the shared Lune moon material, the shared noise functions in the Visuals shaders and the shared additive particle material as they are, without changing them. Its own beams, shield and rocks are drawn with shaders of its own, in `DodgePractice/Shaders`.
+None changed. The drill uses the shared Lune moon material, the shared noise functions in the Visuals shaders and the shared additive particle material as they are, without changing them. Its own beams, shield, rocks and shot cores are drawn with shaders of its own, in `DodgePractice/Shaders`.
 
 ### Order of work
 
