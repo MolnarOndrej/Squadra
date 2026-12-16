@@ -879,6 +879,7 @@ MonoBehaviour:
   planetRadius: 7
   moonPosition: {x: -30, y: -11, z: 48}
   moonRadius: 1.3
+  planetshine: 0.14
   starPosition: {x: -12, y: 1.1, z: 51.5}
   starSize: 2.6
   starColor: {r: 9, g: 7, b: 5, a: 1}
@@ -1089,28 +1090,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3b47cd631adc424d9f049de4bd462f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeTraffic
-  effects: {fileID: 1088746733}
+  dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
   flightsPerMinute: {x: 3, y: 12}
   fullFromLevel: 8
   outboundChance: 0.5
-  depth: {x: 12, y: 40}
+  depth: {x: 16, y: 50}
   rightPatch:
     serializedVersion: 2
-    x: 0.57
-    y: 0.6
-    width: 0.36
-    height: 0.3
+    x: 0.79
+    y: 0.76
+    width: 0.14
+    height: 0.14
   leftPatch:
     serializedVersion: 2
-    x: 0.23
-    y: 0.6
-    width: 0.21
-    height: 0.3
+    x: 0
+    y: 0
+    width: 0
+    height: 0
   overEdge: 0.15
-  shipSize: 0.45
+  dartSize: 1.6
   shipSpeed: 9
   spacing: 1.4
-  shipColor: {r: 1.4, g: 2.4, b: 4.5, a: 1}
+  fadeShare: 0.3
+  brakeFrom: 0.55
+  lingerSeconds: 0.8
 --- !u!114 &1088746738
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -40,12 +40,12 @@ namespace Squadra.EditorTools
         // The scenery's planet and moon are the game's own.
         const string PlanetPath = SquadraAssetBuilder.PlanetFolder + "/Aureole.mat";
         const string MoonPath = SquadraAssetBuilder.MoonFolder + "/Lune.mat";
-        const string UnlitShader = "Universal Render Pipeline/Unlit";
         const string LitShader = "Universal Render Pipeline/Lit";
         const string CrystalShader = "Squadra/OrbCrystal";
         const string BeamShader = "Squadra/DodgeBeam";
         const string ShieldShader = "Squadra/DodgeShield";
         const string RockShader = "Squadra/DodgeRock";
+        const string PlasmaShader = "Squadra/DodgePlasma";
 
         // Far beyond the backdrop camera's far plane, so neither camera draws what the other shows.
         static readonly Vector3 StagePosition = new Vector3(0f, 0f, 100f);
@@ -64,7 +64,7 @@ namespace Squadra.EditorTools
             SquadraAssetBuilder.EnsureVolumeProfile();
             int rendererIndex = SquadraShowcaseBuilder.EnsureRenderer();
             EnsureTuning();
-            EnsureMaterial("Bolt", Color.white);
+            EnsureShaderMaterial("Bolt", PlasmaShader);
             EnsureBeamMaterial("Laser", 2f, 0.5f, 0.3f);
             EnsureBeamMaterial("Halo", 2.5f, 0.4f, 0.25f);
             EnsureShaderMaterial("Shield", ShieldShader);
@@ -150,7 +150,7 @@ namespace Squadra.EditorTools
 
             DodgeTraffic traffic = stage.GetComponent<DodgeTraffic>();
             if (traffic == null) traffic = stage.gameObject.AddComponent<DodgeTraffic>();
-            Wire(traffic, "effects", effects);
+            Wire(traffic, "dartModel", dart);
 
             TrainingDrones drones = stage.GetComponentInChildren<TrainingDrones>();
             if (drones == null) drones = BuildDrones(stage);
@@ -215,17 +215,6 @@ namespace Squadra.EditorTools
             if (AssetDatabase.LoadAssetAtPath<DodgePracticeTuning>(TuningPath) != null) return;
 
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<DodgePracticeTuning>(), TuningPath);
-        }
-
-        // An unlit material that glows under the bloom; the stage tints each part through its base color.
-        static void EnsureMaterial(string name, Color color)
-        {
-            string path = MaterialFolder + "/" + name + ".mat";
-            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
-
-            var material = new Material(Shader.Find(UnlitShader)) { name = name };
-            material.SetColor("_BaseColor", color);
-            AssetDatabase.CreateAsset(material, path);
         }
 
         // A soft additive glow (Squadra/DodgeBeam): <paramref name="falloff"/> how soft its edges, <paramref name="core"/>

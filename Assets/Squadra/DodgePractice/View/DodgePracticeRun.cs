@@ -207,7 +207,7 @@ namespace Squadra
             float rushTarget = RushUnderWay() ? 1f : 0f;
             rushLook = Mathf.MoveTowards(rushLook, rushTarget, rushLookSeconds > 0f ? deltaTime / rushLookSeconds : 1f);
             if (orbit != null) orbit.Advance(deltaTime);
-            if (traffic != null) traffic.Advance(deltaTime, rate, level);
+            if (traffic != null) traffic.Advance(deltaTime, level);
 
             // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
             stage.WorldPace = pace;

@@ -1,24 +1,44 @@
+using System.Collections.Generic;
+using Squadra.Visuals;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Squadra
 {
     /// <summary>
-    /// The home base at work round Dodge Practice's range, beyond the rocks: flights of two to four Darts in
-    /// formation, small white-blue streaks, heading out from the base or coming home. A flight heading out comes in
-    /// over the top edge of the view from the base behind the camera and shrinks into the distance; one coming home
-    /// grows out of the distance and passes out over the top edge. More fly as the Dodge level rises, from a few a
+    /// The home base at work round Dodge Practice's range, beyond the rocks: flights of two to four Darts in a V
+    /// behind their lead, heading out from the base or coming home. Each is the game's own Dart model, painted the
+    /// home blue the player's Dart flies in. A flight heading out comes in over the top edge of the view from the base
+    /// behind the camera and flies off into the distance on long, bright plumes, shrinking away to nothing at the far
+    /// end; a patrol coming home grows out of the distance on a steady plume, cuts its engine and fires its retro jets
+    /// to brake as it nears the base, and passes out over the top edge. More fly as the Dodge level rises, from a few a
     /// minute at the first level to the most from the eighth. No enemy comes near the base.
     ///
-    /// It keeps to the upper corners of the view, either side of the lane from ahead and above the side lanes, clear
-    /// of the display's card and the pause button, so none of it crosses a lane or a hint; it is small and cool, so
-    /// none of it can pass for a threat or an Orb. It runs on the drill's time: still under the pause menu, slowed
-    /// with a last call. Everything is made when the run starts; nothing it does allocates.
+    /// Flying almost straight toward or away from the camera, close to its eye line, the Darts are seen nearly edge on,
+    /// their unpainted rears or undersides toward it, so they show as dark Dart shapes with glowing engines. So the
+    /// traffic keeps to the top right of the view, in front of the planet, where those shapes stand out against its
+    /// disc: above the right drone, right of the hints and clear of the pause button, so none of it crosses a lane or a
+    /// hint and none of it flies by the drone ahead. The Darts are drawn larger than their true size, as games draw
+    /// distant craft, so they read as Darts. Nothing about them is red, orange or gold, so none can pass for a threat
+    /// or an Orb.
+    ///
+    /// It runs on the drill's time: the Darts' flight and their engines' easing, flicker and exhaust stand still under
+    /// the pause menu and slow with a last call. The Darts are made when the run starts and flown flight after flight;
+    /// nothing it does allocates.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgeTraffic : MonoBehaviour
     {
-        [Tooltip("Lends its glow material to the Darts.")]
-        [SerializeField] DodgeEffects effects;
+        // As many Darts as three full flights: more never fly at once at the busiest, and a flight with too few free
+        // waits for its next turn.
+        const int MostDarts = 12;
+
+        // The close-up model lies as the battlefield lays it, nose along +X and top toward -Z: this turns its nose
+        // along +Z and its top along +Y.
+        static readonly Quaternion ModelTurn = Quaternion.LookRotation(Vector3.down, Vector3.left);
+
+        [Tooltip("The Darts' close-up model, with DartCloseUp on its root: the Dart the player flies.")]
+        [SerializeField] GameObject dartModel;
 
         [Header("How many")]
         [Tooltip("Flights a minute: at the first Dodge level, and from the fullest level on.")]
@@ -31,55 +51,99 @@ namespace Squadra
         [Header("Where")]
         [Tooltip("How far ahead of the camera a flight passes the top edge, and how far off it is at its farthest: "
             + "beyond the rocks, short of the planet.")]
-        [SerializeField] Vector2 depth = new Vector2(12f, 40f);
-        [Tooltip("The patch of the view on the right it keeps to, in shares of the view across and up.")]
-        [SerializeField] Rect rightPatch = new Rect(0.57f, 0.6f, 0.36f, 0.3f);
-        [Tooltip("The patch of the view on the left it keeps to, clear of the display's card.")]
-        [SerializeField] Rect leftPatch = new Rect(0.23f, 0.6f, 0.21f, 0.3f);
+        [SerializeField] Vector2 depth = new Vector2(16f, 50f);
+        [Tooltip("The patch of the view on the right it keeps to, in shares of the view across and up: in front of the "
+            + "planet, where the Darts stand out against its disc, above the right drone and right of the hints.")]
+        [SerializeField] Rect rightPatch = new Rect(0.79f, 0.76f, 0.14f, 0.14f);
+        [Tooltip("A patch of the view on the left it may keep to as well, clear of the display's card; an empty one is "
+            + "left out. None by default: there the Darts pass the hints and the drone ahead, against dark space.")]
+        [SerializeField] Rect leftPatch = new Rect(0f, 0f, 0f, 0f);
         [Tooltip("How far above the top edge, as a share of the view, a flight starts or ends, so it comes in unseen.")]
         [SerializeField] float overEdge = 0.15f;
 
         [Header("Darts")]
-        [SerializeField] float shipSize = 0.45f;
+        [Tooltip("How large the Darts are: 1 is the true size of the player's Dart. Drawn larger, as games draw "
+            + "distant craft, so they read as Darts.")]
+        [SerializeField] float dartSize = 1.6f;
         [Tooltip("How fast the Darts fly, in units a second.")]
         [SerializeField] float shipSpeed = 9f;
         [Tooltip("How far apart the Darts of a flight fly.")]
         [SerializeField] float spacing = 1.4f;
-        [SerializeField, ColorUsage(false, true)] Color shipColor = new Color(1.4f, 2.4f, 4.5f);
+        [Tooltip("The share of a flight's way, at its far end, over which a Dart shrinks away to nothing, or grows out of it.")]
+        [SerializeField, Range(0.05f, 0.6f)] float fadeShare = 0.3f;
+        [Tooltip("The share of a patrol's way home after which it cuts its engine and brakes on its retro jets.")]
+        [SerializeField, Range(0f, 1f)] float brakeFrom = 0.55f;
+        [Tooltip("How long, in seconds, a Dart flies on out of sight past its flight's end, so its exhaust trails off "
+            + "rather than going out at once.")]
+        [SerializeField] float lingerSeconds = 0.8f;
+
+        // One Dart of the pool and the flight it is on.
+        sealed class Flier
+        {
+            public DartCloseUp Model;
+            public Vector3 From;
+            public Vector3 Way;
+            public float Seconds;
+            public float Age;
+            public bool Outbound;
+            public bool Flying;
+            public EngineState Engine;
+        }
 
         Camera view;
-        ParticleSystem ships;
+        Flier[] fliers;
         float due = -1f;
 
         /// <summary>Makes the Darts, placed in <paramref name="stage"/>'s view.</summary>
         public void Build(DodgeStage stage)
         {
             view = stage != null ? stage.View : null;
-            if (effects == null || view == null)
+            DartCloseUp model = dartModel != null ? dartModel.GetComponent<DartCloseUp>() : null;
+            if (model == null || view == null)
             {
-                Debug.LogError("Squadra: Dodge Practice's traffic is missing its effects or view. "
+                Debug.LogError("Squadra: Dodge Practice's traffic is missing its Dart model or view. "
                     + "Run Squadra > Build Dodge Practice Scene.", this);
                 enabled = false;
                 return;
             }
 
-            ships = NewSystem("Base Traffic", shipColor, 96);
+            fliers = new Flier[MostDarts];
+            var renderers = new List<Renderer>();
+            for (int i = 0; i < MostDarts; i++)
+            {
+                DartCloseUp dart = Instantiate(model, transform);
+                dart.name = "Traffic Dart " + i;
+                dart.Paint = Palette.Blue;
+                dart.Engine = EngineState.Cruising;
+                // The engines' easing, flicker and exhaust keep the drill's time, pausing and slowing with it.
+                dart.TakeClock();
+
+                // Far off and lit from far off, they need no shadows of their own.
+                dart.GetComponentsInChildren(true, renderers);
+                foreach (Renderer part in renderers)
+                {
+                    part.shadowCastingMode = ShadowCastingMode.Off;
+                    part.receiveShadows = false;
+                }
+
+                dart.gameObject.SetActive(false);
+                fliers[i] = new Flier { Model = dart };
+            }
         }
 
         /// <summary>
-        /// Moves the traffic on by <paramref name="deltaTime"/> seconds of the drill, running at <paramref name="rate"/>
-        /// times real time, as much of it as the Dodge <paramref name="level"/> brings.
+        /// Moves the traffic on by <paramref name="deltaTime"/> seconds of the drill, as much of it as the Dodge
+        /// <paramref name="level"/> brings.
         /// </summary>
-        public void Advance(float deltaTime, float rate, int level)
+        public void Advance(float deltaTime, int level)
         {
-            if (ships == null) return;
-
-            ParticleSystem.MainModule main = ships.main;
-            main.simulationSpeed = rate;
+            if (fliers == null) return;
 
             float share = fullFromLevel > 1 ? Mathf.Clamp01((level - 1) / (float)(fullFromLevel - 1)) : 1f;
             float perSecond = Mathf.Lerp(flightsPerMinute.x, flightsPerMinute.y, share) / 60f;
             if (Due(perSecond, deltaTime)) Flight();
+            for (int i = 0; i < fliers.Length; i++)
+                Fly(fliers[i], deltaTime);
         }
 
         // True when the next flight is due; spaced at random about 1 / rate apart, the first after a share of that.
@@ -102,7 +166,12 @@ namespace Squadra
         // A flight between the top edge, near, and a point far off in one patch: heading out or coming home.
         void Flight()
         {
-            Rect patch = Random.value < 0.5f ? leftPatch : rightPatch;
+            int count = Random.Range(2, 5);
+            if (FreeDarts() < count) return;
+
+            bool left = Usable(leftPatch), right = Usable(rightPatch);
+            if (!left && !right) return;
+            Rect patch = left && (!right || Random.value < 0.5f) ? leftPatch : rightPatch;
             float across = Random.value;
             Vector3 near = view.ViewportToWorldPoint(new Vector3(patch.x + patch.width * across, 1f + overEdge, depth.x));
             Vector3 far = view.ViewportToWorldPoint(new Vector3(
@@ -116,63 +185,82 @@ namespace Squadra
             float length = way.magnitude;
             Vector3 heading = length > 1e-4f ? way / length : Vector3.forward;
             Vector3 side = view.transform.right;
-            float speed = Mathf.Max(0.1f, shipSpeed);
-            float seconds = length / speed;
-            int count = Random.Range(2, 5);
+            Quaternion turn = Quaternion.LookRotation(heading, view.transform.up) * ModelTurn;
+            float seconds = Mathf.Max(0.1f, length / Mathf.Max(0.1f, shipSpeed));
 
-            var emit = new ParticleSystem.EmitParams { velocity = heading * speed, startColor = Color.white };
-            for (int i = 0; i < count; i++)
+            int placed = 0;
+            for (int i = 0; i < fliers.Length && placed < count; i++)
             {
+                Flier flier = fliers[i];
+                if (flier.Flying) continue;
+
                 // In a V behind the lead.
-                int rank = (i + 1) / 2;
-                float wing = i == 0 ? 0f : (i % 2 == 0 ? 1f : -1f);
-                emit.position = from - heading * (rank * spacing) + side * (wing * rank * spacing * 0.7f);
-                emit.startSize = shipSize * (i == 0 ? 1.1f : Random.Range(0.85f, 1f));
-                emit.startLifetime = seconds;
-                ships.Emit(emit, 1);
+                int rank = (placed + 1) / 2;
+                float wing = placed == 0 ? 0f : (placed % 2 == 0 ? 1f : -1f);
+                flier.From = from - heading * (rank * spacing) + side * (wing * rank * spacing * 0.7f);
+                flier.Way = way;
+                flier.Seconds = seconds;
+                flier.Age = 0f;
+                flier.Outbound = outbound;
+                flier.Flying = true;
+                flier.Engine = outbound ? EngineState.Pushing : EngineState.Cruising;
+
+                DartCloseUp dart = flier.Model;
+                dart.gameObject.SetActive(true);
+                dart.Place(flier.From, turn);
+                dart.transform.localScale = Vector3.one * Size(flier);
+                dart.Engine = flier.Engine;
+                placed++;
             }
         }
 
-        // A system that emits only when told, in world space, its particles fading in and out quickly, drawn as
-        // streaks along their way.
-        ParticleSystem NewSystem(string name, Color tint, int max)
+        static bool Usable(Rect patch) => patch.width > 0f && patch.height > 0f;
+
+        int FreeDarts()
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(transform, false);
-            go.SetActive(false); // configured before it first plays
-            var system = go.AddComponent<ParticleSystem>();
-            ParticleSystem.MainModule main = system.main;
-            main.playOnAwake = false;
-            main.useUnscaledTime = true;
-            main.loop = false;
-            main.startSpeed = 0f;
-            main.gravityModifier = 0f;
-            main.maxParticles = max;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            int free = 0;
+            for (int i = 0; i < fliers.Length; i++)
+                if (!fliers[i].Flying) free++;
+            return free;
+        }
 
-            ParticleSystem.EmissionModule emission = system.emission;
-            emission.enabled = false;
-            ParticleSystem.ShapeModule shape = system.shape;
-            shape.enabled = false;
+        // On along its way, past its end while it lingers out of sight; a patrol brakes as it nears the base.
+        void Fly(Flier flier, float deltaTime)
+        {
+            if (!flier.Flying) return;
 
-            ParticleSystem.ColorOverLifetimeModule color = system.colorOverLifetime;
-            color.enabled = true;
-            var fade = new Gradient();
-            fade.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(1f, 0.9f), new GradientAlphaKey(0f, 1f) });
-            color.color = fade;
+            flier.Age += deltaTime;
+            if (flier.Age >= flier.Seconds + lingerSeconds)
+            {
+                flier.Flying = false;
+                flier.Model.gameObject.SetActive(false);
+                return;
+            }
 
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = effects.Glow(tint);
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale = 0.03f;
-            renderer.lengthScale = 1.5f;
-            go.SetActive(true);
-            system.Play();
-            return system;
+            float t = flier.Age / flier.Seconds;
+            Transform dart = flier.Model.transform;
+            dart.position = flier.From + flier.Way * t;
+            dart.localScale = Vector3.one * Size(flier);
+            if (!flier.Outbound)
+            {
+                EngineState engine = t >= brakeFrom ? EngineState.Braking : EngineState.Cruising;
+                if (engine != flier.Engine)
+                {
+                    flier.Engine = engine;
+                    flier.Model.Engine = engine;
+                }
+            }
+
+            flier.Model.Advance(deltaTime);
+        }
+
+        // Full size but for the far end of its way, where it shrinks away to nothing, or grows out of it.
+        float Size(Flier flier)
+        {
+            float t = flier.Age / flier.Seconds;
+            float fromFar = flier.Outbound ? 1f - t : t;
+            float grown = Mathf.Clamp01(fromFar / Mathf.Max(0.01f, fadeShare));
+            return dartSize * grown * grown * (3f - 2f * grown);
         }
     }
 }

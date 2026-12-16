@@ -15,7 +15,8 @@ namespace Squadra
     /// middle of the view where the Dart flies and pass for something there. Only the star flares, so no bright
     /// bolt casts a flare that could be taken for a threat. Six thin diffraction spikes and a faint corona stand
     /// round the star, none of them level, so no spike lies along a side lane's line, and it twinkles softly. A small
-    /// moon, one of the game's own moon looks, hangs far off on the left, below the display's card, for depth.
+    /// moon, one of the game's own moon looks, hangs far off on the left, below the display's card, for depth; as the
+    /// star sets, its night side takes a faint glow, the planet's light on it, so it reads as a moon in shadow.
     /// The rocks are broken stones (<see cref="RockShape"/>), cratered and cold gray, that grow out of the distance
     /// rather than appearing at once. The rocks keep to a band below the Dart, clear of the lanes, so nothing
     /// they do reads as a threat; each comes back ahead once it has passed the camera. A few large dark rocks sweep
@@ -40,6 +41,7 @@ namespace Squadra
         static readonly int BodyRadiusId = Shader.PropertyToID("_BodyRadius");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int LightDirId = Shader.PropertyToID("_LightDir");
+        static readonly int AmbientId = Shader.PropertyToID("_Ambient");
 
         [Tooltip("Lends its glowing dot to the star.")]
         [SerializeField] DodgeEffects effects;
@@ -70,6 +72,9 @@ namespace Squadra
             + "lanes.")]
         [SerializeField] Vector3 moonPosition = new Vector3(-30f, -11f, 48f);
         [SerializeField] float moonRadius = 1.3f;
+        [Tooltip("How bright the moon's night side glows in the planet's light once the star has set: its material's "
+            + "own night-side light by day, this at night.")]
+        [SerializeField, Range(0f, 0.5f)] float planetshine = 0.14f;
 
         [Header("Star")]
         [SerializeField] Vector3 starPosition = new Vector3(-12f, 1.1f, 51.5f);
@@ -117,6 +122,8 @@ namespace Squadra
         MeshRenderer planetRenderer;
         MeshRenderer moonRenderer;
         MaterialPropertyBlock light;
+        MaterialPropertyBlock moonLight;
+        float moonAmbient;
         LensFlareComponentSRP flare;
         Transform star;
         Transform spikes;
@@ -158,6 +165,8 @@ namespace Squadra
             planetRenderer = planet.GetComponent<MeshRenderer>();
             moonRenderer = moon != null ? moon.GetComponent<MeshRenderer>() : null;
             light = new MaterialPropertyBlock();
+            moonLight = new MaterialPropertyBlock();
+            moonAmbient = moonMaterial != null && moonMaterial.HasProperty(AmbientId) ? moonMaterial.GetFloat(AmbientId) : 0f;
             GameObject glow = Glow("Star", quad, starPosition, starSize, starColor, eye);
             AddFlare(glow);
             star = glow.transform;
@@ -269,11 +278,17 @@ namespace Squadra
         {
             if (planetRenderer == null) return;
 
+            float up = Mathf.Clamp01(starUp);
             light.SetVector(LightDirId, direction);
             planetRenderer.SetPropertyBlock(light);
-            if (moonRenderer != null) moonRenderer.SetPropertyBlock(light);
+            if (moonRenderer != null)
+            {
+                // Planetshine: as the star sets, the planet's light shows on the moon's night side.
+                moonLight.SetVector(LightDirId, direction);
+                moonLight.SetFloat(AmbientId, Mathf.Lerp(moonAmbient, Mathf.Max(moonAmbient, planetshine), 1f - up));
+                moonRenderer.SetPropertyBlock(moonLight);
+            }
 
-            float up = Mathf.Clamp01(starUp);
             if (star != null)
             {
                 star.gameObject.SetActive(up > 0.01f);
