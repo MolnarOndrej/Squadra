@@ -106,16 +106,22 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 
 ### Base traffic
 
-- Darts head out from the base and patrols come home, in flights of two to four in a V behind their lead.
+- Darts head out from the base and patrols come home, in flights of two to four in a V behind their lead, and now and then a patrol passes across.
 - **Darts, not streaks:** each is the game's own Dart model, the Dart the player flies, painted the home blue.
   - Flying almost straight toward or away from the camera, close to its eye line, a Dart is seen nearly edge on, its unpainted rear or underside toward the camera, so it shows as a dark Dart shape with a glowing engine. The traffic therefore flies in front of the planet, where those shapes stand out against its disc.
   - The Darts are drawn larger than their true size, as games draw distant craft: the nearest about a quarter of the player's Dart across, the farthest a few pixels.
-  - Outbound flights come in over the top edge of the view and fly off into the distance on long, bright plumes, shrinking away to nothing at the far end.
-  - Homebound patrols grow out of the distance on a steady plume, and as they near the base they cut their engines and fire their retro jets to brake, then pass out over the top edge.
+  - Outbound flights come in over the top or the right edge of the view and fly off into the distance on long, bright plumes, shrinking away to nothing at the far end.
+  - Homebound patrols grow out of the distance on a steady plume, and as they near the base they cut their engines and fire their retro jets to brake, then pass out over the top or the right edge.
+  - Passing patrols come in over one of those edges, swoop down in front of the planet and leave over the other.
+- **Their ways vary,** so they do not all fly the same line:
+  - Each flight picks its own ends: where along the edge it comes in or leaves, and where in front of the planet, near or far, its far end lies.
+  - Most ways bend a little, and the Darts bank into the turn.
+  - Each flight is a little faster or slower than the last.
+  - The first ways all ran from the top edge to the same small patch, so every flight seemed to fly the same line.
   - Their engines, flicker and exhaust run on the drill's time, still under the pause menu and slowed with a last call, like the player's Dart.
   - The first try, small white-blue streaks, was dropped: they read as nothing in particular.
 - They keep to the top right, in front of the planet: above the right drone, right of the hints and clear of the pause button, away from the drone ahead. The top left is left out: there they passed the hints and the drone ahead, against dark space where a dark Dart cannot be seen. The scene can still give the traffic a patch on the left.
-- About 3 flights a minute at level 1, rising to 12 from level 8.
+- About 2 flights a minute at level 1, rising to 6 from level 8: fewer than the first 3 and 12, which drew the eye too often.
 - No enemy comes near the base: the distant battles tried with the sectors are dropped.
 
 ### The last call
@@ -140,7 +146,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - `Dodge Orbit`: the orbit points (name, light angle, star, fill color) and the glide's length.
   - `Stage`: how much of their flight shots from the sides and below are in view.
   - `Training Drones`: how far the drones reach into the view, their flights, hover, lenses, charge-up, running lights and firing flash. Their trim is `DroneTrim.mat`.
-  - `Dodge Traffic`: the traffic: its Dart model, where it flies, how large and fast the Darts fly, how far off, how far they shrink away and when patrols brake.
+  - `Dodge Traffic`: the traffic: its Dart model, how often it flies, where, how often a flight passes across or uses the side edge, how much its way bends and how far the Darts bank, how large and fast they fly and how much that varies, how far off, how far they shrink away and when patrols brake.
   - `Dodge Scenery`: the planetshine on the moon.
   - `Dodge Effects`: the vent, where it starts on the `Stage`.
   - `Sounds`: the fanfare.
@@ -182,7 +188,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - an Orb from the side caught by a roll, and one from below by a lift or a lower;
   - shots from the sides and below in view about half their flight and reaching the Dart on time;
   - a last-call dodge leaving no golden lines;
-  - the traffic at levels 1 and 8: Darts heading out on bright plumes and patrols braking home, none crossing a lane or passing for a threat; and the vent;
+  - the traffic at levels 1 and 8: Darts heading out on bright plumes, patrols braking home and passing across, flights taking different ways, none crossing a lane or a hint or passing for a threat; and the vent;
   - the moon at the night points, and by day as before;
   - the pause menu holding all of it.
 
