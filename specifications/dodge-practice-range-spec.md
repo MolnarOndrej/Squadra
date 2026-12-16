@@ -67,16 +67,18 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - **Crossfire:** a crossfire needs two ready drones in two lanes, so it comes only once at least two fly.
   - **Fairness:** every guarantee of the drill holds: the spacing between launches, the last call and the shared escape of a crossfire. Drones can only delay a launch.
   - **Off:** a tuning with no drone levels turns the drones off and leaves every lane open, as before.
-- **Where they fly:** each drone sits on its lane's line, where that lane's shots come into view.
-  - The drone ahead sits far ahead, at the far end of its lane, drifting further off as the pace rises. It is drawn larger than the others, so it reads that far off.
-  - Those to the sides sit just inside the view's edges, all of each drone in view.
-  - The one below sits just inside the bottom edge.
-  - Its targeting laser runs from it, its shots leave it, and an Orb comes out of it.
-  - Moving between lanes, a drone dashes out of the view past its edge and comes back in at its new lane, so it never crosses a lane, a hint or the Dart.
+- **A barrel for every line:** a threat's shots fly along up to five lines across its lane, one through each spot the Dart can be in that the threat covers. A drone carries five barrels in a plus, spaced exactly as the spots are: one in the middle, one above and one below it by the lift, one either side by the slide.
+  - Each shot leaves the barrel on its line. A bolt leaves the middle barrel ahead, or the barrel of its row or column from the side or below. A salvo leaves several barrels at once. A bar leaves the upright arm, its three barrels and the rail between them firing together. An Orb leaves the middle barrel.
+  - Facing down its lane, a drone shows the barrels that lane uses. From ahead the plus faces the Dart. From the side the camera sees an upright stack of three barrels, the side lanes' lines. From below it sees a row of three, the lines from below. The barrels left over point along the lane's own line and never fire there.
+- **Where they fly:** each drone sits on its lane's line, facing straight down it, with its barrels' mouths where that lane's shots come into view.
+  - The drone ahead sits far ahead, at the far end of its lane, drifting further off as the pace rises. Its plus is as wide as a salvo from ahead, so it reads as large as the threats it sends.
+  - Those to the sides and the one below sit mostly outside the view, only their barrels' mouths reaching in over the edge. A drone need not be seen whole, and one tucked further out must not cost any time to react. The shots come into view from the edge as they did before drones, and their lasers are the cue.
+  - Its targeting lasers run from its barrels, its shots leave them, and an Orb comes out of the middle one.
+  - Moving between lanes, a drone dashes out of the view past its edge and comes back in at its new lane, so it never crosses a lane, a hint or the Dart. It turns on the way to face down its new lane.
 - **Look:** a placeholder until a [model](backlog.md) is made through the [concept-to-model](../docs/concept-to-model.md) pipeline.
-  - A compact gunmetal hull, made in code like the rocks, about two fifths of the Dart's length: a faceted body, two short fins and a gun under a round lens.
-  - It hovers gently and turns to face the Dart.
-  - Its lens glows a dim red at rest, brightens while one of its threats is cued, and flashes as it fires, when a hot flash bursts from its gun and it kicks back.
+  - A gunmetal gun platform made in code like the rocks: a faceted core with four arms out to the four outer barrels, each barrel in a pod.
+  - It hovers gently.
+  - Each barrel has a lens in its mouth that glows a dim red at rest and brightens while a shot of its own is cued. It flashes as the shot leaves, when a hot flash bursts from that barrel and the drone kicks back. A cued Orb lights the middle lens amber instead. A cued bar also lights the rail along the upright arm.
   - Red belongs to the threats, and a drone is where they come from. Nothing else about it is red, orange or gold, and it never passes for a shot: it stands still at its lane, while shots fly.
 
 ### Base traffic
@@ -103,7 +105,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   Each joins the range checks: the drone levels must start at 1 and rise.
 - **The scene:**
   - `Dodge Orbit`: the orbit points (name, light angle, star, fill color) and the glide's length.
-  - `Training Drones`: the drones' look, places, hover, lens and firing flash.
+  - `Training Drones`: how far the drones reach into the view, their flights, hover, lenses and firing flash.
   - `Dodge Traffic`: the traffic.
   - `Dodge Effects`: the vent, where it starts on the `Stage`.
   - `Sounds`: the fanfare.
@@ -139,7 +141,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 - **Play** `DodgePractice/Scenes/DodgePractice.unity`, raising the level partway through runs:
   - every orbit point, and the glide at a level-up with threats in flight;
   - one drone touring the lanes at level 1, drones joining with the streak and leaving after a hit, and four at level 7;
-  - each drone's laser, firing flash and Orbs;
+  - each kind of shot leaving the right barrels from each lane: bolts, salvos, bars and Orbs, with their lenses and flashes;
   - the traffic at levels 1 and 8, and the vent;
   - the pause menu holding all of it.
 
@@ -153,7 +155,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 ## Assumptions to Validate
 
 - One drone touring the lanes three launches at a time teaches each lane without dragging, and its breathers while it moves feel like a rhythm, not a stall.
-- A drone at the view's edge reads as the shooter, and its shots leaving it look right though they come from further out.
-- The drone ahead, small and far off, is clear enough to watch.
+- A drone mostly outside the view, its barrels reaching in, reads as the shooter, and its shots leaving it look right though they come from further out.
+- The drone ahead, far off, is clear enough to watch, and its five barrels read as where each kind of threat comes from.
 - The orbit's turning light reads as the same place at another time, and the night points stay bright enough to read the Dart and the threats.
 - The traffic reads as the base at work and never draws the eye from a lane.
