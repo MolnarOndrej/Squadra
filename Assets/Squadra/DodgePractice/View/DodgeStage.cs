@@ -818,7 +818,13 @@ namespace Squadra
                 fade = Mathf.Clamp01((reach + distance) / shrink);
             }
 
-            slot.Root.localPosition = Direction(incoming.Lane) * distance;
+            Vector3 direction = Direction(incoming.Lane);
+            slot.Root.localPosition = direction * distance;
+            // An Orb meets the Dart wherever a move along its line has taken it, as a move along its line still
+            // catches it: its way stretches or shortens with the Dart's own move, so it never flies through the
+            // Dart to the middle and jumps back once caught.
+            if (!incoming.IsThreat && pivot != null)
+                slot.Root.localPosition += direction * Vector3.Dot(pivot.localPosition, direction);
             bool done = fade <= 0f;
 
             // Not out of its drone's gun yet: unseen, and shedding nothing.
