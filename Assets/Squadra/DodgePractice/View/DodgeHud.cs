@@ -10,8 +10,14 @@ namespace Squadra
     /// stay centered for an Orb, and what each outcome earned. The lane hints are help for learning: from a long enough streak on they stay
     /// hidden, until a hit brings them back. The controls, drawn as keys, show at the bottom when practice starts
     /// and for a moment after each hit. An Orb flies from the Dart, where it was earned by a last-call dodge or a
-    /// catch, to the Orb counter, which counts it on arrival. A hit flashes the edges of the screen. Everything it
-    /// animates runs on the drill's own time, so it stands still while practice is paused.
+    /// catch, to the Orb counter, which counts it on arrival. A hit flashes the edges of the screen.
+    ///
+    /// The streak punches up as it rises, turns teal from its first milestone and gold once it is long enough for
+    /// the help to hide, and the session's best streak stands beside it. Each milestone the streak reaches is called
+    /// out large above the Dart, and so, once a run, is beating the session's best; so are a rush, as it comes, and
+    /// a rush cleared, when no milestone takes the place. Beside a crossfire's two lanes, the hints show only the keys
+    /// that escape both. Everything it animates runs on the drill's own time, so it stands still while practice is
+    /// paused.
     /// </summary>
     public sealed class DodgeHud : MonoBehaviour
     {
@@ -23,6 +29,13 @@ namespace Squadra
         const string ControlsOnClass = "dodge-controls--on";
         const string FeedbackOnClass = "dodge-feedback--on";
         const string CounterPulseClass = "dodge-orbs--pulse";
+        const string StreakUpClass = "dodge-streak__value--up";
+        const string StreakWarmClass = "dodge-streak__value--warm";
+        const string StreakHotClass = "dodge-streak__value--hot";
+        const string MilestoneOnClass = "dodge-milestone--on";
+        const string MilestoneBestClass = "dodge-milestone--best";
+        const string MilestoneRushClass = "dodge-milestone--rush";
+        const string MilestoneLevelClass = "dodge-milestone--level";
 
         [SerializeField] UIDocument document;
         [Tooltip("Seconds an earned Orb takes to fly to the counter.")]
@@ -39,6 +52,10 @@ namespace Squadra
         [SerializeField] float controlsAtStart = 5f;
         [Tooltip("Seconds the controls show after a hit.")]
         [SerializeField] float controlsAfterHit = 2.5f;
+        [Tooltip("Seconds the streak stays punched up as it rises.")]
+        [SerializeField] float streakPunchSeconds = 0.08f;
+        [Tooltip("Seconds a streak milestone or a new best stays called out.")]
+        [SerializeField] float milestoneSeconds = 1.3f;
 
         const int MoveCount = 4;
         static readonly string[] MoveKeys = { "W", "S", "A", "D" };
@@ -63,6 +80,8 @@ namespace Squadra
         DodgeStage stage;
         VisualElement root;
         Label streakValue;
+        Label bestValue;
+        Label milestone;
         Label orbValue;
         VisualElement orbCounter;
         VisualElement orbIcon;
@@ -76,6 +95,7 @@ namespace Squadra
         VisualElement flash;
         VisualElement controls;
         int shownStreak = -1;
+        int shownBest = -1;
         int shownOrbs = -1;
         int shownLevel = -1;
         int shownXp = -1;
@@ -83,6 +103,8 @@ namespace Squadra
         float feedbackAge = float.PositiveInfinity;
         float flashAge = float.PositiveInfinity;
         float pulseAge = float.PositiveInfinity;
+        float streakPunchAge = float.PositiveInfinity;
+        float milestoneAge = float.PositiveInfinity;
         float controlsAge;
         float controlsShownFor;
 
@@ -128,6 +150,8 @@ namespace Squadra
             }
 
             streakValue = root.Q<Label>("streakValue");
+            bestValue = root.Q<Label>("bestValue");
+            milestone = root.Q<Label>("milestone");
             orbValue = root.Q<Label>("orbValue");
             orbCounter = root.Q("orbCounter");
             orbIcon = root.Q("orbIcon");
@@ -185,6 +209,8 @@ namespace Squadra
                     break;
                 case DodgeResult.Hit:
                     Say("Hit! Streak reset", "dodge-feedback--hit");
+                    milestoneAge = float.PositiveInfinity;
+                    milestone?.RemoveFromClassList(MilestoneOnClass);
                     flashAge = 0f;
                     flash.AddToClassList(FlashOnClass);
                     controlsAge = 0f;
@@ -192,6 +218,47 @@ namespace Squadra
                     controls?.AddToClassList(ControlsOnClass);
                     break;
             }
+
+            Celebrate(outcome);
+        }
+
+        /// <summary>The callout on screen, a streak milestone, a new best or a rush, empty when none is.</summary>
+        public string CalloutText => milestone != null && milestone.ClassListContains(MilestoneOnClass) ? milestone.text : string.Empty;
+
+        // Calls out a streak milestone, or beating the session's best, as an outcome reaches it; otherwise a rush it
+        // cleared.
+        void Celebrate(DodgeOutcome outcome)
+        {
+            if (outcome.NewBest) CallOut("New best streak", MilestoneBestClass);
+            else if (outcome.Milestone > 0) CallOut("Streak " + outcome.Milestone, null);
+            else if (outcome.RushCleared) CallOut("Rush cleared", MilestoneRushClass);
+        }
+
+        /// <summary>A rush is coming: called out where the milestones are.</summary>
+        public void RushStarting()
+        {
+            CallOut("Rush", MilestoneRushClass);
+        }
+
+        /// <summary>
+        /// A Dodge level reached, with the name of the orbit point it brings: called out where the milestones are,
+        /// over a milestone or a cleared rush the same outcome reached.
+        /// </summary>
+        public void LevelUp(int level, string orbitPoint)
+        {
+            CallOut(string.IsNullOrEmpty(orbitPoint) ? "Level " + level : "Level " + level + " \u00B7 " + orbitPoint, MilestoneLevelClass);
+        }
+
+        void CallOut(string text, string look)
+        {
+            if (milestone == null) return;
+
+            milestone.text = text;
+            milestone.EnableInClassList(MilestoneBestClass, look == MilestoneBestClass);
+            milestone.EnableInClassList(MilestoneRushClass, look == MilestoneRushClass);
+            milestone.EnableInClassList(MilestoneLevelClass, look == MilestoneLevelClass);
+            milestone.AddToClassList(MilestoneOnClass);
+            milestoneAge = 0f;
         }
 
         /// <summary>Moves the display on by <paramref name="deltaTime"/> of the drill's time (none while paused) and shows the run as it stands.</summary>
@@ -211,6 +278,10 @@ namespace Squadra
             if (pulseAge >= pulseSeconds) orbCounter.RemoveFromClassList(CounterPulseClass);
             controlsAge += deltaTime;
             if (controlsAge >= controlsShownFor) controls?.RemoveFromClassList(ControlsOnClass);
+            streakPunchAge += deltaTime;
+            if (streakPunchAge >= streakPunchSeconds) streakValue.RemoveFromClassList(StreakUpClass);
+            milestoneAge += deltaTime;
+            if (milestoneAge >= milestoneSeconds) milestone?.RemoveFromClassList(MilestoneOnClass);
 
             Refresh();
             PlaceHints();
@@ -285,8 +356,25 @@ namespace Squadra
         {
             if (run.Streak != shownStreak)
             {
+                // Up from where it was, it punches up; a hit's reset only drops back.
+                if (run.Streak > shownStreak && shownStreak >= 0)
+                {
+                    streakValue.AddToClassList(StreakUpClass);
+                    streakPunchAge = 0f;
+                }
+
                 shownStreak = run.Streak;
                 streakValue.text = shownStreak.ToString();
+                int step = run.Tuning.StreakMilestone;
+                streakValue.EnableInClassList(StreakWarmClass, step > 0 && shownStreak >= step);
+                streakValue.EnableInClassList(StreakHotClass, !run.ShowsHelp);
+            }
+
+            int best = run.Progress.BestStreak;
+            if (best != shownBest && bestValue != null)
+            {
+                shownBest = best;
+                bestValue.text = best > 0 ? "Best " + best : string.Empty;
             }
 
             int orbs = ShownOrbs;
@@ -320,7 +408,7 @@ namespace Squadra
         }
 
         // Each hint stands beside its lane and shows what is coming down it: for a threat, the keys that
-        // escape it. From a long enough streak on, they all stay hidden.
+        // escape it, and its crossfire partner too. From a long enough streak on, they all stay hidden.
         void PlaceHints()
         {
             bool helping = run.ShowsHelp;
@@ -366,9 +454,14 @@ namespace Squadra
         static int EscapesOf(Incoming incoming)
         {
             int set = 0;
+            Incoming partner = incoming.Partner;
             for (int move = 0; move < MoveCount; move++)
-                if (incoming.EscapedBy(DodgeControls.Moves[move]))
+            {
+                DodgeManoeuvre manoeuvre = DodgeControls.Moves[move];
+                if (incoming.EscapedBy(manoeuvre) && (partner == null || partner.EscapedBy(manoeuvre)))
                     set |= 1 << move;
+            }
+
             return set;
         }
 

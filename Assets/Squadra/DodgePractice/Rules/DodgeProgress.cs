@@ -41,6 +41,9 @@ namespace Squadra.DodgePractice
         /// <summary>The Orbs earned toward the practice challenge.</summary>
         public int ChallengeCredits { get; private set; }
 
+        /// <summary>The longest streak of any run in the session.</summary>
+        public int BestStreak { get; private set; }
+
         /// <summary>The experience <see cref="Level"/> takes to reach the next; 0 at the last.</summary>
         public int XpNeededToNextLevel => IsAtLastLevel ? 0 : xpPerLevel[Level - 1];
 
@@ -72,6 +75,11 @@ namespace Squadra.DodgePractice
         internal void AddChallengeCredit()
         {
             ChallengeCredits++;
+        }
+
+        internal void RecordStreak(int streak)
+        {
+            if (streak > BestStreak) BestStreak = streak;
         }
     }
 }

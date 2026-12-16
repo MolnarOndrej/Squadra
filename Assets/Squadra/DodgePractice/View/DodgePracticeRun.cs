@@ -22,8 +22,18 @@ namespace Squadra
     ///
     /// A last-call dodge slows the whole drill for a moment, its threats, moves, effects and the display's
     /// animations alike, the earned Orb's flight to the counter included, and lets it speed back up: the near
-    /// miss is seen. A hit stops it dead for an instant, so the impact lands. Either way
+    /// miss is seen, and the screen's grade cools and drains with it (<see cref="DodgeGrade"/>). A hit stops it dead
+    /// for an instant and jolts the grade, so the impact lands. Either way
     /// the run's own clock keeps every rule as it is; only real time is stretched.
+    ///
+    /// A rush is called out and heard as it comes, and while it lasts the world takes on the rush's look, eased in
+    /// and out on the drill's time: the dust draws out, the view widens and the grade closes a cool edge in. It
+    /// eases out once the rush's last threat has passed.
+    ///
+    /// The drill flies on the home base's range: training drones fire its launches (<see cref="TrainingDrones"/>), each
+    /// Dodge level is a point of the base's orbit round its world (<see cref="DodgeOrbit"/>), and the base's traffic
+    /// grows with the level (<see cref="DodgeTraffic"/>). A run starts at its level's orbit point; reaching a level
+    /// calls it out, with the point's name and a fanfare, and the world glides on to the next.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
@@ -37,8 +47,12 @@ namespace Squadra
         [SerializeField] DodgeStage stage;
         [SerializeField] DodgeEffects effects;
         [SerializeField] DodgeScenery scenery;
+        [SerializeField] DodgeOrbit orbit;
+        [SerializeField] TrainingDrones drones;
+        [SerializeField] DodgeTraffic traffic;
         [SerializeField] DodgeHud hud;
         [SerializeField] DodgeSounds sounds;
+        [SerializeField] DodgeGrade grade;
         [SerializeField] PauseMenu pauseMenu;
         [Tooltip("Seeds the launches: the same seed gives the same lanes and Orbs. 0 draws a new seed for every run.")]
         [SerializeField] int seed;
@@ -48,6 +62,8 @@ namespace Squadra
         [SerializeField] float lastCallSlowSeconds = 0.45f;
         [Tooltip("Real seconds the drill stands still as a hit lands; 0 leaves it out.")]
         [SerializeField] float hitStopSeconds = 0.07f;
+        [Tooltip("Seconds of the drill a rush's look takes to come in, and to go once its last threat has passed.")]
+        [SerializeField] float rushLookSeconds = 0.8f;
 
         DodgeRun run;
         bool menuOpen;
@@ -55,6 +71,8 @@ namespace Squadra
         bool leaving;
         float slowLeft;
         float stopLeft;
+        float rushLook;
+        int level;
 
         /// <summary>The run being played.</summary>
         public DodgeRun Run => run;
@@ -94,10 +112,15 @@ namespace Squadra
             run = new DodgeRun(rules, DodgeSession.ProgressWith(rules.XpPerLevel), new RandomLaunches(launchSeed));
             stage.Build(rules);
             if (scenery != null) scenery.Build(stage);
+            if (traffic != null) traffic.Build(stage);
+            if (drones != null) drones.Build(stage, run);
+            level = run.Level.Number;
+            if (orbit != null) orbit.Build(level);
             run.ManoeuvreStarted += OnManoeuvre;
             run.PressDropped += OnPressDropped;
-            run.Launched += stage.Launch;
+            run.Launched += OnLaunched;
             run.Resolved += OnResolved;
+            run.RushStarting += OnRushStarting;
             hud.Bind(run, stage);
             if (pauseMenu == null)
                 Debug.LogError("Squadra: Dodge Practice has no pause menu. Run Squadra > Build Dodge Practice Scene.", this);
@@ -112,9 +135,21 @@ namespace Squadra
             stage.Manoeuvre(manoeuvre);
         }
 
+        // Seen from where its drone fires it on.
+        void OnLaunched(Incoming incoming)
+        {
+            stage.Launch(incoming, drones != null ? drones.ShotStart(incoming) : (float)incoming.SpawnDistance);
+        }
+
         void OnPressDropped(DodgeManoeuvre manoeuvre)
         {
             sounds.Dropped();
+        }
+
+        void OnRushStarting()
+        {
+            hud.RushStarting();
+            sounds.RushStarting();
         }
 
         void OnResolved(DodgeOutcome outcome)
@@ -122,10 +157,14 @@ namespace Squadra
             stage.Resolve(outcome);
             hud.Show(outcome);
             if (outcome.EarnedOrb) sounds.OrbEarned();
+            if (outcome.Milestone > 0 || outcome.NewBest) sounds.Milestone();
+            if (outcome.RushCleared) sounds.RushCleared();
+            if (run.Level.Number > level) LevelUp(run.Level.Number);
             if (outcome.Result == DodgeResult.Hit)
             {
                 sounds.Hit(outcome.Incoming.Lane);
                 stopLeft = hitStopSeconds;
+                if (grade != null) grade.Hit();
             }
             else if (outcome.Result == DodgeResult.Dodged) sounds.Dodged(outcome.Incoming.Lane);
             else if (outcome.Result == DodgeResult.LastCallDodged)
@@ -133,6 +172,15 @@ namespace Squadra
                 sounds.NearMiss(outcome.Incoming.Lane);
                 slowLeft = lastCallSlowSeconds;
             }
+        }
+
+        // A level reached: called out with the orbit point it brings, and the world glides there.
+        void LevelUp(int reached)
+        {
+            level = reached;
+            hud.LevelUp(level, orbit != null ? orbit.NameAt(level) : null);
+            sounds.LevelUp();
+            if (orbit != null) orbit.Glide(level);
         }
 
         void Update()
@@ -147,6 +195,7 @@ namespace Squadra
             float deltaTime = realTime * rate;
             run.Advance(deltaTime);
             stage.Show(run);
+            if (drones != null) drones.Show(run);
             // The world flies past at the pace new threats are launched at.
             float pace = 1f;
             if (scenery != null)
@@ -155,8 +204,34 @@ namespace Squadra
                 pace = scenery.Pace;
             }
 
-            if (effects != null) effects.Flow(deltaTime, rate, pace);
+            float rushTarget = RushUnderWay() ? 1f : 0f;
+            rushLook = Mathf.MoveTowards(rushLook, rushTarget, rushLookSeconds > 0f ? deltaTime / rushLookSeconds : 1f);
+            if (orbit != null) orbit.Advance(deltaTime);
+            if (traffic != null) traffic.Advance(deltaTime, level);
+
+            // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
+            stage.WorldPace = pace;
+            stage.Rush = rushLook;
+            if (effects != null) effects.Flow(deltaTime, rate, pace, rushLook);
+            // The grade follows the slow motion as it eases back, and a hit's jolt runs on real time, through the
+            // hit-stop; both hold still under the pause menu.
+            if (grade != null)
+                grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, rushLook);
+            sounds.Flow(deltaTime, rushLook, run.Streak);
             hud.Tick(deltaTime);
+        }
+
+        // True while a rush is coming or under way: announced, or with threats it launched still on their way.
+        // Indexed rather than enumerated: an interface's enumerator would allocate every frame.
+        bool RushUnderWay()
+        {
+            if (run.Rushing) return true;
+
+            IReadOnlyList<Incoming> inFlight = run.InFlight;
+            for (int i = 0; i < inFlight.Count; i++)
+                if (inFlight[i].Rush > 0)
+                    return true;
+            return false;
         }
 
         // How fast the drill runs now: slowed after a last-call dodge, easing back to full speed.

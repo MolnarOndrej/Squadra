@@ -18,8 +18,18 @@ namespace Squadra.Tests
         }
 
         public DodgeDriver(DodgeTuning tuning, DodgeProgress progress, params DodgeLaunch[] script)
+            : this(tuning, progress, new ScriptedLaunches(script))
         {
-            Run = new DodgeRun(tuning, progress, new ScriptedLaunches(script));
+        }
+
+        public DodgeDriver(DodgeTuning tuning, params DodgeVolley[] script)
+            : this(tuning, new DodgeProgress(tuning.XpPerLevel), new ScriptedLaunches(script))
+        {
+        }
+
+        public DodgeDriver(DodgeTuning tuning, DodgeProgress progress, IDodgeLaunches launches)
+        {
+            Run = new DodgeRun(tuning, progress, launches);
             Run.Resolved += outcome => Outcomes.Add(outcome);
             Run.Launched += incoming => Launches.Add(incoming);
             Run.ManoeuvreStarted += manoeuvre => Manoeuvres.Add(manoeuvre);
@@ -97,14 +107,15 @@ namespace Squadra.Tests
 
         /// <summary>
         /// Plays <paramref name="count"/> launches: a threat gets the first move that escapes it at the moment
-        /// <paramref name="pressAt"/> gives, or nothing when that is NaN; an Orb gets no press at all.
+        /// <paramref name="pressAt"/> gives, or nothing when that is NaN; an Orb gets no press at all. A crossfire's
+        /// first threat gets a move that escapes both, and its partner, already past, none.
         /// </summary>
         public void Play(int count, Func<Incoming, double> pressAt)
         {
             for (int i = 0; i < count; i++)
             {
                 Incoming incoming = Next();
-                if (incoming.IsThreat)
+                if (incoming.IsThreat && !incoming.Resolved)
                 {
                     double time = pressAt(incoming);
                     if (!double.IsNaN(time)) Tap(KeyFor(EscapeOf(incoming)), time);
@@ -114,11 +125,14 @@ namespace Squadra.Tests
             }
         }
 
-        /// <summary>The first of the four moves, in the order W, S, A, D, that escapes a threat.</summary>
+        /// <summary>
+        /// The first of the four moves, in the order W, S, A, D, that escapes a threat, and its crossfire partner
+        /// too.
+        /// </summary>
         public static DodgeManoeuvre EscapeOf(Incoming incoming)
         {
             foreach (DodgeManoeuvre manoeuvre in DodgeControls.Moves)
-                if (incoming.EscapedBy(manoeuvre))
+                if (incoming.EscapedBy(manoeuvre) && (incoming.Partner == null || incoming.Partner.EscapedBy(manoeuvre)))
                     return manoeuvre;
             throw new InvalidOperationException("Nothing escapes launch " + incoming.Id + ".");
         }

@@ -46,7 +46,13 @@ Why: the Dart is the heart of the game, and the Dart look specifications ([stage
 
 Give single player a place to come back to between missions: an orbit base, a ship or a corner of the galaxy whose parts the player clicks to go somewhere. One of them leads to the campaign's missions (a ship's deck map could be the mission map), others to the training mini-games and upgrades of Dart progression. Single Player would open the hub instead of the mission map. The kind of feature Swords & Souls: Neverseen has in its town, with buildings that open their own scenes, is the inspiration, not something to copy.
 
-Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. Open questions for its specification: base, ship or galaxy; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
+Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. The author has settled on a base of operations for the trainings: they are flown at the base, where the player chooses what to train, and [Dodge Practice](dodge-practice-range-spec.md) already flies on the base's home range, the base out of view behind the camera. Open questions for its specification: whether the missions start from the same base, a ship or a galaxy view; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
+
+## Training drone look
+
+Give Dodge Practice's training drones a real model, made through the [concept-to-model](../docs/concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, keeping the placeholder's five barrels in a plus, spaced like the Dart's spots, each with a lens its targeting laser comes from, and the rail its bars leave. Maybe a few kinds as more drones join.
+
+Why: [Dodge Practice's home range](dodge-practice-range-spec.md) brought drones that fire the shots, drawn for now as a placeholder hull made in code, since there was no model for them. Other trainings may want shooters or targets of the same family.
 
 ## Per-Dart battles
 
@@ -64,7 +70,7 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 
 Review and redo the existing sounds, and add engine sounds for Darts.
 
-Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications.
+Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications. [Dodge Practice waves, crossfire and sound](dodge-practice-waves-spec.md) gave Dodge Practice layered sounds and music that opens up and quickens with the streak (its engine hum was dropped in play), synthesized like the battlefield's sounds; the review covers them too, and music written for the drill in layers that come in with the streak.
 
 ## Anti-aliasing setting
 
@@ -110,7 +116,7 @@ Why: campaign progress lasts one session today (the [main menu specification](ma
 
 ## Saved practice progress
 
-Keep Dodge Practice's progress when the game closes, in a file: the dodge experience, and with it the Dodge level, and the Orbs toward the challenge, saved before the player quits to the menu or the desktop, so a new launch carries on from them.
+Keep Dodge Practice's progress when the game closes, in a file: the dodge experience, and with it the Dodge level, the Orbs toward the challenge and the best streak, saved before the player quits to the menu or the desktop, so a new launch carries on from them.
 
 Why: practice progress lasts one session today, like the campaign's. The author plans to save it to a file, so practice's Quit to Desktop already says only that the game will close and never warns that practice progress will be lost. Open questions for its specification: whether it shares a file with saved campaign progress, saving the totals and working the level out from them so a retuned level still lands right, and a way to reset it.
 
