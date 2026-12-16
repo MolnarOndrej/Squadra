@@ -50,6 +50,7 @@ The slow motion, the golden lasers, the motes and the whoosh stay; the [home ran
 - Between moves the Dart hovers gently, rising and rolling a touch, on the drill's clock. The hover is drawn only, and fires no thrusters.
 - The wingtips draw thin, pale blue-white vapor trails, brightest the faster they move, all but gone at rest, streaming back at the world's pace and widening as they fade.
 - The view widens a little as the world's pace rises, on top of the widening for each move and the last call.
+- **Engine light.** The engine casts a cool blue-white light just behind the Dart, flickering a little with its plume. The rocks it passes and the Dart's own tail and the trailing edges of its wings catch it. When too many lights reach one thing, it gives way to the shots' lights first, so a shot's glint on the hull is never lost to it.
 
 ### Scenery
 
@@ -67,11 +68,11 @@ The slow motion, the golden lasers, the motes and the whoosh stay; the [home ran
 
 ### Tuning
 
-Every new effect is tuned on the scene, like the rest of the look: the beams, glows, embers, burst, shield and golden ring on the `Stage` and its `Dodge Effects`, the trails on the Stage's `Wing Trails`, the hover and the widening with the pace on the `Stage`, the moon, the star's glint and the rocks' growing on `Dodge Scenery`, and the hit's jolt and the last call's grade as post-processing profiles of their own, weighed in by the scene's grade. The milestone step is in the tuning asset. The builder adds what is missing and keeps the values tuned in the scene, as it does today.
+Every new effect is tuned on the scene, like the rest of the look: the beams, glows, embers, burst, shield and golden ring on the `Stage` and its `Dodge Effects`, the trails on the Stage's `Wing Trails`, the hover, the widening with the pace and the engine light on the `Stage`, the moon, the star's glint and the rocks' growing on `Dodge Scenery`, and the hit's jolt and the last call's grade as post-processing profiles of their own, weighed in by the scene's grade. The milestone step is in the tuning asset. The builder adds what is missing and keeps the values tuned in the scene, as it does today.
 
 ### Shared parts and their users
 
-None changed. The drill uses the shared Lune moon material, the shared noise functions in the Visuals shaders and the shared additive particle material as they are, without changing them. Its own beams, shield, rocks and shot cores are drawn with shaders of its own, in `DodgePractice/Shaders`.
+None changed. The drill uses the shared Lune moon material, the shared noise functions in the Visuals shaders and the shared additive particle material as they are, without changing them. Its own beams, shield, rocks and shot cores are drawn with shaders of its own, in `DodgePractice/Shaders`. The engine light finds the nozzle through the named points the Dart's close-up model already offers, without changing the model.
 
 ### Order of work
 
@@ -85,7 +86,7 @@ None changed. The drill uses the shared Lune moon material, the shared noise fun
 ## Testing Decisions
 
 - **Edit Mode** in `DodgePractice/Tests`, through the public rules, following the existing run tests: milestones at each multiple of the step, a last-call dodge stepping over one, none without a step, none for a hit or a caught Orb, the streak reaching them again after a hit; the best streak kept across runs and never lowered by a hit, and a new best reported once per run, never in the session's first run. The milestone step joins the tuning's range checks.
-- **Play** `DodgePractice/Scenes/DodgePractice.unity`: a hit from each lane (the shield flares on the struck side and never hides which spot the Dart is in), a last-call dodge (the grade and ring come and go with the slow motion), the lasers' pulses and flare at the base pace and near the cap, a run past several milestones and past an earlier run's best, the trails during each move, the rocks growing in, and the pause menu holding every new effect still. Check that nothing new in the scenery can be taken for a threat.
+- **Play** `DodgePractice/Scenes/DodgePractice.unity`: a hit from each lane (the shield flares on the struck side and never hides which spot the Dart is in), a last-call dodge (the grade and ring come and go with the slow motion), the lasers' pulses and flare at the base pace and near the cap, a run past several milestones and past an earlier run's best, the trails during each move, the engine light on the rocks it passes, the rocks growing in, and the pause menu holding every new effect still. Check that nothing new in the scenery can be taken for a threat.
 
 ## Out of Scope
 

@@ -86,6 +86,11 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - Moving the drones in or drawing them smaller cannot do this: the length of a lane in view is set by the camera, and the barrels must stay on the shot lines.
 - **Look:** a placeholder until a [model](backlog.md) is made through the [concept-to-model](../docs/concept-to-model.md) pipeline.
   - A gunmetal gun platform made in code like the rocks: a faceted core with four arms out to the four outer barrels, each barrel in a pod.
+  - **Plating:** a darker gunmetal laid in machined plates, so it reads as hardware rather than a gray block.
+    - Thin dark seams catch the light along their edges, and each plate is a slightly different tone, with rivets at its corners.
+    - Worn spots show brighter bare metal, and a metal sheen reflects the space round it.
+    - The drone ahead, far off, fades a little toward the backdrop's haze, as the far rocks do, while those at the edges stay crisp.
+    - A shader of the drill's own draws it from the drone's own shape, without UVs or maps, so the plating holds whatever the placeholder's proportions, until the real model replaces it.
   - It hovers gently.
   - Each barrel has a lens in its mouth that glows a dim red at rest and brightens while a shot of its own is cued. A cued Orb lights the middle lens amber instead. A cued bar also lights the rail along the upright arm.
   - **Charge-up:** over the last third of a second before its shot leaves, the lens swells and burns hotter and a small red glow gathers at the barrel's mouth, so the moment it fires reads at a glance, amber for an Orb.
@@ -145,7 +150,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 - **The scene:**
   - `Dodge Orbit`: the orbit points (name, light angle, star, fill color) and the glide's length.
   - `Stage`: how much of their flight shots from the sides and below are in view.
-  - `Training Drones`: how far the drones reach into the view, their flights, hover, lenses, charge-up, running lights and firing flash. Their trim is `DroneTrim.mat`.
+  - `Training Drones`: how far the drones reach into the view, their flights, hover, lenses, charge-up, running lights and firing flash. Their plating is `Drone.mat`, its plates, seams, rivets, wear, sheen and haze, and their trim is `DroneTrim.mat`.
   - `Dodge Traffic`: the traffic: its Dart model, how often it flies, where, how often a flight passes across or uses the side edge, how much its way bends and how far the Darts bank, how large and fast they fly and how much that varies, how far off, how far they shrink away and when patrols brake.
   - `Dodge Scenery`: the planetshine on the moon.
   - `Dodge Effects`: the vent, where it starts on the `Stage`.
@@ -185,6 +190,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
   - every orbit point, and the glide at a level-up with threats in flight;
   - one drone touring the lanes at level 1, drones joining with the streak and leaving after a hit, and four at level 7;
   - each kind of shot leaving the right barrels from each lane: bolts, salvos, bars and Orbs, with their lenses, charge-up and flashes;
+  - the drones' plating at the edges and on the drone ahead, at day and night points;
   - an Orb from the side caught by a roll, and one from below by a lift or a lower;
   - shots from the sides and below in view about half their flight and reaching the Dart on time;
   - a last-call dodge leaving no golden lines;
