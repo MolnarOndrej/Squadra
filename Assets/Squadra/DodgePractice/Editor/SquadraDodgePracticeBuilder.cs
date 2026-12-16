@@ -46,6 +46,7 @@ namespace Squadra.EditorTools
         const string ShieldShader = "Squadra/DodgeShield";
         const string RockShader = "Squadra/DodgeRock";
         const string PlasmaShader = "Squadra/DodgePlasma";
+        const string DroneShader = "Squadra/DodgeDrone";
 
         // Far beyond the backdrop camera's far plane, so neither camera draws what the other shows.
         static readonly Vector3 StagePosition = new Vector3(0f, 0f, 100f);
@@ -71,7 +72,7 @@ namespace Squadra.EditorTools
             EnsureGlowMaterial("Glow");
             EnsureShaderMaterial("Rock", RockShader);
             EnsureShaderMaterial("OrbCrystal", CrystalShader);
-            EnsureMetalMaterial("Drone", new Color(0.46f, 0.49f, 0.54f), 0.4f, 0.6f);
+            EnsureShaderMaterial("Drone", DroneShader);
             EnsureMetalMaterial("DroneTrim", new Color(0.8f, 0.85f, 0.9f), 0.15f, 0.5f);
             EnsureLook();
             EnsureHitLook();
