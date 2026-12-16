@@ -138,6 +138,26 @@ namespace Squadra
             stream.Pause(false);
         }
 
+        /// <summary>
+        /// Takes away everything out and forgets where the owner was, as when it has been put somewhere new without
+        /// flying there: the next step starts afresh wherever it is then, as the first did, instead of reading the
+        /// jump as speed and flinging a streak along it.
+        /// </summary>
+        public void Clear()
+        {
+            streaks.Clear(false);
+            flashes.Clear(false);
+            stream.Clear(false);
+            streamTally.Clear();
+            for (int i = 0; i < jetTallies.Length; i++)
+            {
+                jetTallies[i].Clear();
+                lastFiring[i] = 0f;
+            }
+
+            placed = false;
+        }
+
         /// <summary>Destroys the particles and what they were made with.</summary>
         public void Destroy()
         {
