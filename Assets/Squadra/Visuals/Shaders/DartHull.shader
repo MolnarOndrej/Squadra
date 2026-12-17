@@ -29,11 +29,12 @@ Shader "Squadra/DartHull"
         [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), light edges (b), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
         [NoScaleOffset] _PanelLines ("Panel lines (r) and screw heads (g): distance to the nearest, seen from above", 2D) = "white" {}
-        _PanelGap ("Panel lines: the gap's width", Range(0, 0.003)) = 0.0009
-        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.04
-        _PanelBevel ("Panel lines: each plate's bevelled edge, its width", Range(0, 0.003)) = 0.0007
-        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 1.6
-        _PanelLinePixels ("Panel lines and screw heads: the narrowest one is drawn, in pixels", Range(0, 2)) = 1.5
+        _PanelGap ("Panel lines: the gap's width", Range(0, 0.003)) = 0.0012
+        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.03
+        _PanelBevel ("Panel lines: each plate's bevelled edge, its width", Range(0, 0.003)) = 0.001
+        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 2
+        _PanelLinePixels ("Panel lines and screw heads: the narrowest one is drawn, in pixels", Range(0, 3)) = 2
+        _PanelLineFade ("Panel lines: how much one drawn wider than it is fades (1 by its share, 0 not at all)", Range(0, 1)) = 0.25
         _ScrewSize ("Screw heads: diameter", Range(0, 0.008)) = 0.0044
         _ScrewColor ("Screw heads: steel", Color) = (0.62, 0.63, 0.65, 1)
         _ScrewMetallic ("Screw heads: metallic", Range(0, 1)) = 0.7
@@ -214,6 +215,7 @@ Shader "Squadra/DartHull"
             float _PanelBevel;
             half _PanelBevelSlope;
             float _PanelLinePixels;
+            float _PanelLineFade;
             float _ScrewSize;
             half4 _ScrewColor;
             half _ScrewMetallic;
@@ -280,9 +282,10 @@ Shader "Squadra/DartHull"
             // light and the one across turns from it, as the finish concepts draw them. The field is sampled at a
             // fraction of a texel and a line's edge is found within the pixel, so the lines stay crisp however close
             // the camera comes. Narrower than _PanelLinePixels, a gap or a bevel is drawn that wide and fainter, as
-            // Golus draws grid lines, so far off they fade instead of flickering; but only by the square root of the
-            // share it fills, so a line still reads as a fine dark hairline with its lit edge where a millimetre is half
-            // a pixel or less, as at the Showcase's usual sizes. Faded by its share alone, it all but vanishes there.
+            // Golus draws grid lines, so far off they fade instead of flickering; but only by the share it fills to the
+            // power _PanelLineFade, so a line still reads as a dark line with its lit edge where a millimetre is half a
+            // pixel or less, as at the Showcase's usual sizes and in Dodge Practice, heavy as the finish concepts draw
+            // them. Faded by its share alone, it all but vanishes there; by its square root, the plates read faintly.
             // The screw heads are drawn the same way from the distance to the nearest head's centre: each a steel
             // dome, its normal tipped outward toward its rim, round a dark socket, sitting in a thin dark ring. A head
             // smaller than a pixel fades by its share alone, so far off the rows of them don't sparkle.
@@ -333,11 +336,11 @@ Shader "Squadra/DartHull"
                 float narrowest = reach * _PanelLinePixels;
                 float gap = _PanelGap * 0.5;
                 float drawnGap = max(gap, narrowest * 0.5);
-                detail.gap = half(saturate((drawnGap - nearest) / reach + 0.5) * sqrt(gap / drawnGap) * facing);
+                detail.gap = half(saturate((drawnGap - nearest) / reach + 0.5) * pow(gap / drawnGap, _PanelLineFade) * facing);
                 float drawnBevel = max(_PanelBevel, narrowest);
                 float edge = drawnGap + drawnBevel;
                 detail.bevel = half(saturate((nearest - drawnGap) / reach + 0.5) * saturate((edge - nearest) / reach + 0.5)
-                    * sqrt(_PanelBevel / drawnBevel) * facing);
+                    * pow(_PanelBevel / drawnBevel, _PanelLineFade) * facing);
 
                 // The screw heads, the same way from the nearest centre outward.
                 float centre = here.g * ScrewRange;

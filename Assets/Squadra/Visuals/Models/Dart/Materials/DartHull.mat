@@ -87,11 +87,12 @@ Material:
     - _PaintFade: 2.5
     - _PaintGrey: 0.6
     - _PaintUnevenness: 1
-    - _PanelBevel: 0.0007
-    - _PanelBevelSlope: 1.6
-    - _PanelGap: 0.0009
-    - _PanelGapShade: 0.04
-    - _PanelLinePixels: 1.5
+    - _PanelBevel: 0.001
+    - _PanelBevelSlope: 2
+    - _PanelGap: 0.0012
+    - _PanelGapShade: 0.03
+    - _PanelLineFade: 0.25
+    - _PanelLinePixels: 2
     - _Parallax: 0.005
     - _ScrewDome: 0.9
     - _ScrewMetallic: 0.7
