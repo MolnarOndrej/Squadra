@@ -1406,9 +1406,13 @@ LINE_WIDTH = 0.0016          # about 6 pixels at the closest zoom
 LIGHT_WIDTH = 0.0018
 LIGHT_SIDE = (-0.41, -0.91)  # on the left side (+y); mirrored on the right
 LIGHT_TURN = 0.3
-LINE_ON_METAL = (0.7, 0.4)
-LINE_ON_PAINT = (0.8, 0.35)
+LINE_ON_METAL = (0.6, 0.4)
+LINE_ON_PAINT = (0.6, 0.35)
 LIP_RUBBED = 0.3
+# Where along its line the lip shows: noise this fine (per unit, patches of a few centimetres), the lip fading in
+# between these two of its values.
+LIP_PATCHES = 30.0
+LIP_KEPT = (0.45, 0.65)
 # Screw heads, bolts as the finish concepts draw them: on the paint, steel with a trace of the blue left on it
 # (SCREW_ON_PAINT, keeping SCREW_PAINT of the paint); on the grey, lighter than the frame; and a dark socket in the
 # centre, so each reads as a ring round a hole rather than a dot.
@@ -1520,6 +1524,13 @@ def detail_picture():
                 relief[where] = np.maximum(relief[where], SCREW_DOME * (1.0 - t * t) - SOCKET_DEPTH * (1.0 - s * s))
     # The light line shows only beside the dark one, not over it.
     picture[:, :, 1] = np.clip(picture[:, :, 1] - picture[:, :, 0], 0.0, 1.0)
+    # And only here and there along it, where hands and tools have rubbed a plate's edge: a lip the same all along
+    # every line outlines each panel, as a drawing does.
+    rows, cols = np.nonzero(picture[:, :, 1] > 0.0)
+    points = np.stack([left + (cols + 0.5) / DETAIL_RESOLUTION, bottom + (rows + 0.5) / DETAIL_RESOLUTION,
+                       np.zeros(len(rows))], axis=1).astype(np.float32)
+    rubbed = dart_finish.fbm(points, LIP_PATCHES, 131)
+    picture[rows, cols, 1] *= np.clip((rubbed - LIP_KEPT[0]) / (LIP_KEPT[1] - LIP_KEPT[0]), 0.0, 1.0)
     return picture, relief
 
 
