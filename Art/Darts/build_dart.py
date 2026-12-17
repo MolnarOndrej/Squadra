@@ -27,13 +27,14 @@ What it writes (see Art/Darts/README.md for how to read the pictures):
                                           the close-up model and its maps, for the Dart look; the finish
                                           (wear, grime, markings) is composed by dart_finish.py, the markings
                                           drawn by make_markings.py
+    Assets/Squadra/Visuals/Models/Dart/Textures/DartPanelLines.png
+                                          the panel lines the hull shader draws (panel_lines.py)
 
 The specifications are specifications/dart-look-stage-1-concept-spec.md (the design) and
 specifications/dart-look-stage-2-close-up-model-spec.md (the close-up model). A change made by hand in the
 .blend goes back into this script: the .blend file is rebuilt from scratch on every run.
 """
 
-import json
 import math
 import os
 import sys
@@ -54,6 +55,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(HERE, "..", "ConceptToModel"))
 sys.path.insert(0, HERE)
 import dart_finish  # noqa: E402
+import panel_lines  # noqa: E402
 from blender_model import (PLAYER_COLORS, STUDIO_BACKGROUND, VOID, Part, add_camera, battlefield_rig,  # noqa: E402
                            bmesh_object, carve, compare_with_concept, empty, enlarge, hex_linear, join,
                            load_rgb, make_material, mirror_y, mirrored, oriented_box, render, render_cell,
@@ -1352,27 +1354,20 @@ def bake_quantity(n, index, quantity, detail):
     """What a surface bakes for one map: 'color' (linear base color; white where painted, so the owner's paint
     shows as chosen), 'metallic', 'roughness' or 'paint' (1 where the owner's paint shows). Each surface is one
     clean value: no grime, streaks or wear, which at the Showcase's closest view read as grain and specks. On the
-    hull the model's surface detail is drawn into the color and the paint (detail_channels)."""
+    hull the model's screw heads are drawn into the color and the paint (detail_channels)."""
     color, metallic, roughness = SURFACES.get(index, ((0, 0, 0), 0.0, 1.0))
     if quantity == "metallic":
         return metallic
     if quantity == "roughness":
         return roughness
-    line, light, head, socket = detail_channels(n, detail)
+    head, socket = detail_channels(n, detail)
     painted = index == PAINT
     if quantity == "paint":
-        # A screw head on the paint keeps part of it: the concept paints it as the blue dulled toward grey. A line's
-        # lip is the paint rubbed thin along a plate's edge.
-        if not painted:
-            return 0.0
-        kept = n.math("MULTIPLY_ADD", head, -(1.0 - SCREW_PAINT), 1.0)
-        return n.math("MAXIMUM", n.math("MULTIPLY_ADD", light, -LIP_RUBBED, kept), 0.0)
+        # A screw head on the paint keeps part of it: the concept paints it as the blue dulled toward grey.
+        return n.math("MULTIPLY_ADD", head, -(1.0 - SCREW_PAINT), 1.0) if painted else 0.0
     if index == HEAT_RIM:
         # Bronze to a bluish purple round the engine's rim, as hot steel tempers.
         color = n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
-    darken, lighten = LINE_ON_PAINT if painted else LINE_ON_METAL
-    color = n.scale(color, n.math("MULTIPLY_ADD", line, -darken, 1.0))
-    color = n.scale(color, n.math("MULTIPLY_ADD", light, lighten, 1.0))
     if painted:
         color = n.mix(color, SCREW_ON_PAINT, head)
     else:
@@ -1382,37 +1377,18 @@ def bake_quantity(n, index, quantity, detail):
 
 # ---------------------------------------------------------------------------------------------------------
 # The surface detail: seams, frame lines, plates' outlines and screw heads, as the author drew them on the model's
-# own top view (DETAIL_MAP; renders/detail/model-top.png is the picture, drawn by `--map-picture`). The concept's
-# map (detail-map.json) records what the concept shows; it was drawn on the concept, whose shape and symmetry the
-# model can't follow exactly, so the model has its own. The lines are drawn from above into a picture in the
-# model's own units, mirrored to both sides, and the bake projects it straight down onto the hull's upward faces:
-# crisp in the maps instead of cut into the mesh, since at the Showcase's closest view, about 540 pixels for the
-# Dart's one unit, a line is about a pixel wide, too narrow for a groove the bevels could keep.
+# own top view (panel_lines.DETAIL_MAP; renders/detail/model-top.png is the picture, drawn by `--map-picture`).
+# The concept's map (detail-map.json) records what the concept shows; it was drawn on the concept, whose shape and
+# symmetry the model can't follow exactly, so the model has its own. Every line and point of the model's map is
+# drawn. What the model builds as geometry instead (the tail grilles, the wing grilles, the blocks, the hatch, the
+# blue wing panel's outline, A_WING_PANEL) is only marked there with a ring and a note, so no list of numbers is
+# kept here: the editor renumbers the map when it closes a gap.
+#
+# The lines are not in the maps: the hull shader draws them from panel_lines.py's texture, crisp at any size, where
+# baked here they could be no finer than two of the maps' texels and read as painted stripes close up. The screw
+# heads are drawn here from above into a picture in the model's own units, mirrored to both sides, and the bake
+# projects it straight down onto the hull's upward faces.
 
-DETAIL_MAP = os.path.join(HERE, "detail-map-model.json")
-# Every line and point of the model's map is drawn. What the model builds as geometry instead (the tail grilles,
-# the wing grilles, the blocks, the hatch, the blue wing panel's outline, A_WING_PANEL) is only marked there with a
-# ring and a note, so no list of numbers is kept here: the editor renumbers the map when it closes a gap.
-# Lines are drawn as the finish concepts draw them: a thin, nearly black gap between two plates, and right beside
-# it a light lip where one plate's edge catches the light (how much darker, how much lighter). On the paint the lip
-# is the paint rubbed thin along the plate's edge (LIP_RUBBED of it gone), so the lighter metal shows through: a
-# lighter base color alone can't lighten the owner's paint past its own shade. Softer or wider, a line reads as a
-# smudge rather than a cut. The lip runs along its line, right beside it, on the side toward the centre line and
-# the tail (LIGHT_SIDE, on both sides alike); a line that turns toward that direction slides its lip under itself
-# over LIGHT_TURN of the cosine, so a ring's lip fades out where it changes side instead of jumping.
-# Each is at least two of the atlas's texels wide (a texel is about 0.8 mm on the paint): narrower, a line steps
-# from texel to texel and reads as a row of beads up close.
-LINE_WIDTH = 0.0016          # about 6 pixels at the closest zoom
-LIGHT_WIDTH = 0.0018
-LIGHT_SIDE = (-0.41, -0.91)  # on the left side (+y); mirrored on the right
-LIGHT_TURN = 0.3
-LINE_ON_METAL = (0.6, 0.4)
-LINE_ON_PAINT = (0.6, 0.35)
-LIP_RUBBED = 0.3
-# Where along its line the lip shows: noise this fine (per unit, patches of a few centimetres), the lip fading in
-# between these two of its values.
-LIP_PATCHES = 30.0
-LIP_KEPT = (0.45, 0.65)
 # Screw heads, bolts as the finish concepts draw them: on the paint, steel with a trace of the blue left on it
 # (SCREW_ON_PAINT, keeping SCREW_PAINT of the paint); on the grey, lighter than the frame; and a dark socket in the
 # centre, so each reads as a ring round a hole rather than a dot.
@@ -1421,11 +1397,7 @@ SCREW_PAINT = 0.2
 SCREW_LIFT = 0.45
 SOCKET_SHARE = 0.5           # the socket's share of the head's diameter
 SOCKET_DARKEN = 0.8
-# The relief the normal map carries: each line a groove, each screw head a low dome with its socket a dip in it.
-# A groove's walls slope by up to GROOVE_DEPTH / GROOVE_HALF_WIDTH * pi / 2, about 35 degrees, so one wall faces
-# the light and the other turns from it, as a cut in metal does.
-GROOVE_DEPTH = 0.00036
-GROOVE_HALF_WIDTH = 0.0008
+# The relief the normal map carries: each screw head a low dome with its socket a dip in it.
 SCREW_DOME = 0.0004
 SOCKET_DEPTH = 0.0004
 SLOPE_OFFSET = 0.5           # how the slopes are kept positive in the relief image
@@ -1434,103 +1406,50 @@ SLOPE_SCALE = 0.1
 # each texel of the maps.
 DETAIL_AREA = (-0.53, -0.33, 1.06, 0.66)
 DETAIL_RESOLUTION = 3072
-# The hull's faces take the detail when their normal points up at least this much (a ramp, so a line fades over a
-# rounded edge instead of stopping): the walls and the steep sides stay plain.
+# The hull's faces take the detail when their normal points up at least this much (a ramp, so a screw head fades over
+# a rounded edge instead of stopping): the walls and the steep sides stay plain. The hull shader's panel lines take
+# the same ramp (DartHull.shader, PanelLineFacing).
 DETAIL_FACING = (0.3, 0.5)
 HULL_INDEX = 1               # the hull's object pass index, which the bake reads to draw the detail on it alone
 
 
-def read_detail_map():
-    """The detail map's features, how to convert a point from the map picture's pixels to model units, and its
-    pixels per unit (a screw's "size" is a diameter in pixels)."""
-    with open(DETAIL_MAP, encoding="utf-8") as f:
-        spec = json.load(f)
-    scale, (col, row) = spec["px_per_unit"], spec["origin"]
-    return spec["features"], (lambda p: ((p[0] - col) / scale, (row - p[1]) / scale)), scale
-
-
 def detail_picture():
-    """The detail seen from above, rows from the bottom (y = DETAIL_AREA's bottom): a linear RGBA array, R the
-    dark lines, G the light lines beside them, B the screw heads, A their sockets, antialiased by coverage; and
-    its relief, the height of the surface in model units (the lines' grooves below it, the screw heads above)."""
+    """The screw heads seen from above, rows from the bottom (y = DETAIL_AREA's bottom): a linear RGBA array, R the
+    heads, G their sockets, antialiased by coverage; and its relief, the height of the surface in model units (the
+    heads above it, their sockets dips in them)."""
     left, bottom, width, height = DETAIL_AREA
     w, h = round(width * DETAIL_RESOLUTION), round(height * DETAIL_RESOLUTION)
     picture = np.zeros((h, w, 4), np.float32)
     relief = np.zeros((h, w), np.float32)
-    features, model, scale = read_detail_map()
+    features, model, scale = panel_lines.read_detail_map()
 
-    def grid(lo, hi):
-        """The pixels round the box lo-hi, as their centres' model coordinates."""
-        c0 = max(int((lo[0] - left) * DETAIL_RESOLUTION) - 2, 0)
-        c1 = min(int((hi[0] - left) * DETAIL_RESOLUTION) + 3, w)
-        r0 = max(int((lo[1] - bottom) * DETAIL_RESOLUTION) - 2, 0)
-        r1 = min(int((hi[1] - bottom) * DETAIL_RESOLUTION) + 3, h)
-        xs = left + (np.arange(c0, c1) + 0.5) / DETAIL_RESOLUTION
-        ys = bottom + (np.arange(r0, r1) + 0.5) / DETAIL_RESOLUTION
-        return (slice(r0, r1), slice(c0, c1)), np.meshgrid(xs, ys)
+    def disc(c, radius):
+        """The pixels round the disc at c, as their centres' model coordinates, and their distances from c."""
+        c0 = max(int((c[0] - radius - left) * DETAIL_RESOLUTION) - 2, 0)
+        c1 = min(int((c[0] + radius - left) * DETAIL_RESOLUTION) + 3, w)
+        r0 = max(int((c[1] - radius - bottom) * DETAIL_RESOLUTION) - 2, 0)
+        r1 = min(int((c[1] + radius - bottom) * DETAIL_RESOLUTION) + 3, h)
+        x, y = np.meshgrid(left + (np.arange(c0, c1) + 0.5) / DETAIL_RESOLUTION,
+                           bottom + (np.arange(r0, r1) + 0.5) / DETAIL_RESOLUTION)
+        return (slice(r0, r1), slice(c0, c1)), np.hypot(x - c[0], y - c[1])
 
     def cover(channel, where, distance, radius):
         """Coverage of the pixels whose centres lie `distance` from the shape, `radius` its half width."""
         value = np.clip((radius - distance) * DETAIL_RESOLUTION + 0.5, 0.0, 1.0)
         picture[where + (channel,)] = np.maximum(picture[where + (channel,)], value)
 
-    def segment(a, b, radius):
-        """The pixels round the segment a-b, within `radius`, and their distances from it."""
-        lo = (min(a[0], b[0]) - radius, min(a[1], b[1]) - radius)
-        hi = (max(a[0], b[0]) + radius, max(a[1], b[1]) + radius)
-        where, (x, y) = grid(lo, hi)
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        t = np.clip(((x - a[0]) * dx + (y - a[1]) * dy) / max(dx * dx + dy * dy, 1e-12), 0.0, 1.0)
-        return where, np.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
-
-    def disc(c, radius):
-        where, (x, y) = grid((c[0] - radius, c[1] - radius), (c[0] + radius, c[1] + radius))
-        return where, np.hypot(x - c[0], y - c[1])
-
-    def groove(where, distance):
-        """A rounded groove: GROOVE_DEPTH deep on the line, rising to the surface GROOVE_HALF_WIDTH from it, flat at
-        the bottom and the rims and steepest between."""
-        t = np.clip(distance / GROOVE_HALF_WIDTH, 0.0, 1.0)
-        relief[where] = np.minimum(relief[where], -GROOVE_DEPTH * 0.5 * (1.0 + np.cos(np.pi * t)))
-
     for feature in features:
-        sides = (1, -1) if feature.get("mirror", True) else (1,)
-        for sign in sides:
-            side_x, side_y = LIGHT_SIDE[0], sign * LIGHT_SIDE[1]
-            for path in feature.get("paths", []) + ([feature["path"]] if "path" in feature else []):
-                points = [model(p) for p in path]
-                for a, b in zip(points, points[1:]):
-                    a, b = (a[0], sign * a[1]), (b[0], sign * b[1])
-                    where, distance = segment(a, b, max(LINE_WIDTH / 2, GROOVE_HALF_WIDTH))
-                    cover(0, where, distance, LINE_WIDTH / 2)
-                    groove(where, distance)
-                    # The lip beside the line, square to it.
-                    length = max(np.hypot(b[0] - a[0], b[1] - a[1]), 1e-9)
-                    nx, ny = (a[1] - b[1]) / length, (b[0] - a[0]) / length
-                    shift = (LINE_WIDTH + LIGHT_WIDTH) / 2 * np.clip((nx * side_x + ny * side_y) / LIGHT_TURN,
-                                                                     -1.0, 1.0)
-                    ox, oy = nx * shift, ny * shift
-                    cover(1, *segment((a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy), LIGHT_WIDTH / 2),
-                          LIGHT_WIDTH / 2)
-            head = feature.get("size", 5) / scale / 2
+        head = feature.get("size", 5) / scale / 2
+        for sign in ((1, -1) if feature.get("mirror", True) else (1,)):
             for p in feature.get("points", []):
                 x, y = model(p)
                 where, distance = disc((x, sign * y), head)
-                cover(2, where, distance, head)
-                cover(3, where, distance, head * SOCKET_SHARE)
+                cover(0, where, distance, head)
+                cover(1, where, distance, head * SOCKET_SHARE)
                 # A low dome, and the socket a dip in its top.
                 t = np.clip(distance / head, 0.0, 1.0)
                 s = np.clip(distance / (head * SOCKET_SHARE), 0.0, 1.0)
                 relief[where] = np.maximum(relief[where], SCREW_DOME * (1.0 - t * t) - SOCKET_DEPTH * (1.0 - s * s))
-    # The light line shows only beside the dark one, not over it.
-    picture[:, :, 1] = np.clip(picture[:, :, 1] - picture[:, :, 0], 0.0, 1.0)
-    # And only here and there along it, where hands and tools have rubbed a plate's edge: a lip the same all along
-    # every line outlines each panel, as a drawing does.
-    rows, cols = np.nonzero(picture[:, :, 1] > 0.0)
-    points = np.stack([left + (cols + 0.5) / DETAIL_RESOLUTION, bottom + (rows + 0.5) / DETAIL_RESOLUTION,
-                       np.zeros(len(rows))], axis=1).astype(np.float32)
-    rubbed = dart_finish.fbm(points, LIP_PATCHES, 131)
-    picture[rows, cols, 1] *= np.clip((rubbed - LIP_KEPT[0]) / (LIP_KEPT[1] - LIP_KEPT[0]), 0.0, 1.0)
     return picture, relief
 
 
@@ -1571,10 +1490,10 @@ def detail_sample(n, image):
 
 
 def detail_channels(n, image):
-    """The detail picture's four channels where it falls on the hull's upward faces, zero elsewhere."""
-    channels, picture, gate = detail_sample(n, image)
-    return [n.math("MULTIPLY", gate, out) for out in (channels.outputs["Red"], channels.outputs["Green"],
-                                                      channels.outputs["Blue"], picture.outputs["Alpha"])]
+    """The screw heads and their sockets where the detail picture falls on the hull's upward faces, zero
+    elsewhere."""
+    channels, _, gate = detail_sample(n, image)
+    return [n.math("MULTIPLY", gate, out) for out in (channels.outputs["Red"], channels.outputs["Green"])]
 
 
 def relief_normal(n, image):
@@ -2470,6 +2389,8 @@ def main():
     saving = "--renders" not in args
     # Beside the trial renders, the trial maps, to look at; otherwise the maps for Unity.
     save_textures(maps, TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"))
+    panel_lines.write(os.path.join(TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"),
+                                   "DartPanelLines.png"))
     export_materials(lows + plumes, materials, hull_material(preview_images(maps, saving)))
     counts = count_vertices(root)
     print("Squadra: %d vertices (%s)" % (sum(counts.values()),

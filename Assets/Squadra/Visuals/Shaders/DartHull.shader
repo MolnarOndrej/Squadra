@@ -2,9 +2,13 @@
 // with the owner's paint applied where the base map's alpha marks it.
 // - _BaseMap: base color (rgb), white where painted. The paint mask (a).
 // - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g), light edges (b) and smoothness (a).
-// - _BumpMap: the detail map's grooves and screw heads, in tangent space. The edges are not in it: they are
-//   bevelled in the mesh itself, with its normals hardened beside them, so they stay crisp close up, where a bevel
-//   baked into a normal map blurred.
+// - _BumpMap: the detail map's screw heads, in tangent space. The edges are not in it: they are bevelled in the
+//   mesh itself, with its normals hardened beside them, so they stay crisp close up, where a bevel baked into a
+//   normal map blurred.
+// - _PanelLines (Art/Darts/panel_lines.py): how far the hull's top, seen from above, lies from the nearest panel
+//   line. The lines are drawn from it here rather than baked into the maps, where they could be no finer than two
+//   of their texels and read as painted stripes close up (see PanelLine below). Only the hull's own renderer is
+//   given _HullDetail (DartCloseUp), since the texture is in its space.
 // _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
 // The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
 // structure can be made lighter or darker and smoother or rougher as a whole, to match a concept without baking
@@ -23,8 +27,15 @@ Shader "Squadra/DartHull"
         [MainTexture][NoScaleOffset] _BaseMap ("Base color (rgb), paint (a)", 2D) = "white" {}
         [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), light edges (b), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
-        [NoScaleOffset][Normal] _BumpMap ("Normal map: grooves and screw heads", 2D) = "bump" {}
-        _BumpScale ("Groove depth scale", Range(0, 2)) = 1
+        [NoScaleOffset][Normal] _BumpMap ("Normal map: screw heads", 2D) = "bump" {}
+        _BumpScale ("Screw head depth scale", Range(0, 2)) = 1
+        [NoScaleOffset] _PanelLines ("Panel lines: distance to the nearest, seen from above (r)", 2D) = "white" {}
+        _PanelGap ("Panel lines: the gap's width", Range(0, 0.003)) = 0.0009
+        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.06
+        _PanelBevel ("Panel lines: each plate's bevelled edge, its width", Range(0, 0.003)) = 0.0007
+        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 1.2
+        _PanelLinePixels ("Panel lines: the narrowest a gap or a bevel is drawn, in pixels", Range(0, 2)) = 1
+        [PerRendererData] _HullDetail ("Panel lines on (the hull alone, set per renderer)", Float) = 0
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
         _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
         _PaintDepth ("Paint brightness (weathered)", Range(0, 1.5)) = 1
@@ -190,6 +201,15 @@ Shader "Squadra/DartHull"
             half4 _StencilDark;
             half _StencilSwitch;
             half4 _HazardColor;
+            TEXTURE2D(_PanelLines);
+            SAMPLER(sampler_PanelLines);
+            float4 _PanelLines_TexelSize;
+            float _PanelGap;
+            half _PanelGapShade;
+            float _PanelBevel;
+            half _PanelBevelSlope;
+            float _PanelLinePixels;
+            half _HullDetail;
 
             // The grain map projected along the model's three axes and blended by how the surface faces them, so it
             // needs no UVs, keeps one size over the whole hull and moves with the model.
@@ -241,6 +261,63 @@ Shader "Squadra/DartHull"
                 float roughness = PerceptualSmoothnessToRoughness(smoothness);
                 float squared = saturate(roughness * roughness + min(2.0 * variance, SpecularAAThreshold));
                 return half(RoughnessToPerceptualSmoothness(sqrt(squared)));
+            }
+
+            // The panel lines, drawn from their distance field as Valve magnifies one (Green 2007): each is a thin dark
+            // gap between two plates, and each plate's edge is bevelled down to it, so the edge on one side catches the
+            // light and the one across turns from it, as the finish concepts draw them. The field is sampled at a
+            // fraction of a texel and a line's edge is found within the pixel, so the lines stay crisp however close
+            // the camera comes. Narrower than _PanelLinePixels, a gap or a bevel is drawn that wide and fainter, as
+            // Golus draws grid lines, so far off they fade instead of flickering; but only by the square root of the
+            // share it fills, so a line still reads as a fine dark hairline with its lit edge where a millimetre is half
+            // a pixel or less, as at the Showcase's usual sizes. Faded by its share alone, it all but vanishes there.
+            // The texture's area in the hull's own space, its left half seen from above (left, bottom, width,
+            // height), and the distance its white stands for: panel_lines.py's FIELD_AREA and FIELD_RANGE.
+            static const float4 PanelLineArea = float4(-0.53, 0.0, 1.06, 0.33125);
+            static const float PanelLineRange = 0.002;
+            // The hull's faces take the lines where they face up this much (build_dart.py's DETAIL_FACING): the
+            // walls and the steep sides stay plain. Its top faces -Z in its own space.
+            static const float2 PanelLineFacing = float2(0.3, 0.5);
+
+            struct PanelLine
+            {
+                half gap;           // 1 in the gap
+                half bevel;         // 1 on a plate's bevelled edge
+                float3 awayOS;      // across the line, away from it, in the hull's space
+            };
+
+            PanelLine SamplePanelLine(float3 positionOS, half3 surfaceOS)
+            {
+                PanelLine panel = (PanelLine)0;
+                // The same on every pixel of a renderer, so the derivatives and the samples below stay defined.
+                if (_HullDetail < 0.5)
+                    return panel;
+                half facing = smoothstep(PanelLineFacing.x, PanelLineFacing.y, -surfaceOS.z);
+
+                // The left half, mirrored to the right.
+                float side = positionOS.y < 0.0 ? -1.0 : 1.0;
+                float2 uv = (float2(positionOS.x, abs(positionOS.y)) - PanelLineArea.xy) / PanelLineArea.zw;
+                float nearest = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv).r * PanelLineRange;
+                float2 texel = _PanelLines_TexelSize.xy;
+                float2 rise = float2(
+                    SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(texel.x, 0.0)).r
+                        - SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv - float2(texel.x, 0.0)).r,
+                    SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(0.0, texel.y)).r
+                        - SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv - float2(0.0, texel.y)).r);
+                float2 away = rise * float2(1.0, side) / max(length(rise), 1e-6);
+                panel.awayOS = float3(away, 0.0);
+
+                // How far a pixel reaches across the line, in the hull's units.
+                float reach = max(abs(dot(ddx(positionOS.xy), away)) + abs(dot(ddy(positionOS.xy), away)), 1e-6);
+                float narrowest = reach * _PanelLinePixels;
+                float gap = _PanelGap * 0.5;
+                float drawnGap = max(gap, narrowest * 0.5);
+                panel.gap = half(saturate((drawnGap - nearest) / reach + 0.5) * sqrt(gap / drawnGap) * facing);
+                float drawnBevel = max(_PanelBevel, narrowest);
+                float edge = drawnGap + drawnBevel;
+                panel.bevel = half(saturate((nearest - drawnGap) / reach + 0.5) * saturate((edge - nearest) / reach + 0.5)
+                    * sqrt(_PanelBevel / drawnBevel) * facing);
+                return panel;
             }
 
             // The paint's mean tone in the base map (Art/Darts/dart_finish.py), from which _PaintFade greys it.
@@ -325,7 +402,17 @@ Shader "Squadra/DartHull"
                 half glossShift = 2.0 * uneven * (grain.speckle * _GrainSmoothness + grain.mottle * _MottleSmoothness);
                 surfaceData.smoothness = saturate(surfaceData.smoothness + glossShift);
                 surfaceData.clearCoatSmoothness = saturate(surfaceData.clearCoatSmoothness + glossShift);
-                inputData.normalWS = normalize(TransformObjectToWorldNormal(grain.normalOS));
+                // The panel lines: the gap dark and dull, and each plate's edge bevelled down to it, the normal tipped
+                // toward the line over the bevel.
+                float3 hullOS = TransformWorldToObject(input.positionWS);
+                PanelLine panelLine = SamplePanelLine(hullOS, normalize(TransformWorldToObjectNormal(input.normalWS)));
+                surfaceData.albedo *= lerp(half(1.0), _PanelGapShade, panelLine.gap);
+                surfaceData.smoothness *= 1.0 - 0.7 * panelLine.gap;
+                surfaceData.clearCoatMask *= 1.0 - panelLine.gap;
+                float3 tippedOS = grain.normalOS;
+                float3 across = panelLine.awayOS - tippedOS * dot(tippedOS, panelLine.awayOS);
+                tippedOS = normalize(tippedOS - across * (_PanelBevelSlope * panelLine.bevel));
+                inputData.normalWS = normalize(TransformObjectToWorldNormal(tippedOS));
 
                 // The main engine's bell lit from inside by its burning core, as tempered steel shows it: bronze toward
                 // the rim, purple then blue deeper in, brighter the deeper. Only the engine's own renderer is given

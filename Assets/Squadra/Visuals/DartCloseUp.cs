@@ -32,6 +32,7 @@ namespace Squadra
         static readonly int PaintColorId = Shader.PropertyToID("_PaintColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         static readonly int EngineHeatId = Shader.PropertyToID("_EngineHeat");
+        static readonly int HullDetailId = Shader.PropertyToID("_HullDetail");
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         static readonly int FlickerId = Shader.PropertyToID("_Flicker");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
@@ -41,6 +42,10 @@ namespace Squadra
 
         // The engine's mount point, at its nozzle with its +X toward the nose: the exhaust streams out along its -X.
         const string EngineMount = "Mount.Engine";
+
+        // The hull's own part, whose space the hull material draws its panel lines in (DartHull.shader): the other
+        // parts share the material, each in a space of its own, so they are drawn without the lines.
+        const string HullPart = "Hull";
 
         // A plume shorter than this, in Dart lengths, is not drawn at all.
         const float ShortestPlume = 0.004f;
@@ -87,6 +92,7 @@ namespace Squadra
         readonly List<int> slotIndices = new List<int>();
         readonly List<SlotKind> slotKinds = new List<SlotKind>();
         readonly List<int> slotThrusters = new List<int>();
+        Renderer hullPart;
 
         // How hard each positioning thruster fires now, from -1 to 1: positive pushes the Dart toward its top.
         readonly double[] thrusts = new double[ThrusterLayout.Count];
@@ -410,6 +416,7 @@ namespace Squadra
             body.GetComponentsInChildren(true, renderers);
             foreach (Renderer target in renderers)
             {
+                if (target.name == HullPart) hullPart = target;
                 Material[] materials = target.sharedMaterials;
                 for (int i = 0; i < materials.Length; i++)
                 {
@@ -539,7 +546,11 @@ namespace Squadra
 
                 Renderer target = slotRenderers[i];
                 target.GetPropertyBlock(block, slotIndices[i]);
-                if (kind == SlotKind.Paint) block.SetColor(PaintColorId, hullPaint);
+                if (kind == SlotKind.Paint)
+                {
+                    block.SetColor(PaintColorId, hullPaint);
+                    block.SetFloat(HullDetailId, target == hullPart ? 1f : 0f);
+                }
                 else block.SetVector(EmissionColorId, glow);
                 target.SetPropertyBlock(block, slotIndices[i]);
             }

@@ -10,7 +10,7 @@ It makes the maps the Dart look's hull material reads (build_dart.textures calls
   the hazard chevrons; A the paint;
 - mask: R metallic (none under the stencil paint, less on the tempered steel), G ambient occlusion, B the light edges, A smoothness (varied
   across the surface, matte under the stencils);
-- normal: the detail's grooves and screw heads;
+- normal: the screw heads (the panel lines are drawn by the hull's shader, from panel_lines.py);
 - finish: R wear (the paint and the stencils worn to bare metal along exposed edges; on the bare metal, its edges
   polished), G grime (dirt in the recesses, streaks running back over the top, soot behind the engine and at the
   muzzles), B the light stencils, A the yellow of the hazard chevrons. The hull's shader lays these on (the
@@ -29,6 +29,8 @@ import os
 import sys
 
 import numpy as np
+
+import panel_lines
 
 # The surfaces, in build_dart.py's order (it checks they match).
 PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLOW, SHIELD_NODE = range(9)
@@ -111,18 +113,19 @@ def hash01(values, seed):
     return _hash(values, values * 0 + 7, values * 0 + 13, seed)
 
 
-# The panels: the upward paint seen from above on a grid this fine, and how far a groove's wall is widened to close
-# its middle, where the groove's floor is flat and the normal map reads as flat surface.
+# The panels: the upward paint seen from above on a grid this fine, closed off by the panel lines (panel_lines.py)
+# where a texel lies this near one.
 PANEL_AREA = (-0.54, -0.36)
 PANEL_CELL = 0.001
 PANEL_GRID = (720, 1080)
 PANEL_FACING = 0.3
+PANEL_WALL = 0.0008
 
 
 def panels(pos, nrm, paint_up, groove):
     """Which panel each upward-facing painted texel lies on, as a whole number, or -1: the stretches of paint the
-    grooves and the paint's edges close off, found on the grid seen from above. A panel the grooves don't quite
-    close runs on into the next, and so takes one shade with it."""
+    panel lines (`groove`, the texels on them) and the paint's edges close off, found on the grid seen from above.
+    A panel the lines don't quite close runs on into the next, and so takes one shade with it."""
     rows = ((pos[:, 1] - PANEL_AREA[1]) / PANEL_CELL).astype(np.int64)
     cols = ((pos[:, 0] - PANEL_AREA[0]) / PANEL_CELL).astype(np.int64)
     inside = paint_up & (rows >= 1) & (rows < PANEL_GRID[0] - 1) & (cols >= 1) & (cols < PANEL_GRID[1] - 1)
@@ -192,9 +195,9 @@ def compose(baked, markings):
     edge = np.clip(baked["edge_distance"][rows, cols].astype(np.float32) / WEAR_REACH, 0.0, 1.0)
     worn = np.isin(kind, WORN)
     metal = worn & (kind != PAINT)
-    # The grooves: where the normal map tips the surface, on their walls (and round the screw heads).
+    # The screw heads: where the normal map tips the surface, over their domes and round their sockets.
     relief = baked["relief"][rows, cols, :2].astype(np.float32) - 0.5
-    groove_wall = np.hypot(relief[:, 0], relief[:, 1])
+    screw_slope = np.hypot(relief[:, 0], relief[:, 1])
     up = np.clip(nrm[:, 2], 0.0, 1.0)
 
     # The paint's tone, as the concept paints it: each panel a shade of its own, as panels painted and touched up
@@ -203,7 +206,10 @@ def compose(baked, markings):
     tone = np.ones(len(pos), np.float32)
     broad = smoothstep(0.30, 0.70, fbm(pos, 3.5, 11, 2))
     fine = fbm(pos, 16.0, 23, 2)
-    panel = panels(pos, nrm, (kind == PAINT) & (nrm[:, 2] >= PANEL_FACING), groove_wall > 0.04)
+    paint_up = (kind == PAINT) & (nrm[:, 2] >= PANEL_FACING)
+    on_line = np.zeros(len(pos), bool)
+    on_line[paint_up] = panel_lines.distance_at(pos[paint_up, :2]) < PANEL_WALL
+    panel = panels(pos, nrm, paint_up, on_line)
     shade = np.where(panel >= 0, hash01(np.maximum(panel, 0), 125), 0.5)
     # The paint's base color is white, so its tone only darkens: it stays at or below 1.
     paint_tone = 0.80 + 0.18 * (shade - 0.5) + 0.14 * (broad - 0.5) + 0.06 * (fine - 0.5) + 0.03 * up
@@ -313,9 +319,8 @@ def compose(baked, markings):
         reach = hole + 0.005 + 0.018 * rays
         scorch = (1.0 - smoothstep(hole + 0.001, reach, distance)) * (np.abs(nrm[:, 2]) > 0.5)
         grime += 0.85 * scorch * (kind == PAINT)
-    # A little dirt worked into every groove. Only a little: the drawn line is the dark gap itself, and more dirt
-    # spreads past it as a smudge, softening the line the concept draws crisp.
-    grime += 0.3 * smoothstep(0.02, 0.10, groove_wall) * worn
+    # A little dirt worked in round each screw head.
+    grime += 0.3 * smoothstep(0.02, 0.10, screw_slope) * worn
     soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
     # Not over the collar and the bell's tempered steel, which the concept keeps bright.
     grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2)) * (1.0 - bell)

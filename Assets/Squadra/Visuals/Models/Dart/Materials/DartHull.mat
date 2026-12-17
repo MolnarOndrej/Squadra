@@ -47,6 +47,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: d7590d6c3ac7e254dac2b3599e14bf26, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _PanelLines:
+        m_Texture: {fileID: 2800000, guid: 00dcdae0261d3f145bb7ad9e4ff6875a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BellGlow: 1.5
@@ -71,6 +75,7 @@ Material:
     - _GrainTone: 0.2
     - _GrimeGloss: 0.6
     - _GrimeStrength: 0.9
+    - _HullDetail: 0
     - _Metallic: 0
     - _MottleScale: 1.3
     - _MottleSmoothness: 0
@@ -82,6 +87,11 @@ Material:
     - _PaintFade: 2.5
     - _PaintGrey: 0.6
     - _PaintUnevenness: 1
+    - _PanelBevel: 0.0007
+    - _PanelBevelSlope: 1.2
+    - _PanelGap: 0.0009
+    - _PanelGapShade: 0.06
+    - _PanelLinePixels: 1
     - _Parallax: 0.005
     - _Smoothness: 0.6
     - _StencilSwitch: 0.35

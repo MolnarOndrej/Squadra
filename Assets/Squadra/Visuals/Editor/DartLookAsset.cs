@@ -14,8 +14,8 @@ namespace Squadra.EditorTools
     /// the close-up prefab that offers the Dart's controls (<see cref="DartCloseUp"/>) and the look asset that
     /// holds them all. What is missing is made here; what exists is left as it is, the materials and the look as
     /// edited in the Inspector. A prefab or look made before the model had its positioning thrusters gets them,
-    /// the prefab updated where it stands, so what refers to it keeps doing so, and a look made before the exhaust's
-    /// particles gets their material.
+    /// the prefab updated where it stands, so what refers to it keeps doing so, a look made before the exhaust's
+    /// particles gets their material, and a hull material made before the panel lines gets their texture.
     /// </summary>
     // Its tables never change, so there is nothing to reset between play sessions.
     [NoAutoStaticsCleanup]
@@ -28,6 +28,8 @@ namespace Squadra.EditorTools
         const string TextureFolder = Folder + "/Textures";
         const string MaterialFolder = Folder + "/Materials";
         const int TextureSize = 4096;   // as build_dart.py bakes the maps
+        const string PanelLinesName = "DartPanelLines";
+        const string PanelLinesProperty = "_PanelLines";
         const string HullShader = "Squadra/DartHull";
         const string PlumeShader = "Squadra/DartPlume";
         const string LitShader = "Universal Render Pipeline/Lit";
@@ -83,7 +85,9 @@ namespace Squadra.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab != null && Complete(prefab))
             {
-                AddExhaust(prefab.GetComponent<DartCloseUp>().Look);
+                DartLook complete = prefab.GetComponent<DartCloseUp>().Look;
+                AddExhaust(complete);
+                AddPanelLines(complete.Hull);
                 return prefab;
             }
 
@@ -152,6 +156,7 @@ namespace Squadra.EditorTools
                 hull.SetTexture("_FinishMap", finish);
                 EditorUtility.SetDirty(hull);
             }
+            AddPanelLines(hull);
             foreach (var glow in Glows)
             {
                 materials[glow.name] = EnsureMaterial(glow.name, LitShader, material =>
@@ -204,6 +209,41 @@ namespace Squadra.EditorTools
             }
 
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // The panel lines (Art/Darts/panel_lines.py), which came after the other maps: a hull material without them
+        // gets them. One channel and uncompressed, since a block compression's steps would bend the lines' edges;
+        // clamped at its borders; kept at its own size, which is not a power of two; and without mipmaps: read from
+        // the full texture, a distance is exact where a pixel reads it and the shader finds the pixel's share of the
+        // line from it, where a mipmap's averaged distances would thin the lines far off.
+        static void AddPanelLines(Material hull)
+        {
+            if (hull == null || hull.GetTexture(PanelLinesProperty) != null) return;
+
+            string path = TextureFolder + "/" + PanelLinesName + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null)
+            {
+                Debug.LogError("Squadra: the Dart's panel lines " + path + " are missing. Write them with Art/Darts/panel_lines.py.");
+                return;
+            }
+
+            importer.textureType = TextureImporterType.SingleChannel;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.singleChannelComponent = TextureImporterSingleChannelComponent.Red;
+            importer.SetTextureSettings(settings);
+            importer.sRGBTexture = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.maxTextureSize = TextureSize;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+
+            hull.SetTexture(PanelLinesProperty, AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+            EditorUtility.SetDirty(hull);
+            AssetDatabase.SaveAssets();
         }
 
         // URP's Lit keeps its emission on only while the material emits directly in real time: it sets the
