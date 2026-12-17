@@ -99,7 +99,7 @@ roughness maps still come from geometry, never from a generated image.
   request. It replaces this plan's clean finish: wear, grime, markings and the engine's heat are composed by
   `Art/Darts/dart_finish.py` into a fourth map (see `Art/Darts/README.md` > The finish). From behind, the bell glows
   round a small hot core: the throat's glow is a dimmer cool white, the plume's root a fan shaded like its side, and
-  the engine's stream comes in past the bell. Step 3b's effects 4 and 5 and the redrawn detail map stay open.
+  the engine's stream comes in past the bell. The frame is worked gunmetal after the concept's (patchy, brushed, stained, dirty in patches, its edges polished), and the collar banded steel. Step 3b's effects 4 and 5 and the redrawn detail map stay open.
 - **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges. (The front
   blue wing panel noted here before goes with the old design.)
 - Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,

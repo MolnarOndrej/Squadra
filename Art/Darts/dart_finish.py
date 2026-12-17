@@ -8,7 +8,7 @@ It makes the maps the Dart look's hull material reads (build_dart.textures calls
 - base color: RGB the surface's color (white where painted, so the owner's paint shows as chosen) with its tone
   varied across panels, the metal's brushed streaks, the heat's tempering colors round the engine and the black of
   the hazard chevrons; A the paint;
-- mask: R metallic (none under the stencil paint), G ambient occlusion, B the light edges, A smoothness (varied
+- mask: R metallic (none under the stencil paint, less on the tempered steel), G ambient occlusion, B the light edges, A smoothness (varied
   across the surface, matte under the stencils);
 - normal: the detail's grooves and screw heads;
 - finish: R wear (the paint and the stencils worn to bare metal along exposed edges; on the bare metal, its edges
@@ -39,12 +39,15 @@ MARKED = (PAINT, GUNMETAL, GRAPHITE)                           # what the stenci
 # As build_dart.py places them.
 ENGINE_FRONT = -0.377        # the engine collar's front, on the axis
 BELL_RIM = ENGINE_FRONT - 0.0845     # the bell's rim
-# The engine's tempered bands, from the collar's front (0) to the bell's rim (1), linear: dark bronze, copper over
-# the collar, bronze where the bell comes out of it, purple, blue, the lip's darker bronze.
-TEMPER_AT = [0.0, 0.30, 0.58, 0.72, 0.88, 1.0]
-TEMPER = [(0.20, 0.12, 0.06), (0.40, 0.21, 0.08), (0.30, 0.15, 0.07), (0.17, 0.08, 0.22), (0.07, 0.11, 0.32),
-          (0.16, 0.09, 0.05)]
+# The engine's tempered bands, from the collar's front (0) to the bell's rim (1), linear, as the concept paints
+# them over steel: straw-bronze at the collar's front, then blue, bronze, purple and copper over the collar, bronze
+# where the bell comes out of it, purple, blue, the lip's darker bronze.
+TEMPER_AT = [0.0, 0.12, 0.24, 0.36, 0.48, 0.58, 0.72, 0.88, 1.0]
+TEMPER = [(0.36, 0.26, 0.15), (0.15, 0.19, 0.34), (0.45, 0.27, 0.13), (0.27, 0.15, 0.32), (0.50, 0.27, 0.12),
+          (0.30, 0.15, 0.07), (0.17, 0.08, 0.22), (0.07, 0.11, 0.32), (0.16, 0.09, 0.05)]
 MUZZLES = [(0.290, 0.047, 0.0070), (0.290, -0.047, 0.0070)]
+# The positioning thrusters' ports, as build_dart.py places them: (x, y, the hole's radius), the wings' mirrored.
+PORTS = [(-0.290, 0.140, 0.0211), (-0.290, -0.140, 0.0211), (0.045, 0.0, 0.0247)]
 
 # The markings picture (make_markings.py): its area, (left x, top y, width, height), and scale.
 MARKINGS_AREA = (-0.53, 0.34, 1.06, 0.68)
@@ -148,10 +151,15 @@ def compose(baked, markings):
     up = np.clip(nrm[:, 2], 0.0, 1.0)
     # The paint's base color is white, so its tone only darkens: it stays at or below 1.
     paint_tone = 0.76 + 0.21 * broad + 0.05 * (fine - 0.5) + 0.02 * up
-    # The bare metal: a broader unevenness and fine streaks along the length, as brushed and handled metal.
-    brushed = fbm(pos, (4.0, 90.0, 90.0), 31, 2)
-    metal_tone = 0.86 + 0.24 * fbm(pos, 7.0, 37, 2) + 0.12 * (brushed - 0.5)
+    # The bare metal, as the concept paints its frame: worked gunmetal, uneven in broad patches, brushed in fine
+    # streaks along the length, and stained a warm brown here and there where heat and dirt have dulled it. Even
+    # in tone, it reads as grey plastic.
+    brushed = fbm(pos, (3.0, 180.0, 180.0), 31, 2)
+    patches = smoothstep(0.30, 0.70, fbm(pos, 7.0, 37, 2))
+    metal_tone = 0.62 + 0.50 * patches + 0.30 * (brushed - 0.5)
     tone = np.where(kind == PAINT, paint_tone, np.where(metal, metal_tone, 1.0))
+    stain = smoothstep(0.45, 0.80, fbm(pos, 16.0, 107, 3)) * metal
+    warm = np.array([1.14, 0.95, 0.74], np.float32)
 
     # Heat round the engine: the housing's metal tempered from straw and bronze to blue and purple the nearer the
     # bell, as hot steel colors (the collar and the bell take bands of their own, below).
@@ -164,6 +172,10 @@ def compose(baked, markings):
     tint = np.where((heat > 0.55)[:, None], straw + (temper - straw) * smoothstep(0.55, 1.0, heat)[:, None],
                     1.0 + (straw - 1.0) * smoothstep(0.0, 0.55, heat)[:, None])
     tint = np.where((heat > 0.0)[:, None], tint, 1.0)
+    # The gunmetal's own grey leans blue, which space's blue light deepens: warmed toward the concept's neutral,
+    # worked steel, then the stains warmer still.
+    steel = np.array([1.08, 1.0, 0.88], np.float32)
+    tint = tint * np.where(metal[:, None], steel, 1.0) * (1.0 + (warm - 1.0) * stain[:, None])
 
     # The collar and the bell's outside tempered in bands as the concept paints them: dark bronze at the collar's
     # front, copper over it, then purple and blue down the bell toward the rim, the lip itself darker bronze. Their
@@ -178,10 +190,17 @@ def compose(baked, markings):
     temper = np.empty((len(pos), 3), np.float32)
     for channel in range(3):
         temper[:, channel] = np.interp(along, TEMPER_AT, [stop[channel] for stop in TEMPER])
-    tempered = np.where(bell, np.where(kind == HEAT_RIM, 0.9, 0.55), 0.0).astype(np.float32)
+    # Turned and brushed round the axis, so the bands carry fine rings of their own; the collar's steel showing
+    # through them, a little, in patches.
+    turned = value_noise(pos, (300.0, 10.0, 10.0), 117)
+    temper *= (0.85 + 0.75 * turned)[:, None]
+    tempered = np.where(bell, np.where(kind == HEAT_RIM, 0.9, 0.45 + 0.25 * fbm(pos, 25.0, 119, 2)), 0.0)
+    tempered = tempered.astype(np.float32)
 
-    # The gloss: a little unevenness everywhere, so no surface has one even sheen.
+    # The gloss: a little unevenness everywhere, so no surface has one even sheen; on the bare metal more, its
+    # brushing catching the light in streaks.
     gloss = (0.10 * (fbm(pos, 9.0, 47, 2) - 0.5) + 0.04 * (fine - 0.5)) * worn
+    gloss += (0.12 * (patches - 0.5) + 0.16 * (brushed - 0.5)) * metal
 
     # Wear: paint chipped along the exposed edges down to bare metal, in broken runs of chips rather than a line,
     # more on the leading edges and on some stretches than others, so most of an edge keeps its paint; on the
@@ -200,6 +219,13 @@ def compose(baked, markings):
     scratches = smoothstep(0.78, 0.84, value_noise(pos, (30.0, 420.0, 420.0), 91)) * smoothstep(0.45, 0.75,
                                                                                                 fbm(pos, 6.0, 93, 2))
     wear = np.maximum(wear, 0.35 * scratches * up * (kind == PAINT))
+    # The bare metal's own edges polished bright by handling, in a thin line broken here and there, as the
+    # concept's armour shows them (on metal a line reads as polish, not as an outline drawn round a painted
+    # part), and scratches crossing its faces every way.
+    polish = smoothstep(0.85, 0.98, 1.0 - edge) * smoothstep(0.45, 0.65, fbm(pos, 40.0, 109, 2))
+    across = np.maximum(value_noise(pos, (420.0, 30.0, 420.0), 111), value_noise(pos, (30.0, 420.0, 420.0), 113))
+    metal_scratches = smoothstep(0.80, 0.86, across) * smoothstep(0.40, 0.70, fbm(pos, 7.0, 115, 2))
+    wear = np.maximum(wear, metal * np.maximum(polish, 0.3 * metal_scratches))
     wear *= worn
 
     # Grime: dirt gathered in the recesses and along the foot of every step, uneven; faint streaks running back
@@ -211,12 +237,30 @@ def compose(baked, markings):
     # Faint smudges over the open surfaces, where hands and tools have been: what keeps the paint from looking
     # factory new from the chase camera, where single chips and streaks are a pixel or two.
     grime += 0.22 * smoothstep(0.55, 0.85, fbm(pos, 12.0, 95, 3))
+    # The bare metal's dirt in patches and spots of old dirt, as the concept's frame shows it, rather than even
+    # in every recess: evenly dirty, it reads as one flat grey.
+    blotches = smoothstep(0.30, 0.75, fbm(pos, 14.0, 101, 3))
+    grime = np.where(metal, grime * (0.35 + 0.85 * blotches)
+                     + 0.40 * smoothstep(0.72, 0.82, fbm(pos, 120.0, 103, 2)), grime)
+    # Scorched round each positioning thruster's port, top and bottom, in rays as the concept shows them: its
+    # jets' heat on the paint round the lip.
+    for x, y, hole in PORTS:
+        offset = pos[:, :2] - np.asarray((x, y), np.float32)
+        distance = np.linalg.norm(offset, axis=1)
+        heading = offset / np.maximum(distance, 1e-6)[:, None]
+        rays = value_noise(np.stack([heading[:, 0] * 9.0, heading[:, 1] * 9.0, np.zeros_like(distance)], axis=1),
+                           1.0, 121)
+        reach = hole + 0.005 + 0.018 * rays
+        scorch = (1.0 - smoothstep(hole + 0.001, reach, distance)) * (np.abs(nrm[:, 2]) > 0.5)
+        grime += 0.85 * scorch * (kind == PAINT)
     soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
-    grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2))
+    # Not over the collar and the bell's tempered steel, which the concept keeps bright.
+    grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2)) * (1.0 - bell)
     for muzzle in MUZZLES:
         distance = np.linalg.norm(pos - np.asarray(muzzle, np.float32), axis=1)
         grime += 0.9 * np.exp(-distance / 0.007) * (pos[:, 0] < muzzle[0] + 0.002)
-    grime = np.clip(grime, 0.0, 1.0) * worn
+    # The collar and the bell's tempered steel kept nearly clean, as the concept shows it: dirty, its bands are lost.
+    grime = np.clip(grime, 0.0, 1.0) * worn * (1.0 - 0.75 * tempered)
 
     # The stencils, projected from above.
     stencil = np.zeros((len(pos), 3), np.float32)
@@ -259,7 +303,9 @@ def textures(arrays, markings):
     base[:, :, 3] = baked["paint"]
     mask = np.zeros(size + (4,), np.float32)
     stencil = layers["stencil"]
-    mask[:, :, 0] = baked["metallic"] * (1.0 - stencil)
+    # The tempered steel's bands are a film of oxide on the metal: less of a mirror than the bare steel, so in
+    # space, with little round to reflect, the light shows their colors rather than the dark it reflects.
+    mask[:, :, 0] = baked["metallic"] * (1.0 - stencil) * (1.0 - 0.6 * layers["tempered"])
     mask[:, :, 1] = baked["occlusion"] * baked["contact"]
     mask[:, :, 2] = baked["edge_light"]
     smoothness = np.clip(1.0 - baked["roughness"] + layers["gloss"], 0.0, 1.0)
