@@ -135,7 +135,6 @@ namespace Squadra.EditorTools
             AssetDatabase.Refresh();
             Texture2D baseMap = EnsureTexture("DartBaseColor", TextureImporterType.Default, true);
             Texture2D mask = EnsureTexture("DartMask", TextureImporterType.Default, false);
-            Texture2D normal = EnsureTexture("DartNormal", TextureImporterType.NormalMap, false);
             Texture2D finish = EnsureTexture("DartFinish", TextureImporterType.Default, false);
 
             var materials = new Dictionary<string, Material>
@@ -145,7 +144,6 @@ namespace Squadra.EditorTools
                     material.SetTexture("_BaseMap", baseMap);
                     material.SetTexture("_MetallicGlossMap", mask);
                     material.SetTexture("_OcclusionMap", mask);
-                    material.SetTexture("_BumpMap", normal);
                 }),
                 [PlumeName] = EnsureMaterial(PlumeName, PlumeShader, null),
             };
@@ -185,7 +183,7 @@ namespace Squadra.EditorTools
             return material;
         }
 
-        // The base color is sRGB; the mask and the normals are data. The maps are TextureSize square, as baked.
+        // The base color is sRGB; the mask and the finish are data. The maps are TextureSize square, as baked.
         static Texture2D EnsureTexture(string name, TextureImporterType type, bool srgb)
         {
             string path = TextureFolder + "/" + name + ".png";
@@ -211,11 +209,12 @@ namespace Squadra.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        // The panel lines (Art/Darts/panel_lines.py), which came after the other maps: a hull material without them
-        // gets them. One channel and uncompressed, since a block compression's steps would bend the lines' edges;
-        // clamped at its borders; kept at its own size, which is not a power of two; and without mipmaps: read from
-        // the full texture, a distance is exact where a pixel reads it and the shader finds the pixel's share of the
-        // line from it, where a mipmap's averaged distances would thin the lines far off.
+        // The panel lines and screw heads (Art/Darts/panel_lines.py), which came after the other maps: a hull
+        // material without them gets them. Two channels and uncompressed, since a block compression's steps would
+        // bend the lines' edges; clamped at its borders; kept at its own size, which is not a power of two; and
+        // without mipmaps: read from the full texture, a distance is exact where a pixel reads it and the shader
+        // finds the pixel's share of the line from it, where a mipmap's averaged distances would thin the lines far
+        // off.
         static void AddPanelLines(Material hull)
         {
             if (hull == null || hull.GetTexture(PanelLinesProperty) != null) return;
@@ -228,17 +227,18 @@ namespace Squadra.EditorTools
                 return;
             }
 
-            importer.textureType = TextureImporterType.SingleChannel;
-            var settings = new TextureImporterSettings();
-            importer.ReadTextureSettings(settings);
-            settings.singleChannelComponent = TextureImporterSingleChannelComponent.Red;
-            importer.SetTextureSettings(settings);
+            // Two channels of distances, the lines' (r) and the screw heads' (g): data, read exactly.
+            importer.textureType = TextureImporterType.Default;
+            importer.alphaSource = TextureImporterAlphaSource.None;
             importer.sRGBTexture = false;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.maxTextureSize = TextureSize;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            TextureImporterPlatformSettings platform = importer.GetDefaultPlatformTextureSettings();
+            platform.format = TextureImporterFormat.RG16;
+            importer.SetPlatformTextureSettings(platform);
             importer.SaveAndReimport();
 
             hull.SetTexture(PanelLinesProperty, AssetDatabase.LoadAssetAtPath<Texture2D>(path));
@@ -256,8 +256,8 @@ namespace Squadra.EditorTools
         }
 
         // The model brings its own materials by name; the look's take their place. Its normals are kept as built
-        // (sharp where the surface turns sharply) and its tangents computed as the bake computed them, so the
-        // normal map fits. Nothing else of the file is wanted.
+        // (sharp where the surface turns sharply) and its tangents computed as the bake computes them. Nothing else
+        // of the file is wanted.
         static void ImportWith(Dictionary<string, Material> materials)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);

@@ -3,14 +3,14 @@
 of the atlas (where it lies on the model, which way it faces, which surface it is, how occluded it is, how far it
 is from a convex edge) and from the markings picture (make_markings.py).
 
-It makes the maps the Dart look's hull material reads (build_dart.textures calls `textures`):
+It makes the maps the Dart look's hull material reads (build_dart.textures calls `textures`); the panel lines and the
+screw heads are drawn by the hull's shader, from panel_lines.py:
 
 - base color: RGB the surface's color (white where painted, so the owner's paint shows as chosen) with its tone
   varied across panels, the metal's brushed streaks, the heat's tempering colors round the engine and the black of
   the hazard chevrons; A the paint;
 - mask: R metallic (none under the stencil paint, less on the tempered steel), G ambient occlusion, B the light edges, A smoothness (varied
   across the surface, matte under the stencils);
-- normal: the screw heads (the panel lines are drawn by the hull's shader, from panel_lines.py);
 - finish: R wear (the paint and the stencils worn to bare metal along exposed edges; on the bare metal, its edges
   polished), G grime (dirt in the recesses, streaks running back over the top, soot behind the engine and at the
   muzzles), B the light stencils, A the yellow of the hazard chevrons. The hull's shader lays these on (the
@@ -120,6 +120,9 @@ PANEL_CELL = 0.001
 PANEL_GRID = (720, 1080)
 PANEL_FACING = 0.3
 PANEL_WALL = 0.0008
+# How far a screw head reaches from its centre, the head and the dark ring round it, at the hull shader's defaults
+# (_ScrewSize, _ScrewRing).
+SCREW_HEAD = 0.0026
 
 
 def panels(pos, nrm, paint_up, groove):
@@ -195,9 +198,10 @@ def compose(baked, markings):
     edge = np.clip(baked["edge_distance"][rows, cols].astype(np.float32) / WEAR_REACH, 0.0, 1.0)
     worn = np.isin(kind, WORN)
     metal = worn & (kind != PAINT)
-    # The screw heads: where the normal map tips the surface, over their domes and round their sockets.
-    relief = baked["relief"][rows, cols, :2].astype(np.float32) - 0.5
-    screw_slope = np.hypot(relief[:, 0], relief[:, 1])
+    # The screw heads the hull's shader draws: how far each upward texel lies from the nearest one's centre.
+    screw = np.full(len(pos), panel_lines.SCREW_RANGE, np.float64)
+    facing_up = nrm[:, 2] >= PANEL_FACING
+    screw[facing_up] = panel_lines.screw_distance_at(pos[facing_up, :2])
     up = np.clip(nrm[:, 2], 0.0, 1.0)
 
     # The paint's tone, as the concept paints it: each panel a shade of its own, as panels painted and touched up
@@ -319,8 +323,8 @@ def compose(baked, markings):
         reach = hole + 0.005 + 0.018 * rays
         scorch = (1.0 - smoothstep(hole + 0.001, reach, distance)) * (np.abs(nrm[:, 2]) > 0.5)
         grime += 0.85 * scorch * (kind == PAINT)
-    # A little dirt worked in round each screw head.
-    grime += 0.3 * smoothstep(0.02, 0.10, screw_slope) * worn
+    # A little dirt worked in round each screw head, just past its dark ring.
+    grime += 0.35 * (1.0 - smoothstep(SCREW_HEAD + 0.0003, SCREW_HEAD + 0.0015, screw)) * (screw > SCREW_HEAD) * worn
     soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
     # Not over the collar and the bell's tempered steel, which the concept keeps bright.
     grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2)) * (1.0 - bell)
@@ -358,9 +362,9 @@ STENCIL_SMOOTHNESS = 0.30    # stencil paint is matte
 
 
 def textures(arrays, markings):
-    """The four maps the Dart look's hull material reads, as linear arrays (rows from the top), from the bake's
+    """The three maps the Dart look's hull material reads, as linear arrays (rows from the top), from the bake's
     arrays (H×W×4 or H×W) and the markings picture (H×W×3 in 0..1, or None)."""
-    baked = {name: (array if array.ndim == 2 or name in ("color", "relief", "normal", "position")
+    baked = {name: (array if array.ndim == 2 or name in ("color", "normal", "position")
                     else array[:, :, 0]) for name, array in arrays.items()}
     layers = compose(baked, markings)
     size = baked["paint"].shape[:2]
@@ -378,9 +382,7 @@ def textures(arrays, markings):
     mask[:, :, 2] = baked["edge_light"]
     smoothness = np.clip(1.0 - baked["roughness"] + layers["gloss"], 0.0, 1.0)
     mask[:, :, 3] = smoothness + (STENCIL_SMOOTHNESS - smoothness) * stencil
-    normal = np.ones(size + (4,), np.float32)
-    normal[:, :, :3] = baked["relief"][:, :, :3]
-    return {"BaseColor": base, "Mask": mask, "Normal": normal, "Finish": layers["finish"].copy()}
+    return {"BaseColor": base, "Mask": mask, "Finish": layers["finish"].copy()}
 
 
 def encode_srgb(rgb):

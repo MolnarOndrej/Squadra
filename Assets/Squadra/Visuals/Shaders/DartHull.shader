@@ -2,13 +2,14 @@
 // with the owner's paint applied where the base map's alpha marks it.
 // - _BaseMap: base color (rgb), white where painted. The paint mask (a).
 // - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g), light edges (b) and smoothness (a).
-// - _BumpMap: the detail map's screw heads, in tangent space. The edges are not in it: they are bevelled in the
-//   mesh itself, with its normals hardened beside them, so they stay crisp close up, where a bevel baked into a
-//   normal map blurred.
 // - _PanelLines (Art/Darts/panel_lines.py): how far the hull's top, seen from above, lies from the nearest panel
-//   line. The lines are drawn from it here rather than baked into the maps, where they could be no finer than two
-//   of their texels and read as painted stripes close up (see PanelLine below). Only the hull's own renderer is
-//   given _HullDetail (DartCloseUp), since the texture is in its space.
+//   line (r) and from the nearest screw head's centre (g). The lines and the screw heads are drawn from it here
+//   rather than baked into the maps, where a line could be no finer than two of their texels and read as a painted
+//   stripe close up, and a screw head blurred into a soft dot (see HullDetail below). Only the hull's own renderer
+//   is given _HullDetail (DartCloseUp), since the texture is in its space.
+// There is no normal map: the edges are bevelled in the mesh itself, with its normals hardened beside them, so they
+// stay crisp close up, where a bevel baked into a normal map blurred; and the lines and screw heads tip the normal
+// here.
 // _PaintColor is set per renderer, so the one shared material serves every owner and is never changed.
 // The paint takes a clear coat, a glossy layer over its satin color as on a painted car; the unpainted metal and
 // structure can be made lighter or darker and smoother or rougher as a whole, to match a concept without baking
@@ -27,15 +28,20 @@ Shader "Squadra/DartHull"
         [MainTexture][NoScaleOffset] _BaseMap ("Base color (rgb), paint (a)", 2D) = "white" {}
         [NoScaleOffset] _MetallicGlossMap ("Mask: metallic (r), occlusion (g), light edges (b), smoothness (a)", 2D) = "white" {}
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
-        [NoScaleOffset][Normal] _BumpMap ("Normal map: screw heads", 2D) = "bump" {}
-        _BumpScale ("Screw head depth scale", Range(0, 2)) = 1
-        [NoScaleOffset] _PanelLines ("Panel lines: distance to the nearest, seen from above (r)", 2D) = "white" {}
+        [NoScaleOffset] _PanelLines ("Panel lines (r) and screw heads (g): distance to the nearest, seen from above", 2D) = "white" {}
         _PanelGap ("Panel lines: the gap's width", Range(0, 0.003)) = 0.0009
-        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.06
+        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.04
         _PanelBevel ("Panel lines: each plate's bevelled edge, its width", Range(0, 0.003)) = 0.0007
-        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 1.2
-        _PanelLinePixels ("Panel lines: the narrowest a gap or a bevel is drawn, in pixels", Range(0, 2)) = 1
-        [PerRendererData] _HullDetail ("Panel lines on (the hull alone, set per renderer)", Float) = 0
+        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 1.6
+        _PanelLinePixels ("Panel lines and screw heads: the narrowest one is drawn, in pixels", Range(0, 2)) = 1.5
+        _ScrewSize ("Screw heads: diameter", Range(0, 0.008)) = 0.0044
+        _ScrewColor ("Screw heads: steel", Color) = (0.62, 0.63, 0.65, 1)
+        _ScrewMetallic ("Screw heads: metallic", Range(0, 1)) = 0.7
+        _ScrewSmoothness ("Screw heads: smoothness", Range(0, 1)) = 0.55
+        _ScrewDome ("Screw heads: the dome's slope at its rim", Range(0, 3)) = 0.9
+        _ScrewSocket ("Screw heads: the socket's share of the head", Range(0, 1)) = 0.4
+        _ScrewRing ("Screw heads: the dark ring each sits in, its width", Range(0, 0.002)) = 0.0004
+        [PerRendererData] _HullDetail ("Panel lines and screw heads on (the hull alone, set per renderer)", Float) = 0
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
         _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
         _PaintDepth ("Paint brightness (weathered)", Range(0, 1.5)) = 1
@@ -111,7 +117,6 @@ Shader "Squadra/DartHull"
         // Always on: every Dart look has its maps.
         #define _METALLICSPECGLOSSMAP 1
         #define _OCCLUSIONMAP 1
-        #define _NORMALMAP 1
         // The paint's clear coat; its strength is masked by the paint, so bare areas have none.
         #define _CLEARCOAT 1
         ENDHLSL
@@ -209,6 +214,13 @@ Shader "Squadra/DartHull"
             float _PanelBevel;
             half _PanelBevelSlope;
             float _PanelLinePixels;
+            float _ScrewSize;
+            half4 _ScrewColor;
+            half _ScrewMetallic;
+            half _ScrewSmoothness;
+            half _ScrewDome;
+            half _ScrewSocket;
+            float _ScrewRing;
             half _HullDetail;
 
             // The grain map projected along the model's three axes and blended by how the surface faces them, so it
@@ -271,53 +283,79 @@ Shader "Squadra/DartHull"
             // Golus draws grid lines, so far off they fade instead of flickering; but only by the square root of the
             // share it fills, so a line still reads as a fine dark hairline with its lit edge where a millimetre is half
             // a pixel or less, as at the Showcase's usual sizes. Faded by its share alone, it all but vanishes there.
+            // The screw heads are drawn the same way from the distance to the nearest head's centre: each a steel
+            // dome, its normal tipped outward toward its rim, round a dark socket, sitting in a thin dark ring. A head
+            // smaller than a pixel fades by its share alone, so far off the rows of them don't sparkle.
             // The texture's area in the hull's own space, its left half seen from above (left, bottom, width,
-            // height), and the distance its white stands for: panel_lines.py's FIELD_AREA and FIELD_RANGE.
+            // height), and the distances its white stands for: panel_lines.py's FIELD_AREA, FIELD_RANGE and
+            // SCREW_RANGE.
             static const float4 PanelLineArea = float4(-0.53, 0.0, 1.06, 0.33125);
             static const float PanelLineRange = 0.002;
-            // The hull's faces take the lines where they face up this much (build_dart.py's DETAIL_FACING): the
-            // walls and the steep sides stay plain. Its top faces -Z in its own space.
+            static const float ScrewRange = 0.004;
+            // The hull's faces take the detail where they face up this much: the walls and the steep sides stay plain.
+            // Its top faces -Z in its own space.
             static const float2 PanelLineFacing = float2(0.3, 0.5);
 
-            struct PanelLine
+            struct HullDetail
             {
-                half gap;           // 1 in the gap
+                half gap;           // 1 in a panel line's gap
                 half bevel;         // 1 on a plate's bevelled edge
                 float3 awayOS;      // across the line, away from it, in the hull's space
+                half head;          // 1 on a screw head
+                half dark;          // 1 in a screw head's socket and in the ring round it
+                float3 domeOS;      // the head's dome: how far its normal tips outward, in the hull's space
             };
 
-            PanelLine SamplePanelLine(float3 positionOS, half3 surfaceOS)
+            HullDetail SampleHullDetail(float3 positionOS, half3 surfaceOS)
             {
-                PanelLine panel = (PanelLine)0;
+                HullDetail detail = (HullDetail)0;
                 // The same on every pixel of a renderer, so the derivatives and the samples below stay defined.
                 if (_HullDetail < 0.5)
-                    return panel;
+                    return detail;
                 half facing = smoothstep(PanelLineFacing.x, PanelLineFacing.y, -surfaceOS.z);
 
                 // The left half, mirrored to the right.
-                float side = positionOS.y < 0.0 ? -1.0 : 1.0;
+                float2 mirror = float2(1.0, positionOS.y < 0.0 ? -1.0 : 1.0);
                 float2 uv = (float2(positionOS.x, abs(positionOS.y)) - PanelLineArea.xy) / PanelLineArea.zw;
-                float nearest = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv).r * PanelLineRange;
                 float2 texel = _PanelLines_TexelSize.xy;
-                float2 rise = float2(
-                    SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(texel.x, 0.0)).r
-                        - SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv - float2(texel.x, 0.0)).r,
-                    SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(0.0, texel.y)).r
-                        - SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv - float2(0.0, texel.y)).r);
-                float2 away = rise * float2(1.0, side) / max(length(rise), 1e-6);
-                panel.awayOS = float3(away, 0.0);
+                float2 here = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv).rg;
+                float2 east = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(texel.x, 0.0)).rg;
+                float2 west = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv - float2(texel.x, 0.0)).rg;
+                float2 north = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(0.0, texel.y)).rg;
+                float2 south = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv - float2(0.0, texel.y)).rg;
 
-                // How far a pixel reaches across the line, in the hull's units.
+                // The lines. How far a pixel reaches across a line, in the hull's units.
+                float nearest = here.r * PanelLineRange;
+                float2 rise = float2(east.r - west.r, north.r - south.r);
+                float2 away = rise * mirror / max(length(rise), 1e-6);
+                detail.awayOS = float3(away, 0.0);
                 float reach = max(abs(dot(ddx(positionOS.xy), away)) + abs(dot(ddy(positionOS.xy), away)), 1e-6);
                 float narrowest = reach * _PanelLinePixels;
                 float gap = _PanelGap * 0.5;
                 float drawnGap = max(gap, narrowest * 0.5);
-                panel.gap = half(saturate((drawnGap - nearest) / reach + 0.5) * sqrt(gap / drawnGap) * facing);
+                detail.gap = half(saturate((drawnGap - nearest) / reach + 0.5) * sqrt(gap / drawnGap) * facing);
                 float drawnBevel = max(_PanelBevel, narrowest);
                 float edge = drawnGap + drawnBevel;
-                panel.bevel = half(saturate((nearest - drawnGap) / reach + 0.5) * saturate((edge - nearest) / reach + 0.5)
+                detail.bevel = half(saturate((nearest - drawnGap) / reach + 0.5) * saturate((edge - nearest) / reach + 0.5)
                     * sqrt(_PanelBevel / drawnBevel) * facing);
-                return panel;
+
+                // The screw heads, the same way from the nearest centre outward.
+                float centre = here.g * ScrewRange;
+                float2 riseOut = float2(east.g - west.g, north.g - south.g);
+                float2 outward = riseOut * mirror / max(length(riseOut), 1e-6);
+                float reachOut = max(abs(dot(ddx(positionOS.xy), outward)) + abs(dot(ddy(positionOS.xy), outward)), 1e-6);
+                float radius = _ScrewSize * 0.5;
+                float drawnRadius = max(radius, reachOut * _PanelLinePixels * 0.5);
+                float shown = radius / drawnRadius * facing;
+                half within = half(saturate((drawnRadius - centre) / reachOut + 0.5));
+                float ring = max(_ScrewRing, reachOut * 0.5);
+                half inRing = half(saturate((drawnRadius + ring - centre) / reachOut + 0.5)) - within;
+                float socket = radius * _ScrewSocket;
+                half inSocket = half(saturate((socket - centre) / reachOut + 0.5) * saturate(socket * 2.0 / reachOut));
+                detail.head = half(within * shown);
+                detail.dark = half(max(inRing * _ScrewRing / ring, inSocket) * shown);
+                detail.domeOS = float3(outward, 0.0) * (_ScrewDome * saturate(centre / radius) * detail.head);
+                return detail;
             }
 
             // The paint's mean tone in the base map (Art/Darts/dart_finish.py), from which _PaintFade greys it.
@@ -387,13 +425,11 @@ Shader "Squadra/DartHull"
                 surfaceData.clearCoatMask *= paint * (1.0 - wear);
                 surfaceData.alpha = half(1.0);
 
-                // The normal with the normal map's grooves and screw heads on it.
                 InputData inputData;
                 InitializeInputData(input, surfaceData.normalTS, inputData);
 
                 // The grain: a material's fine surface and its slight unevenness in tone and gloss, without which
-                // every surface reads as plastic. Deeper on the bare metal than under the paint; laid over the
-                // grooves, not in their place.
+                // every surface reads as plastic. Deeper on the bare metal than under the paint.
                 Grain grain = SampleGrain(TransformWorldToObject(input.positionWS),
                     normalize(TransformWorldToObjectNormal(inputData.normalWS)),
                     lerp(_GrainNormal, _GrainPaintNormal, paint));
@@ -403,15 +439,21 @@ Shader "Squadra/DartHull"
                 surfaceData.smoothness = saturate(surfaceData.smoothness + glossShift);
                 surfaceData.clearCoatSmoothness = saturate(surfaceData.clearCoatSmoothness + glossShift);
                 // The panel lines: the gap dark and dull, and each plate's edge bevelled down to it, the normal tipped
-                // toward the line over the bevel.
+                // toward the line over the bevel. The screw heads: steel over the paint and the frame alike, domed,
+                // each round a dark socket and in a thin dark ring.
                 float3 hullOS = TransformWorldToObject(input.positionWS);
-                PanelLine panelLine = SamplePanelLine(hullOS, normalize(TransformWorldToObjectNormal(input.normalWS)));
-                surfaceData.albedo *= lerp(half(1.0), _PanelGapShade, panelLine.gap);
-                surfaceData.smoothness *= 1.0 - 0.7 * panelLine.gap;
-                surfaceData.clearCoatMask *= 1.0 - panelLine.gap;
+                HullDetail detail = SampleHullDetail(hullOS, normalize(TransformWorldToObjectNormal(input.normalWS)));
+                surfaceData.albedo = lerp(surfaceData.albedo, _ScrewColor.rgb, detail.head);
+                surfaceData.metallic = lerp(surfaceData.metallic, _ScrewMetallic, detail.head);
+                surfaceData.smoothness = lerp(surfaceData.smoothness, _ScrewSmoothness, detail.head);
+                half dark = max(detail.gap, detail.dark);
+                surfaceData.albedo *= lerp(half(1.0), _PanelGapShade, dark);
+                surfaceData.smoothness *= 1.0 - 0.7 * dark;
+                surfaceData.clearCoatMask *= (1.0 - dark) * (1.0 - detail.head);
                 float3 tippedOS = grain.normalOS;
-                float3 across = panelLine.awayOS - tippedOS * dot(tippedOS, panelLine.awayOS);
-                tippedOS = normalize(tippedOS - across * (_PanelBevelSlope * panelLine.bevel));
+                float3 across = detail.awayOS - tippedOS * dot(tippedOS, detail.awayOS);
+                tippedOS = normalize(tippedOS - across * (_PanelBevelSlope * detail.bevel));
+                tippedOS = normalize(tippedOS + detail.domeOS - tippedOS * dot(tippedOS, detail.domeOS));
                 inputData.normalWS = normalize(TransformObjectToWorldNormal(tippedOS));
 
                 // The main engine's bell lit from inside by its burning core, as tempered steel shows it: bronze toward
@@ -432,7 +474,7 @@ Shader "Squadra/DartHull"
                         * (0.15 + 0.85 * depth * depth));
                 }
 
-                // Widened where the normal turns within a pixel: at the bevels, and at the grooves' walls.
+                // Widened where the normal turns within a pixel: at the bevels, the panel lines' and the screw heads'.
                 surfaceData.smoothness = SpecularAntialiased(surfaceData.smoothness, inputData.normalWS);
                 surfaceData.clearCoatSmoothness = SpecularAntialiased(surfaceData.clearCoatSmoothness,
                     inputData.normalWS);
