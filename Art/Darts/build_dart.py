@@ -1361,8 +1361,12 @@ def bake_quantity(n, index, quantity, detail):
     line, light, head, socket = detail_channels(n, detail)
     painted = index == PAINT
     if quantity == "paint":
-        # A screw head on the paint keeps part of it: the concept paints it as the blue dulled toward grey.
-        return n.math("MULTIPLY_ADD", head, -(1.0 - SCREW_PAINT), 1.0) if painted else 0.0
+        # A screw head on the paint keeps part of it: the concept paints it as the blue dulled toward grey. A line's
+        # lip is the paint rubbed thin along a plate's edge.
+        if not painted:
+            return 0.0
+        kept = n.math("MULTIPLY_ADD", head, -(1.0 - SCREW_PAINT), 1.0)
+        return n.math("MAXIMUM", n.math("MULTIPLY_ADD", light, -LIP_RUBBED, kept), 0.0)
     if index == HEAT_RIM:
         # Bronze to a bluish purple round the engine's rim, as hot steel tempers.
         color = n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
@@ -1389,26 +1393,35 @@ DETAIL_MAP = os.path.join(HERE, "detail-map-model.json")
 # Every line and point of the model's map is drawn. What the model builds as geometry instead (the tail grilles,
 # the wing grilles, the blocks, the hatch, the blue wing panel's outline, A_WING_PANEL) is only marked there with a
 # ring and a note, so no list of numbers is kept here: the editor renumbers the map when it closes a gap.
-# Lines are drawn as the concept draws them: a dark line with a lighter one beside it, like a break in the metal
-# catching the light. On the grey frame both show (how much darker, how much lighter); on the paint the dark line
-# is a faint hairline. The light line lies toward the centre line and the tail, on both sides alike.
-LINE_WIDTH = 0.0020          # about 7 pixels at the closest zoom
-LIGHT_WIDTH = 0.0016
-LIGHT_OFFSET = (-0.0008, -0.0016)   # from the dark line, on the left side (+y); mirrored on the right
-LINE_ON_METAL = (0.45, 0.35)
-LINE_ON_PAINT = (0.22, 0.08)
-# Screw heads: on the paint, the blue dulled toward grey (SCREW_ON_PAINT, keeping SCREW_PAINT of the paint); on the
-# grey, a little lighter than the frame; and a darker socket in the centre.
-SCREW_ON_PAINT = (0.30, 0.30, 0.32)
-SCREW_PAINT = 0.5
-SCREW_LIFT = 0.3
-SOCKET_SHARE = 0.4           # the socket's share of the head's diameter
-SOCKET_DARKEN = 0.5
+# Lines are drawn as the finish concepts draw them: a thin, nearly black gap between two plates, and right beside
+# it a light lip where one plate's edge catches the light (how much darker, how much lighter). On the paint the lip
+# is the paint rubbed thin along the plate's edge (LIP_RUBBED of it gone), so the lighter metal shows through: a
+# lighter base color alone can't lighten the owner's paint past its own shade. Softer or wider, a line reads as a
+# smudge rather than a cut. The lip runs along its line, right beside it, on the side toward the centre line and
+# the tail (LIGHT_SIDE, on both sides alike); a line that turns toward that direction slides its lip under itself
+# over LIGHT_TURN of the cosine, so a ring's lip fades out where it changes side instead of jumping.
+# Each is at least two of the atlas's texels wide (a texel is about 0.8 mm on the paint): narrower, a line steps
+# from texel to texel and reads as a row of beads up close.
+LINE_WIDTH = 0.0016          # about 6 pixels at the closest zoom
+LIGHT_WIDTH = 0.0018
+LIGHT_SIDE = (-0.41, -0.91)  # on the left side (+y); mirrored on the right
+LIGHT_TURN = 0.3
+LINE_ON_METAL = (0.7, 0.4)
+LINE_ON_PAINT = (0.8, 0.35)
+LIP_RUBBED = 0.3
+# Screw heads, bolts as the finish concepts draw them: on the paint, steel with a trace of the blue left on it
+# (SCREW_ON_PAINT, keeping SCREW_PAINT of the paint); on the grey, lighter than the frame; and a dark socket in the
+# centre, so each reads as a ring round a hole rather than a dot.
+SCREW_ON_PAINT = (0.42, 0.43, 0.45)
+SCREW_PAINT = 0.2
+SCREW_LIFT = 0.45
+SOCKET_SHARE = 0.5           # the socket's share of the head's diameter
+SOCKET_DARKEN = 0.8
 # The relief the normal map carries: each line a groove, each screw head a low dome with its socket a dip in it.
 # A groove's walls slope by up to GROOVE_DEPTH / GROOVE_HALF_WIDTH * pi / 2, about 35 degrees, so one wall faces
 # the light and the other turns from it, as a cut in metal does.
-GROOVE_DEPTH = 0.0005
-GROOVE_HALF_WIDTH = 0.0011
+GROOVE_DEPTH = 0.00036
+GROOVE_HALF_WIDTH = 0.0008
 SCREW_DOME = 0.0004
 SOCKET_DEPTH = 0.0004
 SLOPE_OFFSET = 0.5           # how the slopes are kept positive in the relief image
@@ -1479,7 +1492,7 @@ def detail_picture():
     for feature in features:
         sides = (1, -1) if feature.get("mirror", True) else (1,)
         for sign in sides:
-            ox, oy = LIGHT_OFFSET[0], sign * LIGHT_OFFSET[1]
+            side_x, side_y = LIGHT_SIDE[0], sign * LIGHT_SIDE[1]
             for path in feature.get("paths", []) + ([feature["path"]] if "path" in feature else []):
                 points = [model(p) for p in path]
                 for a, b in zip(points, points[1:]):
@@ -1487,6 +1500,12 @@ def detail_picture():
                     where, distance = segment(a, b, max(LINE_WIDTH / 2, GROOVE_HALF_WIDTH))
                     cover(0, where, distance, LINE_WIDTH / 2)
                     groove(where, distance)
+                    # The lip beside the line, square to it.
+                    length = max(np.hypot(b[0] - a[0], b[1] - a[1]), 1e-9)
+                    nx, ny = (a[1] - b[1]) / length, (b[0] - a[0]) / length
+                    shift = (LINE_WIDTH + LIGHT_WIDTH) / 2 * np.clip((nx * side_x + ny * side_y) / LIGHT_TURN,
+                                                                     -1.0, 1.0)
+                    ox, oy = nx * shift, ny * shift
                     cover(1, *segment((a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy), LIGHT_WIDTH / 2),
                           LIGHT_WIDTH / 2)
             head = feature.get("size", 5) / scale / 2

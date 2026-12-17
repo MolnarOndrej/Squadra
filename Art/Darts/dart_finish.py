@@ -313,9 +313,9 @@ def compose(baked, markings):
         reach = hole + 0.005 + 0.018 * rays
         scorch = (1.0 - smoothstep(hole + 0.001, reach, distance)) * (np.abs(nrm[:, 2]) > 0.5)
         grime += 0.85 * scorch * (kind == PAINT)
-    # Dirt worked into every groove, so the panel lines read dark as the concept's do: on the paint the drawn
-    # line alone is a faint hairline, the groove's shading only showing where the light falls across it.
-    grime += 0.75 * smoothstep(0.02, 0.10, groove_wall) * worn
+    # A little dirt worked into every groove. Only a little: the drawn line is the dark gap itself, and more dirt
+    # spreads past it as a smudge, softening the line the concept draws crisp.
+    grime += 0.3 * smoothstep(0.02, 0.10, groove_wall) * worn
     soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
     # Not over the collar and the bell's tempered steel, which the concept keeps bright.
     grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2)) * (1.0 - bell)
