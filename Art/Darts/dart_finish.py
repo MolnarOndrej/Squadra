@@ -106,6 +106,56 @@ def smoothstep(edge0, edge1, x):
     return t * t * (3.0 - 2.0 * t)
 
 
+def hash01(values, seed):
+    """A repeatable value in [0, 1) for each whole number."""
+    return _hash(values, values * 0 + 7, values * 0 + 13, seed)
+
+
+# The panels: the upward paint seen from above on a grid this fine, and how far a groove's wall is widened to close
+# its middle, where the groove's floor is flat and the normal map reads as flat surface.
+PANEL_AREA = (-0.54, -0.36)
+PANEL_CELL = 0.001
+PANEL_GRID = (720, 1080)
+PANEL_FACING = 0.3
+
+
+def panels(pos, nrm, paint_up, groove):
+    """Which panel each upward-facing painted texel lies on, as a whole number, or -1: the stretches of paint the
+    grooves and the paint's edges close off, found on the grid seen from above. A panel the grooves don't quite
+    close runs on into the next, and so takes one shade with it."""
+    rows = ((pos[:, 1] - PANEL_AREA[1]) / PANEL_CELL).astype(np.int64)
+    cols = ((pos[:, 0] - PANEL_AREA[0]) / PANEL_CELL).astype(np.int64)
+    inside = paint_up & (rows >= 1) & (rows < PANEL_GRID[0] - 1) & (cols >= 1) & (cols < PANEL_GRID[1] - 1)
+    painted = np.zeros(PANEL_GRID, bool)
+    wall = np.zeros(PANEL_GRID, bool)
+    painted[rows[inside], cols[inside]] = True
+    wall[rows[inside & groove], cols[inside & groove]] = True
+    closed = wall.copy()
+    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+        closed |= np.roll(np.roll(wall, dr, 0), dc, 1)
+    free = painted & ~closed
+    # Each free cell takes the smallest index among the free cells it reaches: spread to the neighbours, then
+    # jump along the indices already taken, until nothing changes.
+    index = np.arange(free.size, dtype=np.int64).reshape(PANEL_GRID)
+    labels = np.where(free, index, free.size)
+    while True:
+        spread = labels.copy()
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            neighbour = np.roll(np.roll(labels, dr, 0), dc, 1)
+            spread = np.where(free, np.minimum(spread, neighbour), spread)
+        flat = spread.ravel()
+        jumped = np.where(free.ravel(), flat[np.minimum(flat, free.size - 1)], free.size)
+        jumped = np.where(free.ravel(), np.minimum(flat, jumped), free.size).reshape(PANEL_GRID)
+        if np.array_equal(jumped, labels):
+            break
+        labels = jumped
+    # A texel on a groove's wall takes the panel of the cell it lies on, or none.
+    result = np.full(len(pos), -1, np.int64)
+    found = labels[rows[inside], cols[inside]]
+    result[np.nonzero(inside)[0]] = np.where(found < free.size, found, -1)
+    return result
+
+
 # ---------------------------------------------------------------------------------------------------------
 # The finish
 
@@ -142,15 +192,21 @@ def compose(baked, markings):
     edge = np.clip(baked["edge_distance"][rows, cols].astype(np.float32) / WEAR_REACH, 0.0, 1.0)
     worn = np.isin(kind, WORN)
     metal = worn & (kind != PAINT)
-
-    # The paint's tone: a soft unevenness from panel to panel and within each, and a little lighter and more
-    # faded where it faces up, toward the light it has stood in.
-    tone = np.ones(len(pos), np.float32)
-    broad = fbm(pos, 3.5, 11, 2)
-    fine = fbm(pos, 16.0, 23, 2)
+    # The grooves: where the normal map tips the surface, on their walls (and round the screw heads).
+    relief = baked["relief"][rows, cols, :2].astype(np.float32) - 0.5
+    groove_wall = np.hypot(relief[:, 0], relief[:, 1])
     up = np.clip(nrm[:, 2], 0.0, 1.0)
+
+    # The paint's tone, as the concept paints it: each panel a shade of its own, as panels painted and touched up
+    # at different times are, and uneven within it, lighter where it faces up, toward the light it has stood in.
+    # One even blue over the whole hull reads as a toy's.
+    tone = np.ones(len(pos), np.float32)
+    broad = smoothstep(0.30, 0.70, fbm(pos, 3.5, 11, 2))
+    fine = fbm(pos, 16.0, 23, 2)
+    panel = panels(pos, nrm, (kind == PAINT) & (nrm[:, 2] >= PANEL_FACING), groove_wall > 0.04)
+    shade = np.where(panel >= 0, hash01(np.maximum(panel, 0), 125), 0.5)
     # The paint's base color is white, so its tone only darkens: it stays at or below 1.
-    paint_tone = 0.76 + 0.21 * broad + 0.05 * (fine - 0.5) + 0.02 * up
+    paint_tone = 0.80 + 0.18 * (shade - 0.5) + 0.14 * (broad - 0.5) + 0.06 * (fine - 0.5) + 0.03 * up
     # The bare metal, as the concept paints its frame: worked gunmetal, uneven in broad patches, brushed in fine
     # streaks along the length, and stained a warm brown here and there where heat and dirt have dulled it. Even
     # in tone, it reads as grey plastic.
@@ -212,21 +268,25 @@ def compose(baked, markings):
     chips = fbm(pos, 230.0, 59, 3)
     runs = smoothstep(0.36, 0.56, fbm(pos, 45.0, 57, 2))
     wear = smoothstep(0.54, 0.60, close * amount * runs + 0.55 * (chips - 0.5))
+    # Scuffs and fine scratches over the open paint, the scratches along the airflow, in patches: the paint
+    # rubbed lighter and duller, not bared. Bared to bright metal, lines this thin catch the light as white
+    # specks that flicker as the Dart moves.
     scuffs = smoothstep(0.74, 0.80, fbm(pos, 70.0, 61, 3)) * smoothstep(0.62, 0.78, fbm(pos, 5.0, 67, 2)) * up
-    wear = np.maximum(wear, 0.7 * scuffs * (kind == PAINT))
-    # Fine scratches over the open paint, along the airflow, in patches: lines in the Showcase's close views, and
-    # in Dodge Practice, too fine to see one by one, only the paint a little lighter where they gather.
     scratches = smoothstep(0.78, 0.84, value_noise(pos, (30.0, 420.0, 420.0), 91)) * smoothstep(0.45, 0.75,
                                                                                                 fbm(pos, 6.0, 93, 2))
-    wear = np.maximum(wear, 0.35 * scratches * up * (kind == PAINT))
+    rubbed = np.maximum(0.8 * scuffs, 0.6 * scratches * up) * (kind == PAINT)
     # The bare metal's own edges polished bright by handling, in a thin line broken here and there, as the
     # concept's armour shows them (on metal a line reads as polish, not as an outline drawn round a painted
     # part), and scratches crossing its faces every way.
     polish = smoothstep(0.85, 0.98, 1.0 - edge) * smoothstep(0.45, 0.65, fbm(pos, 40.0, 109, 2))
     across = np.maximum(value_noise(pos, (420.0, 30.0, 420.0), 111), value_noise(pos, (30.0, 420.0, 420.0), 113))
     metal_scratches = smoothstep(0.80, 0.86, across) * smoothstep(0.40, 0.70, fbm(pos, 7.0, 115, 2))
-    wear = np.maximum(wear, metal * np.maximum(polish, 0.3 * metal_scratches))
+    wear = np.maximum(wear, 0.7 * polish * metal)
     wear *= worn
+    # Rubbed and scratched: lighter in tone, duller in gloss.
+    rubbed = np.maximum(rubbed, 0.5 * metal_scratches * metal)
+    tone = np.where(kind == PAINT, np.minimum(tone + 0.16 * rubbed, 1.0), tone * (1.0 + 0.35 * rubbed))
+    gloss -= 0.12 * rubbed
 
     # Grime: dirt gathered in the recesses and along the foot of every step, uneven; faint streaks running back
     # over the top faces from the nose; soot behind the engine's bell and round the muzzles.
@@ -253,6 +313,9 @@ def compose(baked, markings):
         reach = hole + 0.005 + 0.018 * rays
         scorch = (1.0 - smoothstep(hole + 0.001, reach, distance)) * (np.abs(nrm[:, 2]) > 0.5)
         grime += 0.85 * scorch * (kind == PAINT)
+    # Dirt worked into every groove, so the panel lines read dark as the concept's do: on the paint the drawn
+    # line alone is a faint hairline, the groove's shading only showing where the light falls across it.
+    grime += 0.75 * smoothstep(0.02, 0.10, groove_wall) * worn
     soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
     # Not over the collar and the bell's tempered steel, which the concept keeps bright.
     grime += 0.55 * soot * (0.6 + 0.6 * fbm(pos, 40.0, 83, 2)) * (1.0 - bell)

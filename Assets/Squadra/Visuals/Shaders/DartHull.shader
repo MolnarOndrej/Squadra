@@ -30,6 +30,7 @@ Shader "Squadra/DartHull"
         _PaintDepth ("Paint brightness (weathered)", Range(0, 1.5)) = 1
         _PaintGrey ("Paint greyed (weathered)", Range(0, 1)) = 0
         _PaintGreyTint ("The grey it fades toward, at the paint's lightness", Color) = (1, 1, 1, 1)
+        _PaintFade ("Lighter paint greyer, darker deeper, by", Range(0, 5)) = 0
         [PerRendererData] _EngineHeat ("Engine heat (the engine's own, set each frame)", Float) = 0
         _BellGlow ("Engine bell glow", Range(0, 8)) = 1.5
         _BellRimColor ("Engine bell toward the rim (bronze)", Color) = (0.9, 0.45, 0.18, 1)
@@ -151,6 +152,7 @@ Shader "Squadra/DartHull"
             half _PaintDepth;
             half _PaintGrey;
             half4 _PaintGreyTint;
+            half _PaintFade;
             float _EngineHeat;
             half _BellGlow;
             half4 _BellRimColor;
@@ -241,6 +243,9 @@ Shader "Squadra/DartHull"
                 return half(RoughnessToPerceptualSmoothness(sqrt(squared)));
             }
 
+            // The paint's mean tone in the base map (Art/Darts/dart_finish.py), from which _PaintFade greys it.
+            static const half PaintToneMean = 0.83;
+
             // URP's Lit fragment, with the paint laid on the surface before it is lit.
             void DartHullFragment(
                 Varyings input
@@ -262,7 +267,11 @@ Shader "Squadra/DartHull"
                 // violet.
                 half3 paintColor = _PaintColor.rgb;
                 half paintLightness = dot(paintColor, half3(0.2126, 0.7152, 0.0722));
-                paintColor = lerp(paintColor, paintLightness * _PaintGreyTint.rgb, _PaintGrey) * _PaintDepth;
+                // And not alike all over: where the finish made the paint lighter than its mean (a panel, a patch
+                // that stood longer in the light) it has faded greyer, as paint does, and where darker it is fresher
+                // and deeper. One saturation over every panel reads as a toy's.
+                half greyed = saturate(_PaintGrey + _PaintFade * (surfaceData.albedo.g - PaintToneMean));
+                paintColor = lerp(paintColor, paintLightness * _PaintGreyTint.rgb, greyed) * _PaintDepth;
                 surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
                     paintColor, paint);
                 // The paint's smoothness takes Lit's own scale; the bare metal and structure have a scale of their
