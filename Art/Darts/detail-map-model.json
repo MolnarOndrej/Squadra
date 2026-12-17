@@ -11,7 +11,7 @@
   {
    "n": 1,
    "name": "wing plates",
-   "note": "the blue wing split into plates as the finish concepts do: a border strip along the trailing side and the grille, another along the leading edge's frame, a seam between the 07 and the port, one ahead of NO STEP closing the port's plate, and seams square to the leading edge that carry the frame plates' joints across to the spine.",
+   "note": "the blue wing split into plates as the finish concepts do: a border strip along the trailing side and the grille, another along the leading edge's frame, a seam between the 07 and the port, one ahead of NO STEP closing the port's plate, and seams square to the leading edge. Each seam that reaches the leading edge runs on through the border strip and across the grey frame to its edge, as the plates' joints do in the finish concepts; the one between the 07 and the port also meets the frame line (8) that crosses the tail's frame toward the fin, and the one ahead of NO STEP runs back through the trailing strip and across the grey ledge by the grille (18).",
    "paths": [
     [
      [
@@ -79,28 +79,32 @@
     ],
     [
      [
-      302.3,
-      301.0
+      297.0,
+      320.5
      ],
      [
       430.8,
       237.9
-     ]
-    ],
-    [
-     [
-      550.6,
-      419.7
      ],
      [
-      638.2,
-      318.1
+      489.4,
+      201.7
      ]
     ],
     [
      [
-      794.0,
-      368.0
+      519.1,
+      456.2
+     ],
+     [
+      668.2,
+      283.3
+     ]
+    ],
+    [
+     [
+      805.6,
+      342.6
      ],
      [
       748.7,
@@ -109,8 +113,8 @@
     ],
     [
      [
-      955.8,
-      400.4
+      960.3,
+      378.5
      ],
      [
       939.5,
@@ -176,12 +180,12 @@
      239.5
     ],
     [
-     290.5,
-     294.5
+     297.9,
+     307.1
     ],
     [
-     300.5,
-     311.8
+     308.9,
+     326.1
     ],
     [
      321.7,
@@ -196,8 +200,8 @@
      426.5
     ],
     [
-     443.0,
-     235.9
+     454.3,
+     240.9
     ],
     [
      632.4,
@@ -237,7 +241,7 @@
   {
    "n": 8,
    "name": "frame lines",
-   "note": "fine lines across the grey frame where it bends (wingtip, fin, the leading edge's step, the leading edge ahead of it), and one along the tip's frame from the fin's line up past the wingtip screw to the tip's corner; with the fin's line and the plate's edge it closes a thin triangle.",
+   "note": "fine lines across the grey frame where it bends (wingtip, fin, the leading edge's step; those that reach the blue carried on through its border strip), and one along the tip's frame from the fin's line up past the wingtip screw to the tip's corner; with the fin's line and the plate's edge it closes a thin triangle. None runs along the blue's own edge, which is already a step in the model: drawn on it too, the edge read as a heavy outline.",
    "paths": [
     [
      [
@@ -245,8 +249,8 @@
       180.5
      ],
      [
-      159.8,
-      177
+      173.1,
+      176.3
      ]
     ],
     [
@@ -281,8 +285,8 @@
     ],
     [
      [
-      423,
-      202.5
+      411.3,
+      211.3
      ],
      [
       451.5,
@@ -290,20 +294,6 @@
      ]
     ],
     [
-     [
-      641,
-      269.5
-     ],
-     [
-      625,
-      296
-     ]
-    ],
-    [
-     [
-      362.5,
-      431.5
-     ],
      [
       297,
       320.5
@@ -321,23 +311,11 @@
       271
      ],
      [
-      195,
-      271
-     ],
-     [
       170,
       278.7
      ]
     ],
     [
-     [
-      297,
-      320.5
-     ],
-     [
-      285,
-      298.5
-     ],
      [
       285,
       298.5
@@ -557,7 +535,7 @@
   {
    "n": 19,
    "name": "frame plates",
-   "note": "lines across the leading edge's frame, square to it, that split it into plates as the finish concepts do: near the tip, at the inner corner where the frame narrows, and ahead of it toward the gun; with the step's line (8) and the one behind the gun bay (8), six plates a side; the wing's seams (1) carry two of these joints across the blue.",
+   "note": "a line across the leading edge's frame near the tip, square to it and carried through the blue border strip; the frame's other joints are the wing's seams (1) run on across it, the step's line (8) and the one behind the gun bay (8).",
    "paths": [
     [
      [
@@ -565,28 +543,8 @@
       88.6
      ],
      [
-      241.3,
-      109.1
-     ]
-    ],
-    [
-     [
-      805.6,
-      342.6
-     ],
-     [
-      797.5,
-      360.4
-     ]
-    ],
-    [
-     [
-      960.3,
-      378.5
-     ],
-     [
-      957.5,
-      392.2
+      235.3,
+      122.4
      ]
     ]
    ]

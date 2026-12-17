@@ -91,9 +91,9 @@ Material:
     - _PanelBevel: 0.001
     - _PanelBevelSlope: 2
     - _PanelGap: 0.0012
-    - _PanelGapShade: 0.03
-    - _PanelLineFade: 0.25
-    - _PanelLinePixels: 2
+    - _PanelGapShade: 0.08
+    - _PanelLineFade: 0.5
+    - _PanelLinePixels: 1.25
     - _Parallax: 0.005
     - _ScratchCell: 0.007
     - _ScratchDensity: 0.7
