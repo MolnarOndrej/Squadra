@@ -16,6 +16,8 @@
 // the maps again.
 // _GrainMap (made by Art/Darts/make_grain.py) gives every surface a fine grain and a slight unevenness in tone and
 // gloss, projected from the model's axes; without it each surface has one even gloss and tone and reads as plastic.
+// The bare metal is rubbed with fine bright scratches drawn here (SampleScratches), hashed over each part's surface
+// rather than baked, where a hairline scratch would blur into a smudge close up.
 // _FinishMap (Art/Darts/dart_finish.py) is a working drone's finish: wear (r) taking the paint, the stencils and the
 // clear coat down to bare metal along exposed edges and rubbing the bare metal's edges bright, grime (g), the light
 // stencils (b) and the hazard chevrons' yellow (a). Their colors are set here, so they are tuned without baking;
@@ -42,6 +44,16 @@ Shader "Squadra/DartHull"
         _ScrewDome ("Screw heads: the dome's slope at its rim", Range(0, 3)) = 0.9
         _ScrewSocket ("Screw heads: the socket's share of the head", Range(0, 1)) = 0.4
         _ScrewRing ("Screw heads: the dark ring each sits in, its width", Range(0, 0.002)) = 0.0004
+        _ScratchStrength ("Scratches on the bare metal", Range(0, 1)) = 1
+        _ScratchCell ("Scratches: the cell each few are hashed in", Range(0.002, 0.05)) = 0.007
+        _ScratchDensity ("Scratches: the share of the cells' slots that hold one", Range(0, 1)) = 0.7
+        _ScratchLength ("Scratches: the longest", Range(0, 0.05)) = 0.022
+        _ScratchWidth ("Scratches: width", Range(0, 0.001)) = 0.00015
+        _ScratchFade ("Scratches: how much one narrower than a pixel fades (1 by its share)", Range(0, 1)) = 0.5
+        _ScratchPatches ("Scratches: how much more in some patches than others", Range(0, 1)) = 0.7
+        _ScratchColor ("Scratches: the rubbed steel", Color) = (0.8, 0.8, 0.82, 1)
+        _ScratchSmoothness ("Scratches: smoothness", Range(0, 1)) = 0.75
+        _EdgePolish ("Light edges: the bare metal polished smoother by", Range(0, 1)) = 0.25
         [PerRendererData] _HullDetail ("Panel lines and screw heads on (the hull alone, set per renderer)", Float) = 0
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
         _Smoothness ("Paint smoothness scale", Range(0, 1)) = 0.7
@@ -66,7 +78,7 @@ Shader "Squadra/DartHull"
         _StructureMetallic ("Unpainted metallic scale", Range(0, 1)) = 1
         _OcclusionColor ("Occlusion in the color", Range(0, 1)) = 1
         _OcclusionGloss ("Occlusion in the gloss", Range(0, 1)) = 0.5
-        _EdgeLight ("Light edges: unpainted", Range(0, 3)) = 0.8
+        _EdgeLight ("Light edges: unpainted", Range(0, 3)) = 1.2
         _EdgePaintLight ("Light edges: paint", Range(0, 3)) = 0.4
         [NoScaleOffset] _GrainMap ("Grain: normal (rg), speckle (b), mottling (a)", 2D) = "grey" {}
         _GrainScale ("Grain tiles per model unit", Float) = 12
@@ -224,6 +236,16 @@ Shader "Squadra/DartHull"
             half _ScrewSocket;
             float _ScrewRing;
             half _HullDetail;
+            half _ScratchStrength;
+            float _ScratchCell;
+            half _ScratchDensity;
+            float _ScratchLength;
+            float _ScratchWidth;
+            half _ScratchFade;
+            half _ScratchPatches;
+            half4 _ScratchColor;
+            half _ScratchSmoothness;
+            half _EdgePolish;
 
             // The grain map projected along the model's three axes and blended by how the surface faces them, so it
             // needs no UVs, keeps one size over the whole hull and moves with the model.
@@ -258,6 +280,80 @@ Shader "Squadra/DartHull"
                 half mz = SAMPLE_TEXTURE2D(_GrainMap, sampler_GrainMap, uvZ * _MottleScale).a;
                 grain.mottle = dot(half3(mx, my, mz), half3(weights)) - 0.5;
                 return grain;
+            }
+
+            // The scratches: fine lines rubbed bright into the bare metal every which way, as the finish concepts
+            // draw the frame. They are hashed in cells over the surface seen along the axis it faces most, so they
+            // need no UVs and keep one size on every part: a cell holds up to two, each a short segment thinning
+            // toward its ends. Most are short and faint and a few long and bright, and most in a block of cells run
+            // within a few tens of degrees of one way, as a wipe or a tool leaves them; the rest any way. Even in
+            // length, strength and direction, they read as straw. As the panel lines, each is found within the
+            // pixel, so it stays a crisp hairline close up, and narrower than a pixel it is drawn a pixel wide and
+            // fainter (_ScratchFade), so far off the frame shows them as a faint sheen and doesn't sparkle.
+            float3 ScratchHash(float3 p)
+            {
+                // Hoskins's hash without sine: three values in 0..1.
+                p = frac(p * float3(0.1031, 0.1030, 0.0973));
+                p += dot(p, p.yxz + 33.33);
+                return frac((p.xxy + p.yxx) * p.zyx);
+            }
+
+            half SampleScratches(float3 positionOS, float3 normalOS)
+            {
+                float3 facing = abs(normalOS);
+                float2 p;
+                float plane;
+                if (facing.z >= facing.x && facing.z >= facing.y)
+                {
+                    p = positionOS.xy;
+                    plane = 0.0;
+                }
+                else if (facing.y >= facing.x)
+                {
+                    p = positionOS.xz;
+                    plane = 1.0;
+                }
+                else
+                {
+                    p = positionOS.zy;
+                    plane = 2.0;
+                }
+                p /= _ScratchCell;
+                float2 dx = ddx(p);
+                float2 dy = ddy(p);
+                float2 cell = floor(p);
+                float width = _ScratchWidth / _ScratchCell;
+                float longest = 0.5 * _ScratchLength / _ScratchCell;
+                half strongest = 0.0;
+                [unroll] for (int j = -1; j <= 1; j++)
+                {
+                    [unroll] for (int i = -1; i <= 1; i++)
+                    {
+                        [unroll] for (int k = 0; k < 2; k++)
+                        {
+                            float2 c = cell + float2(i, j);
+                            float3 h = ScratchHash(float3(c, plane * 7.0 + k * 3.0 + 1.0));
+                            if (h.z >= _ScratchDensity)
+                                continue;
+                            float3 g = ScratchHash(h * 113.0 + c.yxx);
+                            float way = ScratchHash(float3(floor(c / 6.0), plane + 50.0)).x * 3.1416;
+                            float angle = h.x < 0.7 ? way + (g.z - 0.5) * 0.9 : g.z * 6.2832;
+                            float2 along = float2(cos(angle), sin(angle));
+                            float2 across = float2(-along.y, along.x);
+                            float halfLength = longest * (0.2 + 0.8 * frac(h.x * 7.13) * frac(h.x * 7.13));
+                            float2 offset = p - (c + g.xy);
+                            float t = clamp(dot(offset, along), -halfLength, halfLength);
+                            float away = length(offset - along * t);
+                            float reach = max(abs(dot(dx, across)) + abs(dot(dy, across)), 1e-6);
+                            float drawn = max(width, reach);
+                            float taper = 1.0 - (t / halfLength) * (t / halfLength);
+                            half cover = half(saturate((0.5 * drawn * taper - away) / reach + 0.5)
+                                * pow(width / drawn, _ScratchFade) * (0.15 + 0.85 * h.y * h.y * h.y));
+                            strongest = max(strongest, cover);
+                        }
+                    }
+                }
+                return strongest;
             }
 
             // Specular antialiasing, as HDRP's geometric normal filtering (Kaplanyan and Hoffman 2016): where the
@@ -441,6 +537,15 @@ Shader "Squadra/DartHull"
                 half glossShift = 2.0 * uneven * (grain.speckle * _GrainSmoothness + grain.mottle * _MottleSmoothness);
                 surfaceData.smoothness = saturate(surfaceData.smoothness + glossShift);
                 surfaceData.clearCoatSmoothness = saturate(surfaceData.clearCoatSmoothness + glossShift);
+                // The scratches and the polished edges, on the bare metal and where the paint is worn through to
+                // it; more scratches in some patches than others, after the grain's broad mottling.
+                half bare = saturate(1.0 - paint + wear);
+                half patches = saturate(1.0 + _ScratchPatches * (4.0 * grain.mottle - 0.5));
+                half scratch = SampleScratches(TransformWorldToObject(input.positionWS),
+                    normalize(TransformWorldToObjectNormal(input.normalWS))) * bare * patches * _ScratchStrength;
+                surfaceData.albedo = lerp(surfaceData.albedo, _ScratchColor.rgb, scratch);
+                surfaceData.smoothness = lerp(surfaceData.smoothness, _ScratchSmoothness, scratch);
+                surfaceData.smoothness = saturate(surfaceData.smoothness + mask.b * bare * _EdgePolish);
                 // The panel lines: the gap dark and dull, and each plate's edge bevelled down to it, the normal tipped
                 // toward the line over the bevel. The screw heads: steel over the paint and the frame alike, domed,
                 // each round a dark socket and in a thin dark ring.
