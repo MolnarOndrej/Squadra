@@ -242,7 +242,7 @@ A_LEDGE_FLAT_FROM = 0.260    # from here to the nose the ledges' top is a flat p
 A_LEDGE_TOP = 0.0025
 A_EDGE_BAND = 0.006          # a band of faces round the wing's edge, the chamfer under it
 A_PANEL_DEPTH = 0.0025       # how deep the blue panels' pockets go into the grey frame
-A_PANEL_RAISE = 0.055        # how far the panels stand above the frame, as a share of the wing's thickness
+A_PANEL_RAISE = 0.022        # how far the panels stand above the frame, as a share of the wing's thickness
 
 A_GUN = (0.180, 0.047, 0.0070)       # rear of each gun, its axis below the nose ledge's top
 # The bore the feed pipe comes out of: wider than the pipe, and under the nose ledge's top, which slopes down
@@ -507,8 +507,10 @@ def panel_top(x, y):
 
 
 def build_wing_panels(materials):
-    """The blue paint panels: plates standing on the grey frame, as in the concept, about 2 mm proud beside the
-    body and 1 mm at the tips (A_PANEL_RAISE), each seated in a pocket so no gap shows round its foot."""
+    """The blue paint panels: plates standing on the grey frame, as in the concept, about 1 mm proud beside the
+    body and under half a millimetre at the tips (A_PANEL_RAISE), each seated in a pocket so no gap shows round its
+    foot. Twice as proud, their painted walls showed as a bright blue band where lit and a dark one in shadow, and
+    outlined every plate far more heavily than the finish concepts' thin line where the paint meets the frame."""
     part = Part("Hull.Panels")
     for outline in (A_WING_PANEL, mirror_y(A_WING_PANEL)):
         if signed_area(outline) < 0:
@@ -1683,8 +1685,8 @@ def bake_maps(root, edges):
 
 OCCLUSION_SAMPLES = 512
 OCCLUSION_DISTANCE = 0.05
-# A plate stands about 2 mm proud of the frame and a groove is about as deep: the contact shading reaches a little
-# further than that, so it darkens a band beside each step a few pixels wide at the closest view.
+# A groove is about 2 mm deep and a plate stands up to half that proud of the frame: the contact shading reaches a
+# little further than that, so it darkens a band beside each step a few pixels wide at the closest view.
 CONTACT_DISTANCE = 0.004
 POSITION_OFFSET = 1.0        # added to the baked positions, which lie within a unit of the origin
 

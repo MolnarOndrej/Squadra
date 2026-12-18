@@ -149,7 +149,9 @@ What it changed, for the later steps:
   (EDGE_ANGLE 20°, EDGE_BEVEL 1.2 mm, LEAN_LIMIT 25°).
 - **Smooth length:** the body and the cover follow smooth curves through their stations (`smooth_through`,
   `RING_STEP`), and the nose ledges ease in (`ledge_ease`).
-- **Shape changes:** the wing panels are raised plates (the author's choice). The blocks are sunk into the spine
+- **Shape changes:** the wing panels are raised plates (the author's choice), later lowered to about 1 mm proud
+  beside the body (`A_PANEL_RAISE`): at 2 mm their painted walls outlined every plate in a bright band where lit
+  and a dark one in shadow, far heavier than the finish concepts' thin line. The blocks are sunk into the spine
   (`A_BLOCK_BASE`, `slope_y`). The sensor eye sits at the nose tip.
 - **Unity:**
   - MSAA 8x, shadows at 4096 with 4 cascades and soft shadows. These are in `UniversalRP.asset`, so they apply to
