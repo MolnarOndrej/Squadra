@@ -120,6 +120,13 @@ PANEL_CELL = 0.001
 PANEL_GRID = (720, 1080)
 PANEL_FACING = 0.3
 PANEL_WALL = 0.0008
+# Beside the lines, where those cells are too coarse, the panels are found on a grid this many times finer, each
+# line a wall this far either side of it: over half a fine cell's diagonal, so no panel slips through a slanting one.
+# Only where the paint faces about straight up: a slanted face seen from above is a sliver along a line, which would
+# take one panel's shade at one end and another's at the other, so it keeps the middle shade.
+PANEL_SPLIT = 4
+PANEL_SEAM = 0.0002
+PANEL_FLAT = 0.7
 # How far a screw head reaches from its centre, the head and the dark ring round it, at the hull shader's defaults
 # (_ScrewSize, _ScrewRing).
 SCREW_HEAD = 0.0026
@@ -155,11 +162,53 @@ def panels(pos, nrm, paint_up, groove):
         if np.array_equal(jumped, labels):
             break
         labels = jumped
-    # A texel on a groove's wall takes the panel of the cell it lies on, or none.
     result = np.full(len(pos), -1, np.int64)
     found = labels[rows[inside], cols[inside]]
     result[np.nonzero(inside)[0]] = np.where(found < free.size, found, -1)
+    # The texels the lines close off, on a line or in the cells round it, take the panel on their own side of it,
+    # so a panel's shade ends on the line, where the hull's shader draws the groove. Left without one, they took
+    # the middle shade: a jagged band a few millimetres wide, lighter or darker than the panels either side, which
+    # drew every groove as a row of stitches.
+    beside = np.nonzero(inside & (result < 0) & (nrm[:, 2] >= PANEL_FLAT))[0]
+    if len(beside):
+        result[beside] = panels_beside_lines(pos[beside, :2], painted & ~free, labels, free.size)
     return result
+
+
+def panels_beside_lines(points, closed, labels, none):
+    """The panel each point (N×2, seen from above) in the `closed` cells lies on, or -1: the panels (`labels`, `none`
+    where there is none) spread into those cells on a grid PANEL_SPLIT times finer, round the lines and not across
+    them, each line a wall PANEL_SEAM either side of it; then onto the lines themselves, from either side."""
+    fine = PANEL_CELL / PANEL_SPLIT
+    rows, cols = np.nonzero(closed)
+    r0, c0 = max(rows.min() - 1, 0), max(cols.min() - 1, 0)
+    r1, c1 = rows.max() + 2, cols.max() + 2
+
+    def finer(cells):
+        return np.repeat(np.repeat(cells[r0:r1, c0:c1], PANEL_SPLIT, 0), PANEL_SPLIT, 1)
+
+    spread = finer(labels).astype(np.int32)
+    reach = finer(closed)
+    fr, fc = np.nonzero(reach)
+    centres = np.stack([PANEL_AREA[0] + (c0 * PANEL_SPLIT + fc + 0.5) * fine,
+                        PANEL_AREA[1] + (r0 * PANEL_SPLIT + fr + 0.5) * fine], axis=1)
+    seam = np.zeros(reach.shape, bool)
+    seam[fr, fc] = panel_lines.distance_at(centres, 2.0 * PANEL_SEAM) < PANEL_SEAM
+    for allowed in (reach & ~seam, reach):
+        while True:
+            best = np.full(spread.shape, none, np.int32)
+            np.minimum(best[1:], spread[:-1], out=best[1:])
+            np.minimum(best[:-1], spread[1:], out=best[:-1])
+            np.minimum(best[:, 1:], spread[:, :-1], out=best[:, 1:])
+            np.minimum(best[:, :-1], spread[:, 1:], out=best[:, :-1])
+            taken = allowed & (spread == none) & (best < none)
+            if not taken.any():
+                break
+            spread[taken] = best[taken]
+    row = ((points[:, 1] - PANEL_AREA[1]) / fine).astype(np.int64) - r0 * PANEL_SPLIT
+    col = ((points[:, 0] - PANEL_AREA[0]) / fine).astype(np.int64) - c0 * PANEL_SPLIT
+    found = spread[np.clip(row, 0, spread.shape[0] - 1), np.clip(col, 0, spread.shape[1] - 1)]
+    return np.where(found < none, found, -1)
 
 
 # ---------------------------------------------------------------------------------------------------------

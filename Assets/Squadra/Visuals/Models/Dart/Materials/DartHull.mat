@@ -89,9 +89,9 @@ Material:
     - _PaintGrey: 0.6
     - _PaintUnevenness: 1
     - _PanelBevel: 0.001
-    - _PanelBevelSlope: 2
+    - _PanelBevelSlope: 0.5
     - _PanelGap: 0.0012
-    - _PanelGapShade: 0.08
+    - _PanelGapShade: 0.25
     - _PanelLineFade: 0.5
     - _PanelLinePixels: 1.25
     - _Parallax: 0.005
@@ -106,6 +106,7 @@ Material:
     - _ScrewDome: 0.9
     - _ScrewMetallic: 0.7
     - _ScrewRing: 0.0004
+    - _ScrewShade: 0.08
     - _ScrewSize: 0.0044
     - _ScrewSmoothness: 0.55
     - _ScrewSocket: 0.4

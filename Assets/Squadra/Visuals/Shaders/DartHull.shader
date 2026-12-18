@@ -32,9 +32,9 @@ Shader "Squadra/DartHull"
         [NoScaleOffset] _OcclusionMap ("Occlusion (g of the same mask)", 2D) = "white" {}
         [NoScaleOffset] _PanelLines ("Panel lines (r) and screw heads (g): distance to the nearest, seen from above", 2D) = "white" {}
         _PanelGap ("Panel lines: the gap's width", Range(0, 0.003)) = 0.0012
-        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.08
+        _PanelGapShade ("Panel lines: the gap's brightness", Range(0, 1)) = 0.25
         _PanelBevel ("Panel lines: each plate's bevelled edge, its width", Range(0, 0.003)) = 0.001
-        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 2
+        _PanelBevelSlope ("Panel lines: the bevel's slope", Range(0, 3)) = 0.5
         _PanelLinePixels ("Panel lines and screw heads: the narrowest one is drawn, in pixels", Range(0, 3)) = 1.25
         _PanelLineFade ("Panel lines: how much one drawn wider than it is fades (1 by its share, 0 not at all)", Range(0, 1)) = 0.5
         _ScrewSize ("Screw heads: diameter", Range(0, 0.008)) = 0.0044
@@ -44,6 +44,7 @@ Shader "Squadra/DartHull"
         _ScrewDome ("Screw heads: the dome's slope at its rim", Range(0, 3)) = 0.9
         _ScrewSocket ("Screw heads: the socket's share of the head", Range(0, 1)) = 0.4
         _ScrewRing ("Screw heads: the dark ring each sits in, its width", Range(0, 0.002)) = 0.0004
+        _ScrewShade ("Screw heads: the socket's and the ring's brightness", Range(0, 1)) = 0.08
         _ScratchStrength ("Scratches on the bare metal", Range(0, 1)) = 1
         _ScratchCell ("Scratches: the cell each few are hashed in", Range(0.002, 0.05)) = 0.007
         _ScratchDensity ("Scratches: the share of the cells' slots that hold one", Range(0, 1)) = 0.7
@@ -235,6 +236,7 @@ Shader "Squadra/DartHull"
             half _ScrewDome;
             half _ScrewSocket;
             float _ScrewRing;
+            half _ScrewShade;
             half _HullDetail;
             half _ScratchStrength;
             float _ScratchCell;
@@ -383,6 +385,10 @@ Shader "Squadra/DartHull"
             // pixel or less, as at the Showcase's usual sizes and in Dodge Practice. Faded by its share alone, it all
             // but vanishes there; drawn two pixels wide and hardly faded, every plate reads as outlined in ink, far
             // heavier than the finish concepts' fine dark lines.
+            // The gap is a dark blue-grey, not black, and the bevel shallow, as the concepts' lines are: at their
+            // darkest about three quarters of the paint's brightness beside them. Black, every plate reads outlined.
+            // Steeper, the bevel's lit and shaded halves, each about a pixel wide, alias into a stair-stepped line with
+            // a dotted light one beside it, and close up the groove spreads into a broad soft band.
             // The screw heads are drawn the same way from the distance to the nearest head's centre: each a steel
             // dome, its normal tipped outward toward its rim, round a dark socket, sitting in a thin dark ring. A head
             // smaller than a pixel fades by its share alone, so far off the rows of them don't sparkle.
@@ -556,7 +562,7 @@ Shader "Squadra/DartHull"
                 surfaceData.metallic = lerp(surfaceData.metallic, _ScrewMetallic, detail.head);
                 surfaceData.smoothness = lerp(surfaceData.smoothness, _ScrewSmoothness, detail.head);
                 half dark = max(detail.gap, detail.dark);
-                surfaceData.albedo *= lerp(half(1.0), _PanelGapShade, dark);
+                surfaceData.albedo *= min(lerp(half(1.0), _PanelGapShade, detail.gap), lerp(half(1.0), _ScrewShade, detail.dark));
                 surfaceData.smoothness *= 1.0 - 0.7 * dark;
                 surfaceData.clearCoatMask *= (1.0 - dark) * (1.0 - detail.head);
                 float3 tippedOS = grain.normalOS;
