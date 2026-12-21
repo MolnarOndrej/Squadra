@@ -9,7 +9,8 @@ Options after `--`: `--no-render` only saves the .blend file, the export and the
 renders into another folder, with the maps in its `textures` folder, without saving the .blend, the export or
 the textures (for looking before replacing them); `--compare <dir>` only renders the views compared with the concept into that
 folder, from the model before its detail and bakes, which is quick; `--map-picture` only renders the picture the
-detail map is drawn on (renders/detail/model-top.png, or under `--renders`), also quick.
+detail map is drawn on (renders/detail/model-top.png, or under `--renders`), also quick; `--bake-cache <file>`
+also saves what the bake gives the finish, so dart_finish.py can compose the maps again in seconds without baking.
 
 The surface detail comes from detail-map-model.json, drawn on that picture with
 Art/ConceptToModel/part_map_editor.py.
@@ -22,15 +23,18 @@ What it writes (see Art/Darts/README.md for how to read the pictures):
     Art/Darts/renders/a/*.png             close-ups, parts, gameplay-size colors, banking, the comparison with
                                           today's Darts, and the comparisons with the concept
     Assets/Squadra/Visuals/Models/Dart/Dart.fbx
-    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask}.png
-                                          the close-up model and its maps, for the Dart look
+    Assets/Squadra/Visuals/Models/Dart/Textures/Dart{BaseColor,Mask,Finish}.png
+                                          the close-up model and its maps, for the Dart look; the finish
+                                          (wear, grime, markings) is composed by dart_finish.py, the markings
+                                          drawn by make_markings.py
+    Assets/Squadra/Visuals/Models/Dart/Textures/DartPanelLines.png
+                                          the panel lines and screw heads the hull shader draws (panel_lines.py)
 
 The specifications are specifications/dart-look-stage-1-concept-spec.md (the design) and
 specifications/dart-look-stage-2-close-up-model-spec.md (the close-up model). A change made by hand in the
 .blend goes back into this script: the .blend file is rebuilt from scratch on every run.
 """
 
-import json
 import math
 import os
 import sys
@@ -49,6 +53,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # cache, so nothing is left beside it in the repository.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(HERE, "..", "ConceptToModel"))
+sys.path.insert(0, HERE)
+import dart_finish  # noqa: E402
+import panel_lines  # noqa: E402
 from blender_model import (PLAYER_COLORS, STUDIO_BACKGROUND, VOID, Part, add_camera, battlefield_rig,  # noqa: E402
                            bmesh_object, carve, compare_with_concept, empty, enlarge, hex_linear, join,
                            load_rgb, make_material, mirror_y, mirrored, oriented_box, render, render_cell,
@@ -94,6 +101,10 @@ BAKE_MARGIN = TEXTURE_SIZE * 6 // 2048
 PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE, EYE, ENGINE_GLOW, CHARGE_GLOW, SHIELD_NODE, MARKER, \
     LABEL, LEADER, THRUSTER_GLOW_TOP, THRUSTER_GLOW_UNDER, THRUSTER_VANES_TOP, THRUSTER_VANES_UNDER = range(16)
 MATERIAL_COUNT = 16
+# The finish (dart_finish.py) knows the surfaces by these numbers.
+assert (dart_finish.PAINT, dart_finish.GUNMETAL, dart_finish.GRAPHITE, dart_finish.HEAT_RIM, dart_finish.NOZZLE_INSIDE,
+        dart_finish.SHIELD_NODE, dart_finish.SURFACE_COUNT) == (PAINT, GUNMETAL, GRAPHITE, HEAT_RIM, NOZZLE_INSIDE,
+                                                               SHIELD_NODE, MATERIAL_COUNT)
 
 # The guns' charge glow has a color of its own: not an owner's, not the sensor eye's cyan, not the engine's
 # hot white. Per-Dart battles will give shots one look and the charge glow follows it; until then this
@@ -231,7 +242,7 @@ A_LEDGE_FLAT_FROM = 0.260    # from here to the nose the ledges' top is a flat p
 A_LEDGE_TOP = 0.0025
 A_EDGE_BAND = 0.006          # a band of faces round the wing's edge, the chamfer under it
 A_PANEL_DEPTH = 0.0025       # how deep the blue panels' pockets go into the grey frame
-A_PANEL_RAISE = 0.055        # how far the panels stand above the frame, as a share of the wing's thickness
+A_PANEL_RAISE = 0.022        # how far the panels stand above the frame, as a share of the wing's thickness
 
 A_GUN = (0.180, 0.047, 0.0070)       # rear of each gun, its axis below the nose ledge's top
 # The bore the feed pipe comes out of: wider than the pipe, and under the nose ledge's top, which slopes down
@@ -496,8 +507,10 @@ def panel_top(x, y):
 
 
 def build_wing_panels(materials):
-    """The blue paint panels: plates standing on the grey frame, as in the concept, about 2 mm proud beside the
-    body and 1 mm at the tips (A_PANEL_RAISE), each seated in a pocket so no gap shows round its foot."""
+    """The blue paint panels: plates standing on the grey frame, as in the concept, about 1 mm proud beside the
+    body and under half a millimetre at the tips (A_PANEL_RAISE), each seated in a pocket so no gap shows round its
+    foot. Twice as proud, their painted walls showed as a bright blue band where lit and a dark one in shadow, and
+    outlined every plate far more heavily than the finish concepts' thin line where the paint meets the frame."""
     part = Part("Hull.Panels")
     for outline in (A_WING_PANEL, mirror_y(A_WING_PANEL)):
         if signed_area(outline) < 0:
@@ -1165,11 +1178,16 @@ def build_plume(name, materials, parent, location, turn, radius, shape):
                 loop[uv].uv = (u / segments, v / rings)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     # The root's cap, so a plume seen from behind is filled: on vertices of its own, so it stays flat and never
-    # shows as a bright line seen edge on.
-    cap = bm.faces.new([bm.verts.new(v.co) for v in reversed(grid[0])])
-    cap.material_index = PLUME_INDEX
-    for loop in cap.loops:
-        loop[uv].uv = (0.5, 0.0)
+    # shows as a bright line seen edge on. A fan round a middle vertex, its u running from 0 in the middle to 1 at
+    # the rim and its v at -1, which marks it as the cap: the plume's shader shades it from a hot core in the
+    # middle out to nothing at the rim, as a plume seen down its length glows, not as one even disc.
+    middle = bm.verts.new((0.0, 0.0, 0.0))
+    rim = [bm.verts.new(v.co) for v in grid[0]]
+    for s in range(segments):
+        cap = bm.faces.new((middle, rim[(s + 1) % segments], rim[s]))
+        cap.material_index = PLUME_INDEX
+        for loop, u in zip(cap.loops, (0.0, 1.0, 1.0)):
+            loop[uv].uv = (u, -1.0)
     bm.normal_update()
     obj = bmesh_object(name, bm, materials + [plume_material()])
     for polygon in obj.data.polygons:
@@ -1210,7 +1228,6 @@ def build_dart():
     drop_shared(cover, body)
     remove_hidden_undersides(panels)
     hull = join([body, cover, wing, panels, tail], "Hull", root)
-    hull.pass_index = HULL_INDEX
     build_sensor_eye(materials, hull)
 
     marks = []
@@ -1334,220 +1351,34 @@ class Nodes:
         self.tree.nodes.active = node
 
 
-def bake_quantity(n, index, quantity, detail):
+def bake_quantity(n, index, quantity):
     """What a surface bakes for one map: 'color' (linear base color; white where painted, so the owner's paint
     shows as chosen), 'metallic', 'roughness' or 'paint' (1 where the owner's paint shows). Each surface is one
-    clean value: no grime, streaks or wear, which at the Showcase's closest view read as grain and specks. On the
-    hull the model's surface detail is drawn into the color and the paint (detail_channels)."""
+    clean value: no grime, streaks or wear, which at the Showcase's closest view read as grain and specks."""
     color, metallic, roughness = SURFACES.get(index, ((0, 0, 0), 0.0, 1.0))
     if quantity == "metallic":
         return metallic
     if quantity == "roughness":
         return roughness
-    line, light, head, socket = detail_channels(n, detail)
-    painted = index == PAINT
     if quantity == "paint":
-        # A screw head on the paint keeps part of it: the concept paints it as the blue dulled toward grey.
-        return n.math("MULTIPLY_ADD", head, -(1.0 - SCREW_PAINT), 1.0) if painted else 0.0
+        return 1.0 if index == PAINT else 0.0
     if index == HEAT_RIM:
         # Bronze to a bluish purple round the engine's rim, as hot steel tempers.
         color = n.mix(color, hex_linear(0x3B3552), n.ramp(n.noise(60.0, 3.0), 0.35, 0.65))
-    darken, lighten = LINE_ON_PAINT if painted else LINE_ON_METAL
-    color = n.scale(color, n.math("MULTIPLY_ADD", line, -darken, 1.0))
-    color = n.scale(color, n.math("MULTIPLY_ADD", light, lighten, 1.0))
-    if painted:
-        color = n.mix(color, SCREW_ON_PAINT, head)
-    else:
-        color = n.scale(color, n.math("MULTIPLY_ADD", head, SCREW_LIFT, 1.0))
-    return n.scale(color, n.math("MULTIPLY_ADD", socket, -SOCKET_DARKEN, 1.0))
+    return color
 
 
 # ---------------------------------------------------------------------------------------------------------
 # The surface detail: seams, frame lines, plates' outlines and screw heads, as the author drew them on the model's
-# own top view (DETAIL_MAP; renders/detail/model-top.png is the picture, drawn by `--map-picture`). The concept's
-# map (detail-map.json) records what the concept shows; it was drawn on the concept, whose shape and symmetry the
-# model can't follow exactly, so the model has its own. The lines are drawn from above into a picture in the
-# model's own units, mirrored to both sides, and the bake projects it straight down onto the hull's upward faces:
-# crisp in the maps instead of cut into the mesh, since at the Showcase's closest view, about 540 pixels for the
-# Dart's one unit, a line is about a pixel wide, too narrow for a groove the bevels could keep.
-
-DETAIL_MAP = os.path.join(HERE, "detail-map-model.json")
-# Every line and point of the model's map is drawn. What the model builds as geometry instead (the tail grilles,
-# the wing grilles, the blocks, the hatch, the blue wing panel's outline, A_WING_PANEL) is only marked there with a
-# ring and a note, so no list of numbers is kept here: the editor renumbers the map when it closes a gap.
-# Lines are drawn as the concept draws them: a dark line with a lighter one beside it, like a break in the metal
-# catching the light. On the grey frame both show (how much darker, how much lighter); on the paint the dark line
-# is a faint hairline. The light line lies toward the centre line and the tail, on both sides alike.
-LINE_WIDTH = 0.0020          # about 7 pixels at the closest zoom
-LIGHT_WIDTH = 0.0016
-LIGHT_OFFSET = (-0.0008, -0.0016)   # from the dark line, on the left side (+y); mirrored on the right
-LINE_ON_METAL = (0.45, 0.35)
-LINE_ON_PAINT = (0.22, 0.08)
-# Screw heads: on the paint, the blue dulled toward grey (SCREW_ON_PAINT, keeping SCREW_PAINT of the paint); on the
-# grey, a little lighter than the frame; and a darker socket in the centre.
-SCREW_ON_PAINT = (0.30, 0.30, 0.32)
-SCREW_PAINT = 0.5
-SCREW_LIFT = 0.3
-SOCKET_SHARE = 0.4           # the socket's share of the head's diameter
-SOCKET_DARKEN = 0.5
-# The relief the normal map carries: each line a groove, each screw head a low dome with its socket a dip in it.
-# A groove's walls slope by up to GROOVE_DEPTH / GROOVE_HALF_WIDTH * pi / 2, about 35 degrees, so one wall faces
-# the light and the other turns from it, as a cut in metal does.
-GROOVE_DEPTH = 0.0005
-GROOVE_HALF_WIDTH = 0.0011
-SCREW_DOME = 0.0004
-SOCKET_DEPTH = 0.0004
-SLOPE_OFFSET = 0.5           # how the slopes are kept positive in the relief image
-SLOPE_SCALE = 0.1
-# The picture: the area of the model it covers (left, bottom, width, height) and its pixels per unit, several to
-# each texel of the maps.
-DETAIL_AREA = (-0.53, -0.33, 1.06, 0.66)
-DETAIL_RESOLUTION = 3072
-# The hull's faces take the detail when their normal points up at least this much (a ramp, so a line fades over a
-# rounded edge instead of stopping): the walls and the steep sides stay plain.
-DETAIL_FACING = (0.3, 0.5)
-HULL_INDEX = 1               # the hull's object pass index, which the bake reads to draw the detail on it alone
-
-
-def read_detail_map():
-    """The detail map's features, how to convert a point from the map picture's pixels to model units, and its
-    pixels per unit (a screw's "size" is a diameter in pixels)."""
-    with open(DETAIL_MAP, encoding="utf-8") as f:
-        spec = json.load(f)
-    scale, (col, row) = spec["px_per_unit"], spec["origin"]
-    return spec["features"], (lambda p: ((p[0] - col) / scale, (row - p[1]) / scale)), scale
-
-
-def detail_picture():
-    """The detail seen from above, rows from the bottom (y = DETAIL_AREA's bottom): a linear RGBA array, R the
-    dark lines, G the light lines beside them, B the screw heads, A their sockets, antialiased by coverage; and
-    its relief, the height of the surface in model units (the lines' grooves below it, the screw heads above)."""
-    left, bottom, width, height = DETAIL_AREA
-    w, h = round(width * DETAIL_RESOLUTION), round(height * DETAIL_RESOLUTION)
-    picture = np.zeros((h, w, 4), np.float32)
-    relief = np.zeros((h, w), np.float32)
-    features, model, scale = read_detail_map()
-
-    def grid(lo, hi):
-        """The pixels round the box lo-hi, as their centres' model coordinates."""
-        c0 = max(int((lo[0] - left) * DETAIL_RESOLUTION) - 2, 0)
-        c1 = min(int((hi[0] - left) * DETAIL_RESOLUTION) + 3, w)
-        r0 = max(int((lo[1] - bottom) * DETAIL_RESOLUTION) - 2, 0)
-        r1 = min(int((hi[1] - bottom) * DETAIL_RESOLUTION) + 3, h)
-        xs = left + (np.arange(c0, c1) + 0.5) / DETAIL_RESOLUTION
-        ys = bottom + (np.arange(r0, r1) + 0.5) / DETAIL_RESOLUTION
-        return (slice(r0, r1), slice(c0, c1)), np.meshgrid(xs, ys)
-
-    def cover(channel, where, distance, radius):
-        """Coverage of the pixels whose centres lie `distance` from the shape, `radius` its half width."""
-        value = np.clip((radius - distance) * DETAIL_RESOLUTION + 0.5, 0.0, 1.0)
-        picture[where + (channel,)] = np.maximum(picture[where + (channel,)], value)
-
-    def segment(a, b, radius):
-        """The pixels round the segment a-b, within `radius`, and their distances from it."""
-        lo = (min(a[0], b[0]) - radius, min(a[1], b[1]) - radius)
-        hi = (max(a[0], b[0]) + radius, max(a[1], b[1]) + radius)
-        where, (x, y) = grid(lo, hi)
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        t = np.clip(((x - a[0]) * dx + (y - a[1]) * dy) / max(dx * dx + dy * dy, 1e-12), 0.0, 1.0)
-        return where, np.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
-
-    def disc(c, radius):
-        where, (x, y) = grid((c[0] - radius, c[1] - radius), (c[0] + radius, c[1] + radius))
-        return where, np.hypot(x - c[0], y - c[1])
-
-    def groove(where, distance):
-        """A rounded groove: GROOVE_DEPTH deep on the line, rising to the surface GROOVE_HALF_WIDTH from it, flat at
-        the bottom and the rims and steepest between."""
-        t = np.clip(distance / GROOVE_HALF_WIDTH, 0.0, 1.0)
-        relief[where] = np.minimum(relief[where], -GROOVE_DEPTH * 0.5 * (1.0 + np.cos(np.pi * t)))
-
-    for feature in features:
-        sides = (1, -1) if feature.get("mirror", True) else (1,)
-        for sign in sides:
-            ox, oy = LIGHT_OFFSET[0], sign * LIGHT_OFFSET[1]
-            for path in feature.get("paths", []) + ([feature["path"]] if "path" in feature else []):
-                points = [model(p) for p in path]
-                for a, b in zip(points, points[1:]):
-                    a, b = (a[0], sign * a[1]), (b[0], sign * b[1])
-                    where, distance = segment(a, b, max(LINE_WIDTH / 2, GROOVE_HALF_WIDTH))
-                    cover(0, where, distance, LINE_WIDTH / 2)
-                    groove(where, distance)
-                    cover(1, *segment((a[0] + ox, a[1] + oy), (b[0] + ox, b[1] + oy), LIGHT_WIDTH / 2),
-                          LIGHT_WIDTH / 2)
-            head = feature.get("size", 5) / scale / 2
-            for p in feature.get("points", []):
-                x, y = model(p)
-                where, distance = disc((x, sign * y), head)
-                cover(2, where, distance, head)
-                cover(3, where, distance, head * SOCKET_SHARE)
-                # A low dome, and the socket a dip in its top.
-                t = np.clip(distance / head, 0.0, 1.0)
-                s = np.clip(distance / (head * SOCKET_SHARE), 0.0, 1.0)
-                relief[where] = np.maximum(relief[where], SCREW_DOME * (1.0 - t * t) - SOCKET_DEPTH * (1.0 - s * s))
-    # The light line shows only beside the dark one, not over it.
-    picture[:, :, 1] = np.clip(picture[:, :, 1] - picture[:, :, 0], 0.0, 1.0)
-    return picture, relief
-
-
-def detail_images():
-    """The detail picture and its relief's slopes as Blender images for the bakes. The slopes, the relief's rise
-    per unit along x (R) and y (G), are kept positive as SLOPE_OFFSET + slope * SLOPE_SCALE."""
-    picture, relief = detail_picture()
-    rise_y, rise_x = np.gradient(relief, 1.0 / DETAIL_RESOLUTION)
-    slopes = np.zeros_like(picture)
-    slopes[:, :, 0] = SLOPE_OFFSET + rise_x * SLOPE_SCALE
-    slopes[:, :, 1] = SLOPE_OFFSET + rise_y * SLOPE_SCALE
-    slopes[:, :, 3] = 1.0
-    images = []
-    for name, pixels in (("DartDetail", picture), ("DartRelief", slopes)):
-        image = bpy.data.images.new(name, pixels.shape[1], pixels.shape[0], alpha=True, float_buffer=True)
-        image.colorspace_settings.name = "Non-Color"
-        image.alpha_mode = "CHANNEL_PACKED"
-        image.pixels.foreach_set(np.ascontiguousarray(pixels).ravel())
-        images.append(image)
-    return images
-
-
-def detail_sample(n, image):
-    """The picture `image` seen from above where it falls on the hull, and how much of it the surface takes: all
-    on the hull's upward faces, none elsewhere."""
-    left, bottom, width, height = DETAIL_AREA
-    where = n.vector("MULTIPLY", n.vector("SUBTRACT", n.node("ShaderNodeTexCoord").outputs["Object"],
-                                          (left, bottom, 0.0)), (1.0 / width, 1.0 / height, 0.0))
-    picture = n.node("ShaderNodeTexImage", image=image, interpolation="Linear", extension="CLIP")
-    n.link(where, picture.inputs["Vector"])
-    normal = n.node("ShaderNodeSeparateXYZ")
-    n.link(n.node("ShaderNodeNewGeometry").outputs["Normal"], normal.inputs["Vector"])
-    on_hull = n.math("COMPARE", n.node("ShaderNodeObjectInfo").outputs["Object Index"], float(HULL_INDEX), 0.5)
-    gate = n.math("MULTIPLY", on_hull, n.ramp(normal.outputs["Z"], *DETAIL_FACING))
-    channels = n.node("ShaderNodeSeparateColor")
-    n.link(picture.outputs["Color"], channels.inputs["Color"])
-    return channels, picture, gate
-
-
-def detail_channels(n, image):
-    """The detail picture's four channels where it falls on the hull's upward faces, zero elsewhere."""
-    channels, picture, gate = detail_sample(n, image)
-    return [n.math("MULTIPLY", gate, out) for out in (channels.outputs["Red"], channels.outputs["Green"],
-                                                      channels.outputs["Blue"], picture.outputs["Alpha"])]
-
-
-def relief_normal(n, image):
-    """The surface's normal with the relief on it: the shading normal tipped against the relief's slope, which
-    lies in the plane seen from above and is turned into the surface's own plane."""
-    channels, _, gate = detail_sample(n, image)
-    normal = n.node("ShaderNodeNewGeometry").outputs["Normal"]
-    rise = [n.math("MULTIPLY", gate, n.math("DIVIDE", n.math("SUBTRACT", channels.outputs[c], SLOPE_OFFSET),
-                                                     SLOPE_SCALE)) for c in ("Red", "Green")]
-    combine = n.node("ShaderNodeCombineXYZ")
-    n.link(rise[0], combine.inputs["X"])
-    n.link(rise[1], combine.inputs["Y"])
-    slope = combine.outputs["Vector"]
-    along = n.vector("SUBTRACT", slope, n.scale(normal, n.vector("DOT_PRODUCT", normal, slope)))
-    tipped = n.node("ShaderNodeVectorMath", operation="NORMALIZE")
-    n.link(n.vector("SUBTRACT", normal, along), tipped.inputs[0])
-    return tipped.outputs["Vector"]
+# own top view (panel_lines.DETAIL_MAP; renders/detail/model-top.png is the picture, drawn by `--map-picture`).
+# The concept's map (detail-map.json) records what the concept shows; it was drawn on the concept, whose shape and
+# symmetry the model can't follow exactly, so the model has its own. What the model builds as geometry instead (the
+# tail grilles, the wing grilles, the blocks, the hatch, the blue wing panel's outline, A_WING_PANEL) is only marked
+# there with a ring and a note.
+#
+# None of it is baked here: the hull shader draws the lines and the screw heads from panel_lines.py's texture,
+# crisp at any size. Baked into the maps, a line could be no finer than two of their texels and read as a painted
+# stripe close up, and a screw head blurred into a soft dot.
 
 
 def low_meshes(root):
@@ -1786,15 +1617,14 @@ def bake_maps(root, edges):
     lows = low_meshes(root)
     setup_bake(1)
     images = {}
-    detail, relief = detail_images()
-    # The surfaces' own values, straight from their shading, with the concept's detail drawn over the hull.
+    # The surfaces' own values, straight from their shading.
     for quantity in ("color", "metallic", "roughness", "paint"):
         image = images[quantity] = bake_image("Bake." + quantity)
         materials = []
         for index in range(MATERIAL_COUNT):
             material = bpy.data.materials.new("Bake.%s.%d" % (quantity, index))
             n = Nodes(material)
-            n.emit(bake_quantity(n, index, quantity, detail))
+            n.emit(bake_quantity(n, index, quantity))
             n.target(image)
             materials.append(material)
         saved = with_materials(lows, materials)
@@ -1803,27 +1633,6 @@ def bake_maps(root, edges):
         restore_materials(saved)
         for material in materials:
             bpy.data.materials.remove(material)
-    bpy.data.images.remove(detail)
-
-    # The relief as a normal map, in each texel's tangent space (MikkTSpace, as Unity computes it from the
-    # exported normals and UVs): flat wherever the detail map draws nothing.
-    image = images["relief"] = bake_image("Bake.relief")
-    materials = []
-    for index in range(MATERIAL_COUNT):
-        material = bpy.data.materials.new("Bake.relief.%d" % index)
-        n = Nodes(material)
-        bsdf = n.node("ShaderNodeBsdfDiffuse")
-        n.link(relief_normal(n, relief), bsdf.inputs["Normal"])
-        n.output(bsdf.outputs[0])
-        n.target(image)
-        materials.append(material)
-    saved = with_materials(lows, materials)
-    select_only(lows, lows[0])
-    bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", use_clear=True, target="IMAGE_TEXTURES")
-    restore_materials(saved)
-    for material in materials:
-        bpy.data.materials.remove(material)
-    bpy.data.images.remove(relief)
     print("Squadra: baked the surfaces in %.0f s" % (time.time() - started))
 
     # Ambient occlusion from the model itself, at two reaches: the broad shading of the bays, the undersides of
@@ -1834,9 +1643,10 @@ def bake_maps(root, edges):
         images[quantity] = bake_occlusion(lows, quantity, distance)
     print("Squadra: baked the occlusion in %.0f s" % (time.time() - started))
 
-    # Where each texel lies on the model and which way its face looks, for the light edges.
+    # Where each texel lies on the model, which way its face looks and which surface it is: for the light edges
+    # and the finish (dart_finish.py).
     setup_bake(1)
-    for quantity in ("position", "normal"):
+    for quantity in ("position", "normal", "surface"):
         image = images[quantity] = bake_image("Bake." + quantity)
         materials = []
         for index in range(MATERIAL_COUNT):
@@ -1846,8 +1656,10 @@ def bake_maps(root, edges):
             # Both kept positive, as an emission's color.
             if quantity == "position":
                 n.emit(n.vector("ADD", geometry.outputs["Position"], (POSITION_OFFSET,) * 3))
-            else:
+            elif quantity == "normal":
                 n.emit(n.vector("ADD", n.scale(geometry.outputs["True Normal"], 0.5), (0.5, 0.5, 0.5)))
+            else:
+                n.emit((index + 0.5) / MATERIAL_COUNT)
             n.target(image)
             materials.append(material)
         saved = with_materials(lows, materials)
@@ -1864,16 +1676,17 @@ def bake_maps(root, edges):
         arrays[quantity] = pixels.reshape(TEXTURE_SIZE, TEXTURE_SIZE, 4)[::-1].copy()
         bpy.data.images.remove(image)
     print("Squadra: baked the positions in %.0f s" % (time.time() - started))
-    arrays["edge_light"] = edge_light(arrays.pop("position")[:, :, :3] - POSITION_OFFSET, arrays.pop("normal"),
-                                      visible_edges(edges, lows))
+    arrays["position"] = arrays["position"][:, :, :3] - POSITION_OFFSET
+    arrays["edge_light"], arrays["edge_distance"] = edge_light(arrays["position"], arrays["normal"],
+                                                               visible_edges(edges, lows))
     print("Squadra: baked the maps in %.0f s" % (time.time() - started))
     return arrays
 
 
 OCCLUSION_SAMPLES = 512
 OCCLUSION_DISTANCE = 0.05
-# A plate stands about 2 mm proud of the frame and a groove is about as deep: the contact shading reaches a little
-# further than that, so it darkens a band beside each step a few pixels wide at the closest view.
+# A groove is about 2 mm deep and a plate stands up to half that proud of the frame: the contact shading reaches a
+# little further than that, so it darkens a band beside each step a few pixels wide at the closest view.
 CONTACT_DISTANCE = 0.004
 POSITION_OFFSET = 1.0        # added to the baked positions, which lie within a unit of the origin
 
@@ -1917,6 +1730,9 @@ EDGE_FACE_MATCH = 0.97
 # piece) carries no light: there the contact shading darkens instead.
 EDGE_CLEARANCE = 0.0015
 EDGE_CANDIDATES = 48         # how many of a texel's nearest edge points are tried
+# How far from an edge the finish looks for it, wearing the paint off (dart_finish.py): chips 2 to 5 mm across are
+# 2 to 3 pixels in Dodge Practice and over a dozen at the Showcase's closest view.
+WEAR_REACH = dart_finish.WEAR_REACH
 
 
 def convex_edges(objects):
@@ -1976,17 +1792,20 @@ def cells_near(points, size):
 
 
 def edge_light(position, normal, points):
-    """The light edges' mask over the atlas (rows from the top), from each texel's position and face normal."""
+    """The light edges' mask over the atlas (rows from the top), from each texel's position and face normal; and
+    each texel's distance to that edge, out to WEAR_REACH (WEAR_REACH where none is nearer), where the finish
+    wears the paint off (dart_finish.py)."""
     tree = KDTree(len(points))
     for i, (p, _, _) in enumerate(points):
         tree.insert(p, i)
     tree.balance()
     mask = np.zeros((TEXTURE_SIZE, TEXTURE_SIZE), np.float32)
+    reach = np.full((TEXTURE_SIZE, TEXTURE_SIZE), WEAR_REACH, np.float32)
     facing = normal[:, :, :3] * 2.0 - 1.0
     # Only the texels on the model (an empty texel's normal is not a unit vector) and within reach of an edge, found
-    # first through a grid of cells EDGE_LIGHT_FADE wide: the tree is slow to answer for a point far from every edge.
-    near = cells_near([p for p, _, _ in points], EDGE_LIGHT_FADE)
-    keys = cell_keys(np.floor(position / EDGE_LIGHT_FADE).astype(np.int64))
+    # first through a grid of cells WEAR_REACH wide: the tree is slow to answer for a point far from every edge.
+    near = cells_near([p for p, _, _ in points], WEAR_REACH)
+    keys = cell_keys(np.floor(position / WEAR_REACH).astype(np.int64))
     rows, cols = np.nonzero((np.abs(np.linalg.norm(facing, axis=2) - 1.0) < 0.05) & np.isin(keys, near))
     for row, col, co, n in zip(rows.tolist(), cols.tolist(), position[rows, cols].tolist(),
                                facing[rows, cols].tolist()):
@@ -1994,36 +1813,45 @@ def edge_light(position, normal, points):
         # The nearest edge this texel's face belongs to, among the nearest points (in order of distance): the
         # points within reach can number hundreds round a small part, so not all of them.
         for _, index, distance in tree.find_n(co, EDGE_CANDIDATES):
-            if distance >= EDGE_LIGHT_FADE:
+            if distance >= WEAR_REACH:
                 break
             _, n1, n2 = points[index]
             out = (n1 + n2).normalized()
             if max(n.dot(n1), n.dot(n2)) >= EDGE_FACE_MATCH or n.dot(out) >= n1.dot(out) - 0.01:
                 t = min(max((distance - EDGE_LIGHT_FULL) / (EDGE_LIGHT_FADE - EDGE_LIGHT_FULL), 0.0), 1.0)
                 mask[row, col] = 1.0 - t * t * (3.0 - 2.0 * t)
+                reach[row, col] = distance
                 break
-    return mask
+    return mask, reach
 
 
 def textures(arrays):
-    """The three maps the Dart look's hull material reads, as linear arrays (rows from the top):
+    """The four maps the Dart look's hull material reads, as linear arrays (rows from the top), with the finish
+    composed over the surfaces (dart_finish.textures says what each channel holds):
 
     - base color: RGB the base color (white where painted), A the paint;
     - mask: R metallic, G ambient occlusion (the broad and the contact shading together), B the light edges, A
       smoothness (as URP's Lit reads metallic and smoothness);
-    - normal: the detail map's grooves and screw heads, in tangent space (Y up, as Unity reads it).
+    - normal: the detail map's grooves and screw heads, in tangent space (Y up, as Unity reads it);
+    - finish: R wear, G grime, B the light stencils, A the hazard chevrons' yellow.
 
     The edges' bevels are not in the normal map: they are in the mesh itself, where they stay crisp."""
-    base = arrays["color"].copy()
-    base[:, :, 3] = arrays["paint"][:, :, 0]
-    mask = np.zeros_like(base)
-    mask[:, :, 0] = arrays["metallic"][:, :, 0]
-    mask[:, :, 1] = arrays["occlusion"][:, :, 0] * arrays["contact"][:, :, 0]
-    mask[:, :, 2] = arrays["edge_light"]
-    mask[:, :, 3] = 1.0 - arrays["roughness"][:, :, 0]
-    normal = np.ones_like(base)
-    normal[:, :, :3] = arrays["relief"][:, :, :3]
-    return {"BaseColor": base, "Mask": mask, "Normal": normal}
+    return dart_finish.textures(arrays, read_markings(MARKINGS), read_markings(SIDE_MARKINGS))
+
+
+MARKINGS = os.path.join(HERE, "markings.png")
+SIDE_MARKINGS = os.path.join(HERE, "markings-sides.png")
+
+
+def read_markings(path):
+    """One of the markings pictures (make_markings.py) as an array, rows from the top, in 0..1."""
+    image = bpy.data.images.load(path)
+    image.colorspace_settings.name = "Non-Color"
+    width, height = image.size
+    pixels = np.empty(width * height * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    bpy.data.images.remove(image)
+    return pixels.reshape(height, width, 4)[::-1, :, :3].copy()
 
 
 def encode_srgb(rgb):
@@ -2058,10 +1886,18 @@ def preview_images(maps, saved):
     return images
 
 
+# The finish's colors at the hull shader's defaults (DartHull.shader), linear.
+FINISH_STENCIL = hex_linear(0xD9D6CC)
+FINISH_HAZARD = hex_linear(0xF2B31A)
+FINISH_WEAR = hex_linear(0xBFC2C7)
+FINISH_GRIME = hex_linear(0x1F1C1A)
+FINISH_GRIME_STRENGTH = 0.7
+
+
 def hull_material(images):
     """The hull's material in Blender, reading the maps as the Dart look's shader does: the base color
     multiplied by the paint where the paint shows, metallic and smoothness from the mask, its occlusion
-    darkening the base color, and the normal map's grooves."""
+    darkening the base color. The lines and screw heads the hull shader draws are not in it."""
     material = bpy.data.materials.new("DartHull")
     n = Nodes(material)
     uv = n.node("ShaderNodeUVMap", uv_map="UVMap").outputs["UV"]
@@ -2071,20 +1907,31 @@ def hull_material(images):
         n.link(uv, node.inputs["Vector"])
         return node
 
-    base, mask = texture("BaseColor"), texture("Mask")
+    base, mask, finish = texture("BaseColor"), texture("Mask"), texture("Finish")
     paint = n.node("ShaderNodeRGB", name="Paint")
     paint.outputs[0].default_value = (*hex_linear(0x3FA9FF), 1.0)
     channels = n.node("ShaderNodeSeparateColor")
     n.link(mask.outputs["Color"], channels.inputs["Color"])
+    layers = n.node("ShaderNodeSeparateColor")
+    n.link(finish.outputs["Color"], layers.inputs["Color"])
     tint = n.mix((1.0, 1.0, 1.0), paint.outputs[0], base.outputs["Alpha"])
-    albedo = n.scale(n.vector("MULTIPLY", base.outputs["Color"], tint), channels.outputs["Green"])
+    albedo = n.vector("MULTIPLY", base.outputs["Color"], tint)
+    # The finish as the hull's shader lays it on, at its default colors: the stencils, the chevrons' yellow, the
+    # wear down to bare metal (half as much on the bare metal) and the grime over all.
+    albedo = n.mix(albedo, FINISH_STENCIL, layers.outputs["Blue"])
+    albedo = n.mix(albedo, FINISH_HAZARD, finish.outputs["Alpha"])
+    wear = n.math("MULTIPLY", layers.outputs["Red"], n.math("MULTIPLY_ADD", base.outputs["Alpha"], 0.5, 0.5))
+    albedo = n.mix(albedo, FINISH_WEAR, wear)
+    grime = n.math("MULTIPLY", layers.outputs["Green"], FINISH_GRIME_STRENGTH)
+    albedo = n.scale(n.mix(albedo, FINISH_GRIME, grime), channels.outputs["Green"])
+    metallic = n.math("ADD", channels.outputs["Red"],
+                      n.math("MULTIPLY", wear, n.math("SUBTRACT", 1.0, channels.outputs["Red"])))
+    roughness = n.math("SUBTRACT", 1.0, mask.outputs["Alpha"])
+    roughness = n.math("MINIMUM", n.math("MULTIPLY_ADD", grime, 0.3, roughness), 1.0)
     bsdf = n.node("ShaderNodeBsdfPrincipled")
     n.link(albedo, bsdf.inputs["Base Color"])
-    n.link(channels.outputs["Red"], bsdf.inputs["Metallic"])
-    n.link(n.math("SUBTRACT", 1.0, mask.outputs["Alpha"]), bsdf.inputs["Roughness"])
-    normal = n.node("ShaderNodeNormalMap", space="TANGENT", uv_map="UVMap")
-    n.link(texture("Normal").outputs["Color"], normal.inputs["Color"])
-    n.link(normal.outputs["Normal"], bsdf.inputs["Normal"])
+    n.link(metallic, bsdf.inputs["Metallic"])
+    n.link(roughness, bsdf.inputs["Roughness"])
     n.output(bsdf.outputs[0])
     return material
 
@@ -2335,6 +2182,28 @@ def export_dart(root):
                              add_leaf_bones=False, bake_anim=False, path_mode="STRIP")
 
 
+def save_bake_cache(baked, path):
+    """What the bake gives the finish (dart_finish.py), saved so the finish can be composed again in seconds with
+    plain Python, without baking: `python Art/Darts/dart_finish.py <cache> <dir>`."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    np.savez(path, **{name: (array if name == "position" else array.astype(np.float16))
+                      for name, array in cache_arrays(baked).items()})
+    print("Squadra: saved the bake for the finish in " + path)
+
+
+def cache_arrays(baked):
+    """The baked arrays the maps are made of, one channel each where one is enough."""
+    arrays = {}
+    for name, array in baked.items():
+        if array.ndim == 2:
+            arrays[name] = array
+        elif name in ("color", "normal", "position"):
+            arrays[name] = array[:, :, :3]
+        else:
+            arrays[name] = array[:, :, 0]
+    return arrays
+
+
 def count_vertices(root):
     meshes = [o for o in root.children_recursive if o.type == "MESH"]
     return {o.name: len(o.data.vertices) for o in meshes}
@@ -2357,10 +2226,15 @@ def main():
     edges = convex_edges(lows)
     finish_low(lows)
     unwrap(lows)
-    maps = textures(bake_maps(root, edges))
+    baked = bake_maps(root, edges)
+    if "--bake-cache" in args:
+        save_bake_cache(baked, args[args.index("--bake-cache") + 1])
+    maps = textures(baked)
     saving = "--renders" not in args
     # Beside the trial renders, the trial maps, to look at; otherwise the maps for Unity.
     save_textures(maps, TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"))
+    panel_lines.write(os.path.join(TEXTURE_DIR if saving else os.path.join(RENDERS_DIR, "textures"),
+                                   "DartPanelLines.png"))
     export_materials(lows + plumes, materials, hull_material(preview_images(maps, saving)))
     counts = count_vertices(root)
     print("Squadra: %d vertices (%s)" % (sum(counts.values()),

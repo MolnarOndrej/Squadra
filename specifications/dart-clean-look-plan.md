@@ -92,8 +92,17 @@ roughness maps still come from geometry, never from a generated image.
   positioning thrusters for Dodge Practice instead ([Dart positioning thrusters](dart-positioning-thrusters-spec.md)):
   see-through ports in place of the wing grilles and the blocks. None of the fresh concepts is committed. Whether
   step 3b's effects 4 and 5 and the redrawn detail map now follow on design A is still open.
-- **Noted by the author for later, not planned yet:** the white reflection along the blue covers' edges. (The front
-  blue wing panel noted here before goes with the old design.)
+- **The hero finish** (2026-12-16, branch `claude/dart-hero-finish`): asked to make the Dart the game's best model up
+  close, "more realistic, more scifi like", the author kept the geometry and chose a used but well maintained finish,
+  technical stencils with a hull number, and the Dart's own lighting in Dodge Practice and the Showcase, after two
+  Codex finish concepts (`Art/Darts/reference/dart-finish-concept-*.png`), without a specification at the author's
+  request. It replaces this plan's clean finish: wear, grime, markings and the engine's heat are composed by
+  `Art/Darts/dart_finish.py` into a fourth map (see `Art/Darts/README.md` > The finish). From behind, the bell glows
+  round a small hot core: the throat's glow is a dimmer cool white, the plume's root a fan shaded like its side, and
+  the engine's stream comes in past the bell. The frame is worked gunmetal after the concept's (patchy, brushed, stained, dirty in patches, its edges polished), and the collar banded steel; later the hull's shader rubs it with fine bright scratches every which way, as the finish concepts do, and brightens and polishes its edges. After the author's review, the paint's panels each take a shade of their own and fade greyer where lighter, the panel lines are drawn by the hull's shader from a distance field of the detail map (after Green, 2007), as fine dark gaps with each plate's edge bevelled down to them, crisp at every zoom and no wider than a pixel far off (baked into the 4096 atlas, a line could be no finer than two texels and read as a blurred stripe up close; a pale lip all along every line outlined each panel as a drawing does, and in patches it read as thick); the wing's paint is split into plates as the finish concepts do, with a border strip along each edge, in place of the stage concept's long parallel seams, and the screw heads are drawn by the same shader, steel domes round dark sockets, where baked they blurred into soft dots, and only where the finish concepts put them, about a dozen to a wing (rows down every strip were far too many); the lines stay dark two pixels wide far off, where fading them as much as they are narrower left the plates faint (later thinned to a pixel and a quarter and a lighter dark, after the author found them far more visible than the finish concepts', and the seams carried on across the grey frame to its edge, so the blue no longer reads as a sticker outlined on it; then lighter still, about two thirds of the paint's brightness, near the concepts', with a shallower bevel, which had aliased into stair-stepped lines with dotted light ones beside them, and each panel's shade carried to the line itself, where a jagged band of the middle shade had drawn every groove as a row of stitches), the leading edge's frame is split into bolted plates as the finish concepts draw it, the screws are bolts round dark sockets, the scuffs are rubbed rather than bare, and Dodge Practice's star light, ahead and level, is faint (0.35): brighter, it lit the wings' leading edges as a dotted white line. The blue body, the plainest and largest surface beside the concepts, was then finished on its own (2026-12-21): its sides lit by a stronger fill in the Showcase and Dodge Practice, where only a faint one had reached them, its edges worn pale with chips, a seam and screws low on each side, dirt along it, soot spilled from the spine's thruster, hairline scratches in the paint, and the emblem and SQD-07 dark on the spine and both sides, with SERVICE and an arrow by the hatch. Step 3b's effects 4 and 5 and the redrawn detail map stay open.
+- **Noted by the author for later, not planned yet:** none open. (The white reflection along the blue covers' edges
+  noted here before was the star light's, fixed by the hero finish; the front blue wing panel goes with the old
+  design.)
 - Each pull request updates the docs its own change touches (`README.md`, `Art/Darts/README.md`,
   `docs/visual-catalog.md` once the Dart's close-up is in the catalog) and this file.
 - Work in `C:/Git/squadra` itself, not a worktree: the Unity editor has that folder open. One session at a time,
@@ -140,7 +149,9 @@ What it changed, for the later steps:
   (EDGE_ANGLE 20°, EDGE_BEVEL 1.2 mm, LEAN_LIMIT 25°).
 - **Smooth length:** the body and the cover follow smooth curves through their stations (`smooth_through`,
   `RING_STEP`), and the nose ledges ease in (`ledge_ease`).
-- **Shape changes:** the wing panels are raised plates (the author's choice). The blocks are sunk into the spine
+- **Shape changes:** the wing panels are raised plates (the author's choice), later lowered to about 1 mm proud
+  beside the body (`A_PANEL_RAISE`): at 2 mm their painted walls outlined every plate in a bright band where lit
+  and a dark one in shadow, far heavier than the finish concepts' thin line. The blocks are sunk into the spine
   (`A_BLOCK_BASE`, `slope_y`). The sensor eye sits at the nose tip.
 - **Unity:**
   - MSAA 8x, shadows at 4096 with 4 cascades and soft shadows. These are in `UniversalRP.asset`, so they apply to

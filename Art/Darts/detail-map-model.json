@@ -1,22 +1,553 @@
 {
-  "image": "Art/Darts/renders/detail/model-top.png",
-  "px_per_unit": 1600,
-  "origin": [848, 544],
-  "mirror_axis": 544,
-  "plain": true,
-  "features": [
-    {"n": 1, "name": "wing seams and the ring round the wing port", "note": "wing seams: the tip panel, along the leading edge, the root; and a ring round the wing port, 5 mm out from its lip, where the seams that met the grille's surround now end.", "paths": [[[177, 226.5], [305.2, 266.5]], [[354.1, 287.7], [303.1, 279.7], [305.2, 266.5], [387.5, 242.1], [412, 255.5], [584.7, 346.8], [639.6, 407.8], [663.5, 434.5]], [[639.6, 407.8], [534.9, 408.8], [362.5, 431.5], [374.3, 362.9]], [[303.1, 279.7], [285, 298], [285, 298]], [[421.6, 342.8], [534.9, 408.8]], [[240.1, 109.9], [222.8, 131.3], [175.1, 102.8], [136.5, 114.5], [136.5, 114.5]], [[412, 255.5], [400.6, 279.3]], [[387.5, 242.1], [434, 224.5], [434, 224.5]], [[428.0, 320.0], [427.6, 325.7], [426.5, 331.4], [424.7, 336.8], [422.1, 342.0], [418.9, 346.8], [415.1, 351.1], [410.8, 354.9], [406.0, 358.1], [400.8, 360.7], [395.4, 362.5], [389.7, 363.6], [384.0, 364.0], [378.3, 363.6], [372.6, 362.5], [367.2, 360.7], [362.0, 358.1], [357.2, 354.9], [352.9, 351.1], [349.1, 346.8], [345.9, 342.0], [343.3, 336.8], [341.5, 331.4], [340.4, 325.7], [340.0, 320.0], [340.4, 314.3], [341.5, 308.6], [343.3, 303.2], [345.9, 298.0], [349.1, 293.2], [352.9, 288.9], [357.2, 285.1], [362.0, 281.9], [367.2, 279.3], [372.6, 277.5], [378.3, 276.4], [384.0, 276.0], [389.7, 276.4], [395.4, 277.5], [400.8, 279.3], [406.0, 281.9], [410.8, 285.1], [415.1, 288.9], [418.9, 293.2], [422.1, 298.0], [424.7, 303.2], [426.5, 308.6], [427.6, 314.3], [428.0, 320.0]]], "offset": [-10, -40]},
-    {"n": 5, "name": "wing seam: forward", "note": "from beside the screw near 2, along the leading edge's frame, down toward the root, then forward along the root toward the nose's part of the wing.", "paths": [[[520.5, 265.5], [638.6, 328.5], [665.5, 342.5], [739.2, 407.8], [1039, 410]], [[665.5, 342.5], [677, 321.5]]], "offset": [30, -30]},
-    {"n": 6, "name": "screws on the blue plates", "note": "single screw heads on blue only: the wing plates' corners and root strip, beside the gun bays, and two at the spine's rear end. A little smaller than 7.", "points": [[119.2, 68.3], [150, 110], [186.2, 210.6], [204.5, 258.4], [411.9, 206.5], [554.5, 283], [364.5, 420], [638.5, 407.5], [1089.9, 425.1], [1102.1, 469.8], [340.8, 519.6]], "size": 8.1},
-    {"n": 7, "name": "screws on the grey frame", "note": "single screw heads on grey only: the wingtip, the fin's tip, the root beside the fin. A little bigger than 6.", "points": [[72.4, 56.1], [100.9, 324.4], [277.7, 424.1], [322.5, 420]], "size": 12.2},
-    {"n": 8, "name": "frame lines", "note": "fine lines across the grey frame where it bends (wingtip, fin, the leading edge's step, the leading edge ahead of it), and one along the tip's frame from the fin's line up past the wingtip screw to the tip's corner; with the fin's line and the plate's edge it closes a thin triangle.", "paths": [[[95, 180.5], [159.8, 177]], [[238, 345], [133.5, 292], [170, 278.7], [163.9, 257.3], [139.5, 184.2], [108, 84.5], [55, 63.5]], [[423, 202.5], [451.5, 183]], [[641, 269.5], [625, 296]], [[362.5, 431.5], [297, 320.5], [238, 345], [279.5, 297], [195, 271], [195, 271], [170, 278.7]], [[297, 320.5], [285, 298.5], [285, 298.5], [279.5, 297]]], "at": [129.3, 178.1], "offset": [-34, -18]},
-    {"n": 9, "name": "line beside the spine", "note": "carries on from where the grey strip beside the root ends, straight forward along the ledge beside the spine, and stops on the blue next to the gun.", "paths": [[[640, 434.5], [1107, 437]]], "at": [861.2, 434.2], "offset": [0, -30]},
-    {"n": 10, "name": "tail housing: side plate", "note": "a small inset plate on the housing's upper side, behind the grille.", "paths": [[[269.6, 460.6], [306.2, 460.6], [306.2, 483], [283.8, 483], [283.8, 474.9], [269.6, 474.9], [269.6, 460.6]]], "at": [287.9, 460.6], "offset": [-26, -30]},
-    {"n": 11, "name": "tail housing: bracket", "note": "a plate with a rounded tab on the centre line, from the engine collar onto the housing, where the blue spine ends.", "paths": [[[246.2, 507.4], [267.6, 507.4], [280.8, 518.6], [295, 518.6], [296, 532.8], [296, 544]]], "offset": [-34, 30]},
-    {"n": 13, "name": "wing port (in the model)", "note": "a round see-through thruster port: lip, ring of lights, vanes round an open centre; the model matches. Keep.", "at": [384, 320], "offset": [-44, 6]},
-    {"n": 14, "name": "spine port (in the model)", "note": "the larger thruster port on the spine, the same as the wing's; the model matches. Keep.", "at": [920, 544], "offset": [0, 34]},
-    {"n": 15, "name": "hatch (in the model)", "note": "a ring of eight screws round a centre plate; the model matches. Keep.", "at": [743.3, 529.8], "offset": [-44, 26]},
-    {"n": 17, "name": "Tail fin lines", "note": "", "paths": [[[249.5, 442.5], [242.5, 396], [226, 364.5], [239.5, 359.5], [239.5, 359.5]], [[226, 364.5], [211.5, 374]]]},
-    {"n": 18, "name": "tail metal line next to wing grille", "note": "", "paths": [[[308.5, 431.5], [639.6, 434.2], [665, 454.5], [665, 460.5], [270, 453], [270, 445], [308.5, 431.5]]]}
-  ]
+ "image": "Art/Darts/renders/detail/model-top.png",
+ "px_per_unit": 1600,
+ "origin": [
+  848,
+  544
+ ],
+ "mirror_axis": 544,
+ "plain": true,
+ "features": [
+  {
+   "n": 1,
+   "name": "wing plates",
+   "note": "the blue wing split into plates as the finish concepts do: a border strip along the trailing side and the grille, another along the leading edge's frame, a seam between the 07 and the port, one ahead of NO STEP closing the port's plate, and seams square to the leading edge. Each seam that reaches the leading edge runs on through the border strip and across the grey frame to its edge, as the plates' joints do in the finish concepts; the one between the 07 and the port also meets the frame line (8) that crosses the tail's frame toward the fin, and the one ahead of NO STEP runs back through the trailing strip and across the grey ledge by the grille (18).",
+   "paths": [
+    [
+     [
+      135.9,
+      72.2
+     ],
+     [
+      202.8,
+      259.6
+     ],
+     [
+      294.4,
+      287.2
+     ],
+     [
+      369.2,
+      417.1
+     ],
+     [
+      550.6,
+      419.7
+     ]
+    ],
+    [
+     [
+      135.9,
+      72.2
+     ],
+     [
+      411.3,
+      211.3
+     ],
+     [
+      421.4,
+      233.5
+     ],
+     [
+      517.8,
+      278.4
+     ],
+     [
+      546.8,
+      274.4
+     ],
+     [
+      696.6,
+      346.0
+     ],
+     [
+      765.1,
+      370.2
+     ],
+     [
+      818.8,
+      366.1
+     ],
+     [
+      1090.9,
+      434.2
+     ],
+     [
+      1097.0,
+      444.7
+     ]
+    ],
+    [
+     [
+      297.0,
+      320.5
+     ],
+     [
+      430.8,
+      237.9
+     ],
+     [
+      489.4,
+      201.7
+     ]
+    ],
+    [
+     [
+      519.1,
+      456.2
+     ],
+     [
+      668.2,
+      283.3
+     ]
+    ],
+    [
+     [
+      805.6,
+      342.6
+     ],
+     [
+      748.7,
+      467.6
+     ]
+    ],
+    [
+     [
+      960.3,
+      378.5
+     ],
+     [
+      939.5,
+      480.3
+     ]
+    ]
+   ],
+   "offset": [
+    -10,
+    -40
+   ]
+  },
+  {
+   "n": 2,
+   "name": "spine seams",
+   "note": "seams across the spine's top, behind the hatch and ahead of the spine port.",
+   "paths": [
+    [
+     [
+      612.0,
+      544.0
+     ],
+     [
+      612.0,
+      503.0
+     ]
+    ],
+    [
+     [
+      1012.0,
+      544.0
+     ],
+     [
+      1012.0,
+      516.0
+     ]
+    ]
+   ],
+   "offset": [
+    0,
+    34
+   ]
+  },
+  {
+   "n": 6,
+   "name": "screws on the blue plates",
+   "note": "few, where the finish concepts put them: round the wing's tip, two down the trailing strip beside the 07, a pair where the seam between the 07 and the port meets it, one beside the port, one at each corner of the port's plate by the grille and one where each seam meets the leading edge's strip, on the strip where it is wide enough and on the plate beside it where it is not (on the blue's raised edge, a head sat half on the frame); none across the spine.",
+   "points": [
+    [
+     132.0,
+     82.0
+    ],
+    [
+     148.0,
+     70.4
+    ],
+    [
+     160.1,
+     160.8
+    ],
+    [
+     188.2,
+     239.5
+    ],
+    [
+     297.9,
+     307.1
+    ],
+    [
+     308.9,
+     326.1
+    ],
+    [
+     321.7,
+     348.6
+    ],
+    [
+     364.1,
+     422.3
+    ],
+    [
+     533.0,
+     426.5
+    ],
+    [
+     454.3,
+     240.9
+    ],
+    [
+     632.4,
+     307.5
+    ],
+    [
+     803.5,
+     374.3
+    ],
+    [
+     964.8,
+     409.9
+    ]
+   ],
+   "size": 7.0
+  },
+  {
+   "n": 7,
+   "name": "screws on the grey frame",
+   "note": "one on the trailing edge's frame below the 07, one on the fin and one on the tail's frame by the grille; the leading edge's frame plates carry none, as in the finish concepts.",
+   "points": [
+    [
+     135.0,
+     200.0
+    ],
+    [
+     100.9,
+     324.4
+    ],
+    [
+     277.7,
+     424.1
+    ]
+   ],
+   "size": 7.0
+  },
+  {
+   "n": 8,
+   "name": "frame lines",
+   "note": "fine lines across the grey frame where it bends (wingtip, fin, the leading edge's step; those that reach the blue carried on through its border strip), and one along the tip's frame from the fin's line up past the wingtip screw to the tip's corner; with the fin's line and the plate's edge it closes a thin triangle. None runs along the blue's own edge, which is already a step in the model: drawn on it too, the edge read as a heavy outline.",
+   "paths": [
+    [
+     [
+      95,
+      180.5
+     ],
+     [
+      173.1,
+      176.3
+     ]
+    ],
+    [
+     [
+      238,
+      345
+     ],
+     [
+      133.5,
+      292
+     ],
+     [
+      170,
+      278.7
+     ],
+     [
+      163.9,
+      257.3
+     ],
+     [
+      139.5,
+      184.2
+     ],
+     [
+      108,
+      84.5
+     ],
+     [
+      55,
+      63.5
+     ]
+    ],
+    [
+     [
+      411.3,
+      211.3
+     ],
+     [
+      451.5,
+      183
+     ]
+    ],
+    [
+     [
+      297,
+      320.5
+     ],
+     [
+      238,
+      345
+     ],
+     [
+      279.5,
+      297
+     ],
+     [
+      195,
+      271
+     ],
+     [
+      170,
+      278.7
+     ]
+    ],
+    [
+     [
+      285,
+      298.5
+     ],
+     [
+      279.5,
+      297
+     ]
+    ]
+   ],
+   "at": [
+    129.3,
+    178.1
+   ],
+   "offset": [
+    -34,
+    -18
+   ]
+  },
+  {
+   "n": 10,
+   "name": "tail housing: side plate",
+   "note": "a small inset plate on the housing's upper side, behind the grille.",
+   "paths": [
+    [
+     [
+      269.6,
+      460.6
+     ],
+     [
+      306.2,
+      460.6
+     ],
+     [
+      306.2,
+      483
+     ],
+     [
+      283.8,
+      483
+     ],
+     [
+      283.8,
+      474.9
+     ],
+     [
+      269.6,
+      474.9
+     ],
+     [
+      269.6,
+      460.6
+     ]
+    ]
+   ],
+   "at": [
+    287.9,
+    460.6
+   ],
+   "offset": [
+    -26,
+    -30
+   ]
+  },
+  {
+   "n": 11,
+   "name": "tail housing: bracket",
+   "note": "a plate with a rounded tab on the centre line, from the engine collar onto the housing, where the blue spine ends.",
+   "paths": [
+    [
+     [
+      246.2,
+      507.4
+     ],
+     [
+      267.6,
+      507.4
+     ],
+     [
+      280.8,
+      518.6
+     ],
+     [
+      295,
+      518.6
+     ],
+     [
+      296,
+      532.8
+     ],
+     [
+      296,
+      544
+     ]
+    ]
+   ],
+   "offset": [
+    -34,
+    30
+   ]
+  },
+  {
+   "n": 13,
+   "name": "wing port (in the model)",
+   "note": "a round see-through thruster port: lip, ring of lights, vanes round an open centre; the model matches. Keep.",
+   "at": [
+    384,
+    320
+   ],
+   "offset": [
+    -44,
+    6
+   ]
+  },
+  {
+   "n": 14,
+   "name": "spine port (in the model)",
+   "note": "the larger thruster port on the spine, the same as the wing's; the model matches. Keep.",
+   "at": [
+    920,
+    544
+   ],
+   "offset": [
+    0,
+    34
+   ]
+  },
+  {
+   "n": 15,
+   "name": "hatch (in the model)",
+   "note": "a ring of eight screws round a centre plate; the model matches. Keep.",
+   "at": [
+    743.3,
+    529.8
+   ],
+   "offset": [
+    -44,
+    26
+   ]
+  },
+  {
+   "n": 17,
+   "name": "Tail fin lines",
+   "note": "",
+   "paths": [
+    [
+     [
+      249.5,
+      442.5
+     ],
+     [
+      242.5,
+      396
+     ],
+     [
+      226,
+      364.5
+     ],
+     [
+      239.5,
+      359.5
+     ],
+     [
+      239.5,
+      359.5
+     ]
+    ],
+    [
+     [
+      226,
+      364.5
+     ],
+     [
+      211.5,
+      374
+     ]
+    ]
+   ]
+  },
+  {
+   "n": 18,
+   "name": "tail metal line next to wing grille",
+   "note": "",
+   "paths": [
+    [
+     [
+      308.5,
+      431.5
+     ],
+     [
+      639.6,
+      434.2
+     ],
+     [
+      665,
+      454.5
+     ],
+     [
+      665,
+      460.5
+     ],
+     [
+      270,
+      453
+     ],
+     [
+      270,
+      445
+     ],
+     [
+      308.5,
+      431.5
+     ]
+    ]
+   ]
+  },
+  {
+   "n": 19,
+   "name": "frame plates",
+   "note": "a line across the leading edge's frame near the tip, square to it and carried through the blue border strip; the frame's other joints are the wing's seams (1) run on across it, the step's line (8) and the one behind the gun bay (8).",
+   "paths": [
+    [
+     [
+      250.6,
+      88.6
+     ],
+     [
+      235.3,
+      122.4
+     ]
+    ]
+   ]
+  }
+ ]
 }

@@ -213,18 +213,19 @@ namespace Squadra.EditorTools
         // The same for every model, tuned against the Dart's concept: a key from the upper left as seen from the
         // top preset (the side the backdrop's sun and the battlefield's light come from) and high, so the faces
         // that look up read brightest; a low kicker from the same side that lights only the faces turned toward
-        // it, so each facet of a body reads at its own brightness; a weak cool fill from the other side, so the
-        // faces turned away stay dark but not black; a rim from behind and below for the silhouette in the
-        // angled views; and a wing light, a point light off to the upper left, so broad flat faces shade from
-        // light to dark across their width as no directional light can. It stands well off to the side: above
-        // the model it would mirror into the top preset's camera as a white glare.
+        // it, so each facet of a body reads at its own brightness; a cool fill from the other side, low, so it
+        // reaches the steep sides turned away from the rest, and shows their paint, without flattening the
+        // faces that look up; a rim from behind and below for the silhouette in the angled views; and a wing
+        // light, a point light off to the upper left, so broad flat faces shade from light to dark across their
+        // width as no directional light can. It stands well off to the side: above the model it would mirror
+        // into the top preset's camera as a white glare.
         static void BuildLights(int layer)
         {
             var root = new GameObject("Studio Lights").transform;
             Color white = new Color(1f, 0.98f, 0.95f);
             BuildLight(root, "Key Light", new Vector3(0.35f, -0.40f, 0.85f), white, 1f, LightShadows.Soft, layer);
             BuildLight(root, "Kicker Light", new Vector3(0.10f, -0.97f, 0.22f), white, 0.5f, LightShadows.None, layer);
-            BuildLight(root, "Fill Light", new Vector3(-0.30f, 0.75f, 0.60f), new Color(0.75f, 0.82f, 1f), 0.25f, LightShadows.None, layer);
+            BuildLight(root, "Fill Light", new Vector3(-0.25f, 0.90f, 0.35f), new Color(0.75f, 0.86f, 1f), 0.55f, LightShadows.None, layer);
             BuildLight(root, "Rim Light", new Vector3(-0.35f, -0.55f, -0.75f), new Color(0.70f, 0.85f, 1f), 0.9f, LightShadows.None, layer);
             BuildPointLight(root, "Wing Light", new Vector3(-0.9f, 1f, -0.9f), white, 1f, 8f, layer);
         }

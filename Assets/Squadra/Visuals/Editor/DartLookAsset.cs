@@ -14,8 +14,8 @@ namespace Squadra.EditorTools
     /// the close-up prefab that offers the Dart's controls (<see cref="DartCloseUp"/>) and the look asset that
     /// holds them all. What is missing is made here; what exists is left as it is, the materials and the look as
     /// edited in the Inspector. A prefab or look made before the model had its positioning thrusters gets them,
-    /// the prefab updated where it stands, so what refers to it keeps doing so, and a look made before the exhaust's
-    /// particles gets their material.
+    /// the prefab updated where it stands, so what refers to it keeps doing so, a look made before the exhaust's
+    /// particles gets their material, and a hull material made before the panel lines gets their texture.
     /// </summary>
     // Its tables never change, so there is nothing to reset between play sessions.
     [NoAutoStaticsCleanup]
@@ -28,6 +28,8 @@ namespace Squadra.EditorTools
         const string TextureFolder = Folder + "/Textures";
         const string MaterialFolder = Folder + "/Materials";
         const int TextureSize = 4096;   // as build_dart.py bakes the maps
+        const string PanelLinesName = "DartPanelLines";
+        const string PanelLinesProperty = "_PanelLines";
         const string HullShader = "Squadra/DartHull";
         const string PlumeShader = "Squadra/DartPlume";
         const string LitShader = "Universal Render Pipeline/Lit";
@@ -59,11 +61,13 @@ namespace Squadra.EditorTools
         // charge glow's brightness comes from the look at runtime. The engine glow's base is the nozzles' dark
         // inside, which is what shows while it is off, as in a retro jet's throat when the jet isn't firing. The
         // thrusters' light rings glow faintly at rest, which their own glow sets, and their vanes are bare metal;
-        // firing, both burn in the owner's color at the look's brightness.
+        // firing, both burn in the owner's color at the look's brightness. The engine glow is a cool white and not
+        // so bright that the bloom spreads it over the whole bell: seen from behind, it is the hot centre of the
+        // nozzle, and the bell glowing round it shows.
         static readonly (string name, int color, float metallic, float smoothness, int glow, float intensity)[] Glows =
         {
             (SensorEyeName, 0x7FEFFF, 0f, 0.7f, 0x5CE6FF, 3f),
-            (EngineGlowName, 0x1C1D22, 0f, 0.6f, 0xFFD7A0, 5f),
+            (EngineGlowName, 0x1C1D22, 0f, 0.6f, 0xD8E6FF, 1f),
             (ChargeGlowName, 0xB07848, 0.9f, 0.65f, 0x000000, 0f),
             (ThrusterGlowTopName, 0x1C1D22, 0f, 0.6f, 0x5CE6FF, 1f),
             (ThrusterGlowUnderName, 0x1C1D22, 0f, 0.6f, 0x5CE6FF, 1f),
@@ -81,7 +85,9 @@ namespace Squadra.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab != null && Complete(prefab))
             {
-                AddExhaust(prefab.GetComponent<DartCloseUp>().Look);
+                DartLook complete = prefab.GetComponent<DartCloseUp>().Look;
+                AddExhaust(complete);
+                AddPanelLines(complete.Hull);
                 return prefab;
             }
 
@@ -129,7 +135,7 @@ namespace Squadra.EditorTools
             AssetDatabase.Refresh();
             Texture2D baseMap = EnsureTexture("DartBaseColor", TextureImporterType.Default, true);
             Texture2D mask = EnsureTexture("DartMask", TextureImporterType.Default, false);
-            Texture2D normal = EnsureTexture("DartNormal", TextureImporterType.NormalMap, false);
+            Texture2D finish = EnsureTexture("DartFinish", TextureImporterType.Default, false);
 
             var materials = new Dictionary<string, Material>
             {
@@ -138,10 +144,17 @@ namespace Squadra.EditorTools
                     material.SetTexture("_BaseMap", baseMap);
                     material.SetTexture("_MetallicGlossMap", mask);
                     material.SetTexture("_OcclusionMap", mask);
-                    material.SetTexture("_BumpMap", normal);
                 }),
                 [PlumeName] = EnsureMaterial(PlumeName, PlumeShader, null),
             };
+            // A hull made before the finish gets its map beside the others.
+            Material hull = materials[HullName];
+            if (hull.GetTexture("_FinishMap") == null && finish != null)
+            {
+                hull.SetTexture("_FinishMap", finish);
+                EditorUtility.SetDirty(hull);
+            }
+            AddPanelLines(hull);
             foreach (var glow in Glows)
             {
                 materials[glow.name] = EnsureMaterial(glow.name, LitShader, material =>
@@ -170,7 +183,7 @@ namespace Squadra.EditorTools
             return material;
         }
 
-        // The base color is sRGB; the mask and the normals are data. The maps are TextureSize square, as baked.
+        // The base color is sRGB; the mask and the finish are data. The maps are TextureSize square, as baked.
         static Texture2D EnsureTexture(string name, TextureImporterType type, bool srgb)
         {
             string path = TextureFolder + "/" + name + ".png";
@@ -196,6 +209,43 @@ namespace Squadra.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
+        // The panel lines and screw heads (Art/Darts/panel_lines.py), which came after the other maps: a hull
+        // material without them gets them. Two channels and uncompressed, since a block compression's steps would
+        // bend the lines' edges; clamped at its borders; kept at its own size, which is not a power of two; and
+        // without mipmaps: read from the full texture, a distance is exact where a pixel reads it and the shader
+        // finds the pixel's share of the line from it, where a mipmap's averaged distances would thin the lines far
+        // off.
+        static void AddPanelLines(Material hull)
+        {
+            if (hull == null || hull.GetTexture(PanelLinesProperty) != null) return;
+
+            string path = TextureFolder + "/" + PanelLinesName + ".png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null)
+            {
+                Debug.LogError("Squadra: the Dart's panel lines " + path + " are missing. Write them with Art/Darts/panel_lines.py.");
+                return;
+            }
+
+            // Two channels of distances, the lines' (r) and the screw heads' (g): data, read exactly.
+            importer.textureType = TextureImporterType.Default;
+            importer.alphaSource = TextureImporterAlphaSource.None;
+            importer.sRGBTexture = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.maxTextureSize = TextureSize;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            TextureImporterPlatformSettings platform = importer.GetDefaultPlatformTextureSettings();
+            platform.format = TextureImporterFormat.RG16;
+            importer.SetPlatformTextureSettings(platform);
+            importer.SaveAndReimport();
+
+            hull.SetTexture(PanelLinesProperty, AssetDatabase.LoadAssetAtPath<Texture2D>(path));
+            EditorUtility.SetDirty(hull);
+            AssetDatabase.SaveAssets();
+        }
+
         // URP's Lit keeps its emission on only while the material emits directly in real time: it sets the
         // keyword from that flag whenever it checks the material. A glow set at runtime starts dark.
         static void Glow(Material material, Color color, float intensity)
@@ -206,8 +256,8 @@ namespace Squadra.EditorTools
         }
 
         // The model brings its own materials by name; the look's take their place. Its normals are kept as built
-        // (sharp where the surface turns sharply) and its tangents computed as the bake computed them, so the
-        // normal map fits. Nothing else of the file is wanted.
+        // (sharp where the surface turns sharply) and its tangents computed as the bake computes them. Nothing else
+        // of the file is wanted.
         static void ImportWith(Dictionary<string, Material> materials)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
