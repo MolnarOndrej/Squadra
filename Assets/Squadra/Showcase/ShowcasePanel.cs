@@ -79,6 +79,18 @@ namespace Squadra
             if (document == null) document = GetComponent<UIDocument>();
             VisualElement root = document.rootVisualElement;
 
+            // Re-enabling the Showcase alone leaves the document and its callbacks in place.
+            if (side == null || !root.Contains(turntableToggle)) BuildControls(root);
+            ShowSections();
+            Refresh();
+        }
+
+        void BuildControls(VisualElement root)
+        {
+            side?.Release();
+            engineButtons.Clear();
+            swatches.Clear();
+
             modelSection = root.Q("modelSection");
             modelField = root.Q<DropdownField>("modelField");
             viewHeading = root.Q<Label>("viewHeading");
@@ -122,8 +134,6 @@ namespace Squadra
 
             // It starts slid away, the model in full view.
             side.SetExpanded(false);
-            ShowSections();
-            Refresh();
         }
 
         void OnDestroy()

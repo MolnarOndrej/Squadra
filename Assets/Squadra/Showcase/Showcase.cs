@@ -103,15 +103,9 @@ namespace Squadra
 
         void OnEnable()
         {
-            if (!Application.isPlaying) ShowModel(0);
-        }
-
-        void Start()
-        {
-            if (!Application.isPlaying) return;
-
+            // Script reload calls OnDisable and OnEnable again, but not Start.
             ShowModel(0);
-            if (panel != null) panel.Bind(this);
+            if (Application.isPlaying && panel != null) panel.Bind(this);
         }
 
         void OnDisable()

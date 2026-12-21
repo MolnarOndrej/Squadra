@@ -96,8 +96,6 @@ What Unity does that a driving tool could absorb but does not yet.
   Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-12-21.
 - **A shader drawn for the first time shows as flat cyan** until its compile in the background finishes, so a capture right after opening a scene or importing a shader can catch the placeholder. Call `ShaderUtil.CompilePass(material, 0, true)` for the material first, or capture again a moment later.
   Check: change a shader, open a scene that uses it and capture the Game view at once; cyan in place of the material = still true. Seen 2026-12-21.
-- **Refreshing changed scripts in Play Mode reloads the code and can break a running scene.** Stop Play Mode before script edits. If a reload happens, stop and start Play Mode again.
-  Check: in Showcase Play Mode, add a temporary script and call `AssetDatabase.Refresh()`. The model disappeared and `ShowcasePanel.Refresh()` threw repeated `NullReferenceException`s. Restarting Play Mode restored the Dart. Seen 2026-12-21.
 
 ### Modal dialogs
 
