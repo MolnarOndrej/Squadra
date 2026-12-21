@@ -269,9 +269,9 @@ namespace Squadra
             float deltaTime = double.IsNaN(now) ? 0f : (float)(run.Time - now);
             now = run.Time;
             float target = (float)tuning.SpawnDistance(run.NextSpeed);
-            frontDistance = driftSeconds > 0f && deltaTime > 0f
-                ? Mathf.Lerp(frontDistance, target, 1f - Mathf.Exp(-deltaTime / driftSeconds))
-                : target;
+            // With no drill time passing, under the pause menu or in a hit-stop, it stays where it had drifted to.
+            float step = driftSeconds > 0f ? 1f - Mathf.Exp(-deltaTime / driftSeconds) : 1f;
+            frontDistance = Mathf.Lerp(frontDistance, target, step);
 
             IReadOnlyList<DodgeDrone> drones = run.Drones;
             for (int i = 0; i < bodies.Length && i < drones.Count; i++)
