@@ -227,6 +227,8 @@ The builders add these menu items. **Squadra > Rebuild Mission Scene** regenerat
 
 Every feature's tests are in its `Tests` folder. Run them all from **Window > General > Test Runner** (EditMode).
 
+`Checks/` holds the checks that run without an open editor; Unity never imports it. `dotnet test Checks/RuleTests` runs the rule tests without Unity. `python Checks/check.py tests` runs every Edit Mode test and the format check in a headless editor, and `python Checks/check.py scenes` plays every scene for a few seconds, reports errors and missing scripts and saves a picture of each (the part inside the editor is `SceneSmokeCheck` in `SceneBuilding/Editor`).
+
 `AGENTS.md` holds the workflow, the contracts a change must keep, the architecture boundaries, the code conventions, the rules for documentation, git and the engine, and how to verify and hand over a change. `.editorconfig` holds the formatting rules; `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` checks them.
 
 The [visual catalog](docs/visual-catalog.md) shows every look the game has (planet, moon and asteroid surfaces, space backdrops and the Dart), each with a rendered picture, what makes it recognizable and the assets that define it; the pictures are in `docs/visual-catalog`. [Driving the Unity editor from an agent](docs/agent-unity-automation.md) says how agents check their work in the editor without a person at the controls: which methods drive the game, how to make runs comparable and which side effects to restore. [Unity tool workarounds](docs/unity-tool-workarounds.md) lists the gaps in the editor and the tools that drive it, with the tool versions, to be dropped as they are fixed.

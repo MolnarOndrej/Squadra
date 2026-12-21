@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Runs the rule assemblies' tests without Unity, from any checkout:
+
+      dotnet test Checks/RuleTests
+
+    It compiles the plain C# rule folders and every Tests folder into one assembly, so it does not check
+    the assembly boundaries that the .asmdef files set. Unity's Test Runner remains the check that counts.
+    A new feature's Rules and Tests folders are picked up by name; a rules folder with a name of its own
+    is added below.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Squadra.Tests</RootNamespace>
+    <Features>../../Assets/Squadra</Features>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(Features)/*/Rules/**/*.cs" />
+    <Compile Include="$(Features)/Match/Simulation/**/*.cs" />
+    <Compile Include="$(Features)/Match/Preparation/**/*.cs" />
+    <Compile Include="$(Features)/MissionEditor/Missions/**/*.cs" />
+    <Compile Include="$(Features)/MissionEditor/Editing/**/*.cs" />
+    <!-- The convention tests ask Unity which files it compiles, so they run only there. -->
+    <Compile Include="$(Features)/*/Tests/**/*.cs" Exclude="$(Features)/Conventions/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+</Project>
