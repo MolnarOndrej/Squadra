@@ -1,8 +1,11 @@
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Squadra
 {
     /// <summary>Helpers for the shader-driven quads everything in the scene is drawn with.</summary>
+    // The cached quad is a built-in resource shared across scenes and play sessions.
+    [NoAutoStaticsCleanup]
     public static class Shapes
     {
         // Planet.shader draws the body as a disc in the middle of its quad and keeps the margin around it

@@ -55,6 +55,10 @@ ExportedObj/
 *.unityproj
 *.sln
 *.slnx
+# Unity 7 generates these for its bundled MSBuild SDK and local package cache.
+/global.json
+/NuGet.config
+/Assets/**/*.Analyzers.gen.props
 *.suo
 *.tmp
 *.user

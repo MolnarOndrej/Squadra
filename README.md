@@ -1,12 +1,12 @@
 # Squadra
 
-Squadra is a 2D real-time space strategy game in development with Unity 6. Command fleets between planets and moons, capture territory to build more Darts, and combine forces to overwhelm enemy defenses. A Dart is the basic fighter that planets and moons produce; a fleet is a group of Darts.
+Squadra is a 2D real-time space strategy game in development with Unity 7 beta. Command fleets between planets and moons, capture territory to build more Darts, and combine forces to overwhelm enemy defenses. A Dart is the basic fighter that planets and moons produce; a fleet is a group of Darts.
 
 In Mission 1, First Contact, you lead Blue against Red. Each side starts with one planet and 30 Darts, and a neutral moon offers a foothold. Select a world you control, then click any other world to send your entire stationed fleet. Red builds up its defenses while you expand. You win once Red owns no planet, moon or asteroid and has no Darts left anywhere, and you lose once the same is true of you. Neutral worlds and their guards never stand in the way: capturing the moon is optional, but its Dart production can give you the edge.
 
 ## Playing
 
-Open `Assets/Squadra/MainMenu/Scenes/MainMenu.unity` in Unity 6 and press Play. A build starts there too; its window and taskbar icon is the logo's accent Dart on a navy tile.
+Use Unity `7000.0.0b2` (see [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt)). Open `Assets/Squadra/MainMenu/Scenes/MainMenu.unity` and press Play. A build starts there too. Its window and taskbar icon is the logo's accent Dart on a navy tile.
 
 The main menu sits on one of six painted wallpapers (a commander at a window, a fleet over a planet's night side, an orbital station, a lunar base, a hangar deck and a war room), a different one each time the menu opens, at launch or back from a mission. It shows the SQUADRA logo, whose two A's are white Darts (the logo is set in its own font, Squadra Logo), the game's version under it (the **Version** of the Player settings, now 0.1.0), the buttons on the left and, once a campaign mission has been won, a quick-play card on the right. The card offers the mission to play next, with its place in the campaign, its name and a small map of its worlds, their owners and starting Darts: **Play mission** starts it, as choosing it on the mission map does, and **Mission map** opens the map. Until a mission is won, and when no mission is left to play, there is no card and Single Player leads the way. With the keyboard, right moves from the buttons to the card, and left back to the button last focused. A disabled control, such as Multi Player, a locked mission or Next Mission after a defeat, shows the press when clicked and does nothing.
 
