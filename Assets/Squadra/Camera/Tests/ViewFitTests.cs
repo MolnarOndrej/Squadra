@@ -45,7 +45,7 @@ namespace Squadra.Tests
 
         // The worlds' area of a map, as a mission, the Sandbox in Edit Mode (HUD bands only) and the Sandbox
         // in Play Mode (HUD bands and the panel) showed it before the covered edges came to the camera.
-        static readonly TestCaseData[] Shown =
+        static TestCaseData[] Shown() => new TestCaseData[]
         {
             Case("wide 16:9", -15, -6, 30, 12, 16.0 / 9.0, false, -15, -7.8775, 30, 16.875),
             Case("wide 16:9 beside the panel", -15, -6, 30, 12, 16.0 / 9.0, true, -15, -10.3978, 38.961, 21.9156),

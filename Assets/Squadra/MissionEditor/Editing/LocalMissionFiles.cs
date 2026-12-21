@@ -13,7 +13,7 @@ namespace Squadra.MissionEditing
     /// </summary>
     public sealed class LocalMissionFiles : IMissionFileStore
     {
-        static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
+        readonly UTF8Encoding utf8 = new UTF8Encoding(false, true);
 
         public MissionFileContent Read(string path)
         {
@@ -21,7 +21,7 @@ namespace Squadra.MissionEditing
             {
                 byte[] bytes = File.ReadAllBytes(path);
                 int start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-                return MissionFileContent.Of(Utf8.GetString(bytes, start, bytes.Length - start));
+                return MissionFileContent.Of(utf8.GetString(bytes, start, bytes.Length - start));
             }
             catch (FileNotFoundException)
             {
@@ -65,7 +65,7 @@ namespace Squadra.MissionEditing
                 if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
                     throw new MissionFileException("The folder \"" + folder + "\" does not exist.");
 
-                byte[] bytes = Utf8.GetBytes(text);
+                byte[] bytes = utf8.GetBytes(text);
                 temporary = Path.Combine(folder, "." + Path.GetFileName(destination) + "." + Guid.NewGuid().ToString("N") + ".tmp");
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {

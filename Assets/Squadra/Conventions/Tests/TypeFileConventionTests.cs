@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using NUnit.Framework;
 using UnityEditor.Compilation;
+using UnityEngine.Assemblies;
 
 namespace Squadra.Tests
 {
@@ -28,11 +29,11 @@ namespace Squadra.Tests
             var problems = new List<string>();
             int checkedFiles = 0;
 
-            foreach (UnityEditor.Compilation.Assembly compiled in CompilationPipeline.GetAssemblies())
+            foreach (var compiled in CompilationPipeline.GetProjects(ProjectTarget.Editor))
             {
                 var projectFiles = new Dictionary<string, List<string>>(StringComparer.Ordinal);
                 var otherFileNames = new HashSet<string>(StringComparer.Ordinal);
-                foreach (string source in compiled.sourceFiles)
+                foreach (string source in compiled.sourceFileRelativePaths)
                 {
                     string path = source.Replace('\\', '/');
                     string name = Path.GetFileNameWithoutExtension(path);
@@ -84,7 +85,7 @@ namespace Squadra.Tests
         static Dictionary<string, int> TopLevelTypes(string assemblyName)
         {
             System.Reflection.Assembly loaded = null;
-            foreach (System.Reflection.Assembly candidate in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (System.Reflection.Assembly candidate in CurrentAssemblies.GetLoadedAssemblies())
             {
                 if (candidate.GetName().Name == assemblyName) loaded = candidate;
             }
