@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Squadra.DodgePractice;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Squadra
 {
@@ -38,9 +37,6 @@ namespace Squadra
         const float LightRadius = 0.018f;
         static readonly Quaternion FoldTurn = Quaternion.Euler(-90f, 0f, 0f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int PulseStrengthId = Shader.PropertyToID("_PulseStrength");
-        static readonly int PulseOffsetId = Shader.PropertyToID("_PulseOffset");
-        static readonly int LengthId = Shader.PropertyToID("_Length");
 
         // The meshes every drone shares.
         struct Parts
@@ -145,6 +141,7 @@ namespace Squadra
         DodgeTuning tuning;
         Body[] bodies;
         MaterialPropertyBlock block;
+        BeamTint glows;
         readonly float[] sideDistance = new float[4];
         readonly Quaternion[] laneFacing = new Quaternion[4];
         readonly Vector3[] barrels = new Vector3[DroneShape.Barrels];
@@ -184,6 +181,7 @@ namespace Squadra
 
             tuning = run.Tuning;
             block = new MaterialPropertyBlock();
+            glows = new BeamTint();
             eye = view.transform.position;
             eyeTurn = view.transform.rotation;
             tanHalf = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
@@ -406,12 +404,7 @@ namespace Squadra
                     color = (orbNext[b] ? orbChargeColor : chargeColor) * (charge * charge);
                 }
 
-                block.Clear();
-                block.SetColor(BaseColorId, color);
-                block.SetFloat(PulseStrengthId, 0f);
-                block.SetFloat(PulseOffsetId, 0f);
-                block.SetFloat(LengthId, 2f);
-                burst.SetPropertyBlock(block);
+                glows.ShowGlow(burst, color);
             }
 
             // The running lights blink slowly, each out of step with the others.
@@ -625,23 +618,17 @@ namespace Squadra
 
         static Renderer Part(string name, Transform parent, Mesh mesh, Material material, Vector3 position, Vector3 scale)
         {
-            Renderer renderer = Part(name, parent, mesh, (Material[])null, position, scale);
-            renderer.sharedMaterial = material;
-            return renderer;
+            Renderer part = Shapes.CreatePart(name, parent, mesh, material);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            return part;
         }
 
         static Renderer Part(string name, Transform parent, Mesh mesh, Material[] materials, Vector3 position, Vector3 scale)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = position;
-            go.transform.localScale = scale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            if (materials != null) renderer.sharedMaterials = materials;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return renderer;
+            Renderer part = Part(name, parent, mesh, materials[0], position, scale);
+            part.sharedMaterials = materials;
+            return part;
         }
     }
 }

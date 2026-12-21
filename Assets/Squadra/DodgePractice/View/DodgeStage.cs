@@ -73,9 +73,6 @@ namespace Squadra
         static readonly DodgeLane[] Lanes = { DodgeLane.Left, DodgeLane.Right, DodgeLane.Front, DodgeLane.Below };
         static readonly DodgeSpot[] SpotOrder = { DodgeSpot.Center, DodgeSpot.Up, DodgeSpot.Down, DodgeSpot.Left, DodgeSpot.Right };
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int PulseStrengthId = Shader.PropertyToID("_PulseStrength");
-        static readonly int PulseOffsetId = Shader.PropertyToID("_PulseOffset");
-        static readonly int LengthId = Shader.PropertyToID("_Length");
         static readonly int HitDirectionId = Shader.PropertyToID("_HitDirection");
         static readonly int SpreadId = Shader.PropertyToID("_Spread");
         static readonly int FadeId = Shader.PropertyToID("_Fade");
@@ -294,7 +291,7 @@ namespace Squadra
 
         readonly Slot[] slots = new Slot[Slots];
         MaterialPropertyBlock block;
-        MaterialPropertyBlock beamBlock;
+        BeamTint beams;
         DodgeTuning tuning;
         Transform pivot;
         Transform shield;
@@ -418,7 +415,7 @@ namespace Squadra
         {
             tuning = rules;
             block = new MaterialPropertyBlock();
-            beamBlock = new MaterialPropertyBlock();
+            beams = new BeamTint();
 
             BuildDart();
             Mesh tail = BuildTailMesh();
@@ -895,7 +892,7 @@ namespace Squadra
                 slot.Burst.localPosition = pivot.localPosition + Direction(incoming.Lane) * (boltRadius * 2f);
                 slot.Burst.localScale = Vector3.one * (burstRadius * 2f * (0.35f + 0.65f * Mathf.Sqrt(Mathf.Clamp01(t))));
                 float left = Mathf.Clamp01(1f - t);
-                SetBeam(slot.BurstRenderer, Color.Lerp(hitColor, boltColor * 1.5f, left * left) * (left * left), 0f, 0f, 2f);
+                beams.ShowGlow(slot.BurstRenderer, Color.Lerp(hitColor, boltColor * 1.5f, left * left) * (left * left));
                 if (t >= 1f) slot.Burst.gameObject.SetActive(false);
                 done = done && t >= 1f;
             }
@@ -916,13 +913,13 @@ namespace Squadra
             Color color = haloColor * flicker;
             if (slot.IsBar)
             {
-                SetBeam(slot.BarHaloRenderer, color, 0f, 0f, 2f);
+                beams.ShowGlow(slot.BarHaloRenderer, color);
                 return;
             }
 
             for (int b = 0; b < slot.BoltCount; b++)
                 if (slot.Halos[b].gameObject.activeSelf)
-                    SetBeam(slot.HaloRenderers[b], color, 0f, 0f, 2f);
+                    beams.ShowGlow(slot.HaloRenderers[b], color);
         }
 
         // Each shot sheds embers along the way it flew since the last frame; the one that struck sheds no more.
@@ -941,15 +938,6 @@ namespace Squadra
             }
 
             slot.EmberStarted = true;
-        }
-
-        void SetBeam(Renderer renderer, Color color, float pulse, float offset, float length)
-        {
-            beamBlock.SetColor(BaseColorId, color);
-            beamBlock.SetFloat(PulseStrengthId, pulse);
-            beamBlock.SetFloat(PulseOffsetId, offset);
-            beamBlock.SetFloat(LengthId, length);
-            renderer.SetPropertyBlock(beamBlock);
         }
 
         // A bolt's glow: wider than the bolt and a little longer, so it reads as plasma rather than a solid.
@@ -1026,7 +1014,7 @@ namespace Squadra
             for (int b = 0; b < slot.LaserCount; b++)
             {
                 slot.Lasers[b].localScale = scale;
-                SetBeam(slot.LaserRenderers[b], color, pulse, offset, slot.LaserLength);
+                beams.ShowBeam(slot.LaserRenderers[b], color, pulse, offset, slot.LaserLength);
             }
         }
 
@@ -1255,16 +1243,10 @@ namespace Squadra
         static Renderer Part(string name, Transform parent, Mesh mesh, Material material, Vector3 position,
             Quaternion rotation, Vector3 scale)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.SetLocalPositionAndRotation(position, rotation);
-            go.transform.localScale = scale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return renderer;
+            Renderer part = Shapes.CreatePart(name, parent, mesh, material);
+            part.transform.SetLocalPositionAndRotation(position, rotation);
+            part.transform.localScale = scale;
+            return part;
         }
 
         // A cone from a unit circle round Z at its base to a point at -Z 1, white at the base and fading to nothing

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>Helpers for the shader-driven quads everything in the scene is drawn with.</summary>
+    /// <summary>Makes the plain objects the scene is drawn with: the shader-driven quads and other unshadowed meshes.</summary>
     // The cached quad is a built-in resource shared across scenes and play sessions.
     [NoAutoStaticsCleanup]
     public static class Shapes
@@ -31,12 +31,22 @@ namespace Squadra
 
         public static MeshRenderer CreateQuad(string name, Transform parent, Material material, int sortingOrder)
         {
+            MeshRenderer renderer = CreatePart(name, parent, Quad, material);
+            renderer.sortingOrder = sortingOrder;
+            return renderer;
+        }
+
+        /// <summary>
+        /// An object under <paramref name="parent"/>, at its origin, that draws <paramref name="mesh"/> in
+        /// <paramref name="material"/> and neither casts nor receives shadows.
+        /// </summary>
+        public static MeshRenderer CreatePart(string name, Transform parent, Mesh mesh, Material material)
+        {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = Quad;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            renderer.sortingOrder = sortingOrder;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return renderer;
