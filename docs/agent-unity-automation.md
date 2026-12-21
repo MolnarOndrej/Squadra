@@ -7,6 +7,7 @@ Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most
 ## Working with the user
 
 - **The editor is open on the user's desktop,** usually not in front. Agent worktrees are not the project it has open: pass `--project-path` with the checkout the editor has open, and expect it to see that checkout's files, not the worktree's.
+- **A worktree can have an editor of its own,** headless, while the user's stays open on the main checkout: `Unity.exe -batchmode -projectPath <worktree> -logFile <log> -executeMethod <Type.Method>`, or `-runTests -testPlatform EditMode -testResults <xml>`. Only one editor at a time per worktree. The first start imports everything (about five minutes on 2026-12-21); later ones take 15 to 60 seconds.
 - **Say what is running before a long wait.** The user stops tool calls that go quiet; keep play checks short.
 
 ## Compile
@@ -26,6 +27,7 @@ Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most
 
 - **Play mode keeps running in the background:** `GameSettings` sets `Application.runInBackground` before the first scene loads, and the Player Setting is on.
 - **A Mission-scene run on a custom layout:** put the mission JSON in a scratch folder under `Assets`, set `GameController.standaloneMission` through a `SerializedObject` without saving the scene (it is used when `CampaignSession.ActiveMissionId` is null), then start play mode. Delete the scratch folder afterwards.
+- **Throw away the first picture from a cold shader cache.** The first play run in a new worktree, or after `Library/ShaderCache` was cleared, drew Dodge Practice's star as a soft blob in place of its spikes; every later run drew it right. Compare looks only from the second run on.
 
 ### Driving the game
 
