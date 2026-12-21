@@ -2,7 +2,7 @@
 
 How agents (Claude, Codex or any other) check their work in the Squadra editor without a person at the controls: which of the game's methods to drive, how to make runs comparable, what the project's builds and scripts leave behind and how to put it back. [AGENTS.md](../AGENTS.md) says what to verify and how to hand over; this page says how to do it in this project. The gaps in the tools and the editor themselves (timeouts, reloads, input while the editor is not in front, modal dialogs) are in [Unity tool workarounds](unity-tool-workarounds.md), to be dropped as the tools are fixed.
 
-Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most of this. The type, method and file names here were checked against the repository in November 2026; the editor behavior was observed while working. A [recheck](unity-tool-workarounds.md#rechecking) checks the names on this page too; when following it shows something here is wrong, fix the page in the same pull request.
+Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most of this. The type, method and file names here were checked against the repository on 2026-12-21; the editor behavior was observed while working. A [recheck](unity-tool-workarounds.md#rechecking) checks the names on this page too; when following it shows something here is wrong, fix the page in the same pull request.
 
 ## Working with the user
 
@@ -11,14 +11,14 @@ Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most
 
 ## Compile
 
-- **A quicker compile check than the editor:** once the editor has generated the projects, `dotnet build Squadra.slnx` compiles them in seconds (`.sln`/`.slnx` are not in git).
+- **Compile with Unity 7.** Run `unity recompile` against the open editor. Once Unity has generated the solution and restored the SDK packages, `dotnet build Squadra.slnx --no-restore` also works. It took two minutes for the full solution during the 2026-12-21 check. Unity generates the `.gen.csproj` and `.Analyzers.gen.props` files, a `global.json` with the SDK versions and a `NuGet.config` pointing into the local editor installation. Let the editor regenerate them on each machine.
 - **Unused usings:** add `dotnet_diagnostic.IDE0005.severity = warning` to the root `.editorconfig` for the run only, and build with `-p:GenerateDocumentationFile=true -p:EnforceCodeStyleInBuild=true --no-incremental`. Do not commit the line.
 
 ## Tests
 
 - **Rules without Unity.** The rule assemblies have no engine references, so a scratch `dotnet test` project (kept in the scratchpad, not the repository) that compiles their sources and tests with NuGet NUnit 3.14 runs them in seconds, even while presentation code does not compile. It has handled `Match/Simulation`, `Match/Preparation`, `MissionEditor/Missions` and `Campaign/Rules` with their `Tests` together; target a .NET the machine has (net10.0 was needed). Unity's Test Runner remains the check that counts.
 - **Presentation code** (Assembly-CSharp) cannot be reached from the Edit Mode test assemblies. An eval harness can: build a `Match`, put a `FleetLayer` on a temporary GameObject, wire the match events to it and step both.
-- **Mission numbers:** Unity's Mono does not always print the shortest round-trip text for a double, but `MissionNumbers.Format` still round-trips exactly. A test compares values, not the short spelling.
+- **Mission numbers.** `MissionNumbers.Format` uses invariant round-trip formatting. Test the value after parsing. The Unity 7 editor uses .NET 10 and printed `0.3333333333333333` for one third.
 
 ## Play-mode checks
 
@@ -29,7 +29,11 @@ Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most
 
 ### Driving the game
 
-Simulated keys and pointer clicks do not reach the game while the editor is not in front. Call the game's public methods instead:
+For deterministic checks, call the game's methods directly. To test input itself, use the Game view in Play Mode and check that `Time.frameCount` advances between calls.
+
+- **Keyboard.** For navigation, send `unity command runtime simulate_key --key DownArrow --action down`, then `--action up` on a later frame. A single `press` left focus unchanged. Queuing `new KeyboardState(Key.Escape)` and then an empty state with `InputSystem.QueueStateEvent` closed Settings in the background.
+- **Pointer.** Use `unity command runtime simulate_pointer --x <x> --y <y> --action click --button left`. For an element center in panel coordinates, scale by `Screen.width / root.panel.visualTree.worldBound.width` and subtract the scaled y from `Screen.height`. In MainMenu, a root `PointerDownEvent` listener registered with `TrickleDown.TrickleDown` received ten of ten clicks on Multi Player while the editor was in the background. Use `down` and `up` separately to inspect a held press.
+- **Focus.** Both checks ran with `UnityEditorInternal.InternalEditorUtility.isApplicationActive` false and `Application.isFocused` true. Recheck both before interpreting a failed input test.
 
 | What | Call |
 | --- | --- |
@@ -46,9 +50,9 @@ Simulated keys and pointer clicks do not reach the game while the editor is not 
 | A move in Dodge Practice | `DodgePracticeRun.Run.Press(DodgeKey.W)`, then `.Release(DodgeKey.W)` the next frame; a threat's last call is `Incoming.LastCallOpens` to `LastCallCloses` in `Run.InFlight`, and `Incoming.EscapedBy(manoeuvre)` says which moves dodge it |
 
 - Menu hover cues are counted in `MenuAudio.HoverCount`; a synthetic pointer move can count twice.
-- **The Showcase:** `ShowView` keeps the model's paint, `ShowModel` resets it to the palette's blue. The wheel zooms in no closer than the model's closest view × 0.15 (for the Dart a view height of about 0.30): judge a close-up model's flaws there, since a capture nearer than that shows what the player can't see. A point of the Dart from `build_dart.py` at (x, y, z) is at (x, y, −z) in its hull's local space.
-- **The camera's keys, drag and edges** can only be driven with queued input while the editor is in front (see [Unity tool workarounds](unity-tool-workarounds.md)): `CameraControls` sets the lens's steering and ends a drag every frame from the real devices, so calling `Lens.Steer` or `Lens.BeginDrag` from an eval is undone at once. A queued `MouseState` needs a non-zero `delta`: the camera ignores the window's edges until the mouse has moved. The left button both pans and gives orders: queue a press, positions further apart than the drag threshold and a release for a drag; a press and a release at the same place for a click (`GameController.Click(index)` still gives one directly). In the Sandbox, select a world (`SandboxRun.Select`) before focusing the panel's Darts field: its section is hidden until then.
-- UI Toolkit's Navigate input comes from the project-wide actions (`Assets/Settings/InputSystem_Actions.inputactions`, "UI/Navigate", which also binds WASD). How they reach UI Toolkit is in the Input System package source, `InputForUI/InputSystemProvider.cs` under `Library/PackageCache/com.unity.inputsystem*`.
+- **The Showcase:** `ShowView` keeps the model's paint. `ShowModel` carries it between paintable models and falls back to the palette's blue when there was no paint control. The wheel zooms in no closer than the model's closest view × 0.15 (for the Dart a view height of about 0.30): judge a close-up model's flaws there, since a capture nearer than that shows what the player can't see. A point of the Dart from `build_dart.py` at (x, y, z) is at (x, y, −z) in its hull's local space.
+- **The camera's keys, drag and edges** need device input. `CameraControls` sets the lens's steering and ends a drag every frame from the real devices, so calling `Lens.Steer` or `Lens.BeginDrag` from an eval is undone at once. A queued `MouseState` needs a non-zero `delta`: the camera ignores the window's edges until the mouse has moved. The left button both pans and gives orders: queue a press, positions further apart than the drag threshold and a release for a drag; a press and a release at the same place for a click (`GameController.Click(index)` still gives one directly). In the Sandbox, select a world (`SandboxRun.Select`) before focusing the panel's Darts field: its section is hidden until then.
+- UI Toolkit's Navigate input comes from the project-wide actions (`Assets/Settings/InputSystem_Actions.inputactions`, "UI/Navigate", which also binds WASD). How they reach UI Toolkit is in the Input System package source, `InputSystem/Runtime/Plugins/InputForUI/InputSystemProvider.cs` under `Library/PackageCache/com.unity.inputsystem*`.
 
 ### Timed checks
 
@@ -56,7 +60,7 @@ Separate tool calls take seconds each, too slow to catch a moment of a battle. F
 
 - The callback must ignore the match being torn down (`if (game.Match == first) return;`) and find `GameController` and `FleetLayer` again on every tick; otherwise its first step acts on the old match and logs a MissingReferenceException from `DartSwarm`.
 - `Time.timeScale` slows or speeds a match for such a run; set it back to 1. With a raised time scale and slow successive evals, match time runs far ahead between calls: condition on state, not on elapsed time.
-- **Dodge Practice runs on `Time.unscaledDeltaTime`,** which `Time.captureDeltaTime` does not fix, so it can't be stepped that way. For frame-exact or frozen captures, switch `DodgePracticeRun` off and do what its `Update` does from the callback: `Run.Advance`, `Stage.Show`, the scenery's `Advance`, the effects' `Flow` and `Hud.Tick` (the private `scenery` and `effects`, and for the hit-stop and the last call's slow motion `stopLeft`, `slowLeft` and `SlowMotion()`, by reflection), with a fixed step; switch it back on at the end. With a step of 0 the frame holds still, so camera fields or Dart look values can be swapped between captures of one moment.
+- **Dodge Practice runs on `Time.unscaledDeltaTime`.** `Time.captureDeltaTime` does not fix that step. To freeze or step the drill, disable `DodgePracticeRun` temporarily and follow its `Update` in order. Advance `Run`, show `Stage` and the drones, then advance the scenery, orbit and traffic. Update `Stage.WorldPace` and `Stage.Rush`, flow the effects, show the grade, flow the sounds and tick the HUD. Use reflection for the private fields and `SlowMotion()`. Hit-stop and the last call use `stopLeft` and `slowLeft` on real time. Pass zero for both real and simulated time to freeze the frame, and re-enable the component afterwards.
 - For menus, a scheduled script (`root.schedule.Execute(...).StartingIn(t)`, 250 ms apart) that sends UI events and logs focus, `MenuAudio.HoverCount` and the mode per step does the same.
 
 ### Before-and-after dumps
@@ -98,12 +102,13 @@ Many steps change files that are not part of the work. Restore them before the h
 
 | Step | What changes | What to do |
 | --- | --- | --- |
+| Unity 7 Play Mode or code reload | `ProjectSettings/Packages/com.unity.learn.iet-framework/Settings.json` may rewrite Boolean type names from `mscorlib` to `System.Private.CoreLib`. URP can add emission fields to `DodgePractice/Materials/Glow.mat` and `Visuals/Models/Dart/Materials/DartExhaust.mat`. | Compare against the pre-run files, including files already modified by the upgrade. Restore only incidental rewrites. |
 | Scene save, or new glyphs drawn (in play mode, or by text set from code in Edit Mode) | `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` (dynamic glyph atlas) | Restore it **once, at the very end**. Restoring it while more play runs are to come leaves glyphs missing from UI Toolkit text, or drawn oversized and jumbled over one another, until the editor restarts; a forced reimport of the asset does not help. |
 | Scene save or `AssetDatabase.SaveAssets` | Unrelated TMP and layout fields, camera-dependent `m_LocalScale` values and newly serialized fields in the open scene; `ProjectSettings/ProjectSettings.asset` (`cloudServicesEnabled`) | Keep only the intended scene hunks; restore the rest. |
 | `BuildPipeline.BuildPlayer`, the Mission Editor build | `Assets/Settings/UniversalRP.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, `ProjectSettings/ProjectSettings.asset`, `GraphicsSettings.asset`, `MultiplayerManager.asset`, `UnityConnectSettings.asset` | Restore. |
 | **Squadra > Rebuild Mission Scene** | Every object ID in `Match/Scenes/Mission.unity` | Restore the scene unless the builder changed. |
 | Saving the Dodge Practice scene after a play run in it or a script reload (an eval's `SaveScene`, or a builder run) | The Practice Camera's `m_ClearFlags` in `DodgePractice/Scenes/DodgePractice.unity`, from 3 (depth) to 4 (nothing): the camera is a URP overlay camera, and after play mode or a domain reload its clear flags are Nothing in memory without the scene being marked dirty | Set `clearFlags` back to `Depth` in the same eval, just before saving, and check the diff for the line. Closing and reopening the scene is not enough if a recompile follows. |
-| Entering play mode (the Microsoft GDK package writes `Assets/Resources/GDKEditionAutoGen` and removes only that subfolder when play mode ends) | Empty `Assets/Resources` and its `.meta` | Delete. |
+| Entering play mode (the Microsoft GDK package writes `Assets/Resources/GDKEditionAutoGen` and removes only that subfolder when play mode ends) | Empty `Assets/Resources` and its `.meta` | Remove them only if this run created them and the folder is empty. |
 | `render-pictures.cs` | Every PNG in `docs/visual-catalog` | Restore all but the new or changed looks. |
 | Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
 | Entering play mode or saving after a style asset (`WorldStyle`, `OrderPreviewStyle`, `FleetStyle`), the Showcase's list (`Showcase/Models.asset`, such as a temporary second model) the Dart look (`Visuals/Models/Dart/DartLook.asset`, such as engine states tried out) or a material (such as `DartHull.mat`, values tried from an eval, which `git status` doesn't show until saved) was edited in memory | The asset, written mid-test | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
@@ -111,6 +116,6 @@ Many steps change files that are not part of the work. Restore them before the h
 | Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and the auto tick state it had; tell the user about the size. |
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
 
-**Never restore with a blanket `git checkout`** while the user may have uncommitted changes of their own. Stage your own work, save `git status --porcelain` before the run, and afterwards restore only the lines that are new.
+**Record `git status --porcelain` before the run.** Back up files already changed in the working tree that Unity may write. Compare their hashes afterwards because a second edit to a modified file leaves its status unchanged. Restore only the side effects of the run.
 
 On Windows, keep a disk backup of an already-modified TMP font atlas before running a builder or Play Mode check. `File.WriteAllBytes` can fail with Win32 error 1224 while the Editor has the asset mapped. At the end of testing, a copy of the backup on the project drive can restore the atlas with `File.Replace`. Check the restored file's hash against the backup.

@@ -1,4 +1,4 @@
-@import url("BaseTheme.tss");
+@import url("unity-theme://default");
 @import url("MenuLook.uss");
 @import url("Switch.uss");
 

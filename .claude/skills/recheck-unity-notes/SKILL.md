@@ -9,4 +9,4 @@ The procedure lives in the repository so every agent follows the same one: do ex
 
 - `/recheck-unity-notes quick` runs the version comparison and the quick pass only.
 - Without an argument, also run the full pass if a version changed, after asking the user (it drives their open editor).
-- Branch, commit, pull request and handover follow `AGENTS.md`.
+- Use the upgrade branch when rechecking an upgrade. For a standalone pass use `<agent>/recheck-unity-notes`. Follow `AGENTS.md` for the commit, pull request and handover.
