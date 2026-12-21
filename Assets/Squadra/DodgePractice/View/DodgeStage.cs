@@ -62,16 +62,12 @@ namespace Squadra
     {
         const int Slots = 10;
         const int MaxBolts = 4;
-        const int RingSegments = 64;
 
         // The point the Dart model names for its engine's nozzle, among the mounts its look lists.
         const string EngineMount = "Mount.Engine";
-        const int RingSides = 8;
         const float CatchSeconds = 0.15f;
-        const float SameLine = 0.001f;
         static readonly Quaternion AlongZ = Quaternion.Euler(90f, 0f, 0f);
         static readonly DodgeLane[] Lanes = { DodgeLane.Left, DodgeLane.Right, DodgeLane.Front, DodgeLane.Below };
-        static readonly DodgeSpot[] SpotOrder = { DodgeSpot.Center, DodgeSpot.Up, DodgeSpot.Down, DodgeSpot.Left, DodgeSpot.Right };
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int HitDirectionId = Shader.PropertyToID("_HitDirection");
         static readonly int SpreadId = Shader.PropertyToID("_Spread");
@@ -293,6 +289,7 @@ namespace Squadra
         MaterialPropertyBlock block;
         BeamTint beams;
         DodgeTuning tuning;
+        DodgeLanes lanes;
         Transform pivot;
         Transform shield;
         Renderer shieldRenderer;
@@ -375,7 +372,7 @@ namespace Squadra
             for (int i = 0; i < Lanes.Length; i++)
             {
                 if (Lanes[i] == DodgeLane.Front) continue; // its hint stands ahead, on the row of the side lanes
-                Vector3 hint = Direction(Lanes[i]) * hintDistance + Outward(Lanes[i]) * hintOffset;
+                Vector3 hint = DodgeLanes.Direction(Lanes[i]) * hintDistance + DodgeLanes.Outward(Lanes[i]) * hintOffset;
                 if ((new Vector2(hint.x, hint.y) - point).sqrMagnitude < (hintClear + radius) * (hintClear + radius))
                     return true;
             }
@@ -389,13 +386,13 @@ namespace Squadra
         /// </summary>
         public Vector3 HintPoint(DodgeLane lane)
         {
-            return transform.TransformPoint(Direction(lane) * hintDistance + Outward(lane) * hintOffset);
+            return transform.TransformPoint(DodgeLanes.Direction(lane) * hintDistance + DodgeLanes.Outward(lane) * hintOffset);
         }
 
         /// <summary>A point <paramref name="distance"/> along <paramref name="lane"/> from the Dart's middle at rest, in the world.</summary>
         public Vector3 LanePoint(DodgeLane lane, float distance)
         {
-            return transform.TransformPoint(Direction(lane) * distance);
+            return transform.TransformPoint(DodgeLanes.Direction(lane) * distance);
         }
 
         /// <summary>
@@ -405,7 +402,7 @@ namespace Squadra
         /// </summary>
         public int ShotLines(Incoming incoming, Vector3[] lines)
         {
-            return incoming.IsThreat ? LinesOf(incoming, Direction(incoming.Lane), lines) : 0;
+            return incoming.IsThreat ? lanes.LinesOf(incoming, lines) : 0;
         }
 
         /// <summary>
@@ -414,11 +411,12 @@ namespace Squadra
         public void Build(DodgeTuning rules)
         {
             tuning = rules;
+            lanes = new DodgeLanes(rules);
             block = new MaterialPropertyBlock();
             beams = new BeamTint();
 
             BuildDart();
-            Mesh tail = BuildTailMesh();
+            Mesh tail = BoltTailShape.Make();
             Mesh crystal = OrbModel.BuildCrystal();
             for (int i = 0; i < slots.Length; i++)
                 slots[i] = BuildSlot(i, tail, crystal);
@@ -427,7 +425,7 @@ namespace Squadra
             shieldRenderer = Part("Shield", transform, sphere, shieldMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             shield = shieldRenderer.transform;
             shield.gameObject.SetActive(false);
-            waveRenderer = Part("Last Call Ring", transform, BuildRingMesh(0.025f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
+            waveRenderer = Part("Last Call Ring", transform, RingShape.Make(0.025f), glowMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             wave = waveRenderer.transform;
             wave.gameObject.SetActive(false);
             if (effects != null) effects.Build(this);
@@ -472,12 +470,12 @@ namespace Squadra
                 slot.Pace = ShownPace(incoming, slot.From);
                 slot.Resolved = false;
                 slot.StruckBolt = -1;
-                Vector3 direction = Direction(incoming.Lane);
-                Quaternion facing = Facing(incoming.Lane);
+                Vector3 direction = DodgeLanes.Direction(incoming.Lane);
+                Quaternion facing = DodgeLanes.Facing(incoming.Lane);
                 slot.Root.localRotation = facing;
                 slot.Root.localScale = Vector3.one;
 
-                slot.BoltCount = incoming.IsThreat ? LinesOf(incoming, direction, slot.Lines) : 0;
+                slot.BoltCount = incoming.IsThreat ? lanes.LinesOf(incoming, slot.Lines) : 0;
                 slot.IsBar = incoming.Kind == IncomingKind.Bar;
                 Quaternion toRoot = Quaternion.Inverse(facing);
                 block.SetColor(BaseColorId, boltColor);
@@ -566,11 +564,11 @@ namespace Squadra
                 for (int b = 0; b < MaxBolts; b++)
                     slot.Lasers[b].gameObject.SetActive(false);
 
-                Vector3 along = transform.TransformDirection(-Direction(outcome.Incoming.Lane));
+                Vector3 along = transform.TransformDirection(-DodgeLanes.Direction(outcome.Incoming.Lane));
                 if (outcome.Result == DodgeResult.Hit)
                 {
                     // The shot along the line the Dart was on stops there and bursts: a bar, the whole of it.
-                    Vector3 on = Across(Direction(outcome.Incoming.Lane), pivot.localPosition);
+                    Vector3 on = DodgeLanes.Across(DodgeLanes.Direction(outcome.Incoming.Lane), pivot.localPosition);
                     slot.StruckBolt = Nearest(slot, on);
                     if (slot.IsBar)
                     {
@@ -591,8 +589,8 @@ namespace Squadra
                     // The shield lights round the Dart, flaring where the bolt struck, and the Dart is knocked back
                     // along the bolt's way.
                     hitAt = outcome.Incoming.CrossingTime;
-                    knockAlong = -Direction(outcome.Incoming.Lane);
-                    hitDirection = Direction(outcome.Incoming.Lane);
+                    knockAlong = -DodgeLanes.Direction(outcome.Incoming.Lane);
+                    hitDirection = DodgeLanes.Direction(outcome.Incoming.Lane);
                     shield.gameObject.SetActive(true);
                     if (effects != null)
                     {
@@ -835,7 +833,7 @@ namespace Squadra
                 fade = Mathf.Clamp01((reach + distance) / shrink);
             }
 
-            Vector3 direction = Direction(incoming.Lane);
+            Vector3 direction = DodgeLanes.Direction(incoming.Lane);
             slot.Root.localPosition = direction * distance;
             // An Orb meets the Dart wherever a move along its line has taken it, as a move along its line still
             // catches it: its way stretches or shortens with the Dart's own move, so it never flies through the
@@ -889,7 +887,7 @@ namespace Squadra
             {
                 // A soft ball of light, white-hot at first, swelling and cooling as it fades.
                 float t = (float)((now - incoming.CrossingTime) / burstSeconds);
-                slot.Burst.localPosition = pivot.localPosition + Direction(incoming.Lane) * (boltRadius * 2f);
+                slot.Burst.localPosition = pivot.localPosition + DodgeLanes.Direction(incoming.Lane) * (boltRadius * 2f);
                 slot.Burst.localScale = Vector3.one * (burstRadius * 2f * (0.35f + 0.65f * Mathf.Sqrt(Mathf.Clamp01(t))));
                 float left = Mathf.Clamp01(1f - t);
                 beams.ShowGlow(slot.BurstRenderer, Color.Lerp(hitColor, boltColor * 1.5f, left * left) * (left * left));
@@ -1040,70 +1038,6 @@ namespace Squadra
             view.fieldOfView = fieldOfView + KickAt(now) + paceWidening * Mathf.Max(0f, WorldPace - 1f) + rushWidening * Rush;
         }
 
-        // ------------------------------------------------------------------ lanes and spots
-
-        // From the Dart toward where the lane comes from.
-        static Vector3 Direction(DodgeLane lane)
-        {
-            switch (lane)
-            {
-                case DodgeLane.Left: return Vector3.left;
-                case DodgeLane.Right: return Vector3.right;
-                case DodgeLane.Front: return Vector3.forward;
-                default: return Vector3.down;
-            }
-        }
-
-        // Which way a lane's hint stands off its lane.
-        static Vector3 Outward(DodgeLane lane)
-        {
-            return lane == DodgeLane.Left || lane == DodgeLane.Right ? Vector3.up : Vector3.right;
-        }
-
-        // Turned to fly down the lane, toward the Dart.
-        static Quaternion Facing(DodgeLane lane)
-        {
-            Vector3 along = -Direction(lane);
-            return Quaternion.LookRotation(along, lane == DodgeLane.Below ? Vector3.forward : Vector3.up);
-        }
-
-        Vector3 SpotPoint(DodgeSpot spot)
-        {
-            switch (spot)
-            {
-                case DodgeSpot.Up: return new Vector3(0f, (float)tuning.LiftTravel, 0f);
-                case DodgeSpot.Down: return new Vector3(0f, (float)-tuning.LiftTravel, 0f);
-                case DodgeSpot.Left: return new Vector3((float)-tuning.SlideTravel, 0f, 0f);
-                case DodgeSpot.Right: return new Vector3((float)tuning.SlideTravel, 0f, 0f);
-                default: return Vector3.zero;
-            }
-        }
-
-        // A point's place across a lane: where on the lane's cross-section the line through it runs.
-        static Vector3 Across(Vector3 direction, Vector3 point)
-        {
-            return point - direction * Vector3.Dot(point, direction);
-        }
-
-        // The lines across the lane that a threat's bolts fly along: one through each spot it covers, spots on
-        // the same line sharing one bolt.
-        int LinesOf(Incoming incoming, Vector3 direction, Vector3[] lines)
-        {
-            int count = 0;
-            foreach (DodgeSpot spot in SpotOrder)
-            {
-                if (!incoming.Covers(spot)) continue;
-
-                Vector3 line = Across(direction, SpotPoint(spot));
-                bool known = false;
-                for (int i = 0; i < count && !known; i++)
-                    known = (lines[i] - line).sqrMagnitude < SameLine;
-                if (!known && count < lines.Length) lines[count++] = line;
-            }
-
-            return count;
-        }
-
         static int Nearest(Slot slot, Vector3 across)
         {
             int nearest = -1;
@@ -1247,86 +1181,6 @@ namespace Squadra
             part.transform.SetLocalPositionAndRotation(position, rotation);
             part.transform.localScale = scale;
             return part;
-        }
-
-        // A cone from a unit circle round Z at its base to a point at -Z 1, white at the base and fading to nothing
-        // at the point through its vertex colors, which the additive glow material multiplies in.
-        static Mesh BuildTailMesh()
-        {
-            const int sides = 12;
-            var vertices = new Vector3[sides + 2];
-            var colors = new Color[vertices.Length];
-            var triangles = new int[sides * 6];
-            for (int s = 0; s < sides; s++)
-            {
-                float a = s * Mathf.PI * 2f / sides;
-                vertices[s] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                colors[s] = Color.white;
-            }
-
-            int tip = sides;
-            int cap = sides + 1;
-            vertices[tip] = new Vector3(0f, 0f, -1f);
-            colors[tip] = new Color(1f, 1f, 1f, 0f);
-            vertices[cap] = Vector3.zero;
-            colors[cap] = Color.white;
-            int t = 0;
-            for (int s = 0; s < sides; s++)
-            {
-                int next = (s + 1) % sides;
-                triangles[t++] = s;
-                triangles[t++] = next;
-                triangles[t++] = tip;
-                triangles[t++] = next;
-                triangles[t++] = s;
-                triangles[t++] = cap;
-            }
-
-            var mesh = new Mesh { name = "Dodge Bolt Tail", vertices = vertices, colors = colors, triangles = triangles };
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        // A ring of radius 1 around Z, its tube <paramref name="tube"/> thick.
-        static Mesh BuildRingMesh(float tube)
-        {
-            var vertices = new Vector3[(RingSegments + 1) * (RingSides + 1)];
-            var normals = new Vector3[vertices.Length];
-            var colors = new Color[vertices.Length];
-            var triangles = new int[RingSegments * RingSides * 6];
-            for (int s = 0; s <= RingSegments; s++)
-            {
-                float a = s * Mathf.PI * 2f / RingSegments;
-                var center = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
-                for (int k = 0; k <= RingSides; k++)
-                {
-                    float b = k * Mathf.PI * 2f / RingSides;
-                    Vector3 normal = center * Mathf.Cos(b) + Vector3.forward * Mathf.Sin(b);
-                    int v = s * (RingSides + 1) + k;
-                    vertices[v] = center + normal * tube;
-                    normals[v] = normal;
-                    colors[v] = Color.white;
-                }
-            }
-
-            int t = 0;
-            for (int s = 0; s < RingSegments; s++)
-                for (int k = 0; k < RingSides; k++)
-                {
-                    int a = s * (RingSides + 1) + k;
-                    int b = a + RingSides + 1;
-                    triangles[t++] = a;
-                    triangles[t++] = a + 1;
-                    triangles[t++] = b;
-                    triangles[t++] = b;
-                    triangles[t++] = a + 1;
-                    triangles[t++] = b + 1;
-                }
-
-            var mesh = new Mesh { name = "Dodge Ring", vertices = vertices, normals = normals, colors = colors, triangles = triangles };
-            mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }
