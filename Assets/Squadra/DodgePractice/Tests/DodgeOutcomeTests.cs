@@ -6,8 +6,9 @@ namespace Squadra.Tests
 {
     /// <summary>
     /// What each threat and incoming Orb earns: which spots bolts, bars and salvos cover from each lane and so which
-    /// moves escape them, safe dodges before and within the last call and its edges, moves too late, hits, caught and
-    /// missed Orbs, and that each launch has exactly one outcome and each Orb one bonus.
+    /// moves escape them, safe dodges before and within the last call and its edges, moves too late, hits, Orbs
+    /// caught on their line and missed off it from each lane, and that each launch has exactly one outcome and each Orb
+    /// one bonus.
     /// </summary>
     public class DodgeOutcomeTests
     {
@@ -410,7 +411,7 @@ namespace Squadra.Tests
             int credits = driver.Run.Progress.ChallengeCredits;
 
             Incoming orb = driver.Next();
-            driver.Tap(DodgeKey.W, orb.CrossingTime - driver.Tuning.RiseSeconds);
+            driver.Tap(DodgeKey.A, orb.CrossingTime - driver.Tuning.RiseSeconds);
             DodgeOutcome missed = driver.Finish(orb);
 
             Assert.AreEqual(DodgeResult.Missed, missed.Result);
@@ -437,9 +438,59 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void What_is_left_of_a_cut_return_keeps_an_Orb_from_being_caught()
+        public void An_Orb_from_the_side_is_caught_by_a_roll_along_its_row(
+            [Values(DodgeLane.Left, DodgeLane.Right)] DodgeLane lane, [Values(DodgeKey.A, DodgeKey.D)] DodgeKey key)
         {
-            DodgeDriver driver = Driver(ScriptedLaunches.Orb(DodgeLane.Front));
+            Assert.AreEqual(DodgeResult.Caught, MovedAsAnOrbArrives(lane, key));
+        }
+
+        [Test]
+        public void An_Orb_from_the_side_passes_a_lift_or_a_lower(
+            [Values(DodgeLane.Left, DodgeLane.Right)] DodgeLane lane, [Values(DodgeKey.W, DodgeKey.S)] DodgeKey key)
+        {
+            Assert.AreEqual(DodgeResult.Missed, MovedAsAnOrbArrives(lane, key));
+        }
+
+        [Test]
+        public void An_Orb_from_below_is_caught_by_a_lift_or_a_lower_along_its_column([Values(DodgeKey.W, DodgeKey.S)] DodgeKey key)
+        {
+            Assert.AreEqual(DodgeResult.Caught, MovedAsAnOrbArrives(DodgeLane.Below, key));
+        }
+
+        [Test]
+        public void An_Orb_from_below_passes_a_roll([Values(DodgeKey.A, DodgeKey.D)] DodgeKey key)
+        {
+            Assert.AreEqual(DodgeResult.Missed, MovedAsAnOrbArrives(DodgeLane.Below, key));
+        }
+
+        [Test]
+        public void An_Orb_from_ahead_passes_every_move([Values(DodgeKey.W, DodgeKey.S, DodgeKey.A, DodgeKey.D)] DodgeKey key)
+        {
+            Assert.AreEqual(DodgeResult.Missed, MovedAsAnOrbArrives(DodgeLane.Front, key));
+        }
+
+        [TestCase(DodgeLane.Left, DodgeKey.A, DodgeKey.D)]
+        [TestCase(DodgeLane.Right, DodgeKey.D, DodgeKey.A)]
+        [TestCase(DodgeLane.Below, DodgeKey.W, DodgeKey.S)]
+        public void What_is_left_of_a_cut_return_along_an_Orbs_line_still_catches_it(DodgeLane lane, DodgeKey first, DodgeKey second)
+        {
+            DodgeDriver driver = Driver(ScriptedLaunches.Orb(lane));
+            DodgeTuning tuning = driver.Tuning;
+            Incoming orb = driver.Next();
+
+            // A move along the Orb's line, free to be cut just before it arrives, cut by the move the other way.
+            driver.Tap(first, orb.CrossingTime - tuning.FreeAfterSeconds - Moment / 10d);
+            driver.Tap(second, orb.CrossingTime - Moment / 10d);
+
+            Assert.That(driver.Run.PoseAt(orb.CrossingTime).Trailing, Is.GreaterThan(tuning.CatchTolerance), "the first move is still half there");
+            Assert.AreEqual(DodgeResult.Caught, driver.Finish(orb).Result);
+        }
+
+        [Test]
+        public void What_is_left_of_a_cut_return_across_an_Orbs_line_keeps_it_from_being_caught(
+            [Values(DodgeLane.Front, DodgeLane.Left, DodgeLane.Right)] DodgeLane lane)
+        {
+            DodgeDriver driver = Driver(ScriptedLaunches.Orb(lane));
             DodgeTuning tuning = driver.Tuning;
             Incoming orb = driver.Next();
 
@@ -451,6 +502,19 @@ namespace Squadra.Tests
             Assert.That(pose.Amount, Is.LessThanOrEqualTo(tuning.CatchTolerance), "the roll has barely begun");
             Assert.That(pose.Trailing, Is.GreaterThan(tuning.CatchTolerance), "the lift is still half there");
             Assert.AreEqual(DodgeResult.Missed, driver.Finish(orb).Result);
+        }
+
+        // The outcome of an Orb from <paramref name="lane"/> reaching a Dart fully moved by <paramref name="key"/>.
+        static DodgeResult MovedAsAnOrbArrives(DodgeLane lane, DodgeKey key)
+        {
+            DodgeDriver driver = Driver(ScriptedLaunches.Orb(lane));
+            DodgeTuning tuning = driver.Tuning;
+            Incoming orb = driver.Next();
+
+            driver.Tap(key, orb.CrossingTime - tuning.RiseSeconds - tuning.HoldSeconds * 0.5d);
+
+            Assert.That(driver.Run.PoseAt(orb.CrossingTime).Amount, Is.EqualTo(1d), "fully moved as the Orb arrives");
+            return driver.Finish(orb).Result;
         }
 
         // ------------------------------------------------------------ once each

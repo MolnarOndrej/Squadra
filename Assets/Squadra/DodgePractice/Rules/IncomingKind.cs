@@ -22,7 +22,7 @@ namespace Squadra.DodgePractice
         /// </summary>
         Salvo,
 
-        /// <summary>An Orb to catch by staying centered as it reaches the Dart.</summary>
+        /// <summary>An Orb to catch by staying on its line, centered or moved along it, as it reaches the Dart.</summary>
         Orb,
     }
 }

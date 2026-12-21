@@ -56,6 +56,20 @@ namespace Squadra.Tests
         [TestCase(nameof(DodgeTuning.XpPerLevel))]
         [TestCase(nameof(DodgeTuning.PressBufferSeconds))]
         [TestCase(nameof(DodgeTuning.HelpUntilStreak))]
+        [TestCase(nameof(DodgeTuning.StreakMilestone))]
+        [TestCase(nameof(DodgeTuning.CalmLaunches))]
+        [TestCase(nameof(DodgeTuning.RushLaunches))]
+        [TestCase(nameof(DodgeTuning.CalmGapExtra))]
+        [TestCase(nameof(DodgeTuning.RushGapCut))]
+        [TestCase(nameof(DodgeTuning.RushSpeedUp))]
+        [TestCase(nameof(DodgeTuning.RushXp))]
+        [TestCase(nameof(DodgeTuning.RushFromLevel))]
+        [TestCase(nameof(DodgeTuning.CrossfireChance))]
+        [TestCase(nameof(DodgeTuning.CrossfireFromStreak))]
+        [TestCase(nameof(DodgeTuning.DroneLevels))]
+        [TestCase(nameof(DodgeTuning.DroneStreaks))]
+        [TestCase(nameof(DodgeTuning.DroneVolleys))]
+        [TestCase(nameof(DodgeTuning.DroneMoveSeconds))]
         public void Values_out_of_range_are_reported(string value)
         {
             var tuning = new DodgeTuning();
@@ -70,6 +84,20 @@ namespace Squadra.Tests
                 case nameof(DodgeTuning.BarChance): tuning.BarChance = 1.1d; break;
                 case nameof(DodgeTuning.PressBufferSeconds): tuning.PressBufferSeconds = -0.1d; break;
                 case nameof(DodgeTuning.HelpUntilStreak): tuning.HelpUntilStreak = -1; break;
+                case nameof(DodgeTuning.StreakMilestone): tuning.StreakMilestone = -1; break;
+                case nameof(DodgeTuning.CalmLaunches): tuning.CalmLaunches = 0; break;
+                case nameof(DodgeTuning.RushLaunches): tuning.RushLaunches = -1; break;
+                case nameof(DodgeTuning.CalmGapExtra): tuning.CalmGapExtra = -0.1d; break;
+                case nameof(DodgeTuning.RushGapCut): tuning.RushGapCut = -0.1d; break;
+                case nameof(DodgeTuning.RushSpeedUp): tuning.RushSpeedUp = -1d; break;
+                case nameof(DodgeTuning.RushXp): tuning.RushXp = -1; break;
+                case nameof(DodgeTuning.RushFromLevel): tuning.RushFromLevel = 0; break;
+                case nameof(DodgeTuning.CrossfireChance): tuning.CrossfireChance = 1.2d; break;
+                case nameof(DodgeTuning.CrossfireFromStreak): tuning.CrossfireFromStreak = -1; break;
+                case nameof(DodgeTuning.DroneLevels): tuning.DroneLevels = new[] { 2, 3 }; break;
+                case nameof(DodgeTuning.DroneStreaks): tuning.DroneStreaks = new[] { -1 }; break;
+                case nameof(DodgeTuning.DroneVolleys): tuning.DroneVolleys = 0; break;
+                case nameof(DodgeTuning.DroneMoveSeconds): tuning.DroneMoveSeconds = -1d; break;
                 default: tuning.XpPerLevel = new[] { 100, 0 }; break;
             }
 
@@ -125,7 +153,9 @@ namespace Squadra.Tests
 
             for (int i = 0; i < 8000; i++)
             {
-                DodgeLaunch launch = launches.Next(tuning);
+                DodgeVolley volley = launches.Next(tuning, 0, false, DodgeControls.Lanes);
+                Assert.IsFalse(volley.IsCrossfire, "no crossfire before its streak");
+                DodgeLaunch launch = volley.First;
                 lanes[(int)launch.Lane]++;
                 switch (launch.Kind)
                 {

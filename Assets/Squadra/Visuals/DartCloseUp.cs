@@ -290,6 +290,17 @@ namespace Squadra
             exhaust?.Destroy();
         }
 
+        /// <summary>
+        /// Puts the model at <paramref name="position"/>, turned to <paramref name="rotation"/>, without flying it
+        /// there, as an owner that flies one model on one flight after another does: its exhaust starts afresh there,
+        /// leaving nothing behind and flinging nothing across the jump.
+        /// </summary>
+        public void Place(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            exhaust?.Clear();
+        }
+
         public void TakeClock()
         {
             clockTaken = true;

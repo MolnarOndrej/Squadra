@@ -110,7 +110,7 @@ namespace Squadra.EditorTools
         }
 
         // Decodes a source recording to mono samples. Logs and returns false when it cannot be read.
-        static bool TryLoadSource(string name, out Recording recording)
+        internal static bool TryLoadSource(string name, out Recording recording)
         {
             recording = default;
             string path = SourceFolder + "/" + name + ".ogg";
@@ -158,7 +158,7 @@ namespace Squadra.EditorTools
         }
 
         // Returns 1 when the file changed. Unchanged sounds are left alone so they are not re-imported.
-        static int Write(string path, byte[] wav)
+        internal static int Write(string path, byte[] wav)
         {
             if (File.Exists(path) && Same(File.ReadAllBytes(path), wav)) return 0;
 
@@ -187,7 +187,7 @@ namespace Squadra.EditorTools
             return true;
         }
 
-        static void Configure(string path, AudioClipLoadType loadType, float quality)
+        internal static void Configure(string path, AudioClipLoadType loadType, float quality)
         {
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             if (importer == null) return;

@@ -3,20 +3,30 @@ using Squadra.DodgePractice;
 
 namespace Squadra.Tests
 {
-    /// <summary>Launches in a fixed order, starting over at the end: lanes, kinds and salvo gaps a test chooses.</summary>
+    /// <summary>
+    /// Launches in a fixed order, starting over at the end: lanes, kinds, salvo gaps and crossfires a test chooses,
+    /// whatever the streak, the wave and the lanes the drones hold.
+    /// </summary>
     public sealed class ScriptedLaunches : IDodgeLaunches
     {
-        readonly IReadOnlyList<DodgeLaunch> script;
+        readonly IReadOnlyList<DodgeVolley> script;
         int next;
 
         public ScriptedLaunches(params DodgeLaunch[] script)
         {
+            var volleys = new DodgeVolley[script.Length];
+            for (int i = 0; i < script.Length; i++) volleys[i] = new DodgeVolley(script[i]);
+            this.script = volleys;
+        }
+
+        public ScriptedLaunches(params DodgeVolley[] script)
+        {
             this.script = script;
         }
 
-        public DodgeLaunch Next(DodgeTuning tuning)
+        public DodgeVolley Next(DodgeTuning tuning, int streak, bool rush, IReadOnlyList<DodgeLane> lanes)
         {
-            DodgeLaunch launch = script[next];
+            DodgeVolley launch = script[next];
             next = (next + 1) % script.Count;
             return launch;
         }
@@ -40,6 +50,12 @@ namespace Squadra.Tests
         public static DodgeLaunch Orb(DodgeLane lane)
         {
             return new DodgeLaunch(lane, IncomingKind.Orb);
+        }
+
+        /// <summary>Two threats at once: a crossfire.</summary>
+        public static DodgeVolley Crossfire(DodgeLaunch first, DodgeLaunch second)
+        {
+            return new DodgeVolley(first, second);
         }
     }
 }
