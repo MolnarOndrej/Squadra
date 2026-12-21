@@ -411,16 +411,16 @@ namespace Squadra.EditorTools
         }
 
         // Seen from behind and above: a key from above and behind on the left, so the top and the back read
-        // brightest; a weak cool fill from below on the right; and a warm rim from the scenery's star, ahead and to
-        // the left, nearly level, that catches the leading edges. The rim stays faint: lit from straight ahead and
-        // seen from behind, the edges it catches are slivers narrower than a pixel, and any brighter they break up
-        // into a dotted white line along the wings.
+        // brightest; a cool fill from the right, level, so it shows the paint on the spine's side that the key leaves
+        // in the dark; and a warm rim from the scenery's star, ahead and to the left, nearly level, that catches the
+        // leading edges. The rim stays faint: lit from straight ahead and seen from behind, the edges it catches are
+        // slivers narrower than a pixel, and any brighter they break up into a dotted white line along the wings.
         static void BuildLights()
         {
             var root = new GameObject("Lights").transform;
             Color white = new Color(1f, 0.98f, 0.95f);
             BuildLight(root, "Key Light", new Vector3(0.35f, -0.8f, 0.5f), white, 1.1f, LightShadows.Soft);
-            BuildLight(root, "Fill Light", new Vector3(-0.45f, 0.35f, 0.55f), new Color(0.75f, 0.82f, 1f), 0.3f, LightShadows.None);
+            BuildLight(root, "Fill Light", new Vector3(-0.85f, -0.05f, 0.45f), new Color(0.75f, 0.82f, 1f), 0.5f, LightShadows.None);
             BuildLight(root, "Star Light", new Vector3(0.23f, -0.02f, -0.97f), new Color(1f, 0.86f, 0.68f), 0.35f, LightShadows.None);
         }
 

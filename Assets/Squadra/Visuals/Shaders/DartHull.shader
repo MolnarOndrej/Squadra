@@ -2,11 +2,11 @@
 // with the owner's paint applied where the base map's alpha marks it.
 // - _BaseMap: base color (rgb), white where painted. The paint mask (a).
 // - _MetallicGlossMap and _OcclusionMap: one mask, metallic (r), occlusion (g), light edges (b) and smoothness (a).
-// - _PanelLines (Art/Darts/panel_lines.py): how far the hull's top, seen from above, lies from the nearest panel
-//   line (r) and from the nearest screw head's centre (g). The lines and the screw heads are drawn from it here
-//   rather than baked into the maps, where a line could be no finer than two of their texels and read as a painted
-//   stripe close up, and a screw head blurred into a soft dot (see HullDetail below). Only the hull's own renderer
-//   is given _HullDetail (DartCloseUp), since the texture is in its space.
+// - _PanelLines (Art/Darts/panel_lines.py): how far the hull's top, seen from above, and the blue body's sides, seen
+//   from the side, lie from the nearest panel line (r) and from the nearest screw head's centre (g). The lines and the
+//   screw heads are drawn from it here rather than baked into the maps, where a line could be no finer than two of
+//   their texels and read as a painted stripe close up, and a screw head blurred into a soft dot (see HullDetail
+//   below). Only the hull's own renderer is given _HullDetail (DartCloseUp), since the texture is in its space.
 // There is no normal map: the edges are bevelled in the mesh itself, with its normals hardened beside them, so they
 // stay crisp close up, where a bevel baked into a normal map blurred; and the lines and screw heads tip the normal
 // here.
@@ -17,7 +17,8 @@
 // _GrainMap (made by Art/Darts/make_grain.py) gives every surface a fine grain and a slight unevenness in tone and
 // gloss, projected from the model's axes; without it each surface has one even gloss and tone and reads as plastic.
 // The bare metal is rubbed with fine bright scratches drawn here (SampleScratches), hashed over each part's surface
-// rather than baked, where a hairline scratch would blur into a smudge close up.
+// rather than baked, where a hairline scratch would blur into a smudge close up. The paint takes a few long, faint
+// ones the same way, and along the edges the bake marks (the light edges) it is worn pale.
 // _FinishMap (Art/Darts/dart_finish.py) is a working drone's finish: wear (r) taking the paint, the stencils and the
 // clear coat down to bare metal along exposed edges and rubbing the bare metal's edges bright, grime (g), the light
 // stencils (b) and the hazard chevrons' yellow (a). Their colors are set here, so they are tuned without baking;
@@ -54,6 +55,12 @@ Shader "Squadra/DartHull"
         _ScratchPatches ("Scratches: how much more in some patches than others", Range(0, 1)) = 0.7
         _ScratchColor ("Scratches: the rubbed steel", Color) = (0.8, 0.8, 0.82, 1)
         _ScratchSmoothness ("Scratches: smoothness", Range(0, 1)) = 0.75
+        _PaintScratchStrength ("Scratches in the paint", Range(0, 1)) = 0.6
+        _PaintScratchCell ("Scratches in the paint: the cell each few are hashed in", Range(0.01, 0.1)) = 0.036
+        _PaintScratchDensity ("Scratches in the paint: the share of the cells' slots that hold one", Range(0, 1)) = 0.6
+        _PaintScratchLength ("Scratches in the paint: the longest", Range(0, 0.2)) = 0.072
+        _PaintScratchWidth ("Scratches in the paint: width", Range(0, 0.001)) = 0.00025
+        _PaintScratchFade ("Scratches in the paint: how much one narrower than a pixel fades", Range(0, 1.5)) = 1
         _EdgePolish ("Light edges: the bare metal polished smoother by", Range(0, 1)) = 0.25
         [PerRendererData] _HullDetail ("Panel lines and screw heads on (the hull alone, set per renderer)", Float) = 0
         [PerRendererData] _PaintColor ("Paint (the owner's color)", Color) = (0.102, 0.361, 1, 1)
@@ -62,6 +69,9 @@ Shader "Squadra/DartHull"
         _PaintGrey ("Paint greyed (weathered)", Range(0, 1)) = 0
         _PaintGreyTint ("The grey it fades toward, at the paint's lightness", Color) = (1, 1, 1, 1)
         _PaintFade ("Lighter paint greyer, darker deeper, by", Range(0, 5)) = 0
+        _PaintGreyest ("The greyest it fades", Range(0, 1)) = 0.68
+        _WornPaintPale ("Worn paint: how far toward white", Range(0, 1)) = 0.75
+        _WornPaintLight ("Worn paint: brightness", Range(0, 1)) = 0.68
         [PerRendererData] _EngineHeat ("Engine heat (the engine's own, set each frame)", Float) = 0
         _BellGlow ("Engine bell glow", Range(0, 8)) = 1.5
         _BellRimColor ("Engine bell toward the rim (bronze)", Color) = (0.9, 0.45, 0.18, 1)
@@ -80,7 +90,7 @@ Shader "Squadra/DartHull"
         _OcclusionColor ("Occlusion in the color", Range(0, 1)) = 1
         _OcclusionGloss ("Occlusion in the gloss", Range(0, 1)) = 0.5
         _EdgeLight ("Light edges: unpainted", Range(0, 3)) = 1.2
-        _EdgePaintLight ("Light edges: paint", Range(0, 3)) = 0.4
+        _EdgePaintLight ("Light edges: paint, worn pale by", Range(0, 1)) = 1
         [NoScaleOffset] _GrainMap ("Grain: normal (rg), speckle (b), mottling (a)", 2D) = "grey" {}
         _GrainScale ("Grain tiles per model unit", Float) = 12
         _GrainNormal ("Unpainted grain depth", Range(0, 2)) = 0.08
@@ -183,6 +193,9 @@ Shader "Squadra/DartHull"
             half _PaintGrey;
             half4 _PaintGreyTint;
             half _PaintFade;
+            half _PaintGreyest;
+            half _WornPaintPale;
+            half _WornPaintLight;
             float _EngineHeat;
             half _BellGlow;
             half4 _BellRimColor;
@@ -247,6 +260,12 @@ Shader "Squadra/DartHull"
             half _ScratchPatches;
             half4 _ScratchColor;
             half _ScratchSmoothness;
+            half _PaintScratchStrength;
+            float _PaintScratchCell;
+            half _PaintScratchDensity;
+            float _PaintScratchLength;
+            float _PaintScratchWidth;
+            half _PaintScratchFade;
             half _EdgePolish;
 
             // The grain map projected along the model's three axes and blended by how the surface faces them, so it
@@ -285,13 +304,16 @@ Shader "Squadra/DartHull"
             }
 
             // The scratches: fine lines rubbed bright into the bare metal every which way, as the finish concepts
-            // draw the frame. They are hashed in cells over the surface seen along the axis it faces most, so they
-            // need no UVs and keep one size on every part: a cell holds up to two, each a short segment thinning
-            // toward its ends. Most are short and faint and a few long and bright, and most in a block of cells run
-            // within a few tens of degrees of one way, as a wipe or a tool leaves them; the rest any way. Even in
-            // length, strength and direction, they read as straw. As the panel lines, each is found within the
+            // draw the frame, and on the paint a few longer, fainter ones in far larger cells. They are hashed in
+            // cells over the surface seen along the axis it faces most, so they need no UVs and keep one size on
+            // every part: a cell holds up to two, each a short segment thinning toward its ends. Most are short and
+            // faint and a few long and bright, and most in a block of cells run within a few tens of degrees of one
+            // way, as a wipe or a tool leaves them; the rest any way. Even in length, strength and direction, they
+            // read as straw. As the panel lines, each is found within the
             // pixel, so it stays a crisp hairline close up, and narrower than a pixel it is drawn a pixel wide and
-            // fainter (_ScratchFade), so far off the frame shows them as a faint sheen and doesn't sparkle.
+            // fainter (_ScratchFade), so far off the frame shows them as a faint sheen and doesn't sparkle. The
+            // paint's fade by their whole share (_PaintScratchFade): any less, the few of them read as pale smears
+            // from the chase camera.
             float3 ScratchHash(float3 p)
             {
                 // Hoskins's hash without sine: three values in 0..1.
@@ -300,7 +322,8 @@ Shader "Squadra/DartHull"
                 return frac((p.xxy + p.yxx) * p.zyx);
             }
 
-            half SampleScratches(float3 positionOS, float3 normalOS)
+            half SampleScratches(float3 positionOS, float3 normalOS, float scratchCell, half density, float length,
+                float scratchWidth, half fade)
             {
                 float3 facing = abs(normalOS);
                 float2 p;
@@ -320,12 +343,13 @@ Shader "Squadra/DartHull"
                     p = positionOS.zy;
                     plane = 2.0;
                 }
-                p /= _ScratchCell;
-                float2 dx = ddx(p);
-                float2 dy = ddy(p);
+                // Before the division, so where one surface meets another with cells of its own nothing jumps.
+                float2 dx = ddx(p) / scratchCell;
+                float2 dy = ddy(p) / scratchCell;
+                p /= scratchCell;
                 float2 cell = floor(p);
-                float width = _ScratchWidth / _ScratchCell;
-                float longest = 0.5 * _ScratchLength / _ScratchCell;
+                float width = scratchWidth / scratchCell;
+                float longest = 0.5 * length / scratchCell;
                 half strongest = 0.0;
                 [unroll] for (int j = -1; j <= 1; j++)
                 {
@@ -335,7 +359,7 @@ Shader "Squadra/DartHull"
                         {
                             float2 c = cell + float2(i, j);
                             float3 h = ScratchHash(float3(c, plane * 7.0 + k * 3.0 + 1.0));
-                            if (h.z >= _ScratchDensity)
+                            if (h.z >= density)
                                 continue;
                             float3 g = ScratchHash(h * 113.0 + c.yxx);
                             float way = ScratchHash(float3(floor(c / 6.0), plane + 50.0)).x * 3.1416;
@@ -345,12 +369,13 @@ Shader "Squadra/DartHull"
                             float halfLength = longest * (0.2 + 0.8 * frac(h.x * 7.13) * frac(h.x * 7.13));
                             float2 offset = p - (c + g.xy);
                             float t = clamp(dot(offset, along), -halfLength, halfLength);
-                            float away = length(offset - along * t);
+                            float2 aside = offset - along * t;
+                            float away = sqrt(dot(aside, aside));
                             float reach = max(abs(dot(dx, across)) + abs(dot(dy, across)), 1e-6);
                             float drawn = max(width, reach);
                             float taper = 1.0 - (t / halfLength) * (t / halfLength);
                             half cover = half(saturate((0.5 * drawn * taper - away) / reach + 0.5)
-                                * pow(width / drawn, _ScratchFade) * (0.15 + 0.85 * h.y * h.y * h.y));
+                                * pow(width / drawn, fade) * (0.15 + 0.85 * h.y * h.y * h.y));
                             strongest = max(strongest, cover);
                         }
                     }
@@ -385,8 +410,9 @@ Shader "Squadra/DartHull"
             // pixel or less, as at the Showcase's usual sizes and in Dodge Practice. Faded by its share alone, it all
             // but vanishes there; drawn two pixels wide and hardly faded, every plate reads as outlined in ink, far
             // heavier than the finish concepts' fine dark lines.
-            // The gap is a dark blue-grey, not black, and the bevel shallow, as the concepts' lines are: at their
-            // darkest about three quarters of the paint's brightness beside them. Black, every plate reads outlined.
+            // The gap is a dark blue-grey, not black, and the bevel shallow, close to the concepts' lines: at their
+            // darkest about two thirds of the paint's brightness beside them, a little darker than the concepts', which
+            // look too faint here up close. Black, every plate reads outlined.
             // Steeper, the bevel's lit and shaded halves, each about a pixel wide, alias into a stair-stepped line with
             // a dotted light one beside it, and close up the groove spreads into a broad soft band.
             // The screw heads are drawn the same way from the distance to the nearest head's centre: each a steel
@@ -395,12 +421,15 @@ Shader "Squadra/DartHull"
             // The texture's area in the hull's own space, its left half seen from above (left, bottom, width,
             // height), and the distances its white stands for: panel_lines.py's FIELD_AREA, FIELD_RANGE and
             // SCREW_RANGE.
-            static const float4 PanelLineArea = float4(-0.53, 0.0, 1.06, 0.33125);
+            // Above it, from PanelLineSide up, the strip for the blue body's sides, seen from the side (SIDE_ROWS).
+            static const float4 PanelLineArea = float4(-0.53, 0.0, 1.06, 0.434765625);
+            static const float PanelLineSide = 0.33125;
             static const float PanelLineRange = 0.002;
             static const float ScrewRange = 0.004;
-            // The hull's faces take the detail where they face up this much: the walls and the steep sides stay plain.
-            // Its top faces -Z in its own space.
+            // The hull's faces take the top's detail where they face up this much and the sides' where they face out
+            // to the side this much: the rest stay plain. Its top faces -Z in its own space.
             static const float2 PanelLineFacing = float2(0.3, 0.5);
+            static const float2 PanelLineFacingSide = float2(0.7, 0.8);
 
             struct HullDetail
             {
@@ -418,11 +447,17 @@ Shader "Squadra/DartHull"
                 // The same on every pixel of a renderer, so the derivatives and the samples below stay defined.
                 if (_HullDetail < 0.5)
                     return detail;
-                half facing = smoothstep(PanelLineFacing.x, PanelLineFacing.y, -surfaceOS.z);
-
-                // The left half, mirrored to the right.
-                float2 mirror = float2(1.0, positionOS.y < 0.0 ? -1.0 : 1.0);
-                float2 uv = (float2(positionOS.x, abs(positionOS.y)) - PanelLineArea.xy) / PanelLineArea.zw;
+                // Seen from the side it faces most. From above, the left half, mirrored to the right; from the side, up
+                // the strip. `up` is the way the picture's rows run, in the hull's space.
+                bool beside = abs(surfaceOS.y) > abs(surfaceOS.z);
+                half facing = beside
+                    ? smoothstep(PanelLineFacingSide.x, PanelLineFacingSide.y, abs(surfaceOS.y))
+                    : smoothstep(PanelLineFacing.x, PanelLineFacing.y, -surfaceOS.z);
+                float3 up = beside ? float3(0.0, 0.0, -1.0) : float3(0.0, positionOS.y < 0.0 ? -1.0 : 1.0, 0.0);
+                float row = beside ? PanelLineSide + max(-positionOS.z, 0.0) : abs(positionOS.y);
+                float2 uv = (float2(positionOS.x, row) - PanelLineArea.xy) / PanelLineArea.zw;
+                float3 dx = ddx(positionOS);
+                float3 dy = ddy(positionOS);
                 float2 texel = _PanelLines_TexelSize.xy;
                 float2 here = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv).rg;
                 float2 east = SAMPLE_TEXTURE2D(_PanelLines, sampler_PanelLines, uv + float2(texel.x, 0.0)).rg;
@@ -433,9 +468,9 @@ Shader "Squadra/DartHull"
                 // The lines. How far a pixel reaches across a line, in the hull's units.
                 float nearest = here.r * PanelLineRange;
                 float2 rise = float2(east.r - west.r, north.r - south.r);
-                float2 away = rise * mirror / max(length(rise), 1e-6);
-                detail.awayOS = float3(away, 0.0);
-                float reach = max(abs(dot(ddx(positionOS.xy), away)) + abs(dot(ddy(positionOS.xy), away)), 1e-6);
+                float3 away = (float3(rise.x, 0.0, 0.0) + rise.y * up) / max(length(rise), 1e-6);
+                detail.awayOS = away;
+                float reach = max(abs(dot(dx, away)) + abs(dot(dy, away)), 1e-6);
                 float narrowest = reach * _PanelLinePixels;
                 float gap = _PanelGap * 0.5;
                 float drawnGap = max(gap, narrowest * 0.5);
@@ -448,8 +483,8 @@ Shader "Squadra/DartHull"
                 // The screw heads, the same way from the nearest centre outward.
                 float centre = here.g * ScrewRange;
                 float2 riseOut = float2(east.g - west.g, north.g - south.g);
-                float2 outward = riseOut * mirror / max(length(riseOut), 1e-6);
-                float reachOut = max(abs(dot(ddx(positionOS.xy), outward)) + abs(dot(ddy(positionOS.xy), outward)), 1e-6);
+                float3 outward = (float3(riseOut.x, 0.0, 0.0) + riseOut.y * up) / max(length(riseOut), 1e-6);
+                float reachOut = max(abs(dot(dx, outward)) + abs(dot(dy, outward)), 1e-6);
                 float radius = _ScrewSize * 0.5;
                 float drawnRadius = max(radius, reachOut * _PanelLinePixels * 0.5);
                 float shown = radius / drawnRadius * facing;
@@ -460,7 +495,7 @@ Shader "Squadra/DartHull"
                 half inSocket = half(saturate((socket - centre) / reachOut + 0.5) * saturate(socket * 2.0 / reachOut));
                 detail.head = half(within * shown);
                 detail.dark = half(max(inRing * _ScrewRing / ring, inSocket) * shown);
-                detail.domeOS = float3(outward, 0.0) * (_ScrewDome * saturate(centre / radius) * detail.head);
+                detail.domeOS = outward * (_ScrewDome * saturate(centre / radius) * detail.head);
                 return detail;
             }
 
@@ -488,11 +523,26 @@ Shader "Squadra/DartHull"
                 // violet.
                 half3 paintColor = _PaintColor.rgb;
                 half paintLightness = dot(paintColor, half3(0.2126, 0.7152, 0.0722));
+                // Only as far as the owner's color stands it: a blue, a purple or a red shines far above the grey of
+                // its lightness and stays itself; a yellow, a green or a grey lies near it, and greyed as much, the
+                // yellow Dart turned mint and the neutral one blue. The cool tint is for the blues alone.
+                half strongest = max(max(paintColor.r, paintColor.g), max(paintColor.b, half(0.001)));
+                half depth = saturate(1.2 * (strongest - paintLightness) / strongest);
+                half3 greyTint = lerp(half3(1.0, 1.0, 1.0), _PaintGreyTint.rgb, saturate(paintColor.b / strongest));
                 // And not alike all over: where the finish made the paint lighter than its mean (a panel, a patch
                 // that stood longer in the light) it has faded greyer, as paint does, and where darker it is fresher
                 // and deeper. One saturation over every panel reads as a toy's.
-                half greyed = saturate(_PaintGrey + _PaintFade * (surfaceData.albedo.g - PaintToneMean));
-                paintColor = lerp(paintColor, paintLightness * _PaintGreyTint.rgb, greyed) * _PaintDepth;
+                half greyed = clamp(_PaintGrey + _PaintFade * (surfaceData.albedo.g - PaintToneMean), 0.0, _PaintGreyest);
+                // The emblem and the code, far darker than any paint: a deep paint of their own over it, as grey as
+                // the rest, right out to their blurred edges. Taken for fresher paint, they turn violet, and their
+                // edges into a bright blue halo.
+                greyed = max(greyed, _PaintGrey * smoothstep(0.75, 0.55, surfaceData.albedo.g));
+                greyed *= lerp(half(0.35), half(1.0), depth * depth);
+                // Worn, by hands along the edges and in scratches: rubbed pale and chalky, still the owner's color:
+                // halfway between white, which turns a blue lavender, and the cool tint the paint fades to, which
+                // turns it cyan.
+                half3 wornPaint = lerp(paintColor, 0.5 + 0.5 * greyTint, _WornPaintPale) * _WornPaintLight;
+                paintColor = lerp(paintColor, paintLightness * greyTint, greyed) * _PaintDepth;
                 surfaceData.albedo *= lerp(half3(_StructureBrightness, _StructureBrightness, _StructureBrightness),
                     paintColor, paint);
                 // The paint's smoothness takes Lit's own scale; the bare metal and structure have a scale of their
@@ -521,13 +571,14 @@ Shader "Squadra/DartHull"
 
                 // Lit darkens only the ambient light and the reflections by the occlusion, and the Showcase's light
                 // is nearly all direct: the recesses and the foot of every step get it in their color and gloss too,
-                // as a painter shades them. Then the light edges, lighter on the bare metal than on the paint.
+                // as a painter shades them. Then the light edges: the bare metal lighter, the paint worn pale.
                 surfaceData.albedo *= lerp(half(1.0), surfaceData.occlusion, _OcclusionColor);
                 half dull = lerp(half(1.0), surfaceData.occlusion, _OcclusionGloss);
                 surfaceData.smoothness *= dull;
                 surfaceData.clearCoatSmoothness *= dull;
-                surfaceData.albedo = min(surfaceData.albedo * (1.0 + mask.b * lerp(_EdgeLight, _EdgePaintLight, paint)),
-                    half(1.0));
+                surfaceData.albedo = min(surfaceData.albedo * (1.0 + mask.b * _EdgeLight * (1.0 - paint)), half(1.0));
+                half wornEdge = saturate(mask.b * _EdgePaintLight) * paint;
+                surfaceData.albedo = lerp(surfaceData.albedo, wornPaint, wornEdge);
                 surfaceData.clearCoatMask *= paint * (1.0 - wear);
                 surfaceData.alpha = half(1.0);
 
@@ -548,10 +599,15 @@ Shader "Squadra/DartHull"
                 // it; more scratches in some patches than others, after the grain's broad mottling.
                 half bare = saturate(1.0 - paint + wear);
                 half patches = saturate(1.0 + _ScratchPatches * (4.0 * grain.mottle - 0.5));
+                bool painted = bare < 0.5;
                 half scratch = SampleScratches(TransformWorldToObject(input.positionWS),
-                    normalize(TransformWorldToObjectNormal(input.normalWS))) * bare * patches * _ScratchStrength;
-                surfaceData.albedo = lerp(surfaceData.albedo, _ScratchColor.rgb, scratch);
-                surfaceData.smoothness = lerp(surfaceData.smoothness, _ScratchSmoothness, scratch);
+                    normalize(TransformWorldToObjectNormal(input.normalWS)),
+                    painted ? _PaintScratchCell : _ScratchCell, painted ? _PaintScratchDensity : _ScratchDensity,
+                    painted ? _PaintScratchLength : _ScratchLength, painted ? _PaintScratchWidth : _ScratchWidth,
+                    painted ? _PaintScratchFade : _ScratchFade);
+                scratch *= painted ? (1.0 - bare) * _PaintScratchStrength : bare * patches * _ScratchStrength;
+                surfaceData.albedo = lerp(surfaceData.albedo, painted ? wornPaint : _ScratchColor.rgb, scratch);
+                surfaceData.smoothness = lerp(surfaceData.smoothness, painted ? 0.3 : _ScratchSmoothness, scratch);
                 surfaceData.smoothness = saturate(surfaceData.smoothness + mask.b * bare * _EdgePolish);
                 // The panel lines: the gap dark and dull, and each plate's edge bevelled down to it, the normal tipped
                 // toward the line over the bevel. The screw heads: steel over the paint and the frame alike, domed,

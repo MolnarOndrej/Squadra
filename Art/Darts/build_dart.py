@@ -1836,15 +1836,16 @@ def textures(arrays):
     - finish: R wear, G grime, B the light stencils, A the hazard chevrons' yellow.
 
     The edges' bevels are not in the normal map: they are in the mesh itself, where they stay crisp."""
-    return dart_finish.textures(arrays, read_markings())
+    return dart_finish.textures(arrays, read_markings(MARKINGS), read_markings(SIDE_MARKINGS))
 
 
 MARKINGS = os.path.join(HERE, "markings.png")
+SIDE_MARKINGS = os.path.join(HERE, "markings-sides.png")
 
 
-def read_markings():
-    """The markings picture (make_markings.py) as an array, rows from the top, in 0..1."""
-    image = bpy.data.images.load(MARKINGS)
+def read_markings(path):
+    """One of the markings pictures (make_markings.py) as an array, rows from the top, in 0..1."""
+    image = bpy.data.images.load(path)
     image.colorspace_settings.name = "Non-Color"
     width, height = image.size
     pixels = np.empty(width * height * 4, np.float32)

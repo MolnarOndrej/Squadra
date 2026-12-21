@@ -1,22 +1,25 @@
-"""Draws the Dart's markings, the stencils painted on its hull, as a picture of its top in model units, which
-build_dart.py (through dart_finish.py) projects straight down onto the hull's upward faces:
+"""Draws the Dart's markings, the stencils painted on its hull, as two pictures in model units which build_dart.py
+(through dart_finish.py) projects onto it: its top, straight down onto the hull's upward faces, and the two sides of
+its blue body, straight in onto each.
 
 - R: light stencil paint: the hull number on each wing panel, "NO STEP", the warning triangles by the thruster
-  ports and the hatch, and the unit's emblem and code on the spine. The hull's shader paints it off-white, or a
-  dark grey on a light owner's paint, so it reads in every player's color.
+  ports and the hatch, and "SERVICE" with an arrow to the hatch. The hull's shader paints it off-white, or a dark
+  grey on a light owner's paint, so it reads in every player's color.
 - G: the yellow of the hazard chevrons, beside the engine collar and behind the gun bays.
-- B: the black between them.
+- B: dark paint: the black between them, and, less of it, the unit's emblem and code on the spine and on the body's
+  sides, a deep shade of the owner's paint, as the finish concepts paint them.
 
 Unlike the surface detail (detail-map-model.json), the markings are not mirrored: text reads the same way on both
-sides. It reads from behind, as Dodge Practice's camera sees the Dart: the letters' tops toward the nose (+x), the
-lines running from the left wing (+y) to the right.
+sides. On the top it reads from behind, as Dodge Practice's camera sees the Dart: the letters' tops toward the nose
+(+x), the lines running from the left wing (+y) to the right. On the body's sides it reads upright, from whichever
+side it is seen.
 
 Run from the repository root with Python and Pillow:
 
     python Art/Darts/make_markings.py
 
-It writes Art/Darts/markings.png and, to check where each marking lands, renders/detail/markings-on-model-top.png
-(the markings over the model's own top view, renders/detail/model-top.png).
+It writes Art/Darts/markings.png and markings-sides.png and, to check where each marking lands,
+renders/detail/markings-on-model-top.png (the markings over the model's own top view, renders/detail/model-top.png).
 """
 
 import os
@@ -27,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Fonts", "Sora-Bold.ttf")
 SMALL_FONT = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Fonts", "Sora-SemiBold.ttf")
 OUT = os.path.join(HERE, "markings.png")
+SIDES_OUT = os.path.join(HERE, "markings-sides.png")
 MODEL_TOP = os.path.join(HERE, "renders", "detail", "model-top.png")
 PREVIEW = os.path.join(HERE, "renders", "detail", "markings-on-model-top.png")
 
@@ -43,9 +47,21 @@ UNIT_CODE = "SQD-07"
 NUMBER = ((-0.378, 0.214), 0.040)
 NO_STEP = ((-0.215, 0.104), 0.0062)
 PORT_WARNING = ((-0.290, 0.186), 0.011)
-HATCH_WARNING = ((-0.103, 0.0), 0.009)
-EMBLEM = ((-0.205, 0.0), 0.016)
-CODE = ((-0.240, 0.0), 0.0068)
+# On the spine, from the hatch back: the warning and the service arrow, pointing to it, then the unit's emblem and
+# code, both drawn out along the hull, since the chase camera sees the spine at a low angle.
+HATCH_WARNING = ((-0.102, 0.0), 0.012)
+SERVICE = ((-0.1185, 0.0), 0.0068)
+SERVICE_ARROW = ((-0.1335, 0.0), 0.0095)
+EMBLEM = ((-0.196, 0.0), 0.030)
+CODE = ((-0.2235, 0.0), 0.0074)
+CODE_STRETCH = 1.4
+# The body's sides, seen from the side: (x, z) of each marking's centre and its height, the emblem first and the
+# code after it as they are read, so on the left side, whose nose points the other way, they change places.
+SIDE_AREA = (-0.53, 0.0, 1.06, 0.1)      # left x, bottom z, width, height
+SIDE_EMBLEM = ((-0.098, 0.0645), 0.0270)
+SIDE_CODE = ((0.002, 0.0650), 0.0118)
+# How much of the dark paint the emblem and the code take: a deep shade of the paint under them, not black.
+EMBLEM_DARK = 0.70
 # The chevrons' patches, (x0, x1, y0, y1), mirrored to both sides; their stripes' period across.
 HAZARDS = [(-0.384, -0.345, 0.0425, 0.0550), (0.163, 0.177, 0.0445, 0.0640)]
 HAZARD_PERIOD = 0.0095
@@ -98,21 +114,41 @@ def triangle_image(height, with_mark=True):
     return image
 
 
-def emblem_image(height):
-    """The unit's emblem: a chevron with swept wings over a bar, as a squadron's crest."""
+def emblem_image(height, stretch=1.0):
+    """The unit's emblem, after the finish concept's: an arrowhead over a diamond, between two pairs of swept wing
+    bars. `stretch` narrows it by that much for its height."""
     h = height * SCALE
-    w = h * 1.9
-    image = Image.new("L", (int(w) + 2, int(h) + 2), 0)
+    half = 1.45 * h / stretch
+    supersample = 4
+    image = Image.new("L", (int(2 * half * supersample) + 2, int(h * supersample) + 2), 0)
     draw = ImageDraw.Draw(image)
-    cx = w / 2
-    # The chevron, its point up (toward the nose once turned).
-    draw.polygon([(cx, 0), (cx + h * 0.42, h * 0.78), (cx, h * 0.52), (cx - h * 0.42, h * 0.78)], fill=255)
-    # The wings, swept back from the chevron's shoulders.
+
+    def at(u, v):       # u out from the middle, 1 at a wing's tip; v up, 0 to 1
+        return (half * (1.0 + u)) * supersample, h * (1.0 - v) * supersample
+
     for sign in (-1, 1):
-        draw.polygon([(cx + sign * h * 0.30, h * 0.40), (cx + sign * w * 0.50, h * 0.30),
-                      (cx + sign * w * 0.44, h * 0.48), (cx + sign * h * 0.36, h * 0.62)], fill=255)
-    draw.rectangle([cx - h * 0.42, h * 0.86, cx + h * 0.42, h * 0.98], fill=255)
+        for shape in (
+                [(0.0, 1.0), (0.21, 0.20), (0.125, 0.20), (0.0, 0.66)],                   # the arrowhead's leg
+                [(0.0, 0.44), (0.085, 0.24), (0.0, 0.0)],                                  # the diamond
+                [(0.215, 0.44), (1.0, 0.92), (0.90, 0.70), (0.255, 0.30)],                 # the upper bar
+                [(0.275, 0.24), (0.80, 0.56), (0.71, 0.36), (0.315, 0.10)]):               # the lower bar
+            draw.polygon([at(sign * u, v) for u, v in shape], fill=255)
+    return image.resize((image.width // supersample, image.height // supersample), Image.LANCZOS)
+
+
+def arrow_image(height):
+    """An arrow pointing up."""
+    h = int(height * SCALE)
+    w = int(h * 0.72)
+    image = Image.new("L", (w + 1, h + 1), 0)
+    draw = ImageDraw.Draw(image)
+    draw.polygon([(w / 2, 0), (w, h * 0.46), (0, h * 0.46)], fill=255)
+    draw.rectangle([w * 0.38, h * 0.40, w * 0.62, h], fill=255)
     return image
+
+
+def shaded(image, amount):
+    return image.point(lambda value: int(round(value * amount)))
 
 
 def place(channel, image, centre):
@@ -128,6 +164,24 @@ def place(channel, image, centre):
 def both_sides(centre):
     x, y = centre
     return [(x, y), (x, -y)] if y else [(x, y)]
+
+
+def draw_sides():
+    """The body's two sides as one picture: the right side, seen from the right with the nose to the right, over the
+    left side, seen from the left with the nose to the left."""
+    width, height = int(round(SIDE_AREA[2] * SCALE)), int(round(SIDE_AREA[3] * SCALE))
+    dark = Image.new("L", (width, 2 * height), 0)
+    middle = (SIDE_EMBLEM[0][0] + SIDE_CODE[0][0]) / 2
+    for row, sign in ((0, 1), (1, -1)):
+        for image, ((x, z), _) in ((emblem_image(SIDE_EMBLEM[1]), SIDE_EMBLEM),
+                                   (text_image(UNIT_CODE + " //", SIDE_CODE[1]), SIDE_CODE)):
+            # The same distance before and after the middle on both sides, in the way each is read.
+            along = sign * middle + (x - middle)
+            px = (along - (SIDE_AREA[0] if sign > 0 else -SIDE_AREA[0] - SIDE_AREA[2])) * SCALE
+            py = row * height + (SIDE_AREA[1] + SIDE_AREA[3] - z) * SCALE
+            dark.paste(shaded(image, EMBLEM_DARK), (int(px - image.width / 2), int(py - image.height / 2)))
+    empty = Image.new("L", dark.size, 0)
+    return Image.merge("RGB", (empty, empty, dark))
 
 
 def hazard(yellow, black, patch):
@@ -166,14 +220,20 @@ def main():
         place(light, triangle_image(height), c)
     (centre, height) = HATCH_WARNING
     place(light, triangle_image(height), centre)
+    (centre, height) = SERVICE
+    place(light, text_image("SERVICE", height), centre)
+    (centre, height) = SERVICE_ARROW
+    place(light, arrow_image(height), centre)
     (centre, height) = EMBLEM
-    place(light, emblem_image(height), centre)
+    place(black, shaded(emblem_image(height, stretch=2.0), EMBLEM_DARK), centre)
     (centre, height) = CODE
-    place(light, text_image(UNIT_CODE, height), centre)
+    code = text_image(UNIT_CODE, height)
+    place(black, shaded(code.resize((code.width, int(code.height * CODE_STRETCH)), Image.LANCZOS), EMBLEM_DARK), centre)
     for patch in HAZARDS:
         hazard(yellow, black, patch)
 
     Image.merge("RGB", (light, yellow, black)).save(OUT, optimize=True)
+    draw_sides().save(SIDES_OUT, optimize=True)
 
     # The check: the markings over the model's top view, at that picture's scale.
     if os.path.exists(MODEL_TOP):

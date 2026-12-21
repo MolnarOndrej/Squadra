@@ -1,6 +1,7 @@
 """The Dart's panel lines and screw heads as the hull shader draws them: how far each point of the hull's top, seen
 from above, lies from the nearest line (R) and from the nearest screw head's centre (G) of the model's detail map
-(detail-map-model.json), kept in a texture.
+(detail-map-model.json), kept in a texture. Above the top view the texture holds a strip for the blue body's steep
+sides, seen from the side, with the lines and heads below (SIDE_LINES, SIDE_SCREWS).
 
 The shader (Assets/Squadra/Visuals/Shaders/DartHull.shader) draws every line and screw head from it, at any size.
 Each line is a thin dark gap between two plates, with each plate's edge bevelled down to it, so the edge on one side
@@ -35,6 +36,16 @@ TEXTURE = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Models
 # The shader holds the same area (DartHull.shader, PanelLineArea).
 FIELD_AREA = (-0.53, 0.0, 1.06, 0.33125)
 FIELD_SIZE = (4096, 1280)   # columns, rows
+# Above it lies the strip for the body's sides, on the same texels: x along the hull and, up from the strip's foot,
+# the height above the hull's own middle. Both sides take the same strip, as they do the same half of the top. The
+# shader holds the same height (PanelLineSide).
+SIDE_ROWS = 400
+# The body's sides, as the finish concept draws them: one long seam low on each, just above the crease where the side
+# turns out to the wing, stepping up past the gun bay and running on to the nose, with a screw under the step, one near
+# the nose and one at the tail. (x, z) in model units.
+SIDE_LINES = [[(-0.330, 0.0412), (-0.150, 0.0405), (0.068, 0.0392), (0.098, 0.0492), (0.180, 0.0462), (0.260, 0.0392),
+               (0.340, 0.0320), (0.410, 0.0262), (0.440, 0.0238)]]
+SIDE_SCREWS = [(-0.318, 0.0475), (0.104, 0.0425), (0.330, 0.0282)]
 # The distance white stands for, in the same units; farther away the shader draws nothing. Kept short, so its
 # 256 steps are fine: each is under a hundredth of a millimetre.
 FIELD_RANGE = 0.002
@@ -74,11 +85,16 @@ def screws():
     return centres
 
 
-def screw_distance_at(points, reach=SCREW_RANGE):
+def side_segments():
+    """The lines on the body's sides as straight pieces (a, b), (x, z) in model units."""
+    return [piece for line in SIDE_LINES for piece in zip(line, line[1:])]
+
+
+def screw_distance_at(points, reach=SCREW_RANGE, centres=None):
     """How far each point (N×2, model units, seen from above) lies from the nearest screw head's centre; `reach`
-    for every point farther than that."""
+    for every point farther than that. For the body's sides, the points as (x, z) and the centres SIDE_SCREWS."""
     nearest = np.full(len(points), reach, np.float64)
-    for cx, cy in screws():
+    for cx, cy in (screws() if centres is None else centres):
         near = np.nonzero((np.abs(points[:, 0] - cx) <= reach) & (np.abs(points[:, 1] - cy) <= reach))[0]
         nearest[near] = np.minimum(nearest[near], np.hypot(points[near, 0] - cx, points[near, 1] - cy))
     return nearest
@@ -90,25 +106,26 @@ def _distance(x, y, a, b):
     return np.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
 
 
-def distance_at(points, reach=FIELD_RANGE):
+def distance_at(points, reach=FIELD_RANGE, pieces=None):
     """How far each point (N×2, x and y in model units, seen from above) lies from the nearest line; `reach` for
-    every point farther than that."""
+    every point farther than that. For the body's sides, the points as (x, z) and the pieces side_segments()."""
     x, y = points[:, 0], points[:, 1]
     nearest = np.full(len(points), reach, np.float64)
-    for a, b in segments():
+    for a, b in (segments() if pieces is None else pieces):
         near = np.nonzero((x >= min(a[0], b[0]) - reach) & (x <= max(a[0], b[0]) + reach)
                           & (y >= min(a[1], b[1]) - reach) & (y <= max(a[1], b[1]) + reach))[0]
         nearest[near] = np.minimum(nearest[near], _distance(x[near], y[near], a, b))
     return nearest
 
 
-def field():
-    """The distance to the nearest line at the centre of each texel, up to FIELD_RANGE, rows from the bottom."""
-    left, bottom, width, height = FIELD_AREA
-    columns, rows = FIELD_SIZE
+def field(pieces, rows):
+    """The distance to the nearest of the pieces at the centre of each texel, up to FIELD_RANGE, this many rows from
+    the bottom."""
+    left, bottom, width, _ = FIELD_AREA
+    columns = FIELD_SIZE[0]
     cell = width / columns
     nearest = np.full((rows, columns), FIELD_RANGE, np.float64)
-    for a, b in segments():
+    for a, b in pieces:
         c0 = max(int((min(a[0], b[0]) - FIELD_RANGE - left) / cell) - 1, 0)
         c1 = min(int((max(a[0], b[0]) + FIELD_RANGE - left) / cell) + 2, columns)
         r0 = max(int((min(a[1], b[1]) - FIELD_RANGE - bottom) / cell) - 1, 0)
@@ -120,14 +137,14 @@ def field():
     return nearest
 
 
-def screw_field():
-    """The distance to the nearest screw head's centre at the centre of each texel, up to SCREW_RANGE, rows from the
-    bottom."""
-    left, bottom, width, height = FIELD_AREA
-    columns, rows = FIELD_SIZE
+def screw_field(centres, rows):
+    """The distance to the nearest of the screw heads' centres at the centre of each texel, up to SCREW_RANGE, this
+    many rows from the bottom."""
+    left, bottom, width, _ = FIELD_AREA
+    columns = FIELD_SIZE[0]
     cell = width / columns
     nearest = np.full((rows, columns), SCREW_RANGE, np.float64)
-    for cx, cy in screws():
+    for cx, cy in centres:
         if cy < bottom - SCREW_RANGE:
             continue
         c0 = max(int((cx - SCREW_RANGE - left) / cell) - 1, 0)
@@ -157,10 +174,14 @@ def write_png(path, rgb):
 
 def write(path=TEXTURE):
     """Writes the texture, rows from the top: R the distance to the nearest line as a share of FIELD_RANGE, G the
-    distance to the nearest screw head's centre as a share of SCREW_RANGE, B unused."""
-    rgb = np.zeros(FIELD_SIZE[::-1] + (3,), np.uint8)
-    rgb[:, :, 0] = np.round(np.clip(field() / FIELD_RANGE, 0.0, 1.0) * 255.0)
-    rgb[:, :, 1] = np.round(np.clip(screw_field() / SCREW_RANGE, 0.0, 1.0) * 255.0)
+    distance to the nearest screw head's centre as a share of SCREW_RANGE, B unused. The top view at the bottom, the
+    sides' strip above it."""
+    columns, rows = FIELD_SIZE
+    lines = np.concatenate([field(segments(), rows), field(side_segments(), SIDE_ROWS)])
+    heads = np.concatenate([screw_field(screws(), rows), screw_field(SIDE_SCREWS, SIDE_ROWS)])
+    rgb = np.zeros((rows + SIDE_ROWS, columns, 3), np.uint8)
+    rgb[:, :, 0] = np.round(np.clip(lines / FIELD_RANGE, 0.0, 1.0) * 255.0)
+    rgb[:, :, 1] = np.round(np.clip(heads / SCREW_RANGE, 0.0, 1.0) * 255.0)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     write_png(path, np.ascontiguousarray(rgb[::-1]))
     print("Squadra: wrote the panel lines and screw heads in " + path)

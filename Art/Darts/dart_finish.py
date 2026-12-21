@@ -1,7 +1,7 @@
 """The Dart's finish: a working drone's painted metal, used but well maintained, as the finish concept
 (reference/dart-finish-concept-*.png) paints it. Composed from what build_dart.py's bake gives about every texel
 of the atlas (where it lies on the model, which way it faces, which surface it is, how occluded it is, how far it
-is from a convex edge) and from the markings picture (make_markings.py).
+is from a convex edge) and from the markings pictures (make_markings.py).
 
 It makes the maps the Dart look's hull material reads (build_dart.textures calls `textures`); the panel lines and the
 screw heads are drawn by the hull's shader, from panel_lines.py:
@@ -9,8 +9,9 @@ screw heads are drawn by the hull's shader, from panel_lines.py:
 - base color: RGB the surface's color (white where painted, so the owner's paint shows as chosen) with its tone
   varied across panels, the metal's brushed streaks, the heat's tempering colors round the engine and the black of
   the hazard chevrons; A the paint;
-- mask: R metallic (none under the stencil paint, less on the tempered steel), G ambient occlusion, B the light edges, A smoothness (varied
-  across the surface, matte under the stencils);
+- mask: R metallic (none under the stencil paint, less on the tempered steel), G ambient occlusion, B the light edges
+  (on the bare metal polished, on the paint worn pale), A smoothness (varied across the surface, matte under the
+  stencils);
 - finish: R wear (the paint and the stencils worn to bare metal along exposed edges; on the bare metal, its edges
   polished), G grime (dirt in the recesses, streaks running back over the top, soot behind the engine and at the
   muzzles), B the light stencils, A the yellow of the hazard chevrons. The hull's shader lays these on (the
@@ -55,6 +56,10 @@ PORTS = [(-0.290, 0.140, 0.0211), (-0.290, -0.140, 0.0211), (0.045, 0.0, 0.0247)
 MARKINGS_AREA = (-0.53, 0.34, 1.06, 0.68)
 MARKINGS_SCALE = 4000
 MARKINGS_FACING = 0.35       # projected from above onto faces whose normal leans up at least this much
+# The picture of the blue body's two sides: its area, (left x, top z, width, height), the right side's over the left's,
+# which is seen from the left and so runs the other way. Projected onto faces turned out to the side this much.
+SIDE_MARKINGS_AREA = (-0.53, 0.1, 1.06, 0.1)
+SIDE_MARKINGS_FACING = 0.7
 
 WEAR_REACH = 0.0060          # as build_dart.WEAR_REACH: edge distances stop here
 
@@ -214,11 +219,41 @@ def panels_beside_lines(points, closed, labels, none):
 # ---------------------------------------------------------------------------------------------------------
 # The finish
 
+# The blue body: the raised cover along the spine, all of the paint this near the middle, ahead of the tail and above
+# the wings' plates.
+COVER_REACH = (-0.336, 0.0560, 0.0225)      # from x, within |y|, above z
+# How bright each of its faces is painted. Its top stands lightest, as the finish concept has it, faded by the light it
+# has stood in, over deeper sides; the wings' plates lie between.
+COVER_TOP = 0.97
+COVER_SIDE = 0.76
+# Its worn edges, as the light edges (the mask's B) the hull's shader wears pale: a thin line along every edge, fainter
+# on some stretches than others, with chips broken out of it. The wings' plates have only a trace of it.
+COVER_EDGE = 0.75
+COVER_EDGE_WIDTH = (0.0007, 0.0017)     # full to here from the edge, none from here: finer than the metal's
+PLATE_EDGE = 0.12
+COVER_BARE = 0.45
+
+
+def sample_side_markings(markings, position):
+    """The picture of the body's sides at each point, as seen from the side the point is on."""
+    height = markings.shape[0] // 2
+    right = position[:, 1] < 0.0
+    x = np.where(right, position[:, 0], -position[:, 0])
+    left = np.where(right, SIDE_MARKINGS_AREA[0], -SIDE_MARKINGS_AREA[0] - SIDE_MARKINGS_AREA[2])
+    col = (x - left) * MARKINGS_SCALE - 0.5
+    row = (SIDE_MARKINGS_AREA[1] - position[:, 2]) * MARKINGS_SCALE - 0.5 + np.where(right, 0, height)
+    return sample_picture(markings, row, col)
+
+
 def sample_markings(markings, position):
     """The markings picture (H×W×3, 0..1) at each point's place from above, bilinear."""
-    height, width = markings.shape[:2]
     col = (position[:, 0] - MARKINGS_AREA[0]) * MARKINGS_SCALE - 0.5
     row = (MARKINGS_AREA[1] - position[:, 1]) * MARKINGS_SCALE - 0.5
+    return sample_picture(markings, row, col)
+
+
+def sample_picture(markings, row, col):
+    height, width = markings.shape[:2]
     c0 = np.clip(np.floor(col).astype(np.int64), 0, width - 2)
     r0 = np.clip(np.floor(row).astype(np.int64), 0, height - 2)
     fc = np.clip(col - c0, 0.0, 1.0)[:, None]
@@ -229,10 +264,21 @@ def sample_markings(markings, position):
     return np.where(inside, top * (1.0 - fr) + bottom * fr, 0.0)
 
 
-def compose(baked, markings):
+def cover_height(pos, cover):
+    """How high each texel of the cover lies on it, 0 at its foot and 1 at its top, from the texels round it along
+    its length."""
+    bins = np.clip(((pos[:, 0] + 0.54) / 0.005).astype(np.int64), 0, 215)
+    top = np.full(216, 0.0, np.float32)
+    foot = np.full(216, 1.0, np.float32)
+    np.maximum.at(top, bins[cover], pos[cover, 2])
+    np.minimum.at(foot, bins[cover], pos[cover, 2])
+    return np.clip((pos[:, 2] - foot[bins]) / np.maximum(top[bins] - foot[bins], 1e-4), 0.0, 1.0)
+
+
+def compose(baked, markings, side_markings=None):
     """The finish's layers over the atlas, from the bake (H×W arrays, or H×W×3 for color, position and normal):
-    tone and heat (RGB multipliers of the base color), black, gloss shift, stencil (metallic and gloss under it)
-    and the finish map's four channels."""
+    tone and heat (RGB multipliers of the base color), black, gloss shift, stencil (metallic and gloss under it),
+    the share of the light edges to keep, and the finish map's four channels."""
     size = baked["paint"].shape[:2]
     facing = baked["normal"][:, :, :3].astype(np.float32) * 2.0 - 1.0
     on = np.abs(np.linalg.norm(facing, axis=2) - 1.0) < 0.05
@@ -266,6 +312,24 @@ def compose(baked, markings):
     shade = np.where(panel >= 0, hash01(np.maximum(panel, 0), 125), 0.5)
     # The paint's base color is white, so its tone only darkens: it stays at or below 1.
     paint_tone = 0.80 + 0.18 * (shade - 0.5) + 0.14 * (broad - 0.5) + 0.06 * (fine - 0.5) + 0.03 * up
+    # The blue body, one piece from tail to nose, so no panel of it takes a shade of its own: its top lightest and its
+    # sides deeper, each side lighter toward its upper edge, uneven in long brushed streaks, and the strip under the
+    # low seam (panel_lines.SIDE_LINES) a plate of its own, a little lighter.
+    cover = (kind == PAINT) & (pos[:, 0] > COVER_REACH[0]) & (np.abs(pos[:, 1]) < COVER_REACH[1])
+    cover &= pos[:, 2] > COVER_REACH[2]
+    side = cover * smoothstep(0.55, 0.85, np.abs(nrm[:, 1])).astype(np.float32)
+    beside = cover & (np.abs(nrm[:, 1]) >= SIDE_MARKINGS_FACING)
+    screw[beside] = panel_lines.screw_distance_at(pos[beside][:, (0, 2)], centres=panel_lines.SIDE_SCREWS)
+    height = np.zeros(len(pos), np.float32)
+    height[cover] = cover_height(pos[cover], np.ones(int(cover.sum()), bool))
+    seam = panel_lines.SIDE_LINES[0]
+    below = np.interp(pos[:, 0], [x for x, _ in seam], [z for _, z in seam]) - pos[:, 2]
+    under = side * (below > 0.0)
+    streaks = fbm(pos, (5.0, 150.0, 150.0), 131, 2)
+    cover_tone = COVER_TOP + 0.10 * (broad - 0.5) + 0.05 * (fine - 0.5) + 0.05 * (streaks - 0.5)
+    side_tone = COVER_SIDE + 0.12 * (height - 0.5) + 0.16 * (broad - 0.5) + 0.07 * (fine - 0.5) + 0.12 * (streaks - 0.5)
+    cover_tone += (side_tone + 0.05 * under - cover_tone) * side
+    paint_tone = np.where(cover, cover_tone, paint_tone)
     # The bare metal, as the concept paints its frame: worked gunmetal, uneven in broad patches, brushed in fine
     # streaks along the length, and stained a warm brown here and there where heat and dirt have dulled it. Even
     # in tone, it reads as grey plastic.
@@ -342,10 +406,29 @@ def compose(baked, markings):
     metal_scratches = smoothstep(0.80, 0.86, across) * smoothstep(0.40, 0.70, fbm(pos, 7.0, 115, 2))
     wear = np.maximum(wear, 0.7 * polish * metal)
     wear *= worn
+    # Fewer on the blue body, whose worn edges are pale paint (below) rather than bare metal.
+    wear = np.where(cover, COVER_BARE * wear, wear)
     # Rubbed and scratched: lighter in tone, duller in gloss.
     rubbed = np.maximum(rubbed, 0.5 * metal_scratches * metal)
     tone = np.where(kind == PAINT, np.minimum(tone + 0.16 * rubbed, 1.0), tone * (1.0 + 0.35 * rubbed))
     gloss -= 0.12 * rubbed
+
+    # The light edges: all of them on the bare metal; on the paint worn pale, most along the blue body, whose edges
+    # stand proud where hands, hoses and grit reach them. A thin line, stronger on some stretches than others, with
+    # chips broken out of it here and there, as the finish concept draws it: even, it would outline the body.
+    line = COVER_EDGE * (0.12 + 0.88 * smoothstep(0.36, 0.66, fbm(pos, (26.0, 40.0, 40.0), 137, 3)))
+    # The chips are specks a millimetre or three across, crowded at the edge on some stretches and rare two or three
+    # millimetres from it: grown together, they read as a pale band.
+    crowded = smoothstep(0.36, 0.60, fbm(pos, 20.0, 139, 2))
+    sparse = 0.73 - 0.19 * crowded + 0.10 * edge * (WEAR_REACH / 0.001)
+    chipped = smoothstep(sparse, sparse + 0.05, fbm(pos, 280.0, 149, 2))
+    line *= 1.0 - smoothstep(COVER_EDGE_WIDTH[0], COVER_EDGE_WIDTH[1], edge * WEAR_REACH)
+    # Fainter along the foot, which stands under the body's side and is touched less; there, against the dark gap
+    # beneath, full chips read as white specks.
+    foot = side * (1.0 - smoothstep(0.10, 0.45, height))
+    line *= 1.0 - 0.5 * foot
+    edge_share = np.where(cover, line, np.where(kind == PAINT, PLATE_EDGE, 1.0)).astype(np.float32)
+    edge_chips = (chipped * cover * (0.9 - 0.6 * foot)).astype(np.float32)
 
     # Grime: dirt gathered in the recesses and along the foot of every step, uneven; faint streaks running back
     # over the top faces from the nose; soot behind the engine's bell and round the muzzles.
@@ -372,6 +455,17 @@ def compose(baked, markings):
         reach = hole + 0.005 + 0.018 * rays
         scorch = (1.0 - smoothstep(hole + 0.001, reach, distance)) * (np.abs(nrm[:, 2]) > 0.5)
         grime += 0.85 * scorch * (kind == PAINT)
+    # The spine thruster's soot run over the edge and down the sides beside it.
+    for x, y, hole in PORTS:
+        if y == 0.0:
+            spill = np.exp(-((pos[:, 0] - x + 0.004) / (0.9 * hole)) ** 2) * smoothstep(0.35, 1.0, height)
+            grime += 0.55 * spill * side * (0.4 + 1.2 * fbm(pos, (60.0, 25.0, 25.0), 151, 3))
+    # Dirt washed down from the low seam on the body's sides and gathered along it, brown and patchy, and faint runs
+    # down from the upper edge.
+    grime += 0.42 * side * np.exp(-np.abs(below - 0.0012) / 0.0045) * smoothstep(0.35, 0.75, fbm(pos, 22.0, 157, 3))
+    runs_down = smoothstep(0.62, 0.86, value_noise(pos, (170.0, 9.0, 9.0), 163))
+    runs_down *= smoothstep(0.45, 0.70, fbm(pos, 7.0, 167, 2))
+    grime += 0.28 * side * runs_down * (0.3 + 0.7 * height)
     # A little dirt worked in round each screw head, just past its dark ring.
     grime += 0.35 * (1.0 - smoothstep(SCREW_HEAD + 0.0003, SCREW_HEAD + 0.0015, screw)) * (screw > SCREW_HEAD) * worn
     soot = smoothstep(ENGINE_FRONT + 0.02, ENGINE_FRONT - 0.09, pos[:, 0]) * (1.0 - smoothstep(0.04, 0.10, radius))
@@ -388,6 +482,8 @@ def compose(baked, markings):
     marked = np.isin(kind, MARKED) & (nrm[:, 2] >= MARKINGS_FACING)
     if markings is not None and marked.any():
         stencil[marked] = sample_markings(markings, pos[marked])
+    if side_markings is not None and beside.any():
+        stencil[beside] = sample_side_markings(side_markings, pos[beside])
     light = stencil[:, 0] * (0.86 + 0.14 * fbm(pos, 110.0, 89, 2))
     yellow, black = stencil[:, 1], stencil[:, 2]
     painted = np.clip(light + yellow + black, 0.0, 1.0)
@@ -403,6 +499,8 @@ def compose(baked, markings):
         "tempered": full(tempered, 0.0),
         "gloss": full(gloss, 0.0),
         "stencil": full(painted, 0.0),
+        "edge_share": full(edge_share, 1.0),
+        "edge_chips": full(edge_chips, 0.0),
         "finish": np.stack([full(wear, 0.0), full(grime, 0.0), full(light, 0.0), full(yellow, 0.0)], axis=2),
     }
 
@@ -410,12 +508,12 @@ def compose(baked, markings):
 STENCIL_SMOOTHNESS = 0.30    # stencil paint is matte
 
 
-def textures(arrays, markings):
+def textures(arrays, markings, side_markings=None):
     """The three maps the Dart look's hull material reads, as linear arrays (rows from the top), from the bake's
-    arrays (H×W×4 or H×W) and the markings picture (H×W×3 in 0..1, or None)."""
+    arrays (H×W×4 or H×W) and the markings pictures (H×W×3 in 0..1, or None)."""
     baked = {name: (array if array.ndim == 2 or name in ("color", "normal", "position")
                     else array[:, :, 0]) for name, array in arrays.items()}
-    layers = compose(baked, markings)
+    layers = compose(baked, markings, side_markings)
     size = baked["paint"].shape[:2]
     base = np.ones(size + (4,), np.float32)
     base[:, :, :3] = baked["color"][:, :, :3] * layers["tone"]
@@ -428,7 +526,7 @@ def textures(arrays, markings):
     # space, with little round to reflect, the light shows their colors rather than the dark it reflects.
     mask[:, :, 0] = baked["metallic"] * (1.0 - stencil) * (1.0 - 0.6 * layers["tempered"])
     mask[:, :, 1] = baked["occlusion"] * baked["contact"]
-    mask[:, :, 2] = baked["edge_light"]
+    mask[:, :, 2] = np.maximum(baked["edge_light"] * layers["edge_share"], layers["edge_chips"])
     smoothness = np.clip(1.0 - baked["roughness"] + layers["gloss"], 0.0, 1.0)
     mask[:, :, 3] = smoothness + (STENCIL_SMOOTHNESS - smoothness) * stencil
     return {"BaseColor": base, "Mask": mask, "Finish": layers["finish"].copy()}
@@ -444,8 +542,9 @@ def main():
     cache, out = sys.argv[1], sys.argv[2]
     baked = dict(np.load(cache))
     here = os.path.dirname(os.path.abspath(__file__))
-    markings = np.asarray(Image.open(os.path.join(here, "markings.png")).convert("RGB"), np.float32) / 255.0
-    maps = textures(baked, markings)
+    markings, side_markings = (np.asarray(Image.open(os.path.join(here, name)).convert("RGB"), np.float32) / 255.0
+                               for name in ("markings.png", "markings-sides.png"))
+    maps = textures(baked, markings, side_markings)
     os.makedirs(out, exist_ok=True)
     for name, array in maps.items():
         array = array.copy()
