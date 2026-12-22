@@ -849,6 +849,9 @@ GameObject:
   - component: {fileID: 1088746736}
   - component: {fileID: 1088746737}
   - component: {fileID: 1088746738}
+  - component: {fileID: 1088746739}
+  - component: {fileID: 1088746740}
+  - component: {fileID: 1088746741}
   m_Layer: 0
   m_Name: Stage
   m_TagString: Untagged
@@ -961,16 +964,40 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07a0df39c48076847bf57baeca8d1750, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeStage
-  dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
-  view: {fileID: 383947559}
-  boltMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
-  orbMaterial: {fileID: 2100000, guid: ae9b0565e16baca448a9686f19e5c79b, type: 2}
-  laserMaterial: {fileID: 2100000, guid: f5d2234f96d9ac5469b50dc6442e74e9, type: 2}
-  haloMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
-  shieldMaterial: {fileID: 2100000, guid: 4c74dc0439425f4428a85700a0002951, type: 2}
-  glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
+  chase: {fileID: 1088746739}
+  flight: {fileID: 1088746740}
+  shots: {fileID: 1088746741}
   effects: {fileID: 1088746733}
   wingTrails: {fileID: 1088746736}
+  shieldMaterial: {fileID: 2100000, guid: 4c74dc0439425f4428a85700a0002951, type: 2}
+  glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
+  hintDistance: 0.75
+  hintOffset: 0.65
+  laneClear: 0.5
+  hintClear: 1
+  frameAcross: {x: 2.4, y: 7}
+  frameUpDown: {x: -3.5, y: 2.2}
+  shieldSize: {x: 0.55, y: 0.28, z: 0.72}
+  shieldSeconds: 0.42
+  ventOffset: 0.12
+  ventLift: 0.05
+  waveRadius: 0.9
+  waveSeconds: 0.45
+  shieldColor: {r: 0.35, g: 1.05, b: 2.4, a: 1}
+  waveColor: {r: 4, g: 2.6, b: 0.8, a: 1}
+--- !u!114 &1088746739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088746731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 492e9921b05b4bc89879b39a7037abd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeCamera
+  view: {fileID: 383947559}
   cameraOffset: {x: 0, y: 0.85, z: -2.1}
   lookAt: {x: 0, y: -0.15, z: 0.5}
   fieldOfView: 50
@@ -983,6 +1010,19 @@ MonoBehaviour:
   kickSeconds: 0.35
   paceWidening: 3
   rushWidening: 3
+--- !u!114 &1088746740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088746731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab3a0d05de54399be5aceadcc8767cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeFlight
+  dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
   leanPerSpeed: 3
   leanPitch: 14
   leanYaw: 8
@@ -998,16 +1038,32 @@ MonoBehaviour:
   hoverSeconds: 2.6
   hullFlash: 5
   hullFlashSeconds: 0.15
+  engineLight: 1.5
+  engineLightColor: {r: 0.55, g: 0.75, b: 1, a: 1}
+  engineLightReach: 2.8
+  engineLightBack: 0.7
+  engineFlicker: 0.15
+--- !u!114 &1088746741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088746731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5904c134be114eabaf83df34f0781ff1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeShots
+  boltMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
+  orbMaterial: {fileID: 2100000, guid: ae9b0565e16baca448a9686f19e5c79b, type: 2}
+  laserMaterial: {fileID: 2100000, guid: f5d2234f96d9ac5469b50dc6442e74e9, type: 2}
+  haloMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
+  glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
   sideSeen: 0.5
   flyOnSpeedUp: 2.5
   flyOnDistance: 14
   laserPast: 0.25
-  hintDistance: 0.75
-  hintOffset: 0.65
-  laneClear: 0.5
-  hintClear: 1
-  frameAcross: {x: 2.4, y: 7}
-  frameUpDown: {x: -3.5, y: 2.2}
   laserWidth: 0.02
   laserPulse: 0.8
   laserPulseSpeedUp: 1.8
@@ -1025,12 +1081,6 @@ MonoBehaviour:
   lightIntensity: 1.6
   burstSeconds: 0.35
   burstRadius: 0.12
-  shieldSize: {x: 0.55, y: 0.28, z: 0.72}
-  shieldSeconds: 0.42
-  ventOffset: 0.12
-  ventLift: 0.05
-  waveRadius: 0.9
-  waveSeconds: 0.45
   laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
   laserCue: {r: 1.6, g: 0.08, b: 0.06, a: 1}
   laserLastCall: {r: 3.6, g: 0.45, b: 0.3, a: 1}
@@ -1040,8 +1090,6 @@ MonoBehaviour:
   boltLight: {r: 1, g: 0.5, b: 0.2, a: 1}
   orbLight: {r: 1, g: 0.78, b: 0.3, a: 1}
   hitColor: {r: 6, g: 1.4, b: 0.6, a: 1}
-  shieldColor: {r: 0.35, g: 1.05, b: 2.4, a: 1}
-  waveColor: {r: 4, g: 2.6, b: 0.8, a: 1}
 --- !u!4 &1088746735
 Transform:
   m_ObjectHideFlags: 0

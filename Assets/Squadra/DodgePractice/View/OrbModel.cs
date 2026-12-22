@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Squadra
 {
@@ -35,15 +34,9 @@ namespace Squadra
             Root = new GameObject("Orb").transform;
             Root.SetParent(parent, false);
 
-            var go = new GameObject("Crystal");
-            go.transform.SetParent(Root, false);
-            go.transform.localScale = Vector3.one * (radius * 2f);
-            go.AddComponent<MeshFilter>().sharedMesh = crystalMesh;
-            crystalRenderer = go.AddComponent<MeshRenderer>();
-            crystalRenderer.sharedMaterial = material;
-            crystalRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            crystalRenderer.receiveShadows = false;
-            crystal = go.transform;
+            crystalRenderer = Shapes.CreatePart("Crystal", Root, crystalMesh, material);
+            crystal = crystalRenderer.transform;
+            crystal.localScale = Vector3.one * (radius * 2f);
         }
 
         /// <summary>The Orb's pivot, at scale 1 for the stage to shrink or fade it.</summary>

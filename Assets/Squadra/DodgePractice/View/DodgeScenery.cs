@@ -301,18 +301,11 @@ namespace Squadra
         // The globe fills the material's body radius of its quad, so the quad is sized to give it the world's radius.
         Transform BuildGlobe(string name, Material material, Mesh quad, Vector3 position, float radius, Vector3 eye)
         {
-            var globe = new GameObject(name);
-            globe.transform.SetParent(transform, false);
-            globe.transform.SetLocalPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
+            Transform globe = Shapes.CreatePart(name, transform, quad, material).transform;
+            globe.SetLocalPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
             float body = material.HasProperty(BodyRadiusId) ? Mathf.Max(0.1f, material.GetFloat(BodyRadiusId)) : 1f;
-            globe.transform.localScale = Vector3.one * (radius * 2f / body);
-
-            globe.AddComponent<MeshFilter>().sharedMesh = quad;
-            var renderer = globe.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return globe.transform;
+            globe.localScale = Vector3.one * (radius * 2f / body);
+            return globe;
         }
 
         // The star's flare, drawn by the post-processing: a warm glow on the star.
@@ -344,22 +337,9 @@ namespace Squadra
         // A soft glowing dot, a quad turned to face the eye.
         GameObject Glow(string name, Mesh quad, Vector3 position, float size, Color color, Vector3 eye)
         {
-            GameObject go = Quad(name, quad, effects.Glow(color), transform);
+            GameObject go = Shapes.CreatePart(name, transform, quad, effects.Glow(color)).gameObject;
             go.transform.SetLocalPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
             go.transform.localScale = Vector3.one * size;
-            return go;
-        }
-
-        // A quad drawn with <paramref name="material"/> under <paramref name="parent"/>, turned as it is.
-        static GameObject Quad(string name, Mesh quad, Material material, Transform parent)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.AddComponent<MeshFilter>().sharedMesh = quad;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
             return go;
         }
 
@@ -368,10 +348,9 @@ namespace Squadra
         void BuildStarGlint(Mesh quad)
         {
             float size = Mathf.Max(0.01f, starSize);
-            GameObject corona = Quad("Corona", quad, effects.Glow(coronaColor), star);
-            corona.transform.localScale = Vector3.one * (coronaSize / size);
-            GameObject glint = Quad("Spikes", quad, effects.Glow(spikeColor, SpikeTexture()), star);
-            spikes = glint.transform;
+            Transform corona = Shapes.CreatePart("Corona", star, quad, effects.Glow(coronaColor)).transform;
+            corona.localScale = Vector3.one * (coronaSize / size);
+            spikes = Shapes.CreatePart("Spikes", star, quad, effects.Glow(spikeColor, SpikeTexture())).transform;
             spikes.localScale = Vector3.one * (spikeSize / size);
         }
 

@@ -114,7 +114,8 @@ namespace Squadra.EditorTools
 
             DodgeStage stage = Object.FindAnyObjectByType<DodgeStage>();
             if (stage == null) stage = BuildStage();
-            Camera view = stage.View != null ? stage.View : BuildView(stage);
+            DodgeCamera chase = Ensure<DodgeCamera>(stage);
+            Camera view = chase.View != null ? chase.View : BuildView(stage);
             UniversalAdditionalCameraData viewData = view.GetUniversalAdditionalCameraData();
             viewData.renderType = CameraRenderType.Overlay;
             viewData.SetRenderer(rendererIndex);
@@ -122,35 +123,39 @@ namespace Squadra.EditorTools
             if (!backdropData.cameraStack.Contains(view)) backdropData.cameraStack.Add(view);
             EditorUtility.SetDirty(backdropData);
             EditorUtility.SetDirty(viewData);
-            Wire(stage, "view", view);
-            Wire(stage, "dartModel", dart);
-            Wire(stage, "boltMaterial", LoadMaterial("Bolt"));
-            Wire(stage, "orbMaterial", LoadMaterial("OrbCrystal"));
-            Wire(stage, "laserMaterial", LoadMaterial("Laser"));
-            Wire(stage, "haloMaterial", LoadMaterial("Halo"));
+            Wire(chase, "view", view);
+            Wire(stage, "chase", chase);
             Wire(stage, "shieldMaterial", LoadMaterial("Shield"));
             Wire(stage, "glowMaterial", LoadMaterial("Glow"));
 
-            DodgeEffects effects = stage.GetComponent<DodgeEffects>();
-            if (effects == null) effects = stage.gameObject.AddComponent<DodgeEffects>();
+            DodgeFlight flight = Ensure<DodgeFlight>(stage);
+            Wire(flight, "dartModel", dart);
+            Wire(stage, "flight", flight);
+
+            DodgeShots shots = Ensure<DodgeShots>(stage);
+            Wire(shots, "boltMaterial", LoadMaterial("Bolt"));
+            Wire(shots, "orbMaterial", LoadMaterial("OrbCrystal"));
+            Wire(shots, "laserMaterial", LoadMaterial("Laser"));
+            Wire(shots, "haloMaterial", LoadMaterial("Halo"));
+            Wire(shots, "glowMaterial", LoadMaterial("Glow"));
+            Wire(stage, "shots", shots);
+
+            DodgeEffects effects = Ensure<DodgeEffects>(stage);
             Wire(effects, "glowMaterial", LoadMaterial("Glow"));
             Wire(stage, "effects", effects);
 
-            WingTrails trails = stage.GetComponent<WingTrails>();
-            if (trails == null) trails = stage.gameObject.AddComponent<WingTrails>();
+            WingTrails trails = Ensure<WingTrails>(stage);
             Wire(trails, "glowMaterial", LoadMaterial("Glow"));
             Wire(stage, "wingTrails", trails);
 
-            DodgeScenery scenery = stage.GetComponent<DodgeScenery>();
-            if (scenery == null) scenery = stage.gameObject.AddComponent<DodgeScenery>();
+            DodgeScenery scenery = Ensure<DodgeScenery>(stage);
             Wire(scenery, "effects", effects);
             Wire(scenery, "planetMaterial", AssetDatabase.LoadAssetAtPath<Material>(PlanetPath));
             Wire(scenery, "moonMaterial", AssetDatabase.LoadAssetAtPath<Material>(MoonPath));
             Wire(scenery, "rockMaterial", LoadMaterial("Rock"));
             Wire(scenery, "backdrop", rig);
 
-            DodgeTraffic traffic = stage.GetComponent<DodgeTraffic>();
-            if (traffic == null) traffic = stage.gameObject.AddComponent<DodgeTraffic>();
+            DodgeTraffic traffic = Ensure<DodgeTraffic>(stage);
             Wire(traffic, "dartModel", dart);
 
             TrainingDrones drones = stage.GetComponentInChildren<TrainingDrones>();
@@ -161,8 +166,7 @@ namespace Squadra.EditorTools
             Wire(drones, "trimMaterial", LoadMaterial("DroneTrim"));
 
             if (Object.FindAnyObjectByType<Light>() == null) BuildLights();
-            DodgeOrbit orbit = stage.GetComponent<DodgeOrbit>();
-            if (orbit == null) orbit = stage.gameObject.AddComponent<DodgeOrbit>();
+            DodgeOrbit orbit = Ensure<DodgeOrbit>(stage);
             Wire(orbit, "scenery", scenery);
             Light fill = FindLight("Fill Light");
             if (fill != null) Wire(orbit, "fill", fill);
@@ -388,6 +392,13 @@ namespace Squadra.EditorTools
             var go = new GameObject("Training Drones");
             go.transform.SetParent(stage.transform, false);
             return go.AddComponent<TrainingDrones>();
+        }
+
+        // One of the parts that sit beside the stage: the one there, with the values tuned in the scene, or a new one.
+        static T Ensure<T>(DodgeStage stage) where T : Component
+        {
+            T part = stage.GetComponent<T>();
+            return part != null ? part : stage.gameObject.AddComponent<T>();
         }
 
         static DodgeStage BuildStage()

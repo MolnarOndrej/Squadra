@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Squadra
 {
@@ -98,13 +97,7 @@ namespace Squadra
             mesh.triangles = triangles;
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 40f);
 
-            var go = new GameObject("Wing Trails");
-            go.transform.SetParent(stage, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = glowMaterial;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            Shapes.CreatePart("Wing Trails", stage, mesh, glowMaterial);
         }
 
         /// <summary>

@@ -37,9 +37,10 @@ namespace Squadra
         // One tuning value: what it is now, whether it is overridden, how to set it and how to reset it.
         sealed class TuningRow
         {
-            public Func<string> Shown;
+            public Func<double> Value;
             public Func<bool> Overridden;
-            public Func<string> Default;
+            public double Default;
+            public NumberText Text; // how the value and its default are shown and typed
             public Func<string, string> Apply; // the text typed; returns why it was refused, or null
             public Func<string> Reset;
             public Label Name;
@@ -58,11 +59,62 @@ namespace Squadra
             public VisualElement PickerBox;
             public ColorPicker Picker;
             public Label Hex;
+            public Color? ShownColor;
+            public int ShownDarts = -1;
+            public bool ShownRecolored;
+        }
+
+        // What the selected world's line says, so its text is made again only when one of these changes.
+        struct WorldLine
+        {
+            public Faction Owner;
+            public bool Captured;
+            public Faction Captor;
+            public int CapturePercent;
+            public bool Fighting;
+            public Faction Stationed;
+            public int StationedDarts;
+            public Faction Arriving;
+            public int ArrivingDarts;
+
+            public static WorldLine Of(Node node)
+            {
+                var line = new WorldLine { Owner = node.Owner };
+                if (node.IsBeingCaptured)
+                {
+                    line.Captured = true;
+                    line.Captor = node.Captor;
+                    line.CapturePercent = Mathf.RoundToInt(node.CaptureProgress * 100f);
+                }
+
+                Battle battle = node.Battle;
+                if (battle != null)
+                {
+                    line.Fighting = true;
+                    line.Stationed = battle.Stationed;
+                    line.StationedDarts = battle.StationedDarts;
+                    line.Arriving = battle.Arriving;
+                    line.ArrivingDarts = battle.ArrivingDarts;
+                }
+
+                return line;
+            }
+
+            public bool Same(in WorldLine other)
+            {
+                return Owner == other.Owner && Captured == other.Captured && Captor == other.Captor
+                    && CapturePercent == other.CapturePercent && Fighting == other.Fighting
+                    && Stationed == other.Stationed && StationedDarts == other.StationedDarts
+                    && Arriving == other.Arriving && ArrivingDarts == other.ArrivingDarts;
+            }
         }
 
         readonly List<TuningRow> tuning = new List<TuningRow>();
         readonly List<PlayerRow> players = new List<PlayerRow>();
         readonly List<Faction> owners = new List<Faction>();
+        readonly NumberText dartsText = new NumberText(Count);
+        readonly NumberText productionText = new NumberText(
+            seconds => Rate(seconds) + " Darts per second while owned and at peace.");
 
         SandboxRun run;
         VisualElement sideElement;
@@ -82,6 +134,8 @@ namespace Squadra
         Label setupProblemsLabel;
         PlayerRow openPicker;
         int shownWorld = -2;
+        WorldLine shownLine;
+        string worldText;
 
         SandboxSession Session => run.Session;
 
@@ -216,8 +270,8 @@ namespace Squadra
             if (!any) return;
 
             Node node = Session.Match.Nodes[selected];
-            worldStateLabel.text = Describe(node);
-            if (!IsFocused(dartsField)) dartsField.SetValueWithoutNotify(node.Darts.ToString(CultureInfo.InvariantCulture));
+            worldStateLabel.text = WorldText(node);
+            if (!IsFocused(dartsField)) dartsField.SetValueWithoutNotify(dartsText.Of(node.Darts));
 
             ownerField.SetValueWithoutNotify(ownerField.choices[owners.IndexOf(node.Owner)]);
             kindField.SetValueWithoutNotify(kindField.choices[Array.IndexOf(Kinds, node.Kind)]);
@@ -228,26 +282,35 @@ namespace Squadra
             productionNote.text = asteroid
                 ? "Asteroids never produce Darts."
                 : node.CanProduce
-                    ? Rate(node.ProductionInterval) + " Darts per second while owned and at peace."
+                    ? productionText.Of(node.ProductionInterval)
                     : "Production is switched off.";
         }
 
-        static string Describe(Node node)
+        string WorldText(Node node)
         {
-            string owner = node.Owner == Faction.Neutral ? "Neutral" : "Owned by " + node.Owner;
-            Battle battle = node.Battle;
-            if (battle != null)
+            WorldLine line = WorldLine.Of(node);
+            if (worldText != null && line.Same(shownLine)) return worldText;
+
+            shownLine = line;
+            worldText = Describe(line);
+            return worldText;
+        }
+
+        static string Describe(in WorldLine line)
+        {
+            string owner = line.Owner == Faction.Neutral ? "Neutral" : "Owned by " + line.Owner;
+            if (line.Fighting)
             {
-                string fight = "Fighting: " + battle.Stationed + " " + battle.StationedDarts + " vs "
-                    + battle.Arriving + " " + battle.ArrivingDarts;
-                if (node.IsBeingCaptured)
-                    fight += ", " + node.Captor + " capture held at " + Mathf.RoundToInt(node.CaptureProgress * 100f) + "%";
+                string fight = "Fighting: " + line.Stationed + " " + line.StationedDarts + " vs "
+                    + line.Arriving + " " + line.ArrivingDarts;
+                if (line.Captured)
+                    fight += ", " + line.Captor + " capture held at " + line.CapturePercent + "%";
                 return owner + ". " + fight + ".";
             }
 
-            if (node.IsBeingCaptured)
-                return owner + ". " + node.Captor + " capturing, " + Mathf.RoundToInt(node.CaptureProgress * 100f)
-                    + "% done; the Darts here are " + node.Captor + "'s.";
+            if (line.Captured)
+                return owner + ". " + line.Captor + " capturing, " + line.CapturePercent
+                    + "% done; the Darts here are " + line.Captor + "'s.";
             return owner + ".";
         }
 
@@ -414,12 +477,21 @@ namespace Squadra
         void ShowPlayer(PlayerRow row)
         {
             Color color = Palette.Of(row.Faction);
-            row.Swatch.style.backgroundColor = color;
+            if (!row.ShownColor.HasValue || !row.ShownColor.Value.Equals(color))
+            {
+                row.ShownColor = color;
+                row.Swatch.style.backgroundColor = color;
+                row.Hex.text = "#" + ColorUtility.ToHtmlStringRGB(color);
+            }
+
             bool recolored = Palette.IsRecolored(row.Faction);
-            row.Count.text = Session.Match.TotalDarts(row.Faction) + " Darts"
-                + (recolored ? "  -  recolored" : string.Empty);
+            int darts = Session.Match.TotalDarts(row.Faction);
+            if (darts == row.ShownDarts && recolored == row.ShownRecolored) return;
+
+            row.ShownDarts = darts;
+            row.ShownRecolored = recolored;
+            row.Count.text = darts + " Darts" + (recolored ? "  -  recolored" : string.Empty);
             row.ResetColor.style.display = recolored ? DisplayStyle.Flex : DisplayStyle.None;
-            row.Hex.text = "#" + ColorUtility.ToHtmlStringRGB(color);
         }
 
         // One picker is open at a time; opening another closes it.
@@ -454,9 +526,10 @@ namespace Squadra
             AddProduction(parent, "Moon production, Darts/s", NodeKind.Moon);
             AddTuning(parent, "Fleet speed, units/s", new TuningRow
             {
-                Shown = () => Number(Session.FleetSpeed),
+                Value = () => Session.FleetSpeed,
                 Overridden = () => Session.FleetSpeedOverride.HasValue,
-                Default = () => Number(SandboxSession.DefaultFleetSpeed),
+                Default = SandboxSession.DefaultFleetSpeed,
+                Text = new NumberText(Number),
                 Apply = text => TryNumber(text, out double value)
                     ? (Session.TrySetFleetSpeed(value, out string problem) ? null : problem)
                     : "Type a number, such as 2.4.",
@@ -464,9 +537,10 @@ namespace Squadra
             });
             AddTuning(parent, "Orbit speed, radians/s", new TuningRow
             {
-                Shown = () => Number(darts.OrbitSpeed ?? DartDisplay.DefaultOrbitSpeed),
+                Value = () => darts.OrbitSpeed ?? DartDisplay.DefaultOrbitSpeed,
                 Overridden = () => darts.OrbitSpeed.HasValue,
-                Default = () => Number(DartDisplay.DefaultOrbitSpeed),
+                Default = DartDisplay.DefaultOrbitSpeed,
+                Text = new NumberText(Number),
                 Apply = text => TryNumber(text, out double value)
                     ? (darts.TrySetOrbitSpeed((float)value, out string problem) ? null : problem)
                     : "Type a number, such as 0.42.",
@@ -487,9 +561,10 @@ namespace Squadra
         {
             AddTuning(parent, name, new TuningRow
             {
-                Shown = () => Rate(Session.ProductionInterval(kind)),
+                Value = () => Session.ProductionInterval(kind),
                 Overridden = () => Session.ProductionOverride(kind).HasValue,
-                Default = () => Rate(SandboxSession.DefaultProductionInterval(kind)),
+                Default = SandboxSession.DefaultProductionInterval(kind),
+                Text = new NumberText(Rate),
                 Apply = text =>
                 {
                     if (!TryNumber(text, out double rate)) return "Type a number of Darts per second, such as 2.";
@@ -507,9 +582,10 @@ namespace Squadra
         {
             AddTuning(parent, name, new TuningRow
             {
-                Shown = () => (current() ?? fallback).ToString(CultureInfo.InvariantCulture),
+                Value = () => current() ?? fallback,
                 Overridden = () => current().HasValue,
-                Default = () => fallback.ToString(CultureInfo.InvariantCulture),
+                Default = fallback,
+                Text = new NumberText(Count),
                 Apply = text =>
                 {
                     if (!int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int count))
@@ -550,7 +626,7 @@ namespace Squadra
         static string Set(TuningRow row, string text)
         {
             string problem = row.Apply(text);
-            if (problem == null && row.Overridden() && row.Shown() == row.Default()) problem = row.Reset();
+            if (problem == null && row.Overridden() && row.Text.Of(row.Value()) == row.Text.Of(row.Default)) problem = row.Reset();
             return problem;
         }
 
@@ -571,7 +647,7 @@ namespace Squadra
 
         void ShowTuning(TuningRow row)
         {
-            if (!IsFocused(row.Field)) row.Field.SetValueWithoutNotify(row.Shown());
+            if (!IsFocused(row.Field)) row.Field.SetValueWithoutNotify(row.Text.Of(row.Value()));
             bool overridden = row.Overridden();
             row.Name.EnableInClassList(OverriddenClass, overridden);
             row.ResetButton.SetEnabled(overridden);
@@ -580,6 +656,11 @@ namespace Squadra
         static string Number(double value)
         {
             return value.ToString("0.###", CultureInfo.InvariantCulture);
+        }
+
+        static string Count(double value)
+        {
+            return value.ToString("0", CultureInfo.InvariantCulture);
         }
 
         static bool TryNumber(string text, out double value)

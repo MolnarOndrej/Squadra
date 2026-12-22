@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using Squadra.DodgePractice;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Squadra
 {
@@ -38,9 +37,6 @@ namespace Squadra
         const float LightRadius = 0.018f;
         static readonly Quaternion FoldTurn = Quaternion.Euler(-90f, 0f, 0f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int PulseStrengthId = Shader.PropertyToID("_PulseStrength");
-        static readonly int PulseOffsetId = Shader.PropertyToID("_PulseOffset");
-        static readonly int LengthId = Shader.PropertyToID("_Length");
 
         // The meshes every drone shares.
         struct Parts
@@ -145,6 +141,7 @@ namespace Squadra
         DodgeTuning tuning;
         Body[] bodies;
         MaterialPropertyBlock block;
+        BeamTint glows;
         readonly float[] sideDistance = new float[4];
         readonly Quaternion[] laneFacing = new Quaternion[4];
         readonly Vector3[] barrels = new Vector3[DroneShape.Barrels];
@@ -159,10 +156,7 @@ namespace Squadra
         readonly Vector3[] mouths = new Vector3[DroneShape.Barrels];
         Material[] hullMaterials;
         float frontDistance;
-        Vector3 eye;
-        Quaternion eyeTurn;
-        float tanHalf;
-        float aspect;
+        DroneFlightPath path;
         double now = double.NaN;
 
         /// <summary>
@@ -184,10 +178,8 @@ namespace Squadra
 
             tuning = run.Tuning;
             block = new MaterialPropertyBlock();
-            eye = view.transform.position;
-            eyeTurn = view.transform.rotation;
-            tanHalf = Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            aspect = view.aspect;
+            glows = new BeamTint();
+            path = new DroneFlightPath(view);
             float lift = (float)tuning.LiftTravel;
             float slide = (float)tuning.SlideTravel;
             for (int b = 0; b < barrels.Length; b++)
@@ -290,25 +282,50 @@ namespace Squadra
 
             if (!shown) return;
 
-            // Where it is and which way it faces: down its lane, or turning on its way round to the next while out
-            // of the view, its arms folding and unfolding for it.
-            float flight = Smooth((float)drone.FlightAt(now));
-            Vector3 at;
-            DodgeLane was = drone.HasLane ? drone.Lane : drone.From;
-            DodgeLane next = was;
-            float turn = 0f;
-            if (!drone.HasLane) at = Swing(Post(drone.From), Post(drone.From), flight, true, false);
-            else if (flight >= 1f || !drone.FromLane)
-                at = flight >= 1f ? Post(drone.Lane) : Swing(Post(drone.Lane), Post(drone.Lane), flight, false, true);
-            else
-            {
-                at = Swing(Post(drone.From), Post(drone.Lane), flight, true, true);
-                was = drone.From;
-                next = drone.Lane;
-                turn = Smooth((flight - 0.3f) / 0.4f);
-            }
-
+            Vector3 at = Place(drone, out DodgeLane was, out DodgeLane next, out float turn);
             Quaternion facing = Quaternion.Slerp(laneFacing[(int)was], laneFacing[(int)next], turn);
+            FoldArms(body, was, next, turn);
+            ReadShots(body, out double fired, out double railFired, out bool railCued);
+
+            // It hovers, each drone out of step, and kicks back down its lane as it fires.
+            float swing = (float)(now / Mathf.Max(0.1f, hoverSeconds) * Mathf.PI * 2d) + body.Phase;
+            Vector3 hover = stage.transform.TransformDirection(new Vector3(Mathf.Sin(swing * 0.73f), Mathf.Sin(swing), 0f))
+                * hoverDistance;
+            float kick = Fading((float)(now - fired), recoilSeconds);
+            Vector3 back = facing * Vector3.back * (recoilDistance * kick * kick);
+            body.Root.SetPositionAndRotation(at + hover + back, facing);
+
+            for (int b = 0; b < DroneShape.Barrels; b++)
+                ShowBarrel(body, b);
+            ShowLights(body);
+
+            float railFlash = Fading((float)(now - railFired), flashSeconds);
+            Color rail = Color.Lerp(railCued ? lensCued : lensRest, lensFire, railFlash);
+            for (int r = 0; r < body.Rails.Length; r++)
+                Tint(body.Rails[r], rail);
+        }
+
+        // Where the drone is and which way it faces: down its lane, or, on its way round to the next while out of the
+        // view, a share <paramref name="turn"/> of the way from facing down the lane it left to down the next.
+        Vector3 Place(DodgeDrone drone, out DodgeLane was, out DodgeLane next, out float turn)
+        {
+            float flight = DroneFlightPath.Smooth((float)drone.FlightAt(now));
+            was = drone.HasLane ? drone.Lane : drone.From;
+            next = was;
+            turn = 0f;
+            if (!drone.HasLane) return Fly(drone.From, drone.From, flight, true, false);
+            if (flight >= 1f) return Post(drone.Lane);
+            if (!drone.FromLane) return Fly(drone.Lane, drone.Lane, flight, false, true);
+
+            was = drone.From;
+            next = drone.Lane;
+            turn = DroneFlightPath.Smooth((flight - 0.3f) / 0.4f);
+            return Fly(drone.From, drone.Lane, flight, true, true);
+        }
+
+        // Its arms fold and unfold for its next lane as it turns.
+        void FoldArms(Body body, DodgeLane was, DodgeLane next, float turn)
+        {
             for (int b = 0; b < DroneShape.Barrels; b++)
             {
                 if (b == Middle) continue;
@@ -317,11 +334,15 @@ namespace Squadra
                 Quaternion open = hinges[b].rotation;
                 body.Arms[b].localRotation = Quaternion.Slerp(open, open * FoldTurn, fold);
             }
+        }
 
-            // Its shots, barrel by barrel: whether one is on its way to each, and the latest each has fired.
-            double fired = double.NegativeInfinity;
-            double railFired = double.NegativeInfinity;
-            bool railCued = false;
+        // Its shots, barrel by barrel: whether one is on its way to each, and the latest each has fired; and when it
+        // last fired at all, when its rail last did and whether a bar is on its way to it.
+        void ReadShots(Body body, out double fired, out double railFired, out bool railCued)
+        {
+            fired = double.NegativeInfinity;
+            railFired = double.NegativeInfinity;
+            railCued = false;
             for (int b = 0; b < DroneShape.Barrels; b++)
             {
                 cued[b] = false;
@@ -364,57 +385,47 @@ namespace Squadra
                     }
                 }
             }
+        }
 
-            // It hovers, each drone out of step, and kicks back down its lane as it fires.
-            float swing = (float)(now / Mathf.Max(0.1f, hoverSeconds) * Mathf.PI * 2d) + body.Phase;
-            Vector3 hover = stage.transform.TransformDirection(new Vector3(Mathf.Sin(swing * 0.73f), Mathf.Sin(swing), 0f))
-                * hoverDistance;
-            float kick = Fading((float)(now - fired), recoilSeconds);
-            Vector3 back = facing * Vector3.back * (recoilDistance * kick * kick);
-            body.Root.SetPositionAndRotation(at + hover + back, facing);
+        void ShowBarrel(Body body, int b)
+        {
+            // A barrel charges over the last moment before its next shot leaves, and flashes as one does.
+            float flash = Fading((float)(now - firedAt[b]), flashSeconds);
+            float charge = chargeSeconds > 0f && firesNext[b] < double.PositiveInfinity
+                ? Mathf.Clamp01(1f - (float)(firesNext[b] - now) / chargeSeconds)
+                : 0f;
+            Color rest = orbCued[b] ? lensOrb : cued[b] ? lensCued : lensRest;
+            Tint(body.Lenses[b], Color.Lerp(rest, lensFire, Mathf.Max(flash, chargeHeat * charge)));
+            body.Lenses[b].transform.localScale = Vector3.one * (DroneShape.LensRadius * (1f + chargeSwell * charge * charge));
 
-            for (int b = 0; b < DroneShape.Barrels; b++)
+            Renderer burst = body.Flashes[b];
+            bool lit = flash > 0f || charge > 0f;
+            burst.gameObject.SetActive(lit);
+            if (!lit) return;
+
+            // The flash bursts forward from the mouth along the barrel; the charge gathers round the mouth.
+            Transform glow = burst.transform;
+            Color color;
+            if (flash > 0f)
             {
-                // A barrel charges over the last moment before its next shot leaves, and flashes as one does.
-                float flash = Fading((float)(now - firedAt[b]), flashSeconds);
-                float charge = chargeSeconds > 0f && firesNext[b] < double.PositiveInfinity
-                    ? Mathf.Clamp01(1f - (float)(firesNext[b] - now) / chargeSeconds)
-                    : 0f;
-                Color rest = orbCued[b] ? lensOrb : cued[b] ? lensCued : lensRest;
-                Tint(body.Lenses[b], Color.Lerp(rest, lensFire, Mathf.Max(flash, chargeHeat * charge)));
-                body.Lenses[b].transform.localScale = Vector3.one * (DroneShape.LensRadius * (1f + chargeSwell * charge * charge));
-
-                Renderer burst = body.Flashes[b];
-                bool lit = flash > 0f || charge > 0f;
-                burst.gameObject.SetActive(lit);
-                if (!lit) continue;
-
-                // The flash bursts forward from the mouth along the barrel; the charge gathers round the mouth.
-                Transform glow = burst.transform;
-                Color color;
-                if (flash > 0f)
-                {
-                    float size = flashSize * (0.6f + 0.4f * flash);
-                    glow.localScale = new Vector3(size, size, size * flashStretch);
-                    glow.localPosition = mouths[b] + Vector3.forward * (size * flashStretch * 0.55f);
-                    color = (orbFired[b] ? orbFlashColor : flashColor) * (flash * flash);
-                }
-                else
-                {
-                    glow.localScale = Vector3.one * (flashSize * chargeSize * charge);
-                    glow.localPosition = mouths[b];
-                    color = (orbNext[b] ? orbChargeColor : chargeColor) * (charge * charge);
-                }
-
-                block.Clear();
-                block.SetColor(BaseColorId, color);
-                block.SetFloat(PulseStrengthId, 0f);
-                block.SetFloat(PulseOffsetId, 0f);
-                block.SetFloat(LengthId, 2f);
-                burst.SetPropertyBlock(block);
+                float size = flashSize * (0.6f + 0.4f * flash);
+                glow.localScale = new Vector3(size, size, size * flashStretch);
+                glow.localPosition = mouths[b] + Vector3.forward * (size * flashStretch * 0.55f);
+                color = (orbFired[b] ? orbFlashColor : flashColor) * (flash * flash);
+            }
+            else
+            {
+                glow.localScale = Vector3.one * (flashSize * chargeSize * charge);
+                glow.localPosition = mouths[b];
+                color = (orbNext[b] ? orbChargeColor : chargeColor) * (charge * charge);
             }
 
-            // The running lights blink slowly, each out of step with the others.
+            glows.ShowGlow(burst, color);
+        }
+
+        // The running lights blink slowly, each out of step with the others.
+        void ShowLights(Body body)
+        {
             for (int l = 0; l < body.Lights.Length; l++)
             {
                 double beat = now / Mathf.Max(0.1f, blinkSeconds) + body.Phase * 0.29d + l * 0.37d;
@@ -422,11 +433,6 @@ namespace Squadra
                 float blink = blinkOnSeconds > 0f && into < blinkOnSeconds ? 1f - into / blinkOnSeconds : 0f;
                 Tint(body.Lights[l], lightColor * Mathf.Lerp(lightRest, 1f, blink));
             }
-
-            float railFlash = Fading((float)(now - railFired), flashSeconds);
-            Color rail = Color.Lerp(railCued ? lensCued : lensRest, lensFire, railFlash);
-            for (int r = 0; r < body.Rails.Length; r++)
-                Tint(body.Rails[r], rail);
         }
 
         void Tint(Renderer part, Color color)
@@ -508,6 +514,11 @@ namespace Squadra
             return stage.LanePoint(lane, PostDistance(lane));
         }
 
+        Vector3 Fly(DodgeLane from, DodgeLane to, float flight, bool leaves, bool arrives)
+        {
+            return path.At(Post(from), Post(to), flight, leaves, arrives, swingOut);
+        }
+
         // How far along a lane from the Dart a drone can sit at rest with the mouths of the barrels its lane uses
         // inside the view's edge by the reach: the farthest such point, found by halving.
         float Entry(DodgeLane lane, Camera view)
@@ -533,53 +544,6 @@ namespace Squadra
             }
 
             return inside;
-        }
-
-        // A point along a flight round the view's edge from one post to another: out past the edge nearest the
-        // first, round outside the view, and in at the second. A join only comes in; a leave only goes out.
-        Vector3 Swing(Vector3 from, Vector3 to, float t, bool leaves, bool arrives)
-        {
-            Vector3 a = ToView(from);
-            Vector3 b = ToView(to);
-            float outward = Mathf.Max(swingOut, Mathf.Max(a.y, b.y));
-            float angleA = a.x;
-            float angleB = b.x;
-            if (leaves && arrives)
-            {
-                // Out, round, in: the shorter way round.
-                float turn = Mathf.DeltaAngle(angleA * Mathf.Rad2Deg, angleB * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-                if (t < 0.3f) return FromView(angleA, Mathf.Lerp(a.y, outward, Smooth(t / 0.3f)), a.z);
-                if (t > 0.7f) return FromView(angleB, Mathf.Lerp(outward, b.y, Smooth((t - 0.7f) / 0.3f)), b.z);
-                float round = Smooth((t - 0.3f) / 0.4f);
-                return FromView(angleA + turn * round, outward, Mathf.Lerp(a.z, b.z, round));
-            }
-
-            if (leaves) return FromView(angleA, Mathf.Lerp(a.y, outward, t), a.z);
-            return FromView(angleB, Mathf.Lerp(outward, b.y, t), b.z);
-        }
-
-        // A world point in the rest view's terms: its angle round the view's middle, how far out toward the view's
-        // edge it is (1 at the middle of an edge), and its depth.
-        Vector3 ToView(Vector3 world)
-        {
-            Vector3 local = Quaternion.Inverse(eyeTurn) * (world - eye);
-            float depth = Mathf.Max(0.01f, local.z);
-            float x = local.x / (depth * tanHalf * aspect);
-            float y = local.y / (depth * tanHalf);
-            return new Vector3(Mathf.Atan2(y, x), Mathf.Sqrt(x * x + y * y), depth);
-        }
-
-        Vector3 FromView(float angle, float outward, float depth)
-        {
-            var local = new Vector3(Mathf.Cos(angle) * outward * depth * tanHalf * aspect,
-                Mathf.Sin(angle) * outward * depth * tanHalf, depth);
-            return eye + eyeTurn * local;
-        }
-
-        static float Smooth(float x)
-        {
-            x = Mathf.Clamp01(x);
-            return x * x * (3f - 2f * x);
         }
 
         // ------------------------------------------------------------------ building
@@ -625,23 +589,17 @@ namespace Squadra
 
         static Renderer Part(string name, Transform parent, Mesh mesh, Material material, Vector3 position, Vector3 scale)
         {
-            Renderer renderer = Part(name, parent, mesh, (Material[])null, position, scale);
-            renderer.sharedMaterial = material;
-            return renderer;
+            Renderer part = Shapes.CreatePart(name, parent, mesh, material);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            return part;
         }
 
         static Renderer Part(string name, Transform parent, Mesh mesh, Material[] materials, Vector3 position, Vector3 scale)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = position;
-            go.transform.localScale = scale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            if (materials != null) renderer.sharedMaterials = materials;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return renderer;
+            Renderer part = Part(name, parent, mesh, materials[0], position, scale);
+            part.sharedMaterials = materials;
+            return part;
         }
     }
 }
