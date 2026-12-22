@@ -6,8 +6,8 @@ namespace Squadra
     /// <summary>
     /// The main engine's flame of a Dart's close-up model: the volume its look's flame material fills with glowing gas
     /// (<c>Squadra/DartFlame</c>), standing in the nozzle and rolling with the body. Made with the model rather than
-    /// exported, as the exhaust's particles are, and kept switched off until it is first drawn, so a scene that
-    /// measures the model as it comes in measures the Dart alone.
+    /// exported, as the exhaust's particles are, and kept unlit and without a size until it is first drawn, as the
+    /// model's plumes are: a scene that measures the model as it comes in measures the Dart alone.
     /// </summary>
     public sealed class EngineFlame
     {
@@ -60,6 +60,8 @@ namespace Squadra
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             renderer.enabled = false;
+            // Switched off is not enough: the Showcase measures the parts that are not drawn too.
+            renderer.localBounds = new Bounds(Vector3.zero, Vector3.zero);
         }
 
         /// <summary>
