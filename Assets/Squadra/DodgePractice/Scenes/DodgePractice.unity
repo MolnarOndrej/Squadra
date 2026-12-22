@@ -1038,11 +1038,6 @@ MonoBehaviour:
   hoverSeconds: 2.6
   hullFlash: 5
   hullFlashSeconds: 0.15
-  engineLight: 1.5
-  engineLightColor: {r: 0.55, g: 0.75, b: 1, a: 1}
-  engineLightReach: 2.8
-  engineLightBack: 0.7
-  engineFlicker: 0.15
 --- !u!114 &1088746741
 MonoBehaviour:
   m_ObjectHideFlags: 0

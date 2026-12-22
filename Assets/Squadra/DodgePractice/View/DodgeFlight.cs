@@ -24,9 +24,6 @@ namespace Squadra
     [DisallowMultipleComponent]
     public sealed class DodgeFlight : MonoBehaviour
     {
-        // The point the Dart model names for its engine's nozzle, among the mounts its look lists.
-        const string EngineMount = "Mount.Engine";
-
         [SerializeField] GameObject dartModel;
         [Tooltip("Degrees the Dart leans for each Dart length per second it moves: its nose up or down as it lifts or "
             + "lowers, and toward a roll's slide.")]
@@ -59,18 +56,6 @@ namespace Squadra
         [SerializeField] float hullFlash = 5f;
         [Tooltip("Seconds the hull's flash lasts.")]
         [SerializeField] float hullFlashSeconds = 0.15f;
-        [Tooltip("How bright the cool light the Dart's engine casts behind it is; 0 turns it off.")]
-        [SerializeField] float engineLight = 1.5f;
-        [Tooltip("The engine light's color.")]
-        [SerializeField] Color engineLightColor = new Color(0.55f, 0.75f, 1f);
-        [Tooltip("How far the engine light reaches.")]
-        [SerializeField] float engineLightReach = 2.8f;
-        // Nearer, it washes the Dart's tail pale and hides its finish: the tail and the wings' trailing edges should
-        // only catch it.
-        [Tooltip("How far behind the engine's nozzle the light sits, in the plume.")]
-        [SerializeField] float engineLightBack = 0.7f;
-        [Tooltip("How much the engine light flickers with the plume, as a share of its brightness.")]
-        [SerializeField, Range(0f, 0.5f)] float engineFlicker = 0.15f;
 
         DodgeTuning tuning;
         Transform pivot;
@@ -84,7 +69,6 @@ namespace Squadra
         Vector3 flownSpin;
         bool engineOpen;
         Light flash;
-        Light engineGlow;
         double hitAt = double.NegativeInfinity;
         Vector3 lastMove;
         float lastRoll;
@@ -133,7 +117,13 @@ namespace Squadra
             IPaintControl paint = model.GetComponentInChildren<IPaintControl>();
             if (paint != null) paint.Paint = Palette.Blue;
             engine = model.GetComponentInChildren<IEngineControl>();
-            if (engine != null) engine.Engine = EngineState.Cruising;
+            if (engine != null)
+            {
+                engine.Engine = EngineState.Cruising;
+                // What the Dart passes catches its flame's glow.
+                engine.EngineCastsLight = true;
+            }
+
             IBankControl bank = model.GetComponentInChildren<IBankControl>();
             if (bank != null) bank.Bank = 0f;
             // The engine's easing, flicker and puffs and the thrusters' bursts keep the drill's time, pausing and
@@ -141,31 +131,7 @@ namespace Squadra
             modelClock = model.GetComponentInChildren<IClockControl>();
             if (modelClock != null) modelClock.TakeClock();
             thrusters = model.GetComponentInChildren<IThrusterControl>();
-            BuildEngineLight(model);
             Model = model.transform;
-        }
-
-        // A cool light in the plume just behind the engine's nozzle, so what the Dart passes catches its glow. Where
-        // the model names no engine mount, behind its middle.
-        void BuildEngineLight(GameObject model)
-        {
-            if (engineLight <= 0f) return;
-
-            Vector3 nozzle = Vector3.zero;
-            INamedPoints points = model.GetComponentInChildren<INamedPoints>();
-            if (points != null)
-                for (int i = 0; i < points.PointCount; i++)
-                    if (points.PointName(i) == EngineMount)
-                        nozzle = pivot.InverseTransformPoint(points.PointPosition(i));
-
-            engineGlow = new GameObject("Engine Light").AddComponent<Light>();
-            engineGlow.transform.SetParent(pivot, false);
-            engineGlow.transform.localPosition = nozzle + Vector3.back * engineLightBack;
-            engineGlow.type = LightType.Point;
-            engineGlow.range = engineLightReach;
-            engineGlow.color = engineLightColor;
-            engineGlow.intensity = engineLight;
-            engineGlow.shadows = LightShadows.None;
         }
 
         /// <summary>A hit at <paramref name="at"/> knocks the Dart <paramref name="along"/> the bolt's way, in the stage's space.</summary>
@@ -241,10 +207,6 @@ namespace Squadra
 
             pivot.localPosition = move;
             pivot.localRotation = Quaternion.Euler(-lean.x, lean.y, roll);
-
-            // The engine's light flickers a little with its plume, on the drill's clock.
-            if (engineGlow != null)
-                engineGlow.intensity = engineLight * (1f + engineFlicker * (Mathf.PerlinNoise((float)(now * 9d), 0.37f) * 2f - 1f));
 
             if (flash == null) return;
             float lit = (float)((now - hitAt) / hullFlashSeconds);

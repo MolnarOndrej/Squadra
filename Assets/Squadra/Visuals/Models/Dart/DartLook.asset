@@ -19,6 +19,7 @@ MonoBehaviour:
   engineGlow: {fileID: 2100000, guid: 8d700084a1b995d49bf033c12f1f7044, type: 2}
   chargeGlow: {fileID: 2100000, guid: 57b0150bfc224934791204173f2b207c, type: 2}
   plume: {fileID: 2100000, guid: 9285342f200f2fd4c9b00ef6a0250cc8, type: 2}
+  engineFlame: {fileID: 2100000, guid: cd77b3c9edd86324894e189f27d66a4a, type: 2}
   thrusterGlowTop: {fileID: 2100000, guid: a8f53bf5eed16c44ba811922b61c7d20, type: 2}
   thrusterGlowUnder: {fileID: 2100000, guid: 42facdadf082c0c4a878b315d8b3813a, type: 2}
   thrusterVanesTop: {fileID: 2100000, guid: 7d471728098144e4db901d9322203bc1, type: 2}
@@ -50,9 +51,9 @@ MonoBehaviour:
     retroBrightness: 0
     puffs: 0
   cruising:
-    plumeLength: 0.6
+    plumeLength: 0.8
     plumeWidth: 0.9
-    plumeBrightness: 2
+    plumeBrightness: 2.4
     plumeFlicker: 0.25
     pulse: 0
     nozzleGlow: 1
@@ -85,6 +86,19 @@ MonoBehaviour:
   puffSeconds: 0.2
   puffLength: 0.05
   puffBrightness: 1.6
+  kickStretch: 0.7
+  kickBrightness: 0.8
+  kickSeconds: 0.13
+  waveSpeed: 4.5
+  bellHeatSeconds: 0.15
+  bellCoolSeconds: 0.9
+  throatGlow: 0.12
+  gasSpeed: 9
+  leanSeconds: 0.05
+  engineLight: 1.2
+  engineLightReach: 2.8
+  engineLightBack: 0.7
+  engineLightFlicker: 0.15
   largestBank: 60
   bankEaseSeconds: 0.2
   chargeGlowColor: {r: 1, g: 0.235, b: 0.627, a: 1}
@@ -114,11 +128,17 @@ MonoBehaviour:
   flashSize: 0.055
   flashSeconds: 0.06
   flashBrightness: 2.5
-  streamPerBrightness: 600
-  streamSpeed: {x: 6, y: 9}
-  streamSeconds: {x: 0.07, y: 0.13}
-  streamSize: {x: 0.016, y: 0.026}
-  streamSpread: 5
-  streamStretch: 0.025
-  streamBrightness: 3.5
-  streamKeepsMotion: 0.3
+  sparksPerSecond: 260
+  sparksAtIgnition: 70
+  sparkSpeed: {x: 5, y: 10}
+  sparkSeconds: {x: 0.08, y: 0.2}
+  sparkSize: {x: 0.004, y: 0.009}
+  sparkSpread: 6
+  sparkStretch: 0.02
+  sparkBrightness: 2.4
+  sparksKeepMotion: 0.3
+  motesPerSecond: 90
+  moteSpeed: {x: 1.6, y: 4.2}
+  moteSeconds: {x: 0.25, y: 0.6}
+  moteSize: {x: 0.006, y: 0.016}
+  moteBrightness: 2.2

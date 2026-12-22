@@ -22,8 +22,10 @@ namespace Squadra
     /// toward its top fires out of its underside: that side's jet streams out, its light ring brightens and its
     /// vanes glow, in the owner's color. Nothing reported, they rest.
     ///
+    /// The main engine burns as a volume of gas (<see cref="EngineFlame"/>). Opening it up makes it surge: the flame
+    /// leaps and a bright wave runs down it, and its bell heats up at once and cools slowly (<see cref="EngineSurge"/>).
     /// In Play Mode the exhaust is drawn in particles too (<see cref="DartExhaust"/>): hot streaks out of the jets
-    /// as they fire and out of the engine as its plume burns, on the model's clock.
+    /// as they fire and sparks round the engine's flame, on the model's clock.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints,
@@ -32,6 +34,8 @@ namespace Squadra
         static readonly int PaintColorId = Shader.PropertyToID("_PaintColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         static readonly int EngineHeatId = Shader.PropertyToID("_EngineHeat");
+        static readonly int EngineLightId = Shader.PropertyToID("_EngineLight");
+        static readonly int EngineClockId = Shader.PropertyToID("_EngineClock");
         static readonly int HullDetailId = Shader.PropertyToID("_HullDetail");
         static readonly int IntensityId = Shader.PropertyToID("_Intensity");
         static readonly int FlickerId = Shader.PropertyToID("_Flicker");
@@ -61,9 +65,6 @@ namespace Squadra
 
         [Tooltip("The retro jets, whose nozzles glow while they fire.")]
         [SerializeField] Renderer[] retroJets = new Renderer[0];
-
-        [Tooltip("The main engine's plume.")]
-        [SerializeField] Renderer enginePlume;
 
         [Tooltip("The retro jets' flames, firing forward while the Dart brakes.")]
         [SerializeField] Renderer[] retroFlames = new Renderer[0];
@@ -100,7 +101,11 @@ namespace Squadra
         MaterialPropertyBlock block;
         bool ready;
         Vector4 engineGlowAtFull;
-        Plume mainPlume;
+        EngineFlame flame;
+        EngineLight engineLight;
+        bool engineCastsLight;
+        EngineSurge surge;
+        float ignition;
         Plume[] flamePlumes;
         Plume[] puffPlumes;
         float[] puffPeriods;
@@ -184,7 +189,23 @@ namespace Squadra
             {
                 engineState = value;
                 if (!Ready()) return;
+                double before = surge.Kick;
+                if (surge.Open(Thrust(value))) ignition = Mathf.Max(ignition, (float)(surge.Kick - before));
                 if (!Application.isPlaying || look.EngineEaseSeconds <= 0f) EaseEngine(1f);
+                if (!Application.isPlaying) SettleEngine();
+                DrawEngine(Now());
+            }
+        }
+
+        public bool EngineCastsLight
+        {
+            get => engineCastsLight;
+            set
+            {
+                engineCastsLight = value;
+                if (!Ready()) return;
+                Transform nozzle = MountPoint(EngineMount);
+                if (value && engineLight == null && nozzle != null) engineLight = new EngineLight(body, nozzle, look);
                 DrawEngine(Now());
             }
         }
@@ -287,6 +308,7 @@ namespace Squadra
         {
             if (!Ready()) return;
             EaseEngine(1f);
+            SettleEngine();
             ApplySlots();
             DrawThrusters();
             Roll(bank);
@@ -295,6 +317,8 @@ namespace Squadra
         void OnDestroy()
         {
             exhaust?.Destroy();
+            flame?.Destroy();
+            engineLight?.Destroy();
         }
 
         /// <summary>
@@ -306,6 +330,7 @@ namespace Squadra
         {
             transform.SetPositionAndRotation(position, rotation);
             exhaust?.Clear();
+            flame?.Straighten();
         }
 
         public void TakeClock()
@@ -336,15 +361,31 @@ namespace Squadra
             }
 
             EaseEngine(1f - Mathf.Exp(-3f * deltaTime / Mathf.Max(look.EngineEaseSeconds, 0.0001f)));
-            DrawEngine(Now());
+            surge.Advance(deltaTime, look.Engine(engineState).NozzleGlow);
             FireThrusters(deltaTime);
             DrawThrusters();
             if (exhaust != null)
             {
                 for (int i = 0; i < jetFiring.Length; i++)
                     jetFiring[i] = Firing(i / 2, i % 2 == 0);
-                exhaust.Step(deltaTime, jetFiring, plumeBrightness);
+                exhaust.Step(deltaTime, jetFiring, plumeLength / Mathf.Max(look.Engine(EngineState.Pushing).PlumeLength, 0.01f), ignition);
+                if (deltaTime > 0f) ignition = 0f;
+                flame?.Lean(exhaust.Motion, look.GasSpeed, look.LeanSeconds, deltaTime);
             }
+
+            DrawEngine(Now());
+        }
+
+        // How hard the engine burns in a state, as a share of its thrust while it pushes.
+        float Thrust(EngineState state)
+        {
+            return look.Engine(state).PlumeBrightness / Mathf.Max(look.Engine(EngineState.Pushing).PlumeBrightness, 0.01f);
+        }
+
+        void SettleEngine()
+        {
+            surge.Settle(look.Engine(engineState).NozzleGlow);
+            ignition = 0f;
         }
 
         float Now()
@@ -375,7 +416,14 @@ namespace Squadra
             Material engineGlow = look.EngineGlow;
             engineGlowAtFull = engineGlow != null ? engineGlow.GetVector(EmissionColorId) : Vector4.zero;
             CollectSlots();
-            mainPlume = MakePlume(enginePlume, 0.37f);
+            surge = new EngineSurge(look.KickSeconds, look.BellHeatSeconds, look.BellCoolSeconds);
+            surge.Open(Thrust(engineState));
+            Transform nozzle = MountPoint(EngineMount);
+            if (look.EngineFlame != null && nozzle != null)
+                flame = new EngineFlame(body, nozzle, look.EngineFlame, 0.37f);
+            else
+                Debug.LogError("Squadra: the Dart's look has no engine flame material, or its model no engine mount. Run "
+                    + "Squadra > Build Showcase Scene.", this);
             flamePlumes = MakePlumes(retroFlames, 1.9f);
             puffPlumes = MakePlumes(puffs, 3.3f);
             jetPlumes = MakePlumes(thrusterJets, 5.1f);
@@ -389,7 +437,7 @@ namespace Squadra
                 if (look.Exhaust != null)
                 {
                     jetFiring = new float[thrusterJets.Length];
-                    exhaust = new DartExhaust(transform, look, thrusterJets, MountPoint(EngineMount), paintColor);
+                    exhaust = new DartExhaust(transform, look, thrusterJets, nozzle, paintColor);
                 }
                 else
                 {
@@ -561,7 +609,14 @@ namespace Squadra
         {
             float pulseShare = 1f - pulse * 0.5f * (1f + Mathf.Sin(2f * Mathf.PI * look.PulseRate * time));
             Vector4 edge = paintColor.linear;
-            DrawPlume(mainPlume, plumeLength, plumeWidth, plumeBrightness * pulseShare, plumeFlicker, edge);
+            var kick = (float)surge.Kick;
+            // How hard it burns, as a share of its thrust while it pushes.
+            float power = plumeBrightness / Mathf.Max(look.Engine(EngineState.Pushing).PlumeBrightness, 0.01f);
+            float flare = pulseShare * (1f + look.KickBrightness * kick);
+            engineLight?.Draw(paintColor, engineCastsLight ? look.EngineLight * power * flare : 0f, look.EngineLightFlicker, time);
+            flame?.Draw(plumeLength * (1f + look.KickStretch * kick), plumeWidth * (1f + 0.15f * kick),
+                plumeBrightness * flare, power, plumeFlicker, edge,
+                kick > 0.01f ? (float)surge.SinceKick * look.WaveSpeed : -1f, kick, clockTaken, clock);
             for (int i = 0; i < flamePlumes.Length; i++)
                 DrawPlume(flamePlumes[i], retroLength, 1f, retroBrightness, 0.6f, edge);
             for (int i = 0; i < puffPlumes.Length; i++)
@@ -571,18 +626,26 @@ namespace Squadra
                     look.PuffBrightness * puff, 0.3f, edge);
             }
 
-            Vector4 engineGlow = engineGlowAtFull * (nozzleGlow * pulseShare);
+            float heat = (float)surge.Heat * pulseShare * (1f + 0.5f * kick);
+            // The flame's light on the bell is the owner's color, paled; it goes with the flame, as the heat does not.
+            Vector4 bellLight = Vector4.Lerp(edge, Vector4.one, 0.15f) * Mathf.Clamp01(plumeBrightness * (1f + kick));
+            Vector4 engineGlow = engineGlowAtFull * (nozzleGlow * pulseShare * look.ThroatGlow);
             Vector4 retroGlow = engineGlowAtFull * Mathf.Min(retroBrightness, 1f);
             for (int i = 0; i < slotRenderers.Count; i++)
             {
                 SlotKind kind = slotKinds[i];
                 Renderer target = slotRenderers[i];
-                // The engine's own hull slot takes the nozzle's glow as its heat: its bell glows from inside.
+                // The engine's own hull slot takes the bell's heat: it glows from inside, and on after the flame.
                 bool bell = kind == SlotKind.Paint && target == engine;
                 if (kind != SlotKind.EngineGlow && kind != SlotKind.RetroGlow && !bell) continue;
 
                 target.GetPropertyBlock(block, slotIndices[i]);
-                if (bell) block.SetFloat(EngineHeatId, nozzleGlow * pulseShare);
+                if (bell)
+                {
+                    block.SetFloat(EngineHeatId, heat);
+                    block.SetVector(EngineLightId, bellLight);
+                    block.SetFloat(EngineClockId, time);
+                }
                 else block.SetVector(EmissionColorId, kind == SlotKind.EngineGlow ? engineGlow : retroGlow);
                 target.SetPropertyBlock(block, slotIndices[i]);
             }
