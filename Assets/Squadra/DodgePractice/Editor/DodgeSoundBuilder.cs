@@ -8,7 +8,8 @@ namespace Squadra.EditorTools
     /// Renders Dodge Practice's own sounds (<see cref="DodgeSoundRecipes"/>) to WAV files in its Sounds folder and
     /// sets their import settings. The Dodge Practice builder renders them when any is missing; <c>Squadra &gt;
     /// Rebuild Dodge Practice Sounds</c> renders them all again, leaving the files that come out the same alone. The
-    /// shield's sounds are not rendered here but made by a script of their own (<see cref="ShieldScript"/>).
+    /// shield's sounds and the orders to abort are not rendered here but made by scripts of their own
+    /// (<see cref="ShieldScript"/>, <see cref="OrderScript"/>).
     /// </summary>
     public static class DodgeSoundBuilder
     {
@@ -28,6 +29,9 @@ namespace Squadra.EditorTools
 
         // Makes the shield's sounds, straight into the folder.
         const string ShieldScript = "Art/DodgePractice/shield-sounds/make_shield_sounds.py";
+
+        // Has a voice speak the orders to abort, straight into the folder.
+        const string OrderScript = "Art/DodgePractice/voice/speak_abort_orders.py";
 
         static readonly string[] ShieldSounds =
         {
@@ -74,16 +78,13 @@ namespace Squadra.EditorTools
         public static void Build()
         {
             Directory.CreateDirectory(Folder);
-            AssetDatabase.Refresh(); // the source recordings are imported before they are read
+
+            foreach (string name in ShieldSounds)
+                WarnIfMissing(name, ShieldScript);
+            for (int i = 0; i < AbortOrders.Length; i++)
+                WarnIfMissing(AbortOrder(i), OrderScript);
 
             int written = 0;
-            foreach (string name in ShieldSounds)
-                if (!File.Exists(ClipPath(name)))
-                    Debug.LogWarning("Squadra: " + ClipPath(name) + " is missing; run " + ShieldScript + " to make it");
-
-            for (int i = 0; i < AbortOrders.Length; i++)
-                if (SquadraSoundBuilder.TryLoadSource(DodgeSoundRecipes.AbortOrderSource + (i + 1).ToString("00"), out Recording spoken))
-                    written += Write(AbortOrder(i), DodgeSoundRecipes.AbortOrder(spoken));
             written += Write(Shimmer, DodgeSoundRecipes.Shimmer());
             written += Write(MilestoneRun, DodgeSoundRecipes.MilestoneRun());
             written += Write(RushRiser, DodgeSoundRecipes.RushRiser());
@@ -108,6 +109,12 @@ namespace Squadra.EditorTools
         public static AudioClip Load(string name)
         {
             return AssetDatabase.LoadAssetAtPath<AudioClip>(ClipPath(name));
+        }
+
+        static void WarnIfMissing(string name, string script)
+        {
+            if (!File.Exists(ClipPath(name)))
+                Debug.LogWarning("Squadra: " + ClipPath(name) + " is missing; run " + script + " to make it");
         }
 
         static string ClipPath(string name)

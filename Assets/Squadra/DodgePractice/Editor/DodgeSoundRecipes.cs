@@ -6,36 +6,14 @@ namespace Squadra.EditorTools
     /// <summary>
     /// Dodge Practice's own sounds, synthesized like the battlefield's (<see cref="SoundRecipes"/>) with the shared
     /// <see cref="SoundSynth"/>: the layers a last-call dodge and a milestone add to their sounds, a rush's rising sweep
-    /// and the chord that clears it, the level-up's fanfare and the orders to abort. Every recipe is deterministic, so
-    /// rebuilding reproduces the same files.
+    /// and the chord that clears it, and the level-up's fanfare. Every recipe is deterministic, so rebuilding reproduces
+    /// the same files.
     /// </summary>
     static class DodgeSoundRecipes
     {
         const double OutputPeak = 0.89; // about -1 dB
-        const double SpokenLevel = 0.158; // about -16 dB on average
         const double MajorThird = 1.259921;
         const double Fifth = 1.498307;
-
-        /// <summary>
-        /// The orders to abort as they were spoken, numbered from 01: recorded by
-        /// Art/DodgePractice/voice/speak_abort_orders.py.
-        /// </summary>
-        public const string AbortOrderSource = "abortOrder";
-
-        /// <summary>
-        /// An order to abort: the voice as it was spoken, clean, without the rumble below it and as loud as the others.
-        /// </summary>
-        public static float[][] AbortOrder(Recording spoken)
-        {
-            float[] voice = Replay(spoken, 0, spoken.Seconds, t => 1);
-            Svf(voice, SynthFilter.High, t => 70, 0.7);
-
-            // Leveled by its loudness rather than its peak, which one hard consonant can set.
-            double power = 0;
-            foreach (float sample in voice) power += sample * sample;
-            double level = Math.Sqrt(power / voice.Length);
-            return Finish(Math.Min(OutputPeak, SpokenLevel * Peak(voice) / level), voice);
-        }
 
         /// <summary>A last-call dodge's sparkle: high chimes climbing fast over a rising breath of air.</summary>
         public static float[][] Shimmer()
