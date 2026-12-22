@@ -156,7 +156,11 @@ namespace Squadra
             }
 
             if (batch == null) batch = new DotBatch(GetComponent<MeshFilter>());
-            if (bodies == null) bodies = MakeBodies();
+            if (bodies == null)
+            {
+                var own = GetComponent<MeshRenderer>();
+                bodies = DartBatch.Create(transform, own.sortingOrder - 1, own.sortingLayerID);
+            }
 
             paintedPalette = Palette.Version;
             foreach (Fleet fleet in match.Fleets)
@@ -231,22 +235,6 @@ namespace Squadra
         {
             batch?.Dispose();
             bodies?.Dispose();
-        }
-
-        // The bodies are drawn by a renderer of their own, with the Dart material. It is made here rather
-        // than by the scene builder, so the scene stays as it was and the child is never saved; it goes
-        // with this object.
-        DartBatch MakeBodies()
-        {
-            var own = GetComponent<MeshRenderer>();
-            var bodiesObject = new GameObject("Dart Bodies") { hideFlags = HideFlags.DontSave };
-            bodiesObject.transform.SetParent(transform, false);
-            var renderer = bodiesObject.AddComponent<MeshRenderer>();
-            renderer.sortingLayerID = own.sortingLayerID;
-            renderer.sortingOrder = own.sortingOrder - 1; // shots and sparks are drawn over the bodies
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            return new DartBatch(bodiesObject.AddComponent<MeshFilter>(), renderer);
         }
 
         // ------------------------------------------------------------------ transit

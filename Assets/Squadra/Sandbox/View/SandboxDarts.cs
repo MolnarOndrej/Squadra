@@ -28,13 +28,7 @@ namespace Squadra
         /// <summary>Creates the dots and labels of <paramref name="fleets"/> fleets, under <paramref name="parent"/>.</summary>
         public SandboxDarts(Transform parent, TextMeshPro labelTemplate, int fleets)
         {
-            var bodiesObject = new GameObject("Dart Bodies");
-            bodiesObject.transform.SetParent(parent, false);
-            var bodiesRenderer = bodiesObject.AddComponent<MeshRenderer>();
-            bodiesRenderer.sortingOrder = BodiesSortingOrder;
-            bodiesRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            bodiesRenderer.receiveShadows = false;
-            bodies = new DartBatch(bodiesObject.AddComponent<MeshFilter>(), bodiesRenderer);
+            bodies = DartBatch.Create(parent, BodiesSortingOrder);
 
             labels = new TextMeshPro[fleets];
             shown = new bool[fleets];

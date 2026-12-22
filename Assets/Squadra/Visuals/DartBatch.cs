@@ -64,6 +64,19 @@ namespace Squadra
         string reported;
         bool warnedFull;
 
+        // The same transient renderer backs both the live layer and the edit preview.
+        internal static DartBatch Create(Transform parent, int order, int layer = 0)
+        {
+            var bodies = new GameObject("Dart Bodies") { hideFlags = HideFlags.DontSave };
+            bodies.transform.SetParent(parent, false);
+            var target = bodies.AddComponent<MeshRenderer>();
+            target.sortingLayerID = layer;
+            target.sortingOrder = order;
+            target.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            target.receiveShadows = false;
+            return new DartBatch(bodies.AddComponent<MeshFilter>(), target);
+        }
+
         /// <summary>Draws into <paramref name="filter"/>'s mesh with <paramref name="target"/>.</summary>
         public DartBatch(MeshFilter filter, MeshRenderer target)
         {
