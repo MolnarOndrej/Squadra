@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 996ef1706e4680446b2a66d3e4695cb7, type: 3}
   m_Name: DartLook
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DartLook
+  maneuverReach: 0.11
   closeUpModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
   battlefieldModel: {fileID: 0}
   hull: {fileID: 2100000, guid: c8c2ac4acd06d1c4a86bde4064c1e598, type: 2}
@@ -20,6 +21,7 @@ MonoBehaviour:
   chargeGlow: {fileID: 2100000, guid: 57b0150bfc224934791204173f2b207c, type: 2}
   plume: {fileID: 2100000, guid: 9285342f200f2fd4c9b00ef6a0250cc8, type: 2}
   engineFlame: {fileID: 2100000, guid: cd77b3c9edd86324894e189f27d66a4a, type: 2}
+  positioningJet: {fileID: 2100000, guid: f2db93ec435463f4ab4de11db2a4ac52, type: 2}
   thrusterGlowTop: {fileID: 2100000, guid: a8f53bf5eed16c44ba811922b61c7d20, type: 2}
   thrusterGlowUnder: {fileID: 2100000, guid: 42facdadf082c0c4a878b315d8b3813a, type: 2}
   thrusterVanesTop: {fileID: 2100000, guid: 7d471728098144e4db901d9322203bc1, type: 2}
@@ -107,24 +109,12 @@ MonoBehaviour:
   thrusterRollAtFull: 900
   thrusterPitchAtFull: 400
   thrusterBurstSeconds: 0.08
-  jetReach: 0.06
+  jetReach: 0.11
   jetBrightness: 3
   ringGlowAtRest: 1
-  ringGlowAtFull: 6
+  ringGlowAtFull: 3.66
   vaneGlowAtRest: 0
-  vaneGlowAtFull: 3
-  jetStreaksPerSecond: 900
-  jetStreaksAtLighting: 12
-  jetStreaksFrom: 0.08
-  jetLightsAt: 0.15
-  jetStreakSpeed: {x: 2.5, y: 4.5}
-  jetStreakSeconds: {x: 0.04, y: 0.08}
-  jetStreakSize: {x: 0.009, y: 0.014}
-  jetSpread: 7
-  jetStreakStretch: 0.022
-  jetStreakBrightness: 2.2
-  jetKeepsMotion: 0.5
-  jetDrift: 1.5
+  vaneGlowAtFull: 0.285
   sparksPerSecond: 260
   sparksAtIgnition: 70
   sparkSpeed: {x: 5, y: 10}

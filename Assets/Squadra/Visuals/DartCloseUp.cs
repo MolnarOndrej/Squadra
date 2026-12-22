@@ -23,8 +23,8 @@ namespace Squadra
     ///
     /// The main engine burns as a volume of gas (<see cref="EngineFlame"/>). Opening it up makes it surge: the flame
     /// leaps and a bright wave runs down it, and its bell heats up at once and cools slowly (<see cref="EngineSurge"/>).
-    /// In Play Mode the exhaust is drawn in particles too (<see cref="DartExhaust"/>): hot streaks out of the jets
-    /// as they fire and sparks round the engine's flame, on the model's clock.
+    /// The positioning jets flare from their bores. Only the main engine emits particles in Play Mode
+    /// (<see cref="DartExhaust"/>), on the model's clock.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints,
@@ -117,7 +117,6 @@ namespace Squadra
         Vector4 ringRestTop;
         Vector4 ringRestUnder;
         DartExhaust exhaust;
-        float[] jetFiring;
 
         // The change of motion reported and not yet fired, as the world sees it.
         Vector3 reportedSpeed;
@@ -400,9 +399,7 @@ namespace Squadra
             DrawThrusters();
             if (exhaust != null)
             {
-                for (int i = 0; i < jetFiring.Length; i++)
-                    jetFiring[i] = Firing(i / 2, i % 2 == 0);
-                exhaust.Step(deltaTime, jetFiring, plumeLength / Mathf.Max(look.Engine(EngineState.Pushing).PlumeLength, 0.01f), ignition);
+                exhaust.Step(deltaTime, plumeLength / Mathf.Max(look.Engine(EngineState.Pushing).PlumeLength, 0.01f), ignition);
                 if (deltaTime > 0f) ignition = 0f;
                 flame?.Lean(exhaust.Motion, look.GasSpeed, look.LeanSeconds, deltaTime);
             }
@@ -466,7 +463,7 @@ namespace Squadra
                     + "Squadra > Build Showcase Scene.", this);
             flamePlumes = MakePlumes(retroFlames, 1.9f);
             puffPlumes = MakePlumes(puffs, 3.3f);
-            jetPlumes = MakePlumes(thrusterJets, 5.1f);
+            MakeJets();
             thrusterLayout = MakeLayout();
             ringRestTop = Emission(look.ThrusterGlowTop);
             ringRestUnder = Emission(look.ThrusterGlowUnder);
@@ -476,8 +473,7 @@ namespace Squadra
             {
                 if (look.Exhaust != null)
                 {
-                    jetFiring = new float[thrusterJets.Length];
-                    exhaust = new DartExhaust(transform, look, thrusterJets, nozzle, paintColor);
+                    exhaust = new DartExhaust(transform, look, nozzle, paintColor);
                 }
                 else
                 {
@@ -566,6 +562,39 @@ namespace Squadra
             {
                 Debug.LogError("Squadra: the Dart's positioning thrusters won't fire: " + problem.Message, this);
                 return null;
+            }
+        }
+
+        // Keep the six exported roots and their rotations. Each draws the front of a box around
+        // the gas, sized from the port so the wing jets stay narrower than the spine jet.
+        void MakeJets()
+        {
+            jetPlumes = new Plume[thrusterJets.Length];
+            if (look.PositioningJet == null)
+            {
+                Debug.LogError("Squadra: the Dart's look has no positioning jet material. Run Squadra > Build Dodge Practice Scene.", this);
+                return;
+            }
+
+            Mesh box = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            for (int i = 0; i < jetPlumes.Length; i++)
+            {
+                Renderer jet = thrusterJets[i];
+                if (jet == null) continue;
+                // Measure the fixed port, which survives a script reload even after the cone is replaced.
+                // All bores span the same fraction of the port. The spine is 0.05055 units across.
+                Mesh port = thrusters[i / 2].GetComponent<MeshFilter>().sharedMesh;
+                float width = port.bounds.size.x / 0.05055f;
+                jetPlumes[i] = new Plume
+                {
+                    Renderer = jet,
+                    Axis = 0,
+                    Scale = new Vector3(1f, width, width),
+                    Seed = 5.1f + i * 0.71f,
+                };
+                jet.GetComponent<MeshFilter>().sharedMesh = box;
+                jet.sharedMaterial = look.PositioningJet;
+                jet.localBounds = new Bounds(Vector3.right * 0.5f, new Vector3(1f, 0.09f, 0.09f));
             }
         }
 
@@ -733,7 +762,7 @@ namespace Squadra
                 float firing = Firing(i / 2, i % 2 == 0);
                 float reach = flightControl ? look.ManeuverReach : look.JetReach;
                 float brightness = flightControl ? look.ManeuverBrightness : look.JetBrightness;
-                DrawPlume(jetPlumes[i], reach * firing, 1f, brightness * firing, 0.3f, owner);
+                DrawPlume(jetPlumes[i], reach * Mathf.Sqrt(firing), 1f, brightness * firing, 0f, owner);
             }
 
             for (int i = 0; i < slotRenderers.Count; i++)

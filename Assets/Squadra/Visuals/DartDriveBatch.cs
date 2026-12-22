@@ -9,13 +9,16 @@ namespace Squadra
     /// Use the same origin, pose and linear paint as the bodies. The camera looks along +Z.</summary>
     public sealed class DartDriveBatch
     {
+        // Identifies the profile in DartDrive.shader without a separate material or draw.
+        enum Profile { Burn, Heat, Jet }
+
         readonly Mesh mesh;
         readonly DartLook look;
         readonly ThrusterLayout layout;
         readonly Vector3[] ports = new Vector3[ThrusterLayout.Count];
         readonly double[] forces = new double[ThrusterLayout.Count];
         readonly List<Vector3> vertices = new List<Vector3>(1024);
-        readonly List<Vector3> coordinates = new List<Vector3>(1024);
+        readonly List<Vector4> coordinates = new List<Vector4>(1024);
         readonly List<Color> colors = new List<Color>(1024);
         readonly List<int> indices = new List<int>(1536);
 
@@ -51,12 +54,12 @@ namespace Squadra
                 // The relief's engine band spans x = -.473 to -.460 at height .020.
                 Vector3 bell = (Vector3)center + size * (.466f * aft + .022f * (top.z > 0f ? -top : top));
                 if (heat > 0f)
-                    Glow(bell, aft, 0f, .082f * size, paint, heat * burn.NozzleGlow, true);
+                    Glow(bell, aft, 0f, .082f * size, paint, heat * burn.NozzleGlow, Profile.Heat);
                 if (thrust.Main > 0)
                 {
                     float power = Mathf.Sqrt((float)thrust.Main);
                     Glow(bell, aft, size * reach, .098f * size * burn.PlumeWidth, paint,
-                        power * burn.PlumeBrightness, false);
+                        power * burn.PlumeBrightness, Profile.Burn);
                 }
             }
 
@@ -74,8 +77,8 @@ namespace Squadra
                 port.z = 0f;
                 Vector3 root = (Vector3)center + size * (rotation * port + .025f * jet);
                 float scale = size * look.BattlefieldPuffScale;
-                Glow(root, jet, scale * look.ManeuverReach * power, .035f * scale, paint,
-                    power * look.ManeuverBrightness * .55f, false);
+                Glow(root, jet, scale * look.ManeuverReach * Mathf.Sqrt(power), .035f * scale, paint,
+                    power * look.ManeuverBrightness * .55f, Profile.Jet);
             }
         }
 
@@ -97,9 +100,9 @@ namespace Squadra
 
         // Screen-facing strip, with a round cap when seen down the jet. Keep the end's
         // actual depth so a lower ship's plume cannot shine through an upper hull.
-        void Glow(Vector3 root, Vector3 axis, float reach, float radius, Color paint, float intensity, bool heat)
+        void Glow(Vector3 root, Vector3 axis, float reach, float radius, Color paint, float intensity, Profile profile)
         {
-            if (radius <= 0f || intensity <= 0f || (!heat && reach <= 0f)) return;
+            if (radius <= 0f || intensity <= 0f || (profile != Profile.Heat && reach <= 0f)) return;
             Vector2 projection = axis;
             float length = projection.magnitude;
             Vector3 along = length > .0001f ? (Vector3)(projection / length) : Vector3.right;
@@ -107,7 +110,6 @@ namespace Squadra
             Vector3 start = root - along * radius;
             Vector3 end = root + axis * reach + along * radius;
             float span = length * reach / radius;
-            float code = heat ? -1f : span;
             paint.a *= Mathf.Min(intensity, 4f);
             int first = vertices.Count;
             if (indices.Count <= first / 4 * 6)
@@ -124,10 +126,10 @@ namespace Squadra
             vertices.Add(start + across);
             vertices.Add(end + across);
             vertices.Add(end - across);
-            coordinates.Add(new Vector3(-1, -1, code));
-            coordinates.Add(new Vector3(-1, 1, code));
-            coordinates.Add(new Vector3(span + 1, 1, code));
-            coordinates.Add(new Vector3(span + 1, -1, code));
+            coordinates.Add(new Vector4(-1, -1, span, (float)profile));
+            coordinates.Add(new Vector4(-1, 1, span, (float)profile));
+            coordinates.Add(new Vector4(span + 1, 1, span, (float)profile));
+            coordinates.Add(new Vector4(span + 1, -1, span, (float)profile));
             for (int i = 0; i < 4; i++) colors.Add(paint);
         }
 
