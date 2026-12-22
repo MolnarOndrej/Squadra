@@ -1,6 +1,7 @@
 using Squadra.Simulation;
 using Squadra.Visuals;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Squadra
 {
@@ -34,6 +35,36 @@ namespace Squadra
 
         /// <summary>The muzzle points every Dart look provides, one at each gun's barrel tip.</summary>
         public static readonly string[] MuzzleNames = { "Muzzle.Gun.L", "Muzzle.Gun.R" };
+
+        [Header("Flight (seconds and world units)")]
+        [SerializeField, Min(0.01f)] float burnAcceleration = 12f;
+        [FormerlySerializedAs("rcsAcceleration")]
+        [SerializeField, Min(0.01f)] float thrusterAcceleration = 2f;
+        [SerializeField, Min(0.01f)] float burnSeconds = 0.48f;
+        [Tooltip("Seconds to turn through 180 degrees before launch.")]
+        [SerializeField, Min(0.01f)] float turnSeconds = 1.15f;
+        [SerializeField, Min(0.01f)] float flipSeconds = 1f;
+        [SerializeField, Range(0f, 0.99f)] float coastShare = 0.7f;
+        [Tooltip("Extra time for the continuous arrival turn. Also the preferred length of a hop pulse.")]
+        [SerializeField, Min(0.01f)] float settleSeconds = 0.25f;
+        [Tooltip("Prefer a hop if the average speed covers this distance or less in half the arrival turn.")]
+        [SerializeField, Min(0.001f)] float settleDistance = 0.035f;
+        [SerializeField, Range(0f, 0.99f)] float stagger = 0.12f;
+        [SerializeField, Min(0.01f)] float heatSeconds = 2.5f;
+        [SerializeField, Min(0f)] float burnReach = 0.55f;
+        [FormerlySerializedAs("rcsReach")]
+        [SerializeField, Min(0f)] float maneuverReach = 0.125f;
+        [FormerlySerializedAs("rcsBrightness")]
+        [SerializeField, Min(0f)] float maneuverBrightness = 4f;
+        [SerializeField, Min(0f)] float battlefieldPuffScale = 2f;
+
+        public FlightSettings Flight => new FlightSettings(burnAcceleration, thrusterAcceleration, burnSeconds,
+            turnSeconds, flipSeconds, coastShare, settleSeconds, settleDistance, stagger);
+        public float HeatSeconds => heatSeconds;
+        public float BurnReach => burnReach;
+        public float ManeuverReach => maneuverReach;
+        public float ManeuverBrightness => maneuverBrightness;
+        public float BattlefieldPuffScale => battlefieldPuffScale;
 
         [Header("Models")]
         [Tooltip("The close-up model: a prefab with DartCloseUp on its root, one unit long, nose along +X and top "

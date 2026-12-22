@@ -12,9 +12,7 @@ namespace Squadra
     /// plane, front along +X). Its <see cref="ShowcaseCamera"/> orbits and zooms around it, and its
     /// <see cref="ShowcasePanel"/> offers what every model gets (the preset angles, a turntable, the model's
     /// named points) and the actions the model offers through its controls (<see cref="IPaintControl"/>,
-    /// <see cref="IEngineControl"/>, <see cref="IBankControl"/>, <see cref="IChargeControl"/>), plus a flight
-    /// mode for a model with both an engine and a bank, flying a fixed loop with its engine state and bank
-    /// following its motion through <see cref="DartMotion"/>. Nothing here is particular to the Dart.
+    /// <see cref="IFlightControl"/> and <see cref="IChargeControl"/>). Flight mode follows a fixed trip.
     ///
     /// An authoring scene, played in the Editor only. Edit Mode shows the list's first model still, from the
     /// top preset, at its defaults (for a model painted in its owner's color, Blue). The model is made when
@@ -44,7 +42,6 @@ namespace Squadra
         [Tooltip("The loop the model flies in flight mode.")]
         [SerializeField] ShowcaseFlight flight = new ShowcaseFlight();
 
-        readonly DartMotion motion = new DartMotion();
         GameObject holder;
         GameObject instance;
         GameObject shownSource;
@@ -54,9 +51,17 @@ namespace Squadra
         bool turntable;
         float turntableAngle;
         bool flying;
-        float flightTime;
-        EngineState engineBeforeFlight;
-        float bankBeforeFlight;
+        double flightTime;
+        double previousFlightTime;
+        IClockControl modelClock;
+        IThrusterControl thrusters;
+        ThrusterMotion motion;
+        float heat;
+        float puffTime;
+        DartThrust puff;
+        float power;
+
+        public bool Burning { get; private set; }
 
         /// <summary>The models the Showcase can show, in order.</summary>
         public IReadOnlyList<ShowcaseModel> Models => models != null ? models.Models : System.Array.Empty<ShowcaseModel>();
@@ -70,9 +75,7 @@ namespace Squadra
         /// <summary>The shown model's paint, or null when it has none; likewise for its other controls.</summary>
         public IPaintControl Paint { get; private set; }
 
-        public IEngineControl Engine { get; private set; }
-
-        public IBankControl Bank { get; private set; }
+        public IFlightControl Drive { get; private set; }
 
         public IChargeControl Charge { get; private set; }
 
@@ -88,8 +91,7 @@ namespace Squadra
             }
         }
 
-        /// <summary>True for a model that can fly: one whose engine state and bank can follow its motion.</summary>
-        public bool CanFly => Engine != null && Bank != null;
+        public bool CanFly => Drive != null;
 
         /// <summary>True while the model flies its loop.</summary>
         public bool Flying => flying;
@@ -141,6 +143,17 @@ namespace Squadra
                 holder.transform.localRotation = Quaternion.Euler(0f, 0f, turntableAngle);
             }
 
+            if (!flying && Drive != null)
+            {
+                puffTime = Mathf.Max(0, puffTime - deltaTime);
+                power = Mathf.MoveTowards(power, Burning ? 1f : 0f, deltaTime / 0.09f);
+                heat = Burning ? 1f : Mathf.Max(0, heat - deltaTime / Drive.HeatSeconds);
+                float strength = Mathf.Clamp01(puffTime / 0.08f);
+                Drive.ShowThrust(new DartThrust(puff.Lift * strength, puff.Roll * strength,
+                    puff.Pitch * strength, power), heat);
+            }
+
+            modelClock?.Advance(deltaTime);
             if (panel != null) panel.Refresh();
         }
 
@@ -176,6 +189,20 @@ namespace Squadra
             holder.transform.SetParent(transform, false);
             instance = Instantiate(entry.Model, holder.transform);
             instance.name = entry.Model.name;
+            length = Length(instance);
+            closestHeight = entry.ClosestView * length;
+            Paint = instance.GetComponentInChildren<IPaintControl>();
+            Drive = instance.GetComponentInChildren<IFlightControl>();
+            Charge = instance.GetComponentInChildren<IChargeControl>();
+            Points = instance.GetComponentInChildren<INamedPoints>();
+
+            if (Drive != null)
+            {
+                modelClock = instance.GetComponentInChildren<IClockControl>();
+                thrusters = instance.GetComponentInChildren<IThrusterControl>();
+                modelClock?.TakeClock();
+                Drive.ShowThrust(default, 0);
+            }
             if (!Application.isPlaying)
             {
                 holder.hideFlags = Transient;
@@ -187,23 +214,9 @@ namespace Squadra
             if (layer < 0) Debug.LogError("Squadra: the project has no " + ModelLayer + " layer. Run Squadra > Build Showcase Scene.", this);
             else SetLayer(instance.transform, layer);
 
-            length = Length(instance);
-            closestHeight = entry.ClosestView * length;
-            Paint = instance.GetComponentInChildren<IPaintControl>();
-            Engine = instance.GetComponentInChildren<IEngineControl>();
-            Bank = instance.GetComponentInChildren<IBankControl>();
-            Charge = instance.GetComponentInChildren<IChargeControl>();
-            Points = instance.GetComponentInChildren<INamedPoints>();
-
-            // The defaults: Blue, or the color carried over, cruising, level and uncharged.
             if (Paint != null) Paint.Paint = paint;
-            if (Engine != null)
-            {
-                Engine.Engine = EngineState.Cruising;
-                Engine.EngineCastsLight = true;
-            }
-
-            if (Bank != null) Bank.Bank = 0f;
+            var engine = instance.GetComponentInChildren<IEngineControl>();
+            if (engine != null) engine.EngineCastsLight = true;
             if (Charge != null) Charge.Charge = 0f;
 
             if (orbit != null)
@@ -225,8 +238,12 @@ namespace Squadra
             flying = false;
             turntableAngle = 0f;
             Paint = null;
-            Engine = null;
-            Bank = null;
+            Drive = null;
+            modelClock = null;
+            thrusters = null;
+            motion = null;
+            Burning = false;
+            heat = power = puffTime = 0;
             Charge = null;
             Points = null;
             instance = null;
@@ -260,20 +277,29 @@ namespace Squadra
 
         // ------------------------------------------------------------------ flight
 
-        /// <summary>
-        /// Starts or ends flight mode, for a model that can fly. Ending it puts the model back in the middle,
-        /// level and facing +X, with the engine state and bank it had before.
-        /// </summary>
+        public void SetBurning(bool value)
+        {
+            if (!flying && CanFly) Burning = value;
+        }
+
+        public void Fire(DartThrust thrust)
+        {
+            if (flying || !CanFly) return;
+            puff = thrust;
+            puffTime = 0.32f;
+        }
+
         public void SetFlying(bool value)
         {
             if (value == flying || (value && !CanFly) || holder == null) return;
 
             flying = value;
+            puffTime = 0;
             if (value)
             {
-                engineBeforeFlight = Engine.Engine;
-                bankBeforeFlight = Bank.Bank;
-                flightTime = 0f;
+                flight.Plan(Drive);
+                motion = new ThrusterMotion();
+                flightTime = previousFlightTime = 0;
                 Fly();
                 return;
             }
@@ -281,19 +307,25 @@ namespace Squadra
             turntableAngle = 0f;
             holder.transform.localPosition = Vector3.zero;
             holder.transform.localRotation = Quaternion.identity;
-            Engine.Engine = engineBeforeFlight;
-            Bank.Bank = bankBeforeFlight;
+            Drive.ShowThrust(new DartThrust(0, 0, 0, power), heat);
         }
 
-        // Places the model on its loop and shows the engine state and bank its motion gives.
         void Fly()
         {
-            flight.Sample(flightTime, out Vector2 position, out float heading, out float speed,
-                out float acceleration, out float turnRate);
-            holder.transform.localPosition = new Vector3(position.x, position.y, 0f) * length;
-            holder.transform.localRotation = Quaternion.Euler(0f, 0f, heading * Mathf.Rad2Deg);
-            Engine.Engine = motion.Engine(speed, acceleration);
-            Bank.Bank = (float)motion.Bank(turnRate) * Bank.LargestBank;
+            FlightSample sample = flight.Sample(flightTime, out float nozzleHeat, out var pose);
+            FlightState state = sample.State;
+            var q = state.Rotation;
+            var rotation = new Quaternion(q.X, q.Y, q.Z, q.W);
+            Vector3 offset = rotation * new Vector3(0, -(float)pose.Slide, -(float)pose.Lift);
+            Quaternion roll = Quaternion.AngleAxis((float)pose.Roll, Vector3.right);
+            holder.transform.localPosition = (new Vector3(state.Position.X, state.Position.Y, 0) + offset) * length;
+            holder.transform.localRotation = rotation * roll;
+
+            // Only report the drill's motion. The trip already provides its own impulses.
+            motion.Fly(thrusters, transform, offset * length, rotation * roll * Quaternion.Inverse(rotation),
+                (float)(flightTime - previousFlightTime));
+            previousFlightTime = flightTime;
+            Drive.ShowThrust(sample.Thrust, nozzleHeat);
         }
     }
 }

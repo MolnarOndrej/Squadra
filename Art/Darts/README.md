@@ -133,3 +133,15 @@ In `renders/a/`, with the maps on the hull:
 ## The game capture
 
 `renders/sandbox-10-units-high.png` was taken in the Sandbox at 1920×1080 in play mode: the Sandbox opens on its whole map, so its camera was zoomed (`CameraRig.Lens.ZoomAt`) to the starting view's height of 10 world units, then captured with `ScreenCapture.CaptureScreenshot`. The scene was not changed or saved. Retake it the same way if the planets, the dots or the camera's starting height change; `SANDBOX_CROP` in the script picks the planet from it.
+
+### Package 04 · Flight in Showcase
+
+[Round trip in Unity](renders/flight/flight.webp) · [Outbound comparison](renders/flight/flight.png)
+
+Play Showcase and enable **Fly the loop**. The first burn accelerates the Dart to the right. It coasts dark, pitches through half a turn and brakes with the main engine pointing right. The main engine cancels the last drift. The three positioning nozzles start a continuous 180-degree pitch, switch off through the middle and fire in reverse to stop the turn nose-first. After arriving it rolls and slides both ways, lifts and descends. Switch to Three-quarter to see the height changes.
+
+Only the two wing nozzles and the spine nozzle handle fast manoeuvres. Each fires straight through the hull. To pitch, the spine fires opposite the wings. A pure roll uses the two wings in opposition. Lift and descent use all three together. Showcase uses `DodgeTuning.PoseOf` for the same roll angles and travel distances as Dodge Practice. It eases into each pose over 0.75 seconds and back over another 0.75 seconds, with 0.3 seconds to see each pose and the level Dart. Dodge Practice keeps its quick response to a press. Both scenes report the motion through `ThrusterMotion` and use the model's existing burst and nozzle layout rules. The Showcase skips the drill's camera shake, impacts and idle sway.
+
+The source FBX stays as exported. Dodge Practice still controls its own engine looks, positioning jets and traffic bank. The Showcase loop uses model lengths and the travel speed tuned in the scene. The flight settings are on the Dart look. No battlefield formation, timing or orbit changes are part of this review.
+
+To capture the default loop, start Showcase in Play Mode at 16:9 with the blue Dart. Run `unity command script eval -- --file Art/Darts/ReviewFlight.cs --timeout 200`, then `python Art/Darts/pack_flight.py` with Pillow on Windows. The script samples the actual Showcase loop and steps the exhaust at about 24 frames per second. It captures the outbound leg from above and the return from the three-quarter preset. It renders the camera stack at 1280 × 720, cropping the 972 × 720 model area without scaling. The packer compares every decoded frame with the Unity crops in `Temp/DartFlight`. Board frame numbers assume the default timing.

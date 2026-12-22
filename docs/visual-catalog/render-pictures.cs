@@ -17,7 +17,7 @@
 // The close-up models are the models in the Showcase's list (Showcase/Models.asset). Each is drawn as the
 // Showcase shows it, in the Showcase scene with its lights, backdrop and post-processing, from the
 // three-quarter preset at the model's closest view, with its actions at their defaults (Blue, level,
-// cruising and uncharged for a Dart), into showcase-<id>.png, the ID being the model's file name in lower
+// engine off and uncharged for a Dart), into showcase-<id>.png, the ID being the model's file name in lower
 // case; without the side panel, so the model sits in the middle.
 //
 // This file lives outside Assets, so Unity never compiles it or puts it in a build.

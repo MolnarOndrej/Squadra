@@ -7,7 +7,7 @@ namespace Squadra
     /// <summary>
     /// The model's named points drawn over the Showcase's view: a ring at each point with its name beside it,
     /// and an arrow for a point that has a direction, such as the way a gun fires. They are drawn on the
-    /// interface, over the model, so none hides inside it, and follow the model as it moves and banks.
+    /// interface, over the model, so none hides inside it, and follow the model as it moves and turns.
     /// </summary>
     public sealed class ShowcaseMarkers : VisualElement
     {

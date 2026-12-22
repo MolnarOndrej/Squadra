@@ -34,6 +34,8 @@ A string returned by `script eval` goes to stdout. Keep stderr separate for CLI 
 
 `unity command console status --format json` includes both the captured counts and, once seeded, `groundTruth` from the Editor. The capture can retain entries that the visible Console has cleared. Use `console get --level warn` to inspect messages. See [Modal dialogs](#modal-dialogs) if a command reports a blocked editor.
 
+- **A synchronous Edit Mode run can return before the Test Runner restores the scene.** Starting Play Mode immediately can interrupt `RestoreSceneSetupTask` with "This cannot be used during play mode" and leave an empty scene. Before starting Play Mode, check that `SceneManager.GetActiveScene().path` has returned to the original path and the expected root objects are present. If interrupted, stop Play Mode, reopen the original scene and rerun the tests.
+  Intermittent. Seen 2026-12-22 on Windows after a full run.
 - **Only a `.cs` file is accepted.**
   Check: eval the same script saved as `.txt`; "File must have a .cs extension" = still true. Seen 2026-12-21.
 - **Single calls time out at about 50 s for no visible reason.** Wrap an eval or capture in `timeout 60` and run it again.
