@@ -35,8 +35,12 @@ Why: found while reviewing camera zoom (pull request 57). None of it comes from 
 Let the player make their Darts better, as one connected feature designed together:
 
 - **Training:** mini-games where the player trains and upgrades Darts, showing a Dart close up: still in the middle of the screen in some, moving around the screen in others. No mini-game shows it closer than the still view. The kind of feature Swords & Souls: Neverseen has for its hero is the inspiration, not something to copy.
+- **A Dart in every training:** the player always flies a Dart, on the gunnery range too, where they hit targets with its own guns. Each training improves a stat that the player's Darts then have on the missions' battlefields.
 - **Failing a training:** every training closes for a while once the player fails it, as [Dodge Practice](../README.md#dodge-practice) does, and only that one: the others stay open.
-- **Upgrades:** Darts that are bigger, faster, stronger and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
+- **What training raises:** speed, dodging, shooting accuracy, energy shield efficiency, fuel efficiency and repair efficiency. More may come; range and critical hits are possible later ones.
+- **What upgrades raise:** the weapons (attack damage), health, energy shield capacity and fuel capacity. Health is taken only while the shield is missing or used up, and a Dart whose health reaches 0 is destroyed. How and when the player gets an upgrade is open.
+- **Speed:** trained on a [course flown against the clock](#speed-training), not bought as an engine upgrade. The two may be combined later.
+- **Upgrades:** Darts that are bigger, stronger, better protected and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
 - **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
 - Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
 - **Dodging:** Darts dodge by sidestepping on their RCS thrusters ([Dart flight](dart-flight-spec.md)). The player trains dodging in close-up mini-games, and getting better at it raises the Darts' dodge chance on the battlefield; stronger RCS clusters, an upgrade on their mount points, make sidesteps quicker and longer.
@@ -50,6 +54,24 @@ Give single player a place to come back to between missions: an orbit base, a sh
 The hub also shows how long each training stays closed after the player failed it (its `Grounding`, such as `DodgeSession.Grounding`), so they see the waits where they choose what to fly rather than only on a training's end panel.
 
 Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. The author has settled on a base of operations for the trainings: they are flown at the base, where the player chooses what to train, and [Dodge Practice](dodge-practice-range-spec.md) already flies on the base's home range, the base out of view behind the camera. Open questions for its specification: whether the missions start from the same base, a ship or a galaxy view; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
+
+## Galaxy conquest
+
+Let the galaxy view change as the player conquers it. Worlds belong to systems, systems to sectors and sectors to the galaxy, and the view shows who holds each: winning missions takes a system, holding its systems takes a sector, and the front moves across the galaxy over the campaign.
+
+Why: the game is about conquering worlds, so the campaign should show the conquest growing beyond one battlefield, and the author would like it to carry over to multiplayer later, where players or factions could fight over the same galaxy. It came up while designing the [single player hub](#single-player-hub), whose missions are to be chosen on a galaxy view; that view comes first and can stand still, and this makes it evolve. Open questions for its specification: how many layers the player really needs (systems and sectors, or only one of them); whether a mission takes one system or several take it together; whether the enemy can take a system back, and what the player does about it; what holding a sector gives, such as an upgrade or a new mission; what makes a system open to attack, for example a lane from one the player holds; how it fits missions that unlock in a fixed order; and how much of it is saved with [campaign progress](#saved-campaign-progress).
+
+## Speed training
+
+Train the Darts' speed on a course at the base: the player flies a Dart close up through ring gates against the clock, steering, turning and dodging what stands in the way, and getting better at it makes the Darts faster on the battlefield.
+
+Why: the author wants speed to be earned by flying rather than bought as an engine upgrade, and it gives the base's Flight Range a training of its own, apart from dodging. Open questions for its specification: what the player steers with, since Dodge Practice only knows sidesteps between fixed spots; whether missing a gate costs time or ends the run; what counts as failing, which closes the training for a while; how much faster a Dart can get before the missions' balance has to follow; and whether an engine upgrade joins it later.
+
+## Rocks before drones in Dodge Practice
+
+Start Dodge Practice with something simpler than drones: rocks, coming only from ahead, which any move dodges. The [training drones](dodge-practice-range-spec.md) and the other lanes join later, once the player has the moves.
+
+Why: a new player learns to move first and to read shooters after, and a field of drifting rocks explains itself. Today the drill opens with a drone straight ahead. Open questions for its specification: how many levels stay with rocks alone; whether rocks go on once drones fly; how a rock that must be dodged is told apart from those that only pass by, and which cue it gives in place of a drone's laser; how much of the shield it takes; and how it fits [dust and small rocks on the shield](#dust-and-small-rocks-on-the-darts-shield), which strike without being a threat.
 
 ## Training drone look
 
