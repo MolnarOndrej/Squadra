@@ -109,11 +109,13 @@ namespace Squadra.EditorTools
             return cues;
         }
 
-        // Decodes a source recording to mono samples. Logs and returns false when it cannot be read.
+        // Decodes a source recording, an .ogg or else a .wav, to mono samples. Logs and returns false when it cannot be
+        // read.
         internal static bool TryLoadSource(string name, out Recording recording)
         {
             recording = default;
             string path = SourceFolder + "/" + name + ".ogg";
+            if (!File.Exists(path) && File.Exists(SourceFolder + "/" + name + ".wav")) path = SourceFolder + "/" + name + ".wav";
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             if (clip == null)
             {

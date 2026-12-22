@@ -81,6 +81,7 @@ namespace Squadra.Tests
                     return first;
                 }
 
+                if (Run.Over) break;
                 Run.AdvanceTo(Run.NextLaunch);
             }
 

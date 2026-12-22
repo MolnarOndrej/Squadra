@@ -8,6 +8,8 @@ Players have no way to practice dodging with a Dart up close or improve the Dart
 
 An endless single-player drill keeps a Dart near the center of the screen while threats approach along four lanes: from the left, the right, ahead and below. A tap triggers a quick manoeuvre and an automatic return to center. Each safe dodge earns experience and builds a streak. A last-call dodge adds two to the streak and earns an Orb, which gives bonus experience and counts toward a practice challenge. Rare incoming Orbs reward staying centered.
 
+> **Note:** A run now ends: the shield has energy that hits take, and at 0% it breaks, practice is aborted and the Dart flies away. That closes practice for a while, so an entry meanwhile starts no run. The [README](../README.md#dodge-practice) describes the rules and [the visual catalog](../docs/visual-catalog.md#dodge-practice) the look (Worn shield, Shield breaking).
+
 The first playable is a standalone practice scene with session-only progression. It establishes a Dodge level that later per-Dart battles can use to give the player's Darts a small chance to evade a shot in Node RTS missions.
 
 ## User Stories
@@ -93,6 +95,7 @@ The drill looks like flight through space rather than a diagram, following the c
 
 - Escape or the shared pause button opens the pause menu with **Resume**, **Settings**, **Quit to Menu**, and **Quit to Desktop**. Dodge Practice omits Restart. A hit resets the streak and the pace for new spawns during the current run. To begin a fresh run, leave practice and enter it again.
 - Pause freezes manoeuvres, threats, spawn timing, and Orb animations. Directional input is reserved for menu navigation while paused. Resume continues from the same moment in the run. Use the shared Settings and keyboard navigation. Quit to Menu asks nothing, since leaving whenever they like is what a player practising wants: it ends the run at once and opens the main menu, and the session keeps what the run earned. Quit to Desktop follows the shared exit behavior and its confirmation.
+  - Note: changed later. Quit to Menu still asks nothing, but the Dart is seen flying away before the main menu opens.
 
 ### Shared parts and their users
 

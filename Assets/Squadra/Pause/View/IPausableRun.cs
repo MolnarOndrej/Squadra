@@ -5,7 +5,7 @@ namespace Squadra
     /// <summary>
     /// What the <see cref="PauseMenu"/> controls: a mission's <see cref="GameController"/>, a
     /// <see cref="SandboxRun"/> or a <see cref="DodgePracticeRun"/>. The menu handles navigation and
-    /// confirmation; the run handles freezing, restarting and leaving.
+    /// confirmation; the run handles freezing, restarting, playing its way out and leaving.
     /// </summary>
     public interface IPausableRun
     {
@@ -35,6 +35,13 @@ namespace Squadra
         /// <see cref="QuitPrompt.None"/> for a quit that goes ahead without asking.
         /// </summary>
         QuitPrompt QuitPromptFor(QuitDestination destination);
+
+        /// <summary>
+        /// The player has quit to the menu. A run with a way out to show releases itself, starts it and returns how many
+        /// seconds it lasts, seen without the pause menu before <see cref="BackToMenu"/>. Any other returns 0 and stays as
+        /// it is.
+        /// </summary>
+        float PlayOut();
 
         /// <summary>Leaves the run for the menu, paused or not.</summary>
         void BackToMenu();

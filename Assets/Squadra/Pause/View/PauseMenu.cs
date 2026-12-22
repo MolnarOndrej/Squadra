@@ -13,7 +13,8 @@ namespace Squadra
     /// confirmation dialog. The Pause Menu button
     /// and Escape open it even over a result. Escape backs out of it one step at a time. It asks the run
     /// (<see cref="IPausableRun"/>: the mission's game controller, the sandbox run or the practice run) to freeze and
-    /// release itself, for the text of a quit confirmation, or none, and to carry out a confirmed restart or quit;
+    /// release itself, for the text of a quit confirmation, or none, and to carry out a confirmed restart or quit, which
+    /// it may first play its way out for, seen without the menu;
     /// <see cref="PauseFlow"/> decides where each press leads. The menu's scrim dims the battlefield and
     /// its controls in all scenes that use this menu; Settings sits on the menus' wallpaper, as it does in
     /// the main menu.
@@ -53,6 +54,7 @@ namespace Squadra
         MenuDialog dialog;
 
         bool popupWasOpen;
+        bool playingOut;
         MenuNavigation navigation;
 
         /// <summary>The pause screen in front, or <see cref="PauseScreen.Closed"/> while the mission runs.</summary>
@@ -291,8 +293,19 @@ namespace Squadra
                 return;
             }
 
-            // Fade out under the selection cue; the cover also keeps the pointer off the menu.
+            // The cover also keeps the pointer off the menu.
             fade.pickingMode = PickingMode.Position;
+            long playsOut = (long)(run.PlayOut() * 1000f);
+            playingOut = playsOut > 0;
+            RefreshScrim();
+
+            // The fade takes the last of a run's way out; without one it starts at once, under the selection cue.
+            if (playsOut > LeaveFadeMilliseconds) root.schedule.Execute(FadeOut).StartingIn(playsOut - LeaveFadeMilliseconds);
+            else FadeOut();
+        }
+
+        void FadeOut()
+        {
             fade.AddToClassList(FadeClass);
             root.schedule.Execute(run.BackToMenu).StartingIn(LeaveFadeMilliseconds);
         }
@@ -352,7 +365,7 @@ namespace Squadra
         {
             // Swap covers directly, including when a result starts during the pause fade-out.
             scrim.EnableInClassList(ScrimInstantClass, run.HasResultsBackdrop);
-            scrim.EnableInClassList(ScrimOnClass, flow.IsOpen);
+            scrim.EnableInClassList(ScrimOnClass, flow.IsOpen && !playingOut);
         }
 
         static void ShowScreen(VisualElement screen, bool show)

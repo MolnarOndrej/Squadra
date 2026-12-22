@@ -4,8 +4,9 @@ namespace Squadra.Visuals
 {
     /// <summary>
     /// The shots an energy shield still shows, each on its own: a new one never restarts or moves one already
-    /// fading, so hits from several sides at once stay apart. It holds a fixed number, oldest first; one more than
-    /// that takes the place of the oldest, which has faded the most.
+    /// fading, so hits from several sides at once stay apart. It holds a fixed number, oldest first; when there is
+    /// one more than that, the weakest makes room, and of equally strong ones the oldest, which has faded the most,
+    /// so a shower of dust never hides where a shot struck.
     ///
     /// Everything runs on the clock of whoever owns the shield, which may stand still or slow down.
     /// </summary>
@@ -15,7 +16,10 @@ namespace Squadra.Visuals
         readonly double seconds;
         int count;
 
-        /// <summary>Room for <paramref name="most"/> impacts, each showing for <paramref name="seconds"/>.</summary>
+        /// <summary>
+        /// Room for <paramref name="most"/> impacts, a bolt's showing for <paramref name="seconds"/>, a stronger one's
+        /// for longer and a weaker one's more briefly.
+        /// </summary>
         public ShieldImpacts(int most, double seconds)
         {
             if (most < 1) throw new ArgumentOutOfRangeException(nameof(most), most, "A shield shows at least one impact.");
@@ -38,10 +42,19 @@ namespace Squadra.Visuals
             }
         }
 
-        /// <summary>A shot strikes the shield.</summary>
+        /// <summary>A shot strikes the shield. With no room left, one weaker than all that show is not shown.</summary>
         public void Add(ShieldImpact impact)
         {
-            if (count == impacts.Length) Forget(1);
+            if (count == impacts.Length)
+            {
+                int weakest = 0;
+                for (int i = 1; i < count; i++)
+                    if (impacts[i].Strength < impacts[weakest].Strength)
+                        weakest = i;
+                if (impact.Strength < impacts[weakest].Strength) return;
+                Forget(weakest);
+            }
+
             impacts[count++] = impact;
         }
 
@@ -51,15 +64,15 @@ namespace Squadra.Visuals
             // Struck in any order, so an older one behind a younger one is still found.
             int kept = 0;
             for (int i = 0; i < count; i++)
-                if (now - impacts[i].At < seconds)
+                if (impacts[i].AgeAt(now) < seconds)
                     impacts[kept++] = impacts[i];
             count = kept;
         }
 
-        void Forget(int oldest)
+        void Forget(int index)
         {
-            for (int i = oldest; i < count; i++) impacts[i - oldest] = impacts[i];
-            count -= oldest;
+            for (int i = index + 1; i < count; i++) impacts[i - 1] = impacts[i];
+            count--;
         }
     }
 }

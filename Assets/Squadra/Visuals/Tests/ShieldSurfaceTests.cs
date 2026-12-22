@@ -72,11 +72,32 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void The_surface_reaches_half_its_size_along_each_axis()
+        public void A_line_through_the_shield_runs_inside_it_from_side_to_side()
         {
-            Assert.That(Shield.ReachToward(Vector3.UnitX * 3f), Is.EqualTo(2f).Within(Near));
-            Assert.That(Shield.ReachToward(-Vector3.UnitY), Is.EqualTo(1f).Within(Near));
-            Assert.That(Shield.ReachToward(Vector3.UnitZ), Is.EqualTo(3f).Within(Near));
+            Assert.IsTrue(Shield.Span(Vector3.Zero, Vector3.UnitY, out float from, out float to));
+            Assert.That(from, Is.EqualTo(-1f).Within(Near));
+            Assert.That(to, Is.EqualTo(1f).Within(Near));
+
+            // Told from where the line is taken, whatever length its direction is given in.
+            Assert.IsTrue(Shield.Span(new Vector3(0f, 5f, 0f), Vector3.UnitY * 3f, out from, out to));
+            Assert.That(from, Is.EqualTo(-6f).Within(1e-4f));
+            Assert.That(to, Is.EqualTo(-4f).Within(1e-4f));
+        }
+
+        [Test]
+        public void Toward_the_shields_ends_less_of_the_line_runs_inside_it()
+        {
+            Assert.IsTrue(Shield.Span(new Vector3(0f, 0f, 2.4f), Vector3.UnitY, out float from, out float to));
+
+            Assert.That(to, Is.EqualTo(0.6f).Within(1e-4f));
+            Assert.That(from, Is.EqualTo(-0.6f).Within(1e-4f));
+        }
+
+        [Test]
+        public void A_line_passing_the_shield_by_runs_nowhere_inside_it()
+        {
+            Assert.IsFalse(Shield.Span(new Vector3(0f, 0f, 3.01f), Vector3.UnitY, out _, out _));
+            Assert.IsFalse(Shield.Span(new Vector3(2.5f, 0f, 0f), Vector3.UnitZ, out _, out _));
         }
 
         [Test]

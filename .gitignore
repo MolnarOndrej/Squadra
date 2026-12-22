@@ -130,3 +130,5 @@ InitTestScene*.unity*
 
 # Visual Studio Code workspace settings
 /.vscode/
+# Local secrets written by `elevenlabs onboard`
+/.env

@@ -1,9 +1,12 @@
 using System.Collections.Generic;
 using Squadra.DodgePractice;
 using Squadra.Pause;
+using Squadra.Training;
+using Squadra.Visuals;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
 
 namespace Squadra
 {
@@ -15,16 +18,24 @@ namespace Squadra
     ///
     /// The drill keeps its own pace: it runs on real time whatever the Game Speed in Settings, and never starts the
     /// game clock's run. The Pause Menu button and Escape open the shared <see cref="PauseMenu"/>, without Restart:
-    /// to begin a fresh run, leave practice and enter it again. Paused, manoeuvres, threats, launches, Orb
+    /// a run lasts until the Dart's shield is gone, and a fresh one begins from the end screen or by leaving practice and
+    /// entering it again. Paused, manoeuvres, threats, launches, Orb
     /// flights and sounds stand still, the music plays at half its level and the arrow keys belong to the menu;
-    /// Resume carries on from the same moment. Quit to Menu ends the run and opens the main menu; what the run
-    /// earned toward the Dodge level and the challenge stays with the session.
+    /// Resume carries on from the same moment. Quit to Menu ends the run, lets the Dart be seen flying away and opens the
+    /// main menu; what the run earned toward the Dodge level and the challenge stays with the session.
     ///
     /// A last-call dodge slows the whole drill for a moment, its threats, moves, effects and the display's
     /// animations alike, the earned Orb's flight to the counter included, and lets it speed back up: the near
     /// miss is seen, and the screen's grade cools and drains with it (<see cref="DodgeGrade"/>). A hit stops it dead
     /// for an instant and jolts the grade, so the impact lands. Either way
     /// the run's own clock keeps every rule as it is; only real time is stretched.
+    ///
+    /// The hit that breaks the shield ends the run: its time goes on for the ending to play out
+    /// (<see cref="DodgeEnding"/>), and once the Dart has flown away the end screen (<see cref="DodgeEndScreen"/>) offers
+    /// to practice again or to leave. The pause menu can hold the ending too, but not the end screen, which has the same
+    /// ways out. Failing grounds the player for a while (<see cref="Grounding"/>), in real time from the moment the
+    /// shield broke, and no run starts before they may fly another Dart: the end screen counts the wait down, and entering
+    /// practice meanwhile brings up only that screen, over a range with no Dart in it.
     ///
     /// A rush is called out and heard as it comes, and while it lasts the world takes on the rush's look, eased in
     /// and out on the drill's time: the dust draws out, the view widens and the grade closes a cool edge in. It
@@ -53,6 +64,8 @@ namespace Squadra
         [SerializeField] DodgeHud hud;
         [SerializeField] DodgeSounds sounds;
         [SerializeField] DodgeGrade grade;
+        [SerializeField] DodgeEnding ending;
+        [SerializeField] DodgeEndScreen endScreen;
         [SerializeField] PauseMenu pauseMenu;
         [Tooltip("Seeds the launches: the same seed gives the same lanes and Orbs. 0 draws a new seed for every run.")]
         [SerializeField] int seed;
@@ -68,11 +81,16 @@ namespace Squadra
         DodgeRun run;
         bool menuOpen;
         bool running;
+        bool quitting; // the player has quit, and the Dart flies away before the menu opens
         bool leaving;
         float slowLeft;
         float stopLeft;
         float rushLook;
         int level;
+        float shieldLeft = 1f; // the shield's energy after the last hit, 1 for a whole one
+        double lasted;
+        bool ended;
+        bool grounded;
 
         /// <summary>The run being played.</summary>
         public DodgeRun Run => run;
@@ -86,8 +104,8 @@ namespace Squadra
         /// <summary>True while the pause menu holds the run.</summary>
         public bool MenuOpen => menuOpen;
 
-        /// <summary>False once the run is on its way out: there is nothing left to pause.</summary>
-        public bool CanPause => running && !leaving;
+        /// <summary>False once the run has ended or is on its way out: there is nothing left to pause.</summary>
+        public bool CanPause => running && !quitting && !leaving && !ended;
 
         bool IPausableRun.OffersRestart => false;
 
@@ -127,6 +145,13 @@ namespace Squadra
 
             MusicPlayer.PlayMission(epicMusic: false);
             running = true;
+            if (DodgeSession.Grounding.SecondsLeft(TrainingClock.Now) > 0) StayGrounded();
+        }
+
+        // By now the screen's layout is there, which it need not be as this wakes.
+        void Start()
+        {
+            if (grounded) ShowEndScreen(null);
         }
 
         void OnManoeuvre(DodgeManoeuvre manoeuvre)
@@ -162,9 +187,14 @@ namespace Squadra
             if (run.Level.Number > level) LevelUp(run.Level.Number);
             if (outcome.Result == DodgeResult.Hit)
             {
-                sounds.Hit(outcome.Incoming.Lane);
+                float strength = DodgeShots.StrengthOf(outcome.Incoming);
+                float left = (float)outcome.ShieldEnergy / DodgeTuning.FullShield;
+                sounds.Hit(outcome.Incoming.Lane, strength);
+                if (ShieldWear.TurnedUnsteady(shieldLeft, left)) sounds.ShieldTurnedLow(strength);
+                shieldLeft = left;
                 stopLeft = hitStopSeconds;
                 if (grade != null) grade.Hit();
+                if (outcome.BrokeShield) ShieldBroke();
             }
             else if (outcome.Result == DodgeResult.Dodged) sounds.Dodged(outcome.Incoming.Lane);
             else if (outcome.Result == DodgeResult.LastCallDodged)
@@ -172,6 +202,57 @@ namespace Squadra
                 sounds.NearMiss(outcome.Incoming.Lane);
                 slowLeft = lastCallSlowSeconds;
             }
+        }
+
+        // The last of the shield is gone, and the run with it.
+        void ShieldBroke()
+        {
+            lasted = run.Time;
+            // From here on rather than from the end screen, so leaving during the ending does not get round the wait.
+            DodgeSession.Grounding.Begin(TrainingClock.Now, run.Tuning.GroundedSeconds);
+            sounds.ShieldBroke();
+            if (drones != null) drones.CallOff();
+            if (ending != null) ending.Begin(stage, hud, sounds);
+        }
+
+        // The Dart is away: what the run came to, and the ways on from here.
+        void End()
+        {
+            ended = true;
+            ShowEndScreen(run);
+        }
+
+        // Without the screen there would be no way on, so practice is left.
+        void ShowEndScreen(DodgeRun finished)
+        {
+            if (endScreen == null || !endScreen.Show(finished, lasted, DodgeSession.Grounding, PracticeAgain, BackToMenu)) BackToMenu();
+        }
+
+        // Entered while the player is still grounded: there is no Dart to fly, so the run never begins.
+        void StayGrounded()
+        {
+            grounded = true;
+            ended = true;
+            stage.StayAway();
+            hud.Hide();
+        }
+
+        // A fresh run on the session's progress, as entering practice again gives.
+        void PracticeAgain()
+        {
+            if (leaving) return;
+
+            leaving = true;
+            Scene scene = gameObject.scene;
+#if UNITY_EDITOR
+            // Until practice is among the build's scenes, only the editor plays it, and has its own way to load it.
+            if (scene.buildIndex < 0 || scene.buildIndex >= SceneManager.sceneCountInBuildSettings)
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+                return;
+            }
+#endif
+            SceneManager.LoadScene(scene.name);
         }
 
         // A level reached: called out with the orbit point it brings, and the world glides there.
@@ -193,7 +274,7 @@ namespace Squadra
             stopLeft = Mathf.Max(0f, stopLeft - realTime);
             slowLeft = Mathf.Max(0f, slowLeft - realTime);
             float deltaTime = realTime * rate;
-            run.Advance(deltaTime);
+            if (!grounded) run.Advance(deltaTime);
             stage.Show(run);
             if (drones != null) drones.Show(run);
             // The world flies past at the pace new threats are launched at.
@@ -209,7 +290,7 @@ namespace Squadra
             if (orbit != null) orbit.Advance(deltaTime);
             if (traffic != null) traffic.Advance(deltaTime, level);
 
-            // The stage draws the next frame at this pace: the wingtips' trails stream back at it, the view widens.
+            // The stage draws the next frame at this pace: the view widens with it.
             stage.WorldPace = pace;
             stage.Rush = rushLook;
             if (effects != null) effects.Flow(deltaTime, rate, pace, rushLook);
@@ -219,6 +300,11 @@ namespace Squadra
                 grade.Show(realTime, lastCallSlowdown < 1f ? (1f - SlowMotion()) / (1f - lastCallSlowdown) : 0f, rushLook);
             sounds.Flow(deltaTime, rushLook, run.Streak);
             hud.Tick(deltaTime);
+            if (ending == null || ended) return;
+
+            ending.Advance(deltaTime);
+            // Whoever quit goes to the menu from here, not to the end screen.
+            if (ending.Finished && !quitting) End();
         }
 
         // True while a rush is coming or under way: announced, or with threats it launched still on their way.
@@ -293,6 +379,25 @@ namespace Squadra
         public QuitPrompt QuitPromptFor(QuitDestination destination)
         {
             return QuitPrompt.ForPractice(destination);
+        }
+
+        // The drill carries on without the pause menu for the Dart to be seen flying away. Quitting while the shield's
+        // breaking plays out skips to the same.
+        float IPausableRun.PlayOut()
+        {
+            if (ending == null || !CanPause) return 0f;
+
+            ((IPausableRun)this).SetPaused(false);
+            quitting = true;
+            if (!run.Over)
+            {
+                run.Leave();
+                stage.CallOff();
+                if (drones != null) drones.CallOff();
+                hud.RunOver();
+            }
+
+            return ending.LeaveNow(stage, hud, sounds);
         }
 
         /// <summary>Ends the run and opens the main menu. What it earned is already the session's.</summary>

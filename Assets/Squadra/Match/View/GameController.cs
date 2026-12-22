@@ -109,6 +109,8 @@ namespace Squadra
 
         bool IPausableRun.HasResultsBackdrop => hud != null && hud.ResultVisible;
 
+        float IPausableRun.PlayOut() => 0f;
+
         /// <summary>How the mission stands, for a quit confirmation: still being played, won or lost.</summary>
         public MissionStanding Standing
         {

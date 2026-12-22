@@ -70,6 +70,7 @@ namespace Squadra.Tests
         [TestCase(nameof(DodgeTuning.DroneStreaks))]
         [TestCase(nameof(DodgeTuning.DroneVolleys))]
         [TestCase(nameof(DodgeTuning.DroneMoveSeconds))]
+        [TestCase(nameof(DodgeTuning.GroundedSeconds))]
         public void Values_out_of_range_are_reported(string value)
         {
             var tuning = new DodgeTuning();
@@ -98,6 +99,7 @@ namespace Squadra.Tests
                 case nameof(DodgeTuning.DroneStreaks): tuning.DroneStreaks = new[] { -1 }; break;
                 case nameof(DodgeTuning.DroneVolleys): tuning.DroneVolleys = 0; break;
                 case nameof(DodgeTuning.DroneMoveSeconds): tuning.DroneMoveSeconds = -1d; break;
+                case nameof(DodgeTuning.GroundedSeconds): tuning.GroundedSeconds = -1d; break;
                 default: tuning.XpPerLevel = new[] { 100, 0 }; break;
             }
 

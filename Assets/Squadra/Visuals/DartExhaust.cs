@@ -6,7 +6,7 @@ namespace Squadra
 {
     /// <summary>
     /// A Dart's exhaust as particles, as its <see cref="DartLook"/> sets it: hot streaks thrown out of each
-    /// positioning thruster's jet while it fires, with a flash at the port as it lights; and round the main engine's flame
+    /// positioning thruster's jet while it fires, a handful at once as it lights; and round the main engine's flame
     /// (<see cref="EngineFlame"/>) thin sparks and slow, glowing motes, as many and as far as the flame reaches, with a
     /// burst of sparks as the engine is opened up. The particles are left in space as they leave, keeping only part of
     /// the Dart's motion, so they trail behind a Dart that moves and bend away as it turns. They leave white-hot and
@@ -25,7 +25,6 @@ namespace Squadra
 
         // How many particles each part can show at once: far more than its rates and lifetimes keep alive.
         const int MostStreaks = 1000;
-        const int MostFlashes = 64;
         const int MostSparks = 600;
         const int MostMotes = 300;
 
@@ -36,7 +35,6 @@ namespace Squadra
         readonly GameObject root;
         readonly Texture2D dot;
         readonly ParticleSystem streaks;
-        readonly ParticleSystem flashes;
         readonly ParticleSystem sparks;
         readonly ParticleSystem motes;
         readonly ExhaustTally[] jetTallies;
@@ -76,7 +74,6 @@ namespace Squadra
             dot = GlowDot.Make("Dart Exhaust Dot");
             var block = new MaterialPropertyBlock();
             streaks = NewSystem("Jet Streaks", MostStreaks, look.JetStreakStretch, look.JetStreakBrightness, Fading(1f, 0.4f), block);
-            flashes = NewSystem("Jet Flashes", MostFlashes, 0f, look.FlashBrightness, Fading(0.7f, 1.4f), block);
             sparks = NewSystem("Engine Sparks", MostSparks, look.SparkStretch, look.SparkBrightness, Fading(1f, 0.3f), block);
             motes = NewSystem("Engine Motes", MostMotes, 0f, look.MoteBrightness, Fading(1f, 0.2f), block);
             ParticleSystem.LimitVelocityOverLifetimeModule drag = motes.limitVelocityOverLifetime;
@@ -107,7 +104,6 @@ namespace Squadra
                 new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(hot, 0.35f), new GradientColorKey(hot, 1f) },
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.6f, 0.4f), new GradientAlphaKey(0f, 1f) });
             SetFade(streaks, fade);
-            SetFade(flashes, fade);
 
             // The engine's sparks come in once clear of the bell, their tails drawn back along their flight with
             // them, rather than at their birth inside it: seen from behind, the newest of them lie over one another on
@@ -149,7 +145,6 @@ namespace Squadra
 
             // What is out moves on first; what the step gives comes out after, as old as it is by the step's end.
             streaks.Simulate(deltaTime, false, false, false);
-            flashes.Simulate(deltaTime, false, false, false);
             sparks.Simulate(deltaTime, false, false, false);
             motes.Simulate(deltaTime, false, false, false);
             if (deltaTime <= 0f) return;
@@ -167,7 +162,6 @@ namespace Squadra
 
             // Emitting wakes a system, and an awake one moves on by itself every frame: only the model's clock may.
             streaks.Pause(false);
-            flashes.Pause(false);
             sparks.Pause(false);
             motes.Pause(false);
         }
@@ -180,7 +174,6 @@ namespace Squadra
         public void Clear()
         {
             streaks.Clear(false);
-            flashes.Clear(false);
             sparks.Clear(false);
             motes.Clear(false);
             sparkTally.Clear();
@@ -201,8 +194,8 @@ namespace Squadra
             Object.Destroy(dot);
         }
 
-        // Streaks out along each firing jet, and a flash and a handful at once as one lights: as it shows lit at the
-        // step's end, those are new then.
+        // Streaks out along each firing jet, and a handful at once as one lights: as it shows lit at the step's end,
+        // those are new then.
         void FireJets(float deltaTime, float[] jetFiring, Vector3 motion, Vector3 back, float scale)
         {
             Vector3 carried = motion * look.JetKeepsMotion + back * (look.JetDrift * scale);
@@ -217,7 +210,6 @@ namespace Squadra
 
                 Vector3 along = jet.right;
                 Vector3 port = jet.position;
-                if (lights) flashes.Emit(Particle(port + along * (0.012f * scale), carried, look.FlashSeconds, look.FlashSize * scale, 1f, Random.value * 360f), 1);
 
                 if (firing <= look.JetStreaksFrom)
                 {
@@ -328,7 +320,6 @@ namespace Squadra
         {
             root.layer = layer;
             streaks.gameObject.layer = layer;
-            flashes.gameObject.layer = layer;
             sparks.gameObject.layer = layer;
             motes.gameObject.layer = layer;
         }

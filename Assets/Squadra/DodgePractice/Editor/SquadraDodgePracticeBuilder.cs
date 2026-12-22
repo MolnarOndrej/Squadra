@@ -16,7 +16,7 @@ namespace Squadra.EditorTools
     /// post-processing and the practice's own on top (a deeper vignette), and the grade's looks for a hit, a
     /// last call and a rush, weighted in by the drill as they happen; lights and studio
     /// reflections for the close-up Dart, the rim light coming from the scenery's star; the stage with the Dart look's
-    /// close-up model, its effects, its wingtip trails, its scenery, the training drones, the orbit each level moves
+    /// close-up model, its effects, its scenery, the training drones, the orbit each level moves
     /// the base round its world, and the base's traffic; the display, the sounds, the run and the shared pause menu.
     /// The orbit's points are filled when its list is empty. From then on the scene is the author's, as the Showcase is: a later
     /// run adds only what is missing and points it at the shared looks, the tuning and the materials again, and keeps
@@ -33,6 +33,10 @@ namespace Squadra.EditorTools
 
         const string MaterialFolder = ProjectFolders.Root + "/DodgePractice/Materials";
         const string HudLayoutPath = ProjectFolders.Root + "/DodgePractice/UI/DodgeHud.uxml";
+        const string EndLayoutPath = ProjectFolders.Root + "/DodgePractice/UI/DodgeEnd.uxml";
+
+        // Above the display and below the pause menu's document.
+        const float EndDocumentOrder = 5f;
         const string LookPath = ProjectFolders.Root + "/DodgePractice/PracticeLook.asset";
         const string HitLookPath = ProjectFolders.Root + "/DodgePractice/PracticeHitLook.asset";
         const string LastCallLookPath = ProjectFolders.Root + "/DodgePractice/PracticeLastCallLook.asset";
@@ -142,10 +146,6 @@ namespace Squadra.EditorTools
             Wire(effects, "glowMaterial", LoadMaterial("Glow"));
             Wire(stage, "effects", effects);
 
-            WingTrails trails = Ensure<WingTrails>(stage);
-            Wire(trails, "glowMaterial", LoadMaterial("Glow"));
-            Wire(stage, "wingTrails", trails);
-
             DodgeScenery scenery = Ensure<DodgeScenery>(stage);
             Wire(scenery, "effects", effects);
             Wire(scenery, "planetMaterial", AssetDatabase.LoadAssetAtPath<Material>(PlanetPath));
@@ -199,6 +199,14 @@ namespace Squadra.EditorTools
             Wire(run, "hud", hud);
             Wire(run, "sounds", sounds);
             Wire(run, "grade", grade);
+
+            DodgeEnding ending = run.GetComponent<DodgeEnding>();
+            if (ending == null) ending = run.gameObject.AddComponent<DodgeEnding>();
+            Wire(run, "ending", ending);
+            FillOrders(ending);
+            DodgeEndScreen endScreen = Object.FindAnyObjectByType<DodgeEndScreen>();
+            if (endScreen == null) endScreen = BuildEndScreen();
+            Wire(run, "endScreen", endScreen);
 
             PauseMenu pause = Object.FindAnyObjectByType<PauseMenu>();
             if (pause == null) pause = SquadraSceneBuilder.BuildPause(run);
@@ -478,6 +486,26 @@ namespace Squadra.EditorTools
             return go.AddComponent<DodgeHud>();
         }
 
+        // What shows once a run is over: another UI document on the menu's panel, with its own copy of the interface cues.
+        static DodgeEndScreen BuildEndScreen()
+        {
+            var layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(EndLayoutPath);
+            PanelSettings settings = SquadraMenuBuilder.EnsurePanel();
+            if (layout == null || settings == null)
+                Debug.LogError("Squadra: Dodge Practice's end screen layout (" + EndLayoutPath + ") or the menu panel is missing.");
+
+            var go = new GameObject("End Screen");
+            var document = go.AddComponent<UIDocument>();
+            document.panelSettings = settings;
+            document.visualTreeAsset = layout;
+            document.sortingOrder = EndDocumentOrder;
+            MenuAudio cues = SquadraSoundBuilder.AddMenuAudio(go);
+            var screen = go.AddComponent<DodgeEndScreen>();
+            Wire(screen, "document", document);
+            Wire(screen, "sounds", cues);
+            return screen;
+        }
+
         // The display is a UI document on the menu's panel settings, below the pause menu so its scrim covers it.
         static void WireHud(DodgeHud hud)
         {
@@ -495,10 +523,10 @@ namespace Squadra.EditorTools
         }
 
         // Placeholders from the battlefield's effects: a departure's sweep as each manoeuvre begins, a capture's
-        // chime for an Orb, a shot's whiz for a safe dodge, played low as a near miss's whoosh, and an explosion for
-        // a hit; and from the menus, the slider tick for a dropped press and the dialog's opening for a milestone. Then
-        // the drill's own (DodgeSoundBuilder), rendered when any is missing. Only a sound without takes gets them:
-        // takes the author chose in the scene stay.
+        // chime for an Orb and a shot's whiz for a safe dodge, played low as a near miss's whoosh; and from the menus, the
+        // slider tick for a dropped press and the dialog's opening for a milestone. Then the drill's own
+        // (DodgeSoundBuilder), rendered when any is missing. Only a sound without takes gets them: takes the author
+        // chose in the scene stay.
         static void WireSounds(DodgeSounds sounds)
         {
             if (!SquadraSoundBuilder.HasSounds) SquadraSoundBuilder.Build();
@@ -507,21 +535,43 @@ namespace Squadra.EditorTools
             WireCue(sounds, "orb", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.Capture));
             WireCue(sounds, "dodge", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.Shot));
             WireCue(sounds, "nearMiss", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.Shot));
-            WireCue(sounds, "hit", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.DartDestroyed));
             AudioClip tick = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_slider_tick.wav");
             WireCue(sounds, "dropped", tick != null ? new[] { tick } : System.Array.Empty<AudioClip>());
             AudioClip chime = AssetDatabase.LoadAssetAtPath<AudioClip>(SquadraSoundBuilder.UiFolder + "/ui_dialog_open.wav");
             WireCue(sounds, "milestone", chime != null ? new[] { chime } : System.Array.Empty<AudioClip>());
 
-            // The drill's own, synthesized: the layers and the rush's sounds.
+            // The drill's own, synthesized: the shield's, the layers and the rush's.
             if (!DodgeSoundBuilder.HasSounds) DodgeSoundBuilder.Build();
             WireCue(sounds, "shieldImpact", Own(DodgeSoundBuilder.ShieldImpact));
-            WireCue(sounds, "hitThump", Own(DodgeSoundBuilder.HitThump));
+            WireCue(sounds, "shieldRay", Own(DodgeSoundBuilder.ShieldRay));
+            WireCue(sounds, "shieldHum", Own(DodgeSoundBuilder.ShieldHum));
+            WireCue(sounds, "shieldDust", Own(DodgeSoundBuilder.ShieldDust));
+            WireCue(sounds, "shieldLow", Own(DodgeSoundBuilder.ShieldLow));
             WireCue(sounds, "shimmer", Own(DodgeSoundBuilder.Shimmer));
             WireCue(sounds, "milestoneRun", Own(DodgeSoundBuilder.MilestoneRun));
             WireCue(sounds, "rushRiser", Own(DodgeSoundBuilder.RushRiser));
             WireCue(sounds, "rushCleared", Own(DodgeSoundBuilder.RushCleared));
             WireCue(sounds, "levelUp", Own(DodgeSoundBuilder.LevelUp));
+            WireCue(sounds, "shieldBreak", Own(DodgeSoundBuilder.ShieldBreak));
+            WireCue(sounds, "leaving", SquadraSoundBuilder.LoadTakes(SquadraSoundBuilder.Departure));
+        }
+
+        // The orders to abort, each with its recording. Only an empty list is filled: the author's orders stay.
+        static void FillOrders(DodgeEnding ending)
+        {
+            var serialized = new SerializedObject(ending);
+            SerializedProperty list = Property(serialized, "orders");
+            if (list.arraySize > 0) return;
+
+            list.arraySize = DodgeSoundBuilder.AbortOrders.Length;
+            for (int i = 0; i < list.arraySize; i++)
+            {
+                SerializedProperty entry = list.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("words").stringValue = DodgeSoundBuilder.AbortOrders[i];
+                entry.FindPropertyRelative("recording").objectReferenceValue = DodgeSoundBuilder.Load(DodgeSoundBuilder.AbortOrder(i));
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // The orbit's points, a level each, from day through dusk and night to dawn: the light on the worlds turning

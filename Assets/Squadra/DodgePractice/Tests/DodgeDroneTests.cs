@@ -223,6 +223,8 @@ namespace Squadra.Tests
             {
                 DroneLevels = new[] { 1, 2, 3 },
                 OrbChance = 0.4d,
+                BoltDrain = 0,
+                BarDrain = 0,
                 XpPerLevel = new[] { 25, 25, 25, 100000 },
             };
             var large = new DodgeRun(tuning, new DodgeProgress(tuning.XpPerLevel), new RandomLaunches(23));

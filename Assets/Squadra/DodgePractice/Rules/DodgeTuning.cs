@@ -6,8 +6,8 @@ namespace Squadra.DodgePractice
 {
     /// <summary>
     /// Everything about the drill the author tunes: the pulse, the last call, the pace, its ramp and its waves,
-    /// salvos, crossfires and incoming Orbs, and rewards. Distances are in Dart lengths, times in seconds and speeds in Dart lengths per
-    /// second, along a lane.
+    /// salvos, crossfires and incoming Orbs, what hits take from the shield, how long a failed run grounds the player, and rewards.
+    /// Distances are in Dart lengths, times in seconds and speeds in Dart lengths per second, along a lane.
     ///
     /// A manoeuvre counts as having taken the Dart to its spot once it is <see cref="ReachAmount"/> of the way
     /// there, so a move started later than <see cref="LatestEscapeLead"/> before a threat arrives is too late.
@@ -21,6 +21,9 @@ namespace Squadra.DodgePractice
     {
         /// <summary>How far a pulse rolls the Dart, in degrees: a wing raised edge-on.</summary>
         public const double RollDegrees = 90d;
+
+        /// <summary>The energy of a whole shield, in percent.</summary>
+        public const int FullShield = 100;
 
         // Presses tried across each last call, both edges included, when checking a tuning.
         const int WindowSamples = 12;
@@ -133,6 +136,35 @@ namespace Squadra.DodgePractice
 
         /// <summary>Seconds a drone flies to its lane, from another or into the drill, or out of the drill.</summary>
         public double DroneMoveSeconds { get; set; } = 1.2d;
+
+        // ------------------------------------------------------------------ the shield
+
+        /// <summary>
+        /// How much of its shield's energy a hit costs the Dart, in percent of a whole shield, whether from a bolt or
+        /// from a salvo, of which one shot strikes. With 0 for this and for <see cref="BarDrain"/> the shield never
+        /// wears down and the drill has no end.
+        /// </summary>
+        public int BoltDrain { get; set; } = 10;
+
+        /// <summary>How much of its shield's energy a bar's hit costs the Dart, in percent of a whole shield.</summary>
+        public int BarDrain { get; set; } = 25;
+
+        /// <summary>
+        /// Seconds the player is grounded once a run has failed, its shield gone, before another run can start; 0 lets
+        /// one start at once.
+        /// </summary>
+        public double GroundedSeconds { get; set; } = 300d;
+
+        /// <summary>The energy a hit by a threat of <paramref name="kind"/> takes from the shield, in percent.</summary>
+        public int DrainOf(IncomingKind kind)
+        {
+            switch (kind)
+            {
+                case IncomingKind.Orb: return 0;
+                case IncomingKind.Bar: return BarDrain;
+                default: return BoltDrain;
+            }
+        }
 
         // ------------------------------------------------------------------ salvos, Orbs and rewards
 
@@ -422,6 +454,9 @@ namespace Squadra.DodgePractice
             if (CrossfireFromStreak < 0) problems.Add("The streak that brings crossfires cannot be negative.");
             if (!(CatchTolerance >= 0d && CatchTolerance < ReachAmount))
                 problems.Add("Catch tolerance must be from 0 up to, not including, the reach amount.");
+            if (BoltDrain < 0 || BoltDrain > FullShield || BarDrain < 0 || BarDrain > FullShield)
+                problems.Add("What a hit takes from the shield must be between 0 and 100 percent.");
+            NotNegative(GroundedSeconds, "Grounded seconds", problems);
             if (DodgeXp < 0 || OrbXp < 0 || RushXp < 0) problems.Add("Experience awards cannot be negative.");
             if (ChallengeTarget < 1) problems.Add("The challenge target must be at least one Orb.");
             if (HelpUntilStreak < 0) problems.Add("The streak that hides the help cannot be negative.");

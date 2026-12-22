@@ -195,6 +195,37 @@
     color: var(--gold);
 }
 
+/* What the shield has left: blue like the shield, gold from half of it and coral near its end, as the shield turns. */
+.dodge-meter--shield .dodge-meter__track {
+    height: 12px;
+    border-radius: 6px;
+}
+
+.dodge-meter--shield .dodge-meter__fill {
+    border-radius: 6px;
+    transition-property: width, background-color;
+    transition-duration: 0.3s, 0.3s;
+    transition-timing-function: ease-out-cubic, ease;
+}
+
+.dodge-meter--shield .dodge-meter__value {
+    color: var(--text);
+    -unity-font-definition: var(--font-bold);
+}
+
+.dodge-meter--low .dodge-meter__fill {
+    background-color: var(--gold);
+}
+
+.dodge-meter--critical .dodge-meter__fill {
+    background-color: var(--coral);
+}
+
+.dodge-meter--critical .dodge-meter__name,
+.dodge-meter--critical .dodge-meter__value {
+    color: var(--coral);
+}
+
 /* ------------------------------------------------------------------ outcomes */
 
 .dodge-feedback {
@@ -266,6 +297,33 @@
 
 .dodge-milestone--level {
     color: var(--white);
+}
+
+.dodge-milestone--down {
+    color: var(--coral);
+}
+
+/* The order to abort practice, as it is spoken. */
+.dodge-order {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 110px;
+    margin: 0;
+    padding: 0;
+    font-size: 32px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: var(--font-semibold);
+    color: var(--text);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.35s;
+}
+
+.dodge-order--on {
+    opacity: 1;
+    transition-duration: 0.12s;
 }
 
 /* ------------------------------------------------------------------ controls */

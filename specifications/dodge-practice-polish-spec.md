@@ -51,6 +51,7 @@ The slow motion, the golden lasers, the motes and the whoosh stay; the [home ran
 
 - Between moves the Dart hovers gently, rising and rolling a touch, on the drill's clock. The hover is drawn only, and fires no thrusters.
 - The wingtips draw thin, pale blue-white vapor trails, brightest the faster they move, all but gone at rest, streaming back at the world's pace and widening as they fade.
+  - Note: removed later. The Dart leaves no trails.
 - The view widens a little as the world's pace rises, on top of the widening for each move and the last call.
 - **Engine light.** The engine casts a cool blue-white light just behind the Dart, flickering a little with its plume. The rocks it passes and the Dart's own tail and the trailing edges of its wings catch it. When too many lights reach one thing, it gives way to the shots' lights first, so a shot's glint on the hull is never lost to it.
 

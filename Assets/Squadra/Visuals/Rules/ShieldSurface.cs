@@ -29,12 +29,6 @@ namespace Squadra.Visuals
         /// <summary>How far from its middle the surface lies, all round, on average.</summary>
         public float Radius => (half.X + half.Y + half.Z) / 3f;
 
-        /// <summary>How far from its middle the surface lies toward <paramref name="direction"/>, of any length but none.</summary>
-        public float ReachToward(Vector3 direction)
-        {
-            return direction.Length() / (direction / half).Length();
-        }
-
         /// <summary>
         /// Where a shot coming from <paramref name="direction"/>, along the line through <paramref name="through"/>,
         /// first meets the surface.
@@ -53,6 +47,27 @@ namespace Squadra.Visuals
             }
 
             return (across + from * MathF.Sqrt(1f - off * off)) * half;
+        }
+
+        /// <summary>
+        /// Where the line through <paramref name="through"/> runs inside the shield: how far along
+        /// <paramref name="along"/> from there it enters, <paramref name="from"/>, and leaves, <paramref name="to"/>.
+        /// False when it passes the shield by. It tells which part of something long the shield takes.
+        /// </summary>
+        public bool Span(Vector3 through, Vector3 along, out float from, out float to)
+        {
+            Vector3 point = through / half;
+            Vector3 step = Vector3.Normalize(along) / half;
+            float a = Vector3.Dot(step, step);
+            float b = Vector3.Dot(point, step);
+            float inside = b * b - a * (Vector3.Dot(point, point) - 1f);
+            from = to = 0f;
+            if (inside <= 0f) return false;
+
+            float root = MathF.Sqrt(inside);
+            from = (-b - root) / a;
+            to = (-b + root) / a;
+            return true;
         }
     }
 }
