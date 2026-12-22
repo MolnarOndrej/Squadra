@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -136,16 +137,28 @@ def is_open(project):
 def run_editor(editor, project, output, timeout, *arguments):
     first = not (project / "Library").exists()
     print(f"Running {project} in a headless editor" + (", first importing it (about five minutes)" if first else "") + "...", flush=True)
-    process = subprocess.Popen([editor, "-batchmode", "-projectPath", project, "-logFile", output / "editor.log", *arguments])
+    # Outside Windows the session of its own lets stop_editor reach the editor's workers; Windows ignores it.
+    process = subprocess.Popen([editor, "-batchmode", "-projectPath", project, "-logFile", output / "editor.log", *arguments],
+                               start_new_session=True)
     try:
         return process.wait(timeout)
     except BaseException as stop:
-        # Only the editor started here and the workers it started.
-        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
-        process.wait()
+        stop_editor(process)
         if isinstance(stop, subprocess.TimeoutExpired):
             raise CannotRun(f"the editor was stopped after {timeout / 60:.0f} minutes.\n" + why_editor_ended(output)) from None
         raise
+
+
+def stop_editor(process):
+    """Stops only the editor started here and the workers it started, and returns once it has ended."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass  # It has already ended; macOS reports that as a missing permission.
+    process.wait()
 
 
 def why_editor_ended(output):
