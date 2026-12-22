@@ -24,6 +24,7 @@ namespace Squadra
         {
             public Vector2 Center;
             public float Heading;
+            public Quaternion Rotation;
             public float Size;
         }
 
@@ -111,6 +112,13 @@ namespace Squadra
             group.Bodies.Add(new Body { Center = center, Heading = heading, Size = size });
         }
 
+        /// <summary>A battlefield relief with its nose along +X and its top toward -Z before flight.</summary>
+        public void Add(Vector2 center, Quaternion rotation, float size, Vector4 tint)
+        {
+            if (!usable || size <= 0f || tint.w <= 0f) return;
+            GroupOf(tint).Bodies.Add(new Body { Center = center, Rotation = rotation, Size = size });
+        }
+
         public void End()
         {
             if (!usable)
@@ -141,6 +149,23 @@ namespace Squadra
                     if (drawn == bodies) break;
 
                     int first = drawn * perBody;
+                    if (!body.Rotation.Equals(default(Quaternion)))
+                    {
+                        // The relief has only one finished side. Mirror its height on the underside
+                        // so the backing never hides the panels during a tail-first burn.
+                        Matrix4x4 pose = Matrix4x4.Rotate(body.Rotation);
+                        if (pose.m22 < 0f) pose.SetColumn(2, -pose.GetColumn(2));
+                        for (int v = 0; v < perBody; v++)
+                        {
+                            vertices[first + v] = (Vector3)body.Center + pose.MultiplyVector(shapeVertices[v]) * body.Size;
+                            colors[first + v] = color;
+                            if (withNormals) normals[first + v] = pose.MultiplyVector(shapeNormals[v]);
+                        }
+
+                        drawn++;
+                        continue;
+                    }
+
                     float cos = Mathf.Cos(body.Heading) * body.Size;
                     float sin = Mathf.Sin(body.Heading) * body.Size;
                     for (int v = 0; v < perBody; v++)

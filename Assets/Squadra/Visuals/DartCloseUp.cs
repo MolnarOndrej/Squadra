@@ -537,7 +537,7 @@ namespace Squadra
 
         // Where the thrusters stand about the centre of mass, in the body's own space: along the nose (+X) and
         // across to the right wing (-Y). Without them, or placed so they can't move the Dart, they never fire.
-        ThrusterLayout MakeLayout()
+        internal ThrusterLayout MakeLayout(Vector3[] ports = null)
         {
             if (thrusters.Length != ThrusterLayout.Count || centreOfMass == null)
             {
@@ -552,6 +552,7 @@ namespace Squadra
             {
                 if (thrusters[i] == null) return null;
                 Vector3 port = body.InverseTransformPoint(thrusters[i].transform.position);
+                if (ports != null) ports[i] = port;
                 along[i] = port.x;
                 across[i] = -port.y;
             }
