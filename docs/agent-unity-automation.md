@@ -17,11 +17,20 @@ Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most
 
 ## Tests
 
-- **Rules without Unity.** The rule assemblies have no engine references, so a scratch `dotnet test` project (kept in the scratchpad, not the repository) that compiles their sources and tests with NuGet NUnit 3.14 runs them in seconds, even while presentation code does not compile. It has handled `Match/Simulation`, `Match/Preparation`, `MissionEditor/Missions` and `Campaign/Rules` with their `Tests` together; target a .NET the machine has (net10.0 was needed). Unity's Test Runner remains the check that counts.
+- **Rules without Unity.** The rule assemblies have no engine references, so `dotnet test Checks/RuleTests` compiles their sources and tests with NuGet NUnit 3.14 and runs them in seconds, even while presentation code does not compile (`--filter <name>` runs some of them). It compiles everything into one assembly, so a reference the `.asmdef` files forbid passes here and fails in Unity, and it leaves out `Conventions/Tests`, which needs Unity. A rules folder not named `Rules` is added to `RuleTests.csproj` by hand. Unity's Test Runner remains the check that counts.
+- **All Edit Mode tests in a worktree:** `python Checks/check.py tests --restore` (about half a minute once the worktree is imported).
 - **Presentation code** (Assembly-CSharp) cannot be reached from the Edit Mode test assemblies. An eval harness can: build a `Match`, put a `FleetLayer` on a temporary GameObject, wire the match events to it and step both.
 - **Mission numbers.** `MissionNumbers.Format` uses invariant round-trip formatting. Test the value after parsing. The Unity 7 editor uses .NET 10 and printed `0.3333333333333333` for one third.
 
 ## Play-mode checks
+
+### Every scene, headless
+
+`python Checks/check.py scenes --restore` plays every scene under `Assets/Squadra` for three seconds in a headless editor (`SceneSmokeCheck`), in under a minute once the worktree is imported. It fails on errors, exceptions and missing scripts, lists warnings, and saves a 1920×1080 picture of each scene with its UI to `Logs/Checks/scenes`.
+
+- **`--restore`** puts back the tracked files Unity rewrote that were unchanged before the run, so don't edit the worktree meanwhile. Without it they are only listed, as are new files and files that were already changed.
+- **From a cold shader cache a picture can be wrong,** such as the Mission Editor without its text. The script says when the cache was cold: run it again.
+- **Left out:** the `SearchDatabase` ArgumentOutOfRangeException that Unity's own search index throws while a headless editor starts.
 
 ### Starting
 
@@ -106,6 +115,7 @@ Many steps change files that are not part of the work. Restore them before the h
 | Step | What changes | What to do |
 | --- | --- | --- |
 | Unity 7 Play Mode or code reload | `ProjectSettings/Packages/com.unity.learn.iet-framework/Settings.json` may rewrite Boolean type names from `mscorlib` to `System.Private.CoreLib`. URP can add emission fields to `DodgePractice/Materials/Glow.mat` and `Visuals/Models/Dart/Materials/DartExhaust.mat`. | Compare against the pre-run files, including files already modified by the upgrade. Restore only incidental rewrites. |
+| Any headless run (and probably any editor start) | `ProjectSettings/ProjectAuditorSettings.asset`: a trailing space after `SuppressedDiagnostics:` | Restore; `Checks/check.py --restore` does. |
 | Scene save, or new glyphs drawn (in play mode, or by text set from code in Edit Mode) | `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` (dynamic glyph atlas) | Restore it **once, at the very end**. Restoring it while more play runs are to come leaves glyphs missing from UI Toolkit text, or drawn oversized and jumbled over one another, until the editor restarts; a forced reimport of the asset does not help. |
 | Scene save or `AssetDatabase.SaveAssets` | Unrelated TMP and layout fields, camera-dependent `m_LocalScale` values and newly serialized fields in the open scene; `ProjectSettings/ProjectSettings.asset` (`cloudServicesEnabled`) | Keep only the intended scene hunks; restore the rest. |
 | `BuildPipeline.BuildPlayer`, the Mission Editor build | `Assets/Settings/UniversalRP.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, `ProjectSettings/ProjectSettings.asset`, `GraphicsSettings.asset`, `MultiplayerManager.asset`, `UnityConnectSettings.asset` | Restore. |

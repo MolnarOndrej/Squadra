@@ -52,6 +52,7 @@
 ExportedObj/
 .consulo/
 *.csproj
+!/Checks/RuleTests/RuleTests.csproj
 *.unityproj
 *.sln
 *.slnx

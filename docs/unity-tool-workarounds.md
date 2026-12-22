@@ -97,6 +97,17 @@ What Unity does that a driving tool could absorb but does not yet.
 - **A shader drawn for the first time shows as flat cyan** until its compile in the background finishes, so a capture right after opening a scene or importing a shader can catch the placeholder. Call `ShaderUtil.CompilePass(material, 0, true)` for the material first, or capture again a moment later.
   Check: change a shader, open a scene that uses it and capture the Game view at once; cyan in place of the material = still true. Seen 2026-12-21.
 
+### Headless (`-batchmode`)
+
+`Assets/Squadra/SceneBuilding/Editor/SceneSmokeCheck.cs` has the code for each.
+
+- **The game is laid out for a 640×480 screen.** `Screen.SetResolution`, `-screen-width` and `-screen-height` change nothing. A `GameView` that is created but never shown, with its internal `targetSize` set, sizes the UI, and a camera drawing into a render texture takes that texture's aspect. That `GameView` logs a NullReferenceException from `OnPlayModeStateChanged` each time Play Mode starts or stops.
+  Check: log `Handles.GetMainGameViewSize()` in a `-batchmode` run started with `-screen-width 1920 -screen-height 1080`; 640×480 = still true. Seen 2026-12-21.
+- **`Camera.Render` leaves out the UI,** which URP draws only to a screen. Call `ScriptableRenderContext.DrawUIOverlay` from `RenderPipelineManager.endContextRendering`; from `endCameraRendering`, stacked cameras draw over it.
+  Check: render MainMenu's camera into a texture in a `-batchmode` run; no menu buttons = still true. Seen 2026-12-21.
+- **Editor preferences are shared with the editor the user has open.** `EditorUtility.audioMasterMute = true` in a headless run stayed on as the user's saved preference. Mute with `AudioListener.volume` in Play Mode, and set nothing that `EditorPrefs` keeps.
+  By design.
+
 ### Modal dialogs
 
 A modal dialog blocks the editor until it is answered. A `unity command` then answers with the dialog's text and buttons, and runs nothing.

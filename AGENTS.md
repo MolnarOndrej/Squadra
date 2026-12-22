@@ -81,9 +81,11 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 
 No hosted CI. Run what covers the change; run everything for a larger one. Master is kept green, so a failure on your branch is yours to explain unless it also fails on master.
 
-- **Tests:** `unity command test run -- --mode editor` (editor open), or Test Runner > EditMode > Run All.
-- **Compile:** let Unity compile; check the Console for runtime and editor errors.
-- **Format:** `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` (drop the flag to fix).
+In a worktree the open editor does not see, the scripts in `Checks` do the checking. They never touch an open editor, and say what failed:
+
+- **Rules only:** `dotnet test Checks/RuleTests`, in seconds and without Unity, while working on rules. It does not replace the next one.
+- **Tests, compile and format:** `python Checks/check.py tests --restore` runs all Edit Mode tests in a headless editor, and the format check. In the checkout the editor has open: `unity command test run -- --mode editor`, or Test Runner > EditMode > Run All; check the Console for runtime and editor errors; and `dotnet format whitespace --folder Assets/Squadra --verify-no-changes` (drop the flag to fix).
+- **Every scene starts:** `python Checks/check.py scenes --restore` plays each scene for a few seconds in a headless editor, reports errors, exceptions and missing scripts, and saves pictures to `Logs/Checks/scenes`: look at them. It presses nothing, so it does not replace playing a scene the change affects.
 - **Presentation/UI** (not covered by tests): play the affected scenes, `MainMenu/Scenes/MainMenu.unity`, `Match/Scenes/Mission.unity`, `MissionEditor/Scenes/MissionEditor.unity` (open `Sandbox/Scenes/Sandbox.unity` for a change to how the battlefield is drawn, and `Showcase/Scenes/Showcase.unity` for a change to the Showcase, the side panel or a close-up model), and check missing scripts and lost serialized values after moves.
 - **Builders:** run the changed builder's **Squadra** menu item; restore generated assets you didn't mean to change.
 - **Driving the editor:** [`docs/agent-unity-automation.md`](docs/agent-unity-automation.md) for this project (methods to drive, comparable runs, side effects to restore), [`docs/unity-tool-workarounds.md`](docs/unity-tool-workarounds.md) for gaps in the tools and the editor.
