@@ -15,7 +15,7 @@ namespace Squadra
     /// drill does that pauses and slows: then the plumes flicker and the puffs fire on that clock too. In Edit Mode
     /// they show at once.
     ///
-    /// The positioning thrusters fire as the owner reports the Dart's motion changing: the change becomes a lift
+    /// In Dodge Practice the owner reports the Dart's motion changing: the change becomes a lift
     /// along the Dart's top, a roll and a pitch about its centre of mass, each paid out as a burst on the model's
     /// clock, and the three thrusters share them as the layout of their ports asks. A thruster pushing the Dart
     /// toward its top fires out of its underside: that side's jet streams out, its light ring brightens and its
@@ -120,7 +120,6 @@ namespace Squadra
         float[] jetFiring;
 
         // The change of motion reported and not yet fired, as the world sees it.
-        bool reportedMotion;
         Vector3 reportedSpeed;
         Vector3 reportedTurn;
 
@@ -268,7 +267,6 @@ namespace Squadra
 
         public void ChangeMotion(Vector3 speedChange, Vector3 turnChange)
         {
-            reportedMotion = true;
             reportedSpeed += speedChange;
             reportedTurn += turnChange;
         }
@@ -398,8 +396,7 @@ namespace Squadra
             if (!flightControl)
                 EaseEngine(1f - Mathf.Exp(-3f * deltaTime / Mathf.Max(look.EngineEaseSeconds, 0.0001f)));
             surge.Advance(deltaTime, flightControl ? nozzleGlow : look.Engine(engineState).NozzleGlow);
-            if (!flightControl || reportedMotion) FireThrusters(deltaTime);
-            reportedMotion = false;
+            if (!flightControl) FireThrusters(deltaTime);
             DrawThrusters();
             if (exhaust != null)
             {
@@ -723,13 +720,6 @@ namespace Squadra
             double lift = liftBurst.Pending / look.ThrusterLiftAtFull;
             double roll = rollBurst.Pending / look.ThrusterRollAtFull;
             double pitch = pitchBurst.Pending / look.ThrusterPitchAtFull;
-            if (flightControl)
-            {
-                // Planned pitch and lift are sampled directly. Drill moves, including
-                // the return to neutral, use the same timed bursts as Dodge Practice.
-                if (Thrust.Pitch != 0 || Thrust.Roll != 0 || Thrust.Lift != 0 || Thrust.Main != 0) return;
-                Thrust = new DartThrust(lift, roll, pitch);
-            }
             thrusterLayout.Split(lift, roll, pitch, thrusts);
         }
 

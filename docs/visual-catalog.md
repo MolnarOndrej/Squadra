@@ -123,4 +123,8 @@ unity command script eval --project-path . -- --file docs/visual-catalog/render-
 - The close-up models are the models in the Showcase's list (`Showcase/Models.asset`), rendered into `showcase-<id>.png`, the ID being the model's file name in lower case. A model still being worked on goes in the `candidates` list by its asset path, as the Dart's close-up model (`Visuals/Models/Dart/Dart.prefab`) does until stage 3 of the Dart look adds it to the catalog; its close-up is written to `Recordings/VisualCatalog` with `comparison = true`, and never to `docs`. The stage that adds a model's close-up to the catalog commits its picture and gives it an entry.
 - A new type is not covered: render it with a temporary preview of its own, at the scale it will have on screen.
 
+The [battlefield interceptor review](../Art/Darts/README.md#battlefield-prototype) shows the proposed replacement for the mission dot at both camera heights. It is still a prototype.
+
+The [battlefield lighting review](../Art/Darts/README.md#package-02-lighting-review) compares the same interceptor in warm sunlight and cool fill, including [a turn over a planet and open space](../Art/Darts/renders/battlefield/lighting/turn.webp). The review material stays in `Materials/Darts/Work` until integration.
+
 The [Showcase flight review](../Art/Darts/renders/flight/flight.webp) shows a full round trip with distinct launch and braking burns, a dark coast, a continuous half-turn after the main engine brings the Dart to rest, and slower demonstrations of rolls, lift and descent using the two wing nozzles and the spine nozzle. The [nine-frame comparison](../Art/Darts/renders/flight/flight.png) shows the engine and jets at the same scale.

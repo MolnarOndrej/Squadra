@@ -30,14 +30,8 @@ namespace Squadra
         };
         double heatSeconds;
 
-        // A 90-degree roll peaks at 180 degrees per second, close to the arrival pitch.
-        // Leave time to see the level Dart and each full pose before moving again.
-        const double TravelSeconds = 0.75;
-        const double PauseSeconds = 0.3;
-        const double MoveSeconds = 2 * (PauseSeconds + TravelSeconds);
-
         public float Reach => 2 * quarterDistance;
-        public double Period => 2 * (holdSeconds + legs[0].Duration + moves.Length * MoveSeconds);
+        public double Period => 2 * (holdSeconds + legs[0].Duration + moves.Length * DartManoeuvre.Duration);
 
         public void Plan(IFlightControl model)
         {
@@ -70,14 +64,14 @@ namespace Squadra
 
             double elapsed = t - leg.Duration;
             pose = DartPose.Neutral;
-            if (elapsed >= 0 && elapsed < moves.Length * MoveSeconds)
+            if (elapsed >= 0 && elapsed < moves.Length * DartManoeuvre.Duration)
             {
-                int move = (int)(elapsed / MoveSeconds);
-                // Dodge Practice starts at full speed on a press. Here both legs ease out of rest.
-                double timeInMove = elapsed - move * MoveSeconds;
-                double travel = Math.Min(timeInMove - PauseSeconds, MoveSeconds - timeInMove);
-                float amount = Mathf.SmoothStep(0f, 1f, (float)(travel / TravelSeconds));
-                pose = drill.PoseOf(moves[move], amount);
+                int move = (int)(elapsed / DartManoeuvre.Duration);
+                DartPose target = drill.PoseOf(moves[move], 1);
+                var action = new DartManoeuvre(elapsed - move * DartManoeuvre.Duration,
+                    target.Lift, target.Slide, target.Roll);
+                pose = drill.PoseOf(moves[move], action.Amount);
+                sample = sample.WithThrust(action.Thrust);
             }
             return sample;
         }

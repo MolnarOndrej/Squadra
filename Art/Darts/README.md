@@ -134,6 +134,69 @@ In `renders/a/`, with the maps on the hull:
 
 `renders/sandbox-10-units-high.png` was taken in the Sandbox at 1920×1080 in play mode: the Sandbox opens on its whole map, so its camera was zoomed (`CameraRig.Lens.ZoomAt`) to the starting view's height of 10 world units, then captured with `ScreenCapture.CaptureScreenshot`. The scene was not changed or saved. Retake it the same way if the planets, the dots or the camera's starting height change; `SANDBOX_CROP` in the script picks the planet from it.
 
+## Battlefield prototype
+
+Run Blender 5.3 with `-b --factory-startup --python-exit-code 1 -P Art/Darts/build_dart.py -- --battlefield`. This path exports only Battlefield.fbx. The one-unit top relief shares design A's outline, panels and hardpoints. It needs depth testing and a fixed overhead view. In Unity mesh space the nose faces −X and the top faces +Z. Rotate 180 degrees around Y for a right-facing Dart. Read Muzzle.Gun.L and Muzzle.Gun.R relative to the mesh before batching.
+
+UV0.x selects owner paint (1) or metal (0). UV0.y up to 1 gives the tone. Values 2, 3 and 4 identify charge, engine and eye respectively. Preserve values above 1. BattlefieldReview.shader supplies temporary colors only.
+
+For the [review captures](renders/battlefield/), play Sandbox and run `unity command script eval -- --file Art/Darts/ReviewBattlefield.cs` once, then exit play. The script writes opening.png, closest.png and pair.png to Temp. It centers on Lune at heights 10 and 3.5, places 27 stationary ships plus three singles, then uses the Showcase renderer for the pair. The existing Sandbox dots remain visible elsewhere. The opening crop is 440 × 400 from (710, 340).
+
+### Package 02 visual acceptance
+
+Package 01 approved the interceptor silhouette, proportions and length of 0.24 world units. Keep all three fixed.
+
+Package 02 must improve sharpness at opening zoom. Compare a new Unity capture with the [opening baseline](renders/battlefield/opening.png) and its [native crop](renders/battlefield/crop.png) at 100% scale. Use the same stationary layout, 1920 × 1080 resolution and 10-unit view height (about 26 pixels per Dart). Show clearer wing and nose edges and better separation between owner paint and metal for blue, red and neutral Darts, both alone and in the fleet. Check the [closest view](renders/battlefield/closest.png) for regressions at 3.5 units.
+
+### Package 02 lighting review
+
+[Opening comparison](renders/battlefield/lighting/opening.png) · [Closest and opening on two backgrounds](renders/battlefield/lighting/closest.png) · [Turn and drift](renders/battlefield/lighting/turn.webp) · [Mission](renders/battlefield/lighting/mission.png) · [1× and 8×](renders/battlefield/lighting/samples.png)
+
+Play Sandbox and run `unity command script eval -- --file Art/Darts/ReviewBattlefieldLight.cs`, then exit play. The script writes the matched pairs and frame sequences to `Temp/DartLight/`. It draws both finishes in the same update so the moving backdrop and spinning worlds match. The [full frames](renders/battlefield/lighting/) use the Package 01 layout and crop above. The loop shows 72 steps of five degrees with a small sideways drift, played at 20 frames per second. It samples both zooms at native resolution. These are staged poses for lighting review.
+
+[BattlefieldDart.shader](../../Assets/Squadra/Visuals/Shaders/BattlefieldDart.shader) reads linear owner color, part codes and turned normals from DartBatch. The [material](../../Assets/Squadra/Visuals/Materials/Darts/Work/BattlefieldDart.mat) stays outside the catalog scan. A temporary readable copy of the relief supplies shaped normals for the wing, spine and nozzle and a brighter metal tone on the sensor mount. This preparation in [ReviewBattlefieldLight.cs](ReviewBattlefieldLight.cs) is needed for the look. The FBX itself remains read-only. Each stationary frame uses 30 × 194 vertices in one mesh with three color groups. The eye emits light and the engine is cold.
+
+On Direct3D 11 in the Unity 7 beta editor, both 1920 × 1080 Game views used Renderer2D with 8× geometry coverage. To check the live pass, draw a temporary opaque quad with a diagnostic fragment shader reporting `countbits(mask)` for `uint mask : SV_Coverage` and inspect a pixel inside one triangle in the Game view. The resolved backbuffer reported one sample. The separate 1× control in the review script changes only the temporary capture target.
+
+The slow sweep moves three Darts at 27 degrees across one pixel in 16 steps. In the reviewed run, the largest adjacent-frame grayscale pixel changes on a 0–255 scale were 64, 45 and 64 for the prototype and 62, 50 and 62 for the new material (blue, red, neutral). This checks a single heading and subpixel path. Tiny glints can still shift, particularly on red.
+
+### Package 03 formation review
+
+[Current and proposed spacing](renders/battlefield/formations/spacing.png) · [Sandbox](renders/battlefield/formations/sandbox.png) · [First Contact](renders/battlefield/formations/mission.png) · [Crowded Lune](renders/battlefield/formations/moon.png)
+
+Keep the approved 0.24 length for review. Each column uses the same poses. At 1920 × 1080 the lengths 0.21, 0.24 and 0.28 span about 23, 26 and 30 pixels in the standard 10-unit view. Both scenes actually open on their whole map at this aspect ratio. See the [Sandbox opening](renders/battlefield/formations/sandbox-24-map.png) at 16.52 units high and [First Contact opening](renders/battlefield/formations/mission-24-map.png) at 13.725. The closest view is 3.5 units high. The boards use native pixels from the scene camera, including world-space text. Screen overlays such as the Sandbox panel are outside the camera capture.
+
+The [review script](ReviewFormations.cs) stages static poses in Play Mode. The control reads centres and headings from the paused dot batch. The proposed layout uses the same game counts and the approved relief, finish and lighting preparation. It changes no scene, style, import or simulation. Layout values in world units for later integration are as follows.
+
+- Leave 0.285 between three lanes and budget 0.32 of arc per ship. Expand the lanes together if the circumference cannot hold the count. Keep the world count below the entire rotating area.
+- Stagger the swarm by 0.412 along the course and 0.244 across it, with seeded variation. Leave 0.50 around other formations when choosing slots, place two faint dots behind the nozzle and keep the count 0.40 above the highest centre. The 40 travelling Darts draw as 34 ships under the existing count rule.
+- Fit battle rows from the surface out, giving longer arcs more ships. Use 0.26 along each row, 0.34 between rows and 0.62 between opposing fronts. Lower the count when a row crosses its width. Keep world-space text closer to the camera than the opaque relief so a Dart cannot cover the HUD.
+- Lune is an isolated sample at radius 0.5. Both sides of the downward battle show 64 ships for 300 Darts each. At 0.24 the tightest hull gap is 0.0665 and the closest fleet label is 0.127 away, about 7 and 14 pixels in the 10-unit view. At 0.28 the hull gap falls to 0.0345, under four pixels. These measurements cover the staged poses only. Movement, changes of formation and competing fleets on arbitrary maps still need separate checks.
+
+To repeat, play the authored Sandbox with a 1920 × 1080 Game view. Run `./Art/Darts/ReviewFormations.ps1` in PowerShell to reset and pause, then repeat after a frame to capture. Exit play and open the standalone Mission scene. Enter play and pause immediately with `unity command script eval 'return UnityEngine.Object.FindAnyObjectByType<Squadra.GameController>().SetPaused(true);'`. Run the same PowerShell script once at 30 vs 30, then exit play. The script reuses the setup from [ReviewBattlefieldLight.cs](ReviewBattlefieldLight.cs). All frames and measurements go to `Temp/DartFormations/`.
+
+Run `./Art/Darts/FormationBoards.ps1` on Windows for the four boards. For the geometry check, install Shapely if needed with `python -m pip install --target Temp/DartFormations/deps shapely` and run `python Art/Darts/check_formations.py`. It compares convex outlines of the projected mesh with one another and with fleet text bounds. It also checks the number of ships and labels. Trails, screen overlays and HUD text are outside this measurement.
+
+#### Package 03 follow-up · Flight above another Dart
+
+[Orbit loop](renders/battlefield/formations/overpass.webp) · [One and two planes](renders/battlefield/formations/layers.png) · [Closest zoom](renders/battlefield/formations/depth.png)
+
+This alternative lets large fleets spread in depth. The Sandbox experiment switches above 32 visible Darts as a comparison point. Both layers use opaque 0.24-unit Darts. A second batch 0.15 units farther from the camera uses a temporary copy of the material with dimmer paint, glints and eye. The upper hull occludes the lower one where they cross. The orthographic view gives no perspective cue, so the two layers also have offset paths. Two orbital bands each have unequal numbers at the two heights. That lets some Darts overtake while others are apart.
+
+The loop shows 64 ships on Lune in a native 820-pixel crop at closest zoom. In two seconds the upper ships move two places, the lower one place. These speeds illustrate depth only. The swarm and battle views are stills. With 300 vs 300 the battle takes three rows per side across two heights. The smallest same-height gap there was 0.027 units, about three pixels at the standard view. Moving fronts could need more room. A switch of layout on a single production or casualty would cause a jump, so the cutoff is for the review only.
+
+The Sandbox pass above also produces these samples. Run the board and geometry scripts again and run `python Art/Darts/pack_overpass.py` with Pillow for the loop. The check allows projected overlaps across heights and measures the uncovered fraction of each lower hull’s convex outline. The minimum was 74% across 60 orbit frames, 83% for the passing fleet and 84% for the battle. The loop packer checks every decoded frame against its Unity source.
+
+#### Package 03 follow-up · Equal lighting at both heights
+
+**Approved for Package 03 — middle column, equal brightness and the previous positions.**
+
+[Selected orbit loop](renders/battlefield/formations/selected.webp) · [Original and selected at gameplay size](renders/battlefield/formations/selected.png) · [Three alternatives at closest zoom](renders/battlefield/formations/light.png)
+
+Keep the compact two-level formations, offsets and passing speeds from the first layered sample. The darker Darts looked like shadows, so both heights now share the approved material at 0.24 units. Depth comes from occlusion and relative motion. The orbit geometry is provisional pending equatorial orbits. The right column’s [independent paths](renders/battlefield/formations/equal-light.webp) were an alternative.
+
+The Sandbox script records the middle column (`light`). The geometry check compares its positions and headings with the original layered sample. The minimum exposed fraction of a lower Dart’s projected convex outline was 74% across 60 orbit frames, 83% in the travelling still and 84% in battle. Counts and fleet label clearance held. The same board and packing commands above produce `selected.png` and `selected.webp` in `Temp/DartFormations/`.
+
 ### Package 04 · Flight in Showcase
 
 [Round trip in Unity](renders/flight/flight.webp) · [Outbound comparison](renders/flight/flight.png)

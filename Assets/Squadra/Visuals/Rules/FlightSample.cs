@@ -10,6 +10,8 @@ namespace Squadra.Visuals
         public readonly DartThrust Thrust;
         public readonly double Heat;
 
+        public FlightSample WithThrust(DartThrust thrust) => new FlightSample(State, Phase, Acceleration, thrust, Heat);
+
         internal FlightSample(FlightState state, FlightPhase phase = FlightPhase.Hold,
             Vector2 acceleration = default, DartThrust thrust = default, double heat = 0)
         {

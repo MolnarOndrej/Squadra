@@ -52,10 +52,7 @@ namespace Squadra
         float turntableAngle;
         bool flying;
         double flightTime;
-        double previousFlightTime;
         IClockControl modelClock;
-        IThrusterControl thrusters;
-        ThrusterMotion motion;
         float heat;
         float puffTime;
         DartThrust puff;
@@ -199,7 +196,6 @@ namespace Squadra
             if (Drive != null)
             {
                 modelClock = instance.GetComponentInChildren<IClockControl>();
-                thrusters = instance.GetComponentInChildren<IThrusterControl>();
                 modelClock?.TakeClock();
                 Drive.ShowThrust(default, 0);
             }
@@ -240,8 +236,6 @@ namespace Squadra
             Paint = null;
             Drive = null;
             modelClock = null;
-            thrusters = null;
-            motion = null;
             Burning = false;
             heat = power = puffTime = 0;
             Charge = null;
@@ -298,8 +292,7 @@ namespace Squadra
             if (value)
             {
                 flight.Plan(Drive);
-                motion = new ThrusterMotion();
-                flightTime = previousFlightTime = 0;
+                flightTime = 0;
                 Fly();
                 return;
             }
@@ -321,10 +314,6 @@ namespace Squadra
             holder.transform.localPosition = (new Vector3(state.Position.X, state.Position.Y, 0) + offset) * length;
             holder.transform.localRotation = rotation * roll;
 
-            // Only report the drill's motion. The trip already provides its own impulses.
-            motion.Fly(thrusters, transform, offset * length, rotation * roll * Quaternion.Inverse(rotation),
-                (float)(flightTime - previousFlightTime));
-            previousFlightTime = flightTime;
             Drive.ShowThrust(sample.Thrust, nozzleHeat);
         }
     }
