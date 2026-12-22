@@ -1,0 +1,89 @@
+/*
+ * What Dodge Practice shows once a run is over. The panel, its heading, message and buttons are the mission
+ * results' (Results/UI/MissionResults.uss, used together with Menus/UI/Menu.uss) and the wait's meter is the
+ * display's (DodgeHud.uss); here is only what practice shows in it. Laid out for the 1920 x 1080 panel; the colors are the names of Menus/UI/MenuLook.uss.
+ */
+
+/* The drill goes on faintly behind the panel. */
+.dodge-end {
+    background-color: rgba(7, 9, 24, 0.55);
+}
+
+.dodge-end__panel {
+    width: 860px;
+}
+
+.dodge-end__heading {
+    font-size: 72px;
+}
+
+/* The player may fly again: from the coral of a loss to blue. */
+.dodge-end--cleared .results__heading {
+    color: var(--accent);
+    text-shadow: 0 0 26px var(--accent-tint);
+}
+
+.dodge-end__stats {
+    flex-direction: row;
+    justify-content: center;
+    align-self: stretch;
+    margin-top: 34px;
+}
+
+.dodge-end__stat {
+    width: 187px;
+    align-items: center;
+}
+
+.dodge-end__value {
+    margin: 0;
+    padding: 0;
+    font-size: 44px;
+    -unity-font-definition: var(--font-bold);
+    color: var(--text);
+}
+
+.dodge-end__label {
+    margin: 2px 0 0 0;
+    padding: 0;
+    font-size: 20px;
+    color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the wait to fly again */
+
+.dodge-end__wait {
+    width: 600px;
+    margin-top: 36px;
+}
+
+.dodge-end__wait .dodge-meter__row {
+    align-items: flex-end;
+    margin-bottom: 10px;
+}
+
+.dodge-end__wait .dodge-meter__track {
+    height: 12px;
+    border-radius: 6px;
+}
+
+.dodge-end__wait .dodge-meter__fill {
+    border-radius: 6px;
+    transition-property: width;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.dodge-end__wait-name {
+    font-size: 22px;
+}
+
+.dodge-end__wait .dodge-end__wait-time {
+    font-size: 30px;
+    color: var(--text);
+    -unity-font-definition: var(--font-bold);
+}
+
+.dodge-end--cleared .dodge-end__wait-time {
+    color: var(--accent);
+}

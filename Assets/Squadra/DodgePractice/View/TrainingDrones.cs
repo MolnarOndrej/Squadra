@@ -253,6 +253,16 @@ namespace Squadra
             return from;
         }
 
+        /// <summary>
+        /// The drones cease fire: the shots they were about to be seen firing are off. They hover where they are.
+        /// </summary>
+        public void CallOff()
+        {
+            if (bodies == null) return;
+
+            foreach (Body body in bodies) body.ShotCount = 0;
+        }
+
         /// <summary>Draws the run's drones as they stand now.</summary>
         public void Show(DodgeRun run)
         {

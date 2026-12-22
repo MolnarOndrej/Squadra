@@ -45,6 +45,16 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <ui:VisualElement name="shieldMeter" picking-mode="Ignore" class="dodge-meter dodge-meter--shield">
+                <ui:VisualElement picking-mode="Ignore" class="dodge-meter__row">
+                    <ui:Label text="Shield" class="dodge-meter__name" />
+                    <ui:Label name="shieldLabel" text="100%" class="dodge-meter__value" />
+                </ui:VisualElement>
+                <ui:VisualElement picking-mode="Ignore" class="dodge-meter__track">
+                    <ui:VisualElement name="shieldFill" picking-mode="Ignore" class="dodge-meter__fill" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
             <ui:VisualElement picking-mode="Ignore" class="dodge-meter">
                 <ui:VisualElement picking-mode="Ignore" class="dodge-meter__row">
                     <ui:Label name="levelLabel" text="Dodge level 1" class="dodge-meter__name" />
@@ -68,6 +78,7 @@
 
         <ui:Label name="feedback" text="" class="dodge-feedback" />
         <ui:Label name="milestone" text="" class="dodge-milestone" />
+        <ui:Label name="order" text="" class="dodge-order" />
         <ui:VisualElement name="controls" picking-mode="Ignore" class="dodge-controls">
             <ui:VisualElement picking-mode="Ignore" class="dodge-keys">
                 <ui:VisualElement picking-mode="Ignore" class="dodge-keys__row">

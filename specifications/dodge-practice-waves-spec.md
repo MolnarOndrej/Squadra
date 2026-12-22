@@ -43,7 +43,9 @@ From Dodge level 5 the pace comes in waves: a calm stretch, then a rush of threa
 ### Looks
 
 - **Shield.** The hit's shield bubble shrinks to about two thirds of its size, so it hugs the Dart instead of filling the screen; its cells, flare and ripple stay.
+- Note: the shield was redone later and no longer shows whole, only where it is struck; [the visual catalog](../docs/visual-catalog.md#dodge-practice) describes it (Hit).
 - **Wingtip trails.** Trails are shorter, taper to nothing at their old end and show only while the Dart moves, so they never run down to the edge of the screen.
+  - Note: removed later. The Dart leaves no trails.
 - **Dust.** The far specks are a little larger and brighter, and the near dust round the frame's edges a little thicker, so the speed reads at any pace.
 - **Bars from ahead.** A bar's laser is one beam through its middle instead of three stacked ones, so from the chase camera its last call is one slim line, not a pillar.
 
@@ -51,6 +53,7 @@ From Dodge level 5 the pace comes in waves: a calm stretch, then a rush of threa
 
 - **No engine hum.** An engine hum that rose with the pace was tried and dropped in play: the author disliked its sound. The music's pace carries the speed instead.
 - **Layered events.** A hit layers its explosion with a shield impact and a low thump. A last-call dodge layers its whoosh with a bright shimmer. A milestone or a new best layers its chime with a short rising run of notes. A rush starts with a rising sweep and ends cleared with a bright chord.
+  - Note: changed later. A hit is heard as the shield alone, a quick ricochet over the shield's hum, without the explosion and the thump; [the README](../README.md#dodge-practice) describes it.
 - **New sounds** are synthesized in the editor from recipes, as the battlefield's are, the shield impact from the shared force-field recordings, into `DodgePractice/Sounds`. The scene builder renders any that are missing and wires them into the drill's sounds; a menu item renders them again.
 - **Music that builds.** The music is a little muffled at the start of a run and opens up as the streak grows, fully open from a streak of 20 and through every rush; a hit muffles it for a moment. It also quickens a little: 4% faster at a streak of 20 and 4% more through a rush, gliding there over about two seconds and back down after a hit. Leaving practice, or any other scene's music, plays it open and at its own pace as before.
 - Levels follow the Sound Effects and Music settings as they are now.
@@ -86,6 +89,7 @@ The waves and the crossfire join the tuning asset under a Waves header: launches
 ## Out of Scope
 
 - Ending a run, such as by shield charges: the drill stays endless.
+  - Note: added later. Hits take the shield's energy and the run ends when it is gone; [the README](../README.md#dodge-practice) describes it.
 - A score: the streak stays the measure of a run.
 - Music written for the drill, in layers that come in with the streak: the music opens up instead, which works with any track. [Sound review and engine sounds](backlog.md)
 - Patterns beyond the crossfire, such as feints or threats that change lanes.

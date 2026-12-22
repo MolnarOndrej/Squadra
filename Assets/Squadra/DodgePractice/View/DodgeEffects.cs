@@ -117,7 +117,7 @@ namespace Squadra
             }
 
             dot = GlowDot.Make("Dodge Glow Dot");
-            sparks = Burst("Hit Sparks", sparkColor, sparkCount * 2, true, 0.6f);
+            sparks = Burst("Hit Sparks", sparkColor, sparkCount * 8, true, 0.6f);
             vapor = Burst("Hit Vapor", ventColor, 160, false, 3f);
             embers = Burst("Bolt Embers", emberColor, 600, true, 0.3f);
             motes = Burst("Orb Burst", moteColor, moteCount * 2, false, 0.4f);
@@ -267,17 +267,24 @@ namespace Squadra
             nearDust.Emit(emit, 1);
         }
 
-        /// <summary>Sparks thrown off a hit at <paramref name="at"/> by a bolt flying <paramref name="along"/>.</summary>
-        public void Sparks(Vector3 at, Vector3 along)
+        /// <summary>
+        /// Sparks splashing off the shield where a shot struck it at <paramref name="at"/>, the shield facing
+        /// <paramref name="outward"/> there: out along the surface and a little off it, never through it. The larger
+        /// the impact, its <paramref name="size"/> 1 for a bolt's, the more of them and the faster.
+        /// </summary>
+        public void Sparks(Vector3 at, Vector3 outward, float size)
         {
             if (sparks == null) return;
 
             var emit = new ParticleSystem.EmitParams();
-            for (int i = 0; i < sparkCount; i++)
+            int count = Mathf.RoundToInt(sparkCount * size);
+            float speed = sparkSpeed * (0.5f + 0.5f * size);
+            for (int i = 0; i < count; i++)
             {
-                Vector3 heading = (along * 0.7f + Random.onUnitSphere).normalized;
-                emit.position = at + heading * 0.05f;
-                emit.velocity = heading * (sparkSpeed * Random.Range(0.4f, 1.2f));
+                Vector3 sideways = Vector3.ProjectOnPlane(Random.onUnitSphere, outward).normalized;
+                Vector3 heading = (sideways + outward * Random.Range(0.1f, 0.9f)).normalized;
+                emit.position = at + heading * 0.02f;
+                emit.velocity = heading * (speed * Random.Range(0.4f, 1.2f));
                 emit.startSize = sparkSize * Random.Range(0.6f, 1.4f);
                 emit.startLifetime = sparkSeconds * Random.Range(0.5f, 1.1f);
                 emit.startColor = Color.white;

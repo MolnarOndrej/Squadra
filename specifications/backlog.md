@@ -35,6 +35,7 @@ Why: found while reviewing camera zoom (pull request 57). None of it comes from 
 Let the player make their Darts better, as one connected feature designed together:
 
 - **Training:** mini-games where the player trains and upgrades Darts, showing a Dart close up: still in the middle of the screen in some, moving around the screen in others. No mini-game shows it closer than the still view. The kind of feature Swords & Souls: Neverseen has for its hero is the inspiration, not something to copy.
+- **Failing a training:** every training closes for a while once the player fails it, as [Dodge Practice](../README.md#dodge-practice) does, and only that one: the others stay open.
 - **Upgrades:** Darts that are bigger, faster, stronger and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
 - **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
 - Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
@@ -46,6 +47,8 @@ Why: the Dart is the heart of the game, and the Dart look specifications ([stage
 
 Give single player a place to come back to between missions: an orbit base, a ship or a corner of the galaxy whose parts the player clicks to go somewhere. One of them leads to the campaign's missions (a ship's deck map could be the mission map), others to the training mini-games and upgrades of Dart progression. Single Player would open the hub instead of the mission map. The kind of feature Swords & Souls: Neverseen has in its town, with buildings that open their own scenes, is the inspiration, not something to copy.
 
+The hub also shows how long each training stays closed after the player failed it (its `Grounding`, such as `DodgeSession.Grounding`), so they see the waits where they choose what to fly rather than only on a training's end panel.
+
 Why: Dart progression adds training and upgrades that apply across single player, and they need a home next to the missions. The idea came up while specifying the [menu look](menu-look-spec.md), which keeps Single Player opening the mission map and drops captions under the main menu buttons so that a hub can later change what Single Player leads to. The author has settled on a base of operations for the trainings: they are flown at the base, where the player chooses what to train, and [Dodge Practice](dodge-practice-range-spec.md) already flies on the base's home range, the base out of view behind the camera. Open questions for its specification: whether the missions start from the same base, a ship or a galaxy view; whether the mission map becomes part of it or stays a screen of its own; and how it shows what is new or ready.
 
 ## Training drone look
@@ -53,6 +56,15 @@ Why: Dart progression adds training and upgrades that apply across single player
 Give Dodge Practice's training drones a real model, made through the [concept-to-model](../docs/concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, keeping the placeholder's five barrels in a plus, spaced like the Dart's spots, each with a lens its targeting laser comes from, and the rail its bars leave. Maybe a few kinds as more drones join.
 
 Why: [Dodge Practice's home range](dodge-practice-range-spec.md) brought drones that fire the shots, drawn for now as a placeholder hull made in code, since there was no model for them. Other trainings may want shooters or targets of the same family.
+
+## Dust and small rocks on the Dart's shield
+
+Let the dust and small rocks Dodge Practice flies through strike the Dart's shield:
+
+- **Dust:** many grains strike at about the same time, each a tiny, brief spark of plasma on the shield, all of them sharing one faint electric crackle.
+- **Small rocks:** a knock clearly weaker than a bolt's: a small impact with the shield's hum, short and quiet.
+
+Why: hits on the shield already differ by how hard the projectile strikes, and the author wants that range used, from a grain of dust to a wide ray. The shield is ready for it (`ShieldStrength.Dust` and `ShieldStrength.Rock`, and the dust's crackle in `DodgeSounds`), but today nothing in the drill strikes it with either: dust and rocks only pass by, never across a lane. It was set aside to be made on its own. Open questions for its specification: whether they take any of the shield's energy or are only seen and heard; whether a rock can be dodged and counts for the streak; whether they come all the time, in clouds or from a certain Dodge level; and how they stay clear of the threats the player has to read.
 
 ## Per-Dart battles
 

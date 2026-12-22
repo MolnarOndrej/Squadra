@@ -125,9 +125,6 @@ MonoBehaviour:
   jetStreakBrightness: 2.2
   jetKeepsMotion: 0.5
   jetDrift: 1.5
-  flashSize: 0.055
-  flashSeconds: 0.06
-  flashBrightness: 2.5
   sparksPerSecond: 260
   sparksAtIgnition: 70
   sparkSpeed: {x: 5, y: 10}

@@ -1,0 +1,44 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../../Menus/UI/Menu.uss" />
+    <ui:Style src="../../Results/UI/MissionResults.uss" />
+    <ui:Style src="DodgeHud.uss" />
+    <ui:Style src="DodgeEnd.uss" />
+    <ui:VisualElement name="dodgeEnd" class="menu-root menu-root--pointer results-root dodge-end hidden">
+        <ui:VisualElement name="dodgeEndPanel" class="results results--defeat dodge-end__panel">
+            <ui:Label name="endHeading" text="Practice Failed" class="results__heading dodge-end__heading" />
+            <ui:Label name="endMessage" text="The Dart made it back to base." class="results__message" />
+            <ui:VisualElement name="endStats" class="dodge-end__stats">
+                <ui:VisualElement class="dodge-end__stat">
+                    <ui:Label name="streakResult" text="0" class="dodge-end__value" />
+                    <ui:Label text="Longest streak" class="dodge-end__label" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dodge-end__stat">
+                    <ui:Label name="orbsResult" text="0" class="dodge-end__value" />
+                    <ui:Label text="Orbs" class="dodge-end__label" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dodge-end__stat">
+                    <ui:Label name="xpResult" text="+0" class="dodge-end__value" />
+                    <ui:Label text="Experience" class="dodge-end__label" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dodge-end__stat">
+                    <ui:Label name="timeResult" text="00:00" class="dodge-end__value" />
+                    <ui:Label text="Time" class="dodge-end__label" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="waitMeter" picking-mode="Ignore" class="dodge-meter dodge-end__wait">
+                <ui:VisualElement class="dodge-meter__row">
+                    <ui:Label name="waitName" text="Next Dart" class="dodge-meter__name dodge-end__wait-name" />
+                    <ui:Label name="waitTime" text="05:00" class="dodge-meter__value dodge-end__wait-time" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dodge-meter__track">
+                    <ui:VisualElement name="waitFill" picking-mode="Ignore" class="dodge-meter__fill" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="results__actions">
+                <ui:Button name="againButton" text="Practice Again" class="pill-button pill-button--filled results__button" />
+                <ui:Button name="menuButton" text="Back to Menu" class="pill-button results__button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="dodgeEndFade" picking-mode="Ignore" class="fade" />
+    </ui:VisualElement>
+</ui:UXML>

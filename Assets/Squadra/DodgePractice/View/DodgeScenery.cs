@@ -220,7 +220,6 @@ namespace Squadra
             {
                 Vector3 dart = stage.DartOffset;
                 Vector2 drift = new Vector2(dart.x, dart.y) * backdropDrift;
-                backdrop.Drift = drift;
 
                 // The backdrop widens as the drill's view does with each kick, as one lens would.
                 Camera view = stage.View;
@@ -230,6 +229,10 @@ namespace Squadra
                 // The backdrop slides by the drift's share of what it shows; the planet and the star slide as far
                 // on screen, so the distant layer moves as one.
                 float height = backdrop.View.height * zoom;
+
+                // As the camera turns, the planet and the star slide by themselves, being in the world; the backdrop has
+                // a camera of its own, moved to slide as far.
+                backdrop.Drift = drift - stage.ViewSlid * height;
                 Vector2 share = height > 0f ? drift / height : Vector2.zero;
                 ShiftFar(planet, planetPosition, share);
                 ShiftFar(moon, moonPosition, share);

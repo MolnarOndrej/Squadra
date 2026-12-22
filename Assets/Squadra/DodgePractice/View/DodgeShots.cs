@@ -1,4 +1,5 @@
 using Squadra.DodgePractice;
+using Squadra.Visuals;
 using UnityEngine;
 
 namespace Squadra
@@ -9,10 +10,10 @@ namespace Squadra
     /// Each bolt of a threat flies along its lane through the spots it covers (<see cref="DodgeLanes"/>), so a bolt
     /// from the side passes along the middle row and one from below up the middle column, and a salvo is the
     /// parallel bolts through every spot but its gap: what is drawn is what the rules decide. A bar from ahead is
-    /// one tall shot standing across the middle column. A threat that hits bursts on the Dart and the shot
-    /// that struck stops there; everything else flies on past the Dart, faster, until it is well off screen, so
-    /// what has gone by clears the view quickly and never reads as something still to come. A caught Orb shrinks
-    /// into the Dart.
+    /// one tall shot standing across the middle column. A threat reaches the Dart where it meets its shield: one that
+    /// hits bursts there, and the shot that struck stops; everything else flies on past the Dart, faster, until it is
+    /// well off screen, so what has gone by clears the view quickly and never reads as something still to come. A
+    /// caught Orb shrinks into the Dart.
     ///
     /// From the moment a threat appears, a thin laser runs down its lane along each line one of its shots will
     /// fly, ending just past the spot it covers nearest the Dart, so the lasers from ahead and from below, which the
@@ -40,6 +41,24 @@ namespace Squadra
         static readonly Quaternion AlongZ = Quaternion.Euler(90f, 0f, 0f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
+        // How long, in seconds, a shot takes to go out once it is called off.
+        const float CallOffSeconds = 0.3f;
+
+        // How many times between two frames a bar's way along the shield is looked at, so a slow frame misses none of it.
+        const int CutSteps = 4;
+
+        // What is left of a bar on one side of the shield that took its middle: the shot itself, its glow, and the end
+        // the shield burned off, still glowing.
+        sealed class BarTip
+        {
+            public Transform Body;
+            public Renderer BodyRenderer;
+            public Transform Halo;
+            public Renderer HaloRenderer;
+            public Transform End;
+            public Renderer EndRenderer;
+        }
+
         // One threat or Orb on screen; it outlives its place in the run until it has faded.
         sealed class Slot
         {
@@ -65,6 +84,11 @@ namespace Squadra
             public Transform BarHalo;
             public Renderer BarHaloRenderer;
             public bool IsBar;
+            public readonly BarTip[] Tips = new BarTip[2];
+            public float CutFrom;
+            public float CutTo;
+            public float CutAt;
+            public double CalledOff;
             public Transform Burst;
             public Renderer BurstRenderer;
             public Transform Orb;
@@ -73,6 +97,8 @@ namespace Squadra
             public Incoming Incoming;
             public float From;
             public float Pace;
+            public float Reach;
+            public Vector3 Contact;
             public DodgeResult Result;
             public bool Resolved;
         }
@@ -131,9 +157,10 @@ namespace Squadra
         [SerializeField] float lightRange = 1.6f;
         [SerializeField] float lightIntensity = 1.6f;
         [Tooltip("Seconds a hit's burst lasts.")]
-        [SerializeField] float burstSeconds = 0.35f;
-        [Tooltip("How far a hit's burst of light spreads.")]
-        [SerializeField] float burstRadius = 0.12f;
+        [SerializeField] float burstSeconds = 0.1f;
+        [Tooltip("How far a bolt's burst of light spreads as it hits, a bar's farther; much farther and it hides where the "
+            + "shot struck the shield.")]
+        [SerializeField] float burstRadius = 0.045f;
         [Tooltip("A laser as its threat appears.")]
         [SerializeField, ColorUsage(false, true)] Color laserFaint = new Color(0.35f, 0.02f, 0.02f);
         [Tooltip("A laser just before its threat's last call.")]
@@ -154,15 +181,17 @@ namespace Squadra
         DodgeLanes lanes;
         DodgeCamera chase;
         DodgeEffects effects;
+        EnergyShield shield;
         double now;
 
         /// <summary>
         /// Makes the pool of bolts, lasers and Orbs for a run with <paramref name="rules"/>, flying down
-        /// <paramref name="stageLanes"/>, seen by <paramref name="camera"/> and shedding embers through
-        /// <paramref name="passing"/>, if any.
+        /// <paramref name="stageLanes"/>, seen by <paramref name="camera"/>, shedding embers through
+        /// <paramref name="passing"/>, if any, and striking the Dart's shield, <paramref name="dartShield"/>.
         /// </summary>
-        public void Build(DodgeTuning rules, DodgeLanes stageLanes, DodgeCamera camera, DodgeEffects passing)
+        public void Build(DodgeTuning rules, DodgeLanes stageLanes, DodgeCamera camera, DodgeEffects passing, EnergyShield dartShield)
         {
+            shield = dartShield;
             tuning = rules;
             lanes = stageLanes;
             chase = camera;
@@ -205,8 +234,10 @@ namespace Squadra
                 slot.From = Mathf.Clamp(from, 0f, (float)incoming.SpawnDistance);
                 slot.Pace = ShownPace(incoming, slot.From);
                 slot.Resolved = false;
+                slot.CalledOff = double.PositiveInfinity;
                 slot.StruckBolt = -1;
                 Vector3 direction = DodgeLanes.Direction(incoming.Lane);
+                slot.Reach = 0f;
                 Quaternion facing = DodgeLanes.Facing(incoming.Lane);
                 slot.Root.localRotation = facing;
                 slot.Root.localScale = Vector3.one;
@@ -220,6 +251,7 @@ namespace Squadra
                 slot.BarRenderer.SetPropertyBlock(block);
                 slot.BarHalo.gameObject.SetActive(slot.IsBar);
                 slot.BarHalo.localScale = BarHaloScale(1f);
+                HideTips(slot);
                 slot.EmberStarted = false;
                 for (int b = 0; b < MaxBolts; b++)
                 {
@@ -285,11 +317,22 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Something reached the Dart, drawn at <paramref name="dart"/> in the stage's space: a hit bursts on it, a
-        /// caught Orb shrinks into it, the rest fly on. False if it was never drawn.
+        /// How hard a threat strikes the Dart's shield (<see cref="ShieldStrength"/>): a bar is a wide ray, a bolt or
+        /// one of a salvo's an ordinary bolt.
         /// </summary>
-        public bool Resolve(DodgeOutcome outcome, Vector3 dart)
+        public static float StrengthOf(Incoming incoming)
         {
+            return incoming.Kind == IncomingKind.Bar ? ShieldStrength.Ray : ShieldStrength.Bolt;
+        }
+
+        /// <summary>
+        /// Something reached the Dart, drawn at <paramref name="dart"/> in the stage's space: a hit bursts on its
+        /// shield, at <paramref name="contact"/> in the same space, a caught Orb shrinks into the Dart, the rest fly
+        /// on. False if it was never drawn.
+        /// </summary>
+        public bool Resolve(DodgeOutcome outcome, Vector3 dart, out Vector3 contact)
+        {
+            contact = Vector3.zero;
             for (int i = 0; i < slots.Length; i++)
             {
                 Slot slot = slots[i];
@@ -305,15 +348,22 @@ namespace Squadra
 
                 if (outcome.Result == DodgeResult.Hit)
                 {
-                    // The shot along the line the Dart was on stops there and bursts: a bar, the whole of it.
-                    Vector3 on = DodgeLanes.Across(DodgeLanes.Direction(outcome.Incoming.Lane), dart);
+                    // The shot along the line the Dart was on stops there and bursts. It strikes where its own line
+                    // meets the shield, off to a side if the Dart was on the move. Of a bar the shield takes only what
+                    // runs into it: the ends above and below fly on.
+                    Vector3 direction = DodgeLanes.Direction(outcome.Incoming.Lane);
+                    Vector3 on = DodgeLanes.Across(direction, dart);
                     slot.StruckBolt = Nearest(slot, on);
+                    contact = shield.Contact(slot.StruckBolt >= 0 ? slot.Lines[slot.StruckBolt] : on, direction);
+                    // Kept on the shield, which the hit is about to knock and roll.
+                    slot.Contact = Quaternion.Inverse(shield.Root.localRotation) * (contact - shield.Root.localPosition);
                     if (slot.IsBar)
                     {
                         slot.Bar.gameObject.SetActive(false);
                         slot.BarHalo.gameObject.SetActive(false);
-                        for (int b = 0; b < slot.BoltCount; b++)
-                            slot.Tails[b].gameObject.SetActive(false);
+                        slot.CutFrom = slot.CutTo = contact.y;
+                        slot.CutAt = slot.Reach;
+                        slot.EmberStarted = false;
                     }
                     else if (slot.StruckBolt >= 0)
                     {
@@ -331,6 +381,21 @@ namespace Squadra
             return false;
         }
 
+        /// <summary>
+        /// Whatever is still on its way is called off at the moment <paramref name="at"/>: it stops where it is, its
+        /// lasers go dark and it goes out. What has reached the Dart already plays out as it would.
+        /// </summary>
+        public void CallOff(double at)
+        {
+            foreach (Slot slot in slots)
+            {
+                if (slot.Incoming == null || slot.Resolved) continue;
+
+                slot.CalledOff = at;
+                for (int b = 0; b < MaxBolts; b++) slot.Lasers[b].gameObject.SetActive(false);
+            }
+        }
+
         /// <summary>Draws what is on its way at the moment <paramref name="time"/>, the Dart drawn at <paramref name="dart"/>.</summary>
         public void Show(double time, Vector3 dart)
         {
@@ -343,7 +408,10 @@ namespace Squadra
         void ShowSlot(Slot slot, Vector3 dart)
         {
             Incoming incoming = slot.Incoming;
-            float distance = (float)incoming.DistanceAt(now);
+            bool calledOff = now >= slot.CalledOff;
+            float distance = (float)incoming.DistanceAt(calledOff ? slot.CalledOff : now);
+            // The ends of a bar whose middle the shield took fly on at the bar's own speed, to be seen passing.
+            bool cut = slot.IsBar && slot.Resolved && slot.Result == DodgeResult.Hit;
 
             // Past the Dart, whatever flies on speeds up and keeps going until it is well off screen, shrinking
             // away over the last of the way.
@@ -353,11 +421,16 @@ namespace Squadra
             // it reaches the Dart on time all the same.
             float boost = slot.Pace;
             float fade = 1f;
-            if (distance >= 0f) distance *= slot.Pace;
+            // Its way ends with its nose on the shield, wherever the Dart's move has taken it and however it is turned,
+            // stretching or shortening with the move as it comes. An Orb comes through to the Dart itself.
+            Vector3 direction = DodgeLanes.Direction(incoming.Lane);
+            if (incoming.IsThreat && !slot.Resolved)
+                slot.Reach = Mathf.Min(Vector3.Dot(shield.Contact(dart, direction), direction) + boltLength * 0.5f, slot.From);
+            if (distance >= 0f) distance = slot.Reach + distance * slot.Pace * (1f - slot.Reach / Mathf.Max(0.01f, slot.From));
             else
             {
-                boost = flyOnSpeedUp;
-                distance *= flyOnSpeedUp;
+                boost = cut ? 1f : flyOnSpeedUp;
+                distance = slot.Reach + distance * boost;
                 float reach = incoming.Lane == DodgeLane.Below ? Mathf.Min(flyOnDistance, chase.Offset.y * 0.75f)
                     : incoming.Lane == DodgeLane.Front ? Mathf.Min(flyOnDistance, -chase.Offset.z * 0.75f)
                     : flyOnDistance;
@@ -365,13 +438,13 @@ namespace Squadra
                 fade = Mathf.Clamp01((reach + distance) / shrink);
             }
 
-            Vector3 direction = DodgeLanes.Direction(incoming.Lane);
             slot.Root.localPosition = direction * distance;
             // An Orb meets the Dart wherever a move along its line has taken it, as a move along its line still
             // catches it: its way stretches or shortens with the Dart's own move, so it never flies through the
             // Dart to the middle and jumps back once caught.
             if (!incoming.IsThreat)
                 slot.Root.localPosition += direction * Vector3.Dot(dart, direction);
+            if (calledOff) fade = 1f - Mathf.Clamp01((float)(now - slot.CalledOff) / CallOffSeconds);
             bool done = fade <= 0f;
 
             // Not out of its drone's gun yet: unseen, and shedding nothing.
@@ -405,10 +478,11 @@ namespace Squadra
 
                 slot.Bar.localScale = BarScale(fade);
                 slot.BarHalo.localScale = BarHaloScale(fade);
+                if (cut) ShowTips(slot, direction, distance, fade);
                 ShowHalos(slot);
                 if (unseen) slot.EmberStarted = false;
                 else ShedEmbers(slot);
-                if (!slot.Resolved) ShowLasers(slot);
+                if (!slot.Resolved && !calledOff) ShowLasers(slot);
             }
 
             // The light brightens as the threat nears, so it glints on the hull as it passes, and fades with it.
@@ -417,10 +491,13 @@ namespace Squadra
 
             if (slot.Resolved && slot.Result == DodgeResult.Hit)
             {
+                // The shield took the shot, and lights the hull from where it struck: its light goes no farther.
+                slot.Glow.intensity = 0f;
+
                 // A soft ball of light, white-hot at first, swelling and cooling as it fades.
                 float t = (float)((now - incoming.CrossingTime) / burstSeconds);
-                slot.Burst.localPosition = dart + DodgeLanes.Direction(incoming.Lane) * (boltRadius * 2f);
-                slot.Burst.localScale = Vector3.one * (burstRadius * 2f * (0.35f + 0.65f * Mathf.Sqrt(Mathf.Clamp01(t))));
+                slot.Burst.localPosition = shield.Root.localPosition + shield.Root.localRotation * slot.Contact;
+                slot.Burst.localScale = Vector3.one * (burstRadius * 2f * ShieldStrength.Size(StrengthOf(incoming)) * (0.35f + 0.65f * Mathf.Sqrt(Mathf.Clamp01(t))));
                 float left = Mathf.Clamp01(1f - t);
                 beams.ShowGlow(slot.BurstRenderer, Color.Lerp(hitColor, boltColor * 1.5f, left * left) * (left * left));
                 if (t >= 1f) slot.Burst.gameObject.SetActive(false);
@@ -437,10 +514,7 @@ namespace Squadra
         // The glow round a threat's bolts or bar flickers, as plasma does; each threat flickers out of step.
         void ShowHalos(Slot slot)
         {
-            float phase = (float)(slot.Incoming.LaunchTime * 7.3d);
-            float flicker = 0.82f + 0.12f * Mathf.Sin((float)(now * haloFlicker * Mathf.PI * 2d) + phase)
-                + 0.06f * Mathf.Sin((float)(now * haloFlicker * 4.7d) + phase * 2f);
-            Color color = haloColor * flicker;
+            Color color = haloColor * Flicker(slot);
             if (slot.IsBar)
             {
                 beams.ShowGlow(slot.BarHaloRenderer, color);
@@ -452,19 +526,104 @@ namespace Squadra
                     beams.ShowGlow(slot.HaloRenderers[b], color);
         }
 
+        float Flicker(Slot slot)
+        {
+            float phase = (float)(slot.Incoming.LaunchTime * 7.3d);
+            return 0.82f + 0.12f * Mathf.Sin((float)(now * haloFlicker * Mathf.PI * 2d) + phase)
+                + 0.06f * Mathf.Sin((float)(now * haloFlicker * 4.7d) + phase * 2f);
+        }
+
         // Each shot sheds embers along the way it flew since the last frame; the one that struck sheds no more.
         void ShedEmbers(Slot slot)
         {
             if (effects == null) return;
 
             bool struck = slot.Resolved && slot.Result == DodgeResult.Hit;
+            if (struck && slot.IsBar)
+            {
+                ShedTipEmbers(slot);
+                return;
+            }
+
             Quaternion toRoot = Quaternion.Inverse(slot.Root.localRotation);
             for (int b = 0; b < slot.BoltCount; b++)
             {
                 Vector3 at = slot.Root.TransformPoint(toRoot * slot.Lines[b]);
-                bool gone = struck && (slot.IsBar || b == slot.StruckBolt);
+                bool gone = struck && b == slot.StruckBolt;
                 if (slot.EmberStarted && !gone) effects.Embers(slot.EmberFrom[b], at, ref slot.EmberDue[b]);
                 slot.EmberFrom[b] = at;
+            }
+
+            slot.EmberStarted = true;
+        }
+
+        // ------------------------------------------------------------------ a bar's ends
+
+        // A bar that ran into the shield: the shield takes what runs into it, a gap that opens as the bar slides along
+        // it from its nose to its widest and never closes again, and the ends above and below fly on.
+        void ShowTips(Slot slot, Vector3 direction, float distance, float fade)
+        {
+            for (int i = 1; i <= CutSteps; i++)
+            {
+                Vector3 at = direction * Mathf.Lerp(slot.CutAt, distance, (float)i / CutSteps);
+                if (!shield.Span(at, Vector3.up, out float from, out float to)) continue;
+                slot.CutFrom = Mathf.Min(slot.CutFrom, from);
+                slot.CutTo = Mathf.Max(slot.CutTo, to);
+            }
+
+            slot.CutAt = distance;
+            // They thin out once past the Dart, so what flies on between it and the camera doesn't hide it.
+            float thin = Mathf.Lerp(1f, 0.22f, Mathf.Clamp01(-distance / 1.1f));
+            float half = (float)tuning.LiftTravel + boltRadius * barThickness;
+            float hot = Mathf.Exp(-(float)(now - slot.Incoming.CrossingTime) / 0.25f);
+            ShowTip(slot, slot.Tips[0], slot.CutTo, half, slot.CutTo, fade, thin, hot);
+            ShowTip(slot, slot.Tips[1], -half, slot.CutFrom, slot.CutFrom, fade, thin, hot);
+        }
+
+        // The piece from one height to another, burned off at <paramref name="end"/>; gone when nothing is left of it.
+        void ShowTip(Slot slot, BarTip tip, float from, float to, float end, float fade, float thin, float hot)
+        {
+            float half = (to - from) * 0.5f;
+            bool shown = half > boltRadius && fade > 0f;
+            tip.Body.gameObject.SetActive(shown);
+            tip.Halo.gameObject.SetActive(shown);
+            tip.End.gameObject.SetActive(shown);
+            if (!shown) return;
+
+            var middle = new Vector3(0f, (from + to) * 0.5f, 0f);
+            float diameter = boltRadius * 2f * barThickness * fade * thin;
+            tip.Body.localPosition = middle;
+            tip.Body.localScale = new Vector3(diameter, half * fade, diameter);
+            float glow = diameter * haloWidth * 0.6f;
+            tip.Halo.localPosition = middle;
+            tip.Halo.localScale = new Vector3(glow, half * fade, glow);
+            beams.ShowGlow(tip.HaloRenderer, haloColor * Flicker(slot));
+
+            // The burned end glows white-hot and cools into the bar.
+            tip.End.localPosition = new Vector3(0f, middle.y + (end - middle.y) * fade, 0f);
+            tip.End.localScale = Vector3.one * (boltRadius * (2.2f + 3f * hot) * fade * thin);
+            beams.ShowGlow(tip.EndRenderer, Color.Lerp(haloColor * 1.5f, hitColor, hot));
+        }
+
+        void HideTips(Slot slot)
+        {
+            foreach (BarTip tip in slot.Tips)
+            {
+                tip.Body.gameObject.SetActive(false);
+                tip.Halo.gameObject.SetActive(false);
+                tip.End.gameObject.SetActive(false);
+            }
+        }
+
+        // The burned ends shed embers as they fly on.
+        void ShedTipEmbers(Slot slot)
+        {
+            for (int t = 0; t < slot.Tips.Length; t++)
+            {
+                Vector3 at = slot.Tips[t].End.position;
+                if (slot.EmberStarted && slot.Tips[t].End.gameObject.activeSelf)
+                    effects.Embers(slot.EmberFrom[t], at, ref slot.EmberDue[t]);
+                slot.EmberFrom[t] = at;
             }
 
             slot.EmberStarted = true;
@@ -591,6 +750,9 @@ namespace Squadra
             slot.BarHaloRenderer = Part("Bar Glow", root, capsule, haloMaterial, Vector3.zero, Quaternion.identity, Vector3.one);
             slot.BarHalo = slot.BarHaloRenderer.transform;
             slot.BarHalo.gameObject.SetActive(false);
+            for (int t = 0; t < slot.Tips.Length; t++)
+                slot.Tips[t] = BuildTip(t, root, capsule, sphere);
+            HideTips(slot);
 
             var glow = new GameObject("Light").AddComponent<Light>();
             glow.transform.SetParent(root, false);
@@ -618,6 +780,22 @@ namespace Squadra
             slot.Burst.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
             return slot;
+        }
+
+        BarTip BuildTip(int index, Transform root, Mesh capsule, Mesh sphere)
+        {
+            var tip = new BarTip
+            {
+                BodyRenderer = Part("Bar Tip " + index, root, capsule, boltMaterial, Vector3.zero, Quaternion.identity, Vector3.one),
+                HaloRenderer = Part("Bar Tip Glow " + index, root, capsule, haloMaterial, Vector3.zero, Quaternion.identity, Vector3.one),
+                EndRenderer = Part("Bar Tip End " + index, root, sphere, haloMaterial, Vector3.zero, Quaternion.identity, Vector3.one),
+            };
+            tip.Body = tip.BodyRenderer.transform;
+            tip.Halo = tip.HaloRenderer.transform;
+            tip.End = tip.EndRenderer.transform;
+            block.SetColor(BaseColorId, boltColor);
+            tip.BodyRenderer.SetPropertyBlock(block);
+            return tip;
         }
 
         static Renderer Part(string name, Transform parent, Mesh mesh, Material material, Vector3 position,

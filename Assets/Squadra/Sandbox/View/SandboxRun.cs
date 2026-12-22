@@ -299,6 +299,8 @@ namespace Squadra
             ResetSetup();
         }
 
+        float IPausableRun.PlayOut() => 0f;
+
         // ------------------------------------------------------------------ leaving
 
         /// <summary>The pause menu's quit confirmation: a sandbox run is thrown away, wherever the player goes.</summary>

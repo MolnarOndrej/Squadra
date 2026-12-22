@@ -1,12 +1,17 @@
 namespace Squadra.DodgePractice
 {
-    /// <summary>How one bolt, salvo or incoming Orb ended, and what it earned. Each gets exactly one.</summary>
+    /// <summary>
+    /// How one bolt, salvo or incoming Orb ended, and what it earned. Each that reaches the Dart gets exactly one; those
+    /// still on their way as the shield breaks are called off and get none.
+    /// </summary>
     public readonly struct DodgeOutcome
     {
         public DodgeOutcome(Incoming incoming, DodgeResult result, int xp, int streak, int milestone = 0,
-            bool newBest = false, bool rushCleared = false)
+            bool newBest = false, bool rushCleared = false, int shieldEnergy = DodgeTuning.FullShield, bool brokeShield = false)
         {
             RushCleared = rushCleared;
+            ShieldEnergy = shieldEnergy;
+            BrokeShield = brokeShield;
             Incoming = incoming;
             Result = result;
             Xp = xp;
@@ -42,6 +47,12 @@ namespace Squadra.DodgePractice
         /// it earned the rush's experience too.
         /// </summary>
         public bool RushCleared { get; }
+
+        /// <summary>The shield's energy after it, in percent: a hit takes some.</summary>
+        public int ShieldEnergy { get; }
+
+        /// <summary>True for the hit that took the last of the shield's energy: it ended the run.</summary>
+        public bool BrokeShield { get; }
 
         /// <summary>True when it earned an Orb: a last-call dodge or a caught Orb.</summary>
         public bool EarnedOrb => Result == DodgeResult.LastCallDodged || Result == DodgeResult.Caught;

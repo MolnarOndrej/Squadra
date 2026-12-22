@@ -12,7 +12,7 @@ namespace Squadra.DodgePractice
         /// </summary>
         LastCallDodged,
 
-        /// <summary>A bolt or a salvo hit the Dart: nothing earned, the streak and the pace start over.</summary>
+        /// <summary>A bolt or a salvo hit the Dart: nothing earned, the streak and the pace start over, and the shield loses energy.</summary>
         Hit,
 
         /// <summary>An incoming Orb reached the Dart while it was centered: an Orb. The streak is left alone.</summary>

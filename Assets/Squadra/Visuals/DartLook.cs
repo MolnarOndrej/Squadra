@@ -80,7 +80,7 @@ namespace Squadra
         [Tooltip("The positioning thrusters' vanes underneath, as on top.")]
         [SerializeField] Material thrusterVanesUnder;
 
-        [Tooltip("The exhaust's particles, the thrusters' streaks and flashes and the engine's stream: an additive "
+        [Tooltip("The exhaust's particles, the thrusters' streaks and the engine's stream: an additive "
             + "particle material, which each part tints.")]
         [SerializeField] Material exhaust;
 
@@ -270,8 +270,8 @@ namespace Squadra
         [Range(0f, 1f)]
         [SerializeField] float jetStreaksFrom = 0.08f;
 
-        [Tooltip("How hard a jet must fire, from 0 to 1, to light: rising past it flashes the port and throws the "
-            + "lighting streaks.")]
+        [Tooltip("How hard a jet must fire, from 0 to 1, to light: rising past it throws the lighting "
+            + "streaks.")]
         [Range(0f, 1f)]
         [SerializeField] float jetLightsAt = 0.15f;
 
@@ -296,25 +296,13 @@ namespace Squadra
         [Min(0f)]
         [SerializeField] float jetStreakBrightness = 2.2f;
 
-        [Tooltip("How much of the Dart's own motion a jet's streaks and flashes keep: the less, the more they trail.")]
+        [Tooltip("How much of the Dart's own motion a jet's streaks keep: the less, the more they trail.")]
         [Range(0f, 1f)]
         [SerializeField] float jetKeepsMotion = 0.5f;
 
-        [Tooltip("How fast a jet's streaks and flashes drift back along the Dart, in Dart lengths per second.")]
+        [Tooltip("How fast a jet's streaks drift back along the Dart, in Dart lengths per second.")]
         [Min(0f)]
         [SerializeField] float jetDrift = 1.5f;
-
-        [Tooltip("How big the flash at a port is as its jet lights, in Dart lengths; it swells as it fades.")]
-        [Min(0f)]
-        [SerializeField] float flashSize = 0.055f;
-
-        [Tooltip("How long the flash at a port lasts, in seconds.")]
-        [Min(0.001f)]
-        [SerializeField] float flashSeconds = 0.06f;
-
-        [Tooltip("How bright the flash at a port burns.")]
-        [Min(0f)]
-        [SerializeField] float flashBrightness = 2.5f;
 
         [Tooltip("Hot sparks the main engine throws out a second while it pushes; fewer as its flame is shorter.")]
         [Min(0f)]
@@ -484,12 +472,6 @@ namespace Squadra
         public float JetKeepsMotion => jetKeepsMotion;
 
         public float JetDrift => jetDrift;
-
-        public float FlashSize => flashSize;
-
-        public float FlashSeconds => flashSeconds;
-
-        public float FlashBrightness => flashBrightness;
 
         public float SparksPerSecond => sparksPerSecond;
 

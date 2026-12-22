@@ -522,7 +522,8 @@ namespace Squadra.Tests
         [Test]
         public void Every_launch_has_exactly_one_outcome_and_every_Orb_one_bonus()
         {
-            DodgeDriver driver = Driver(
+            // A shield that hits cost nothing, as a third of the launches hit.
+            var driver = new DodgeDriver(new DodgeTuning { BoltDrain = 0, BarDrain = 0 },
                 ScriptedLaunches.Bolt(DodgeLane.Left), ScriptedLaunches.Orb(DodgeLane.Front),
                 ScriptedLaunches.Salvo(DodgeLane.Front, DodgeSpot.Right), ScriptedLaunches.Bar(), ScriptedLaunches.Bolt(DodgeLane.Below),
                 ScriptedLaunches.Salvo(DodgeLane.Right, DodgeSpot.Down));
@@ -555,6 +556,7 @@ namespace Squadra.Tests
             Assert.AreEqual(orbs, driver.Run.Orbs);
             Assert.AreEqual(orbs, driver.Run.Progress.ChallengeCredits);
             Assert.AreEqual(driver.XpEarned, Sum(driver.Outcomes));
+            Assert.AreEqual(driver.XpEarned, driver.Run.Xp);
         }
 
         static int Sum(List<DodgeOutcome> outcomes)

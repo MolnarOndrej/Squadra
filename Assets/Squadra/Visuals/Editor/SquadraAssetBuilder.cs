@@ -73,6 +73,12 @@ namespace Squadra.EditorTools
             return materials;
         }
 
+        /// <summary>The energy shield's material, created with its shader's own look when it is missing.</summary>
+        public static Material EnsureShieldMaterial()
+        {
+            return EnsureMaterial(MaterialFolder, "EnergyShield", "Squadra/EnergyShield", null);
+        }
+
         // The Darts were drawn with the dot material until they had one of their own, so the first Dart
         // material starts as a copy of it, edits included. Any material in the folder will do.
         static void EnsureDartMaterial(Material dot)

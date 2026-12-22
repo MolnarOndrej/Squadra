@@ -6,7 +6,7 @@ namespace Squadra
 {
     /// <summary>
     /// Dodge Practice's heads-up display: the run's streak and Orbs, the Dodge level with its progress to the next,
-    /// the practice challenge, beside each lane the keys that escape the threat coming down it or the call to
+    /// the practice challenge, how much energy the Dart's shield has left, beside each lane the keys that escape the threat coming down it or the call to
     /// stay centered for an Orb, and what each outcome earned. The lane hints are help for learning: from a long enough streak on they stay
     /// hidden, until a hit brings them back. The controls, drawn as keys, show at the bottom when practice starts
     /// and for a moment after each hit. An Orb flies from the Dart, where it was earned by a last-call dodge or a
@@ -36,6 +36,14 @@ namespace Squadra
         const string MilestoneBestClass = "dodge-milestone--best";
         const string MilestoneRushClass = "dodge-milestone--rush";
         const string MilestoneLevelClass = "dodge-milestone--level";
+        const string MilestoneDownClass = "dodge-milestone--down";
+        const string ShieldLowClass = "dodge-meter--low";
+        const string ShieldCriticalClass = "dodge-meter--critical";
+        const string OrderOnClass = "dodge-order--on";
+
+        // From this much of the shield's energy down, in percent, its meter warns, and then warns harder.
+        const int LowShield = 50;
+        const int CriticalShield = 25;
 
         [SerializeField] UIDocument document;
         [Tooltip("Seconds an earned Orb takes to fly to the counter.")]
@@ -91,6 +99,10 @@ namespace Squadra
         Label challengeLabel;
         VisualElement challengeMeter;
         VisualElement challengeFill;
+        Label shieldLabel;
+        VisualElement shieldMeter;
+        VisualElement shieldFill;
+        Label order;
         Label feedback;
         VisualElement flash;
         VisualElement controls;
@@ -100,6 +112,7 @@ namespace Squadra
         int shownLevel = -1;
         int shownXp = -1;
         int shownCredits = -1;
+        int shownShield = -1;
         float feedbackAge = float.PositiveInfinity;
         float flashAge = float.PositiveInfinity;
         float pulseAge = float.PositiveInfinity;
@@ -161,6 +174,10 @@ namespace Squadra
             challengeLabel = root.Q<Label>("challengeLabel");
             challengeMeter = root.Q("challengeMeter");
             challengeFill = root.Q("challengeFill");
+            shieldLabel = root.Q<Label>("shieldLabel");
+            shieldMeter = root.Q("shieldMeter");
+            shieldFill = root.Q("shieldFill");
+            order = root.Q<Label>("order");
             feedback = root.Q<Label>("feedback");
             flash = root.Q("flash");
             controls = root.Q("controls");
@@ -208,11 +225,18 @@ namespace Squadra
                     Fly(stage.DartPoint);
                     break;
                 case DodgeResult.Hit:
-                    Say("Hit! Streak reset", "dodge-feedback--hit");
                     milestoneAge = float.PositiveInfinity;
                     milestone?.RemoveFromClassList(MilestoneOnClass);
                     flashAge = 0f;
                     flash.AddToClassList(FlashOnClass);
+                    if (outcome.BrokeShield)
+                    {
+                        RunOver();
+                        CallOut("Shield down", MilestoneDownClass);
+                        break;
+                    }
+
+                    Say("Hit! Streak reset", "dodge-feedback--hit");
                     controlsAge = 0f;
                     controlsShownFor = controlsAfterHit;
                     controls?.AddToClassList(ControlsOnClass);
@@ -249,6 +273,36 @@ namespace Squadra
             CallOut(string.IsNullOrEmpty(orbitPoint) ? "Level " + level : "Level " + level + " \u00B7 " + orbitPoint, MilestoneLevelClass);
         }
 
+        /// <summary>
+        /// The run is over: what the display was still saying and showing about flying it would be in the way of how it ends.
+        /// </summary>
+        public void RunOver()
+        {
+            feedback?.RemoveFromClassList(FeedbackOnClass);
+            controls?.RemoveFromClassList(ControlsOnClass);
+        }
+
+        /// <summary>Takes the whole display off the screen, for good: there is no run to show.</summary>
+        public void Hide()
+        {
+            if (root != null) root.style.display = DisplayStyle.None;
+        }
+
+        /// <summary>The order to abort practice, shown while it is spoken.</summary>
+        public void ShowOrder(string text)
+        {
+            if (order == null) return;
+
+            order.text = text;
+            order.AddToClassList(OrderOnClass);
+        }
+
+        /// <summary>Takes the order off the screen.</summary>
+        public void HideOrder()
+        {
+            order?.RemoveFromClassList(OrderOnClass);
+        }
+
         void CallOut(string text, string look)
         {
             if (milestone == null) return;
@@ -257,6 +311,7 @@ namespace Squadra
             milestone.EnableInClassList(MilestoneBestClass, look == MilestoneBestClass);
             milestone.EnableInClassList(MilestoneRushClass, look == MilestoneRushClass);
             milestone.EnableInClassList(MilestoneLevelClass, look == MilestoneLevelClass);
+            milestone.EnableInClassList(MilestoneDownClass, look == MilestoneDownClass);
             milestone.AddToClassList(MilestoneOnClass);
             milestoneAge = 0f;
         }
@@ -393,6 +448,16 @@ namespace Squadra
                 levelLabel.text = "Dodge level " + level.Number;
                 xpLabel.text = level.IsLast ? level.CurrentXp + " XP" : level.CurrentXp + " / " + level.XpNeededToNextLevel + " XP";
                 xpFill.style.width = Length.Percent((float)(level.Progress * 100d));
+            }
+
+            int energy = run.ShieldEnergy;
+            if (energy != shownShield && shieldLabel != null)
+            {
+                shownShield = energy;
+                shieldLabel.text = energy + "%";
+                shieldFill.style.width = Length.Percent(energy);
+                shieldMeter.EnableInClassList(ShieldLowClass, energy <= LowShield && energy > CriticalShield);
+                shieldMeter.EnableInClassList(ShieldCriticalClass, energy <= CriticalShield);
             }
 
             if (progress.ChallengeCredits != shownCredits)

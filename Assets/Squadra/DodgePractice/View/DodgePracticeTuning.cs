@@ -5,7 +5,8 @@ namespace Squadra
 {
     /// <summary>
     /// The drill's tuning as the author edits it in the Inspector: the pulse and the spots it reaches, the cue and
-    /// the last call, the pace and its waves, salvos, bars, crossfires, incoming Orbs, rewards and the streak's milestones. Distances are in Dart lengths and speeds in Dart lengths
+    /// the last call, the pace and its waves, salvos, bars, crossfires, incoming Orbs, what hits take from the shield,
+    /// how long a failed run grounds the player, rewards and the streak's milestones. Distances are in Dart lengths and speeds in Dart lengths
     /// per second. A run reads it when it starts, so an edit made while playing applies from the next entry into
     /// practice; an asset edited in Play Mode keeps the edit.
     /// </summary>
@@ -79,6 +80,18 @@ namespace Squadra
         [Tooltip("Seconds a drone flies to its lane, from another or into the drill, or out of the drill.")]
         [SerializeField] float droneMoveSeconds = 1.2f;
 
+        [Header("Shield")]
+        [Tooltip("How much of the shield a bolt or a salvo takes as it hits, in percent of a whole shield. The run ends "
+            + "once nothing is left; 0 here and for the wide ray makes the drill endless.")]
+        [SerializeField, Range(0, 100)] int boltDrain = 10;
+        [Tooltip("How much of the shield a wide ray takes as it hits, in percent of a whole shield.")]
+        [SerializeField, Range(0, 100)] int barDrain = 25;
+
+        [Header("Failing")]
+        [Tooltip("Seconds the player is grounded once a run has failed, before practice can be repeated; 0 lets it be "
+            + "repeated at once.")]
+        [SerializeField] float groundedSeconds = 300f;
+
         [Header("Salvos, Orbs and rewards")]
         [Tooltip("The chance that a threat is a salvo, with one way out, rather than a bolt.")]
         [SerializeField, Range(0f, 1f)] float salvoChance = 0.35f;
@@ -145,6 +158,9 @@ namespace Squadra
                 DroneStreaks = droneStreaks != null ? (int[])droneStreaks.Clone() : null,
                 DroneVolleys = droneVolleys,
                 DroneMoveSeconds = droneMoveSeconds,
+                BoltDrain = boltDrain,
+                BarDrain = barDrain,
+                GroundedSeconds = groundedSeconds,
                 CrossfireChance = crossfireChance,
                 CrossfireFromStreak = crossfireFromStreak,
                 SalvoChance = salvoChance,

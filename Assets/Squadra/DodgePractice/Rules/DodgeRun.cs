@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace Squadra.DodgePractice
 {
     /// <summary>
-    /// One run of dodge practice: an endless drill that keeps the Dart in the middle while bolts, salvos and, now
-    /// and then, Orbs approach along four lanes. A fresh press of a direction starts a pulse: the Dart moves to
+    /// One run of dodge practice: a drill that lasts as long as the Dart's shield, keeping the Dart in the middle while
+    /// bolts, salvos and, now and then, Orbs approach along four lanes. A fresh press of a direction starts a pulse: the Dart moves to
     /// the manoeuvre's spot and back to the middle on its own, whether the key is held or not, and a held key
     /// never repeats it. One pulse counts at a time. A new one can start once the one under way is back below the
     /// reach amount, where it already counts as centered, and cuts the rest of its return short; a press a little
@@ -21,6 +21,11 @@ namespace Squadra.DodgePractice
     /// together, but never so close that one asks for a response before the latest valid response to the one
     /// before could have returned the Dart to the middle.
     ///
+    /// Every hit takes energy from the shield, a bar more than a bolt, and nothing gives it back within a run. The hit
+    /// that takes the last of it breaks the shield and ends the run there and then: whatever is still on its way is
+    /// called off without an outcome, nothing more is launched and no press starts a move. Time still passes, for what
+    /// is shown to play out.
+    ///
     /// With waves on, the pace alternates a calm stretch, launches a little further apart than the streak's pace,
     /// and a rush, closer together and faster, that sends threats only. A rush is cleared, for its own experience,
     /// when its last threat reaches the Dart and none of its threats has hit; a hit ends a rush at once and starts a
@@ -35,7 +40,7 @@ namespace Squadra.DodgePractice
     /// Time only moves through <see cref="Advance"/> and <see cref="AdvanceTo"/>, and every event is taken at its
     /// own moment, so one large step gives the same outcomes as many small ones. Within one moment, outcomes come
     /// before launches. Experience and challenge credit go to the session's <see cref="DodgeProgress"/>; the
-    /// streak and the run's Orbs belong to the run.
+    /// streak, the run's Orbs and how much experience it earned belong to the run.
     /// </summary>
     public sealed class DodgeRun
     {
@@ -91,8 +96,23 @@ namespace Squadra.DodgePractice
         /// <summary>The run's streak: one for each safe dodge, two for a last-call dodge, back to zero on a hit.</summary>
         public int Streak { get; private set; }
 
+        /// <summary>The longest the run's streak has been.</summary>
+        public int LongestStreak { get; private set; }
+
         /// <summary>The Orbs earned in this run.</summary>
         public int Orbs { get; private set; }
+
+        /// <summary>The dodge experience earned in this run, all of which the session's progress has taken in.</summary>
+        public int Xp { get; private set; }
+
+        /// <summary>The shield's energy, in percent: whole at the start, less with every hit.</summary>
+        public int ShieldEnergy { get; private set; } = DodgeTuning.FullShield;
+
+        /// <summary>
+        /// True once a hit has taken the last of the shield's energy, or the player has left (<see cref="Leave"/>): the run
+        /// has ended.
+        /// </summary>
+        public bool Over { get; private set; }
 
         /// <summary>The Dodge level of the session's experience.</summary>
         public DodgeLevel Level => progress.CurrentLevel;
@@ -115,10 +135,16 @@ namespace Squadra.DodgePractice
         // The pace comes in waves once the session's Dodge level has reached the tuning's level for rushes.
         bool Waves => tuning.HasWaves && progress.Level >= tuning.RushFromLevel;
 
-        /// <summary>When the next launch is planned; a launch can be held back so it never crowds the one before.</summary>
+        /// <summary>
+        /// When the next launch is planned, never once the run is over; a launch can be held back so it never crowds the
+        /// one before.
+        /// </summary>
         public double NextLaunch => nextLaunch;
 
-        /// <summary>Bolts, salvos and Orbs on their way, in launch order. Each leaves the list once it reaches the Dart.</summary>
+        /// <summary>
+        /// Bolts, salvos and Orbs on their way, in launch order. Each leaves the list once it reaches the Dart, and all
+        /// of them as the run ends.
+        /// </summary>
         public IReadOnlyList<Incoming> InFlight => inFlight;
 
         /// <summary>
@@ -141,7 +167,7 @@ namespace Squadra.DodgePractice
 
         /// <summary>
         /// Raised when a fresh press will never start its pulse: made too early in the pulse under way to wait for
-        /// it, or replaced while waiting by a later press.
+        /// it, replaced while waiting by a later press, or still waiting as the run ends.
         /// </summary>
         public event Action<DodgeManoeuvre> PressDropped;
 
@@ -167,7 +193,7 @@ namespace Squadra.DodgePractice
         /// does anything. It starts a pulse at once when none is under way or the one under way is free to be cut
         /// short; it waits when that moment is no more than the press buffer away, replacing any press already
         /// waiting; otherwise it is dropped. A pulse that starts in a threat's last call, toward a spot it leaves
-        /// open, qualifies it for an Orb, however long its press waited.
+        /// open, qualifies it for an Orb, however long its press waited. Once the run is over it only counts as held.
         /// </summary>
         public void Press(DodgeKey key)
         {
@@ -176,7 +202,7 @@ namespace Squadra.DodgePractice
 
             bool fresh = !DirectionHeld(manoeuvre);
             held[(int)key] = true;
-            if (!fresh) return;
+            if (!fresh || Over) return;
 
             if (!PulseActiveAt(Time) || Time >= FreeAt)
             {
@@ -282,7 +308,7 @@ namespace Squadra.DodgePractice
                 double crossing = next != null ? next.CrossingTime : double.PositiveInfinity;
                 double start = hasWaiting ? FreeAt : double.PositiveInfinity;
                 double moment = Math.Min(start, Math.Min(crossing, nextLaunch));
-                if (moment > time) break;
+                if (moment > time || double.IsPositiveInfinity(moment)) break; // nothing is to come once the run is over
 
                 Time = Math.Max(Time, moment);
                 if (start <= crossing && start <= nextLaunch)
@@ -445,6 +471,7 @@ namespace Squadra.DodgePractice
             incoming.Resolved = true;
             DartPose pose = PoseAt(incoming.CrossingTime);
             int streakBefore = Streak;
+            bool brokeShield = false;
 
             DodgeResult result;
             int xp = 0;
@@ -464,6 +491,8 @@ namespace Squadra.DodgePractice
                 nextLaunch = Math.Max(Time, lastLaunch + tuning.StartGap);
                 launchFloor = nextLaunch;
                 EndWave(incoming);
+                ShieldEnergy = Math.Max(0, ShieldEnergy - tuning.DrainOf(incoming.Kind));
+                brokeShield = ShieldEnergy == 0;
             }
             else
             {
@@ -489,11 +518,14 @@ namespace Squadra.DodgePractice
                 xp += tuning.RushXp;
             }
 
+            Xp += xp;
+
             int milestone = 0;
             bool newBest = false;
             if (Streak > streakBefore)
             {
                 progress.RecordStreak(Streak);
+                LongestStreak = Math.Max(LongestStreak, Streak);
 
                 // The highest milestone this outcome's streak reached or stepped over.
                 int every = tuning.StreakMilestone;
@@ -503,12 +535,44 @@ namespace Squadra.DodgePractice
                 beatBest |= newBest;
             }
 
-            // The drones follow the outcome: those free to move or leave go now, and the level and streak may bring
-            // or send away some. A launch waiting for a drone looks again at when one is ready.
-            drones.Settle(Time, tuning.DronesAt(progress.Level, Streak));
-            if (waitingForDrone) nextLaunch = WhenDroneReady();
+            if (brokeShield) End();
+            else
+            {
+                // The drones follow the outcome: those free to move or leave go now, and the level and streak may bring
+                // or send away some. A launch waiting for a drone looks again at when one is ready.
+                drones.Settle(Time, tuning.DronesAt(progress.Level, Streak));
+                if (waitingForDrone) nextLaunch = WhenDroneReady();
+            }
 
-            Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak, milestone, newBest, rushCleared));
+            Resolved?.Invoke(new DodgeOutcome(incoming, result, xp, Streak, milestone, newBest, rushCleared,
+                ShieldEnergy, brokeShield));
+        }
+
+        /// <summary>
+        /// The player leaves the drill now, whatever the shield still holds: the run is over, and nothing more is launched
+        /// or reaches the Dart. What it earned stays. Once the run is over it changes nothing.
+        /// </summary>
+        public void Leave()
+        {
+            if (!Over) End();
+        }
+
+        // The shield is gone or the player is, so nothing may reach the Dart any more: the drones hold their lanes and
+        // their fire, what they sent is called off, a crossfire's other threat arriving at this same moment included, and
+        // the move under way, if any, is the last.
+        void End()
+        {
+            Over = true;
+            rushing = false;
+            inFlight.Clear();
+            hasPending = false;
+            waitingForDrone = false;
+            nextLaunch = double.PositiveInfinity;
+            launchFloor = nextLaunch;
+            if (!hasWaiting) return;
+
+            hasWaiting = false;
+            PressDropped?.Invoke(waiting);
         }
 
         int EarnOrb()

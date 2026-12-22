@@ -53,7 +53,7 @@ LightmapSettings:
     m_EnableBakedLightmaps: 0
     m_EnableRealtimeLightmaps: 0
   m_LightmapEditorSettings:
-    serializedVersion: 12
+    serializedVersion: 13
     m_Resolution: 2
     m_BakeResolution: 40
     m_AtlasSize: 1024
@@ -305,6 +305,96 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 83772907}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &85875306
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 85875310}
+  - component: {fileID: 85875309}
+  - component: {fileID: 85875308}
+  - component: {fileID: 85875307}
+  m_Layer: 0
+  m_Name: End Screen
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &85875307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85875306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c1a7bbfc2d9b7a44b79a58bc9925d74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeEndScreen
+  document: {fileID: 85875309}
+  sounds: {fileID: 85875308}
+  readySeconds: 0.6
+  fadeSeconds: 0.35
+--- !u!114 &85875308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85875306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 832ec37f96956de438a86b92352e062c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.MenuAudio
+  hover: {fileID: 8300000, guid: 6e3e02456487ae04d954422a6552e2a5, type: 3}
+  select: {fileID: 8300000, guid: f45b41e0f05d1bd4ea0f17c9b690592a, type: 3}
+  back: {fileID: 8300000, guid: fea5bffb59eaf9e4ba8f1a0261b7806a, type: 3}
+  style: {fileID: 11400000, guid: 3f55f3487a0e4927992dfa67ee7297bf, type: 2}
+--- !u!114 &85875309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85875306}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: deeed2dbb01e58d44b51b77da626477e, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 5641a7b14b044f343856b93980033ae6, type: 3}
+  m_SortingOrder: 5
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+  m_GenerateAccessibilityHierarchy: 1
+--- !u!4 &85875310
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85875306}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -639,7 +729,7 @@ Light:
   m_ForceVisible: 0
   m_ShapeRadius: 0.025
   m_ShadowAngle: 0
-  m_LightUnit: 1
+  m_LightUnit: 2
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
 --- !u!1 &815645943
@@ -846,7 +936,6 @@ GameObject:
   - component: {fileID: 1088746734}
   - component: {fileID: 1088746733}
   - component: {fileID: 1088746732}
-  - component: {fileID: 1088746736}
   - component: {fileID: 1088746737}
   - component: {fileID: 1088746738}
   - component: {fileID: 1088746739}
@@ -968,7 +1057,6 @@ MonoBehaviour:
   flight: {fileID: 1088746740}
   shots: {fileID: 1088746741}
   effects: {fileID: 1088746733}
-  wingTrails: {fileID: 1088746736}
   shieldMaterial: {fileID: 2100000, guid: 4c74dc0439425f4428a85700a0002951, type: 2}
   glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
   hintDistance: 0.75
@@ -977,114 +1065,17 @@ MonoBehaviour:
   hintClear: 1
   frameAcross: {x: 2.4, y: 7}
   frameUpDown: {x: -3.5, y: 2.2}
-  shieldSize: {x: 0.55, y: 0.28, z: 0.72}
-  shieldSeconds: 0.42
+  shieldSize: {x: 0.86, y: 0.36, z: 1.44}
+  shieldMiddle: {x: 0, y: 0.01, z: -0.14}
+  shieldHeat: {r: 3.4, g: 0.95, b: 0.22, a: 1}
+  shieldLight: 1.6
+  breakShake: 2.4
+  breakBursts: 7
   ventOffset: 0.12
   ventLift: 0.05
   waveRadius: 0.9
   waveSeconds: 0.45
-  shieldColor: {r: 0.35, g: 1.05, b: 2.4, a: 1}
   waveColor: {r: 4, g: 2.6, b: 0.8, a: 1}
---- !u!114 &1088746739
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1088746731}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 492e9921b05b4bc89879b39a7037abd0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeCamera
-  view: {fileID: 383947559}
-  cameraOffset: {x: 0, y: 0.85, z: -2.1}
-  lookAt: {x: 0, y: -0.15, z: 0.5}
-  fieldOfView: 50
-  follow: 0.2
-  followLag: 0.12
-  shakeDistance: 0.05
-  shakeSeconds: 0.35
-  moveKick: 2.5
-  lastCallKick: 6
-  kickSeconds: 0.35
-  paceWidening: 3
-  rushWidening: 3
---- !u!114 &1088746740
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1088746731}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4ab3a0d05de54399be5aceadcc8767cf, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeFlight
-  dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
-  leanPerSpeed: 3
-  leanPitch: 14
-  leanYaw: 8
-  leanLag: 0.05
-  settleOvershoot: 0.07
-  settleRoll: 10
-  settleSeconds: 0.4
-  knockDistance: 0.18
-  knockRoll: 18
-  knockSeconds: 0.5
-  hoverDistance: 0.012
-  hoverRoll: 1.2
-  hoverSeconds: 2.6
-  hullFlash: 5
-  hullFlashSeconds: 0.15
---- !u!114 &1088746741
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1088746731}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5904c134be114eabaf83df34f0781ff1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeShots
-  boltMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
-  orbMaterial: {fileID: 2100000, guid: ae9b0565e16baca448a9686f19e5c79b, type: 2}
-  laserMaterial: {fileID: 2100000, guid: f5d2234f96d9ac5469b50dc6442e74e9, type: 2}
-  haloMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
-  glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
-  sideSeen: 0.5
-  flyOnSpeedUp: 2.5
-  flyOnDistance: 14
-  laserPast: 0.25
-  laserWidth: 0.02
-  laserPulse: 0.8
-  laserPulseSpeedUp: 1.8
-  lastCallWidening: 1.4
-  boltRadius: 0.015
-  boltLength: 0.17
-  barThickness: 1.3
-  orbRadius: 0.065
-  tailSeconds: 0.2
-  tailWidth: 1.6
-  haloWidth: 2.6
-  haloLength: 1.35
-  haloFlicker: 23
-  lightRange: 1.6
-  lightIntensity: 1.6
-  burstSeconds: 0.35
-  burstRadius: 0.12
-  laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
-  laserCue: {r: 1.6, g: 0.08, b: 0.06, a: 1}
-  laserLastCall: {r: 3.6, g: 0.45, b: 0.3, a: 1}
-  boltColor: {r: 2.6, g: 1.7, b: 0.8, a: 1}
-  tailColor: {r: 1.8, g: 0.32, b: 0.07, a: 1}
-  haloColor: {r: 1.1, g: 0.3, b: 0.06, a: 1}
-  boltLight: {r: 1, g: 0.5, b: 0.2, a: 1}
-  orbLight: {r: 1, g: 0.78, b: 0.3, a: 1}
-  hitColor: {r: 6, g: 1.4, b: 0.6, a: 1}
 --- !u!4 &1088746735
 Transform:
   m_ObjectHideFlags: 0
@@ -1101,26 +1092,6 @@ Transform:
   - {fileID: 1068197416}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1088746736
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1088746731}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6009ac3b2112b044bad80d2745159ebc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Squadra.WingTrails
-  glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
-  points: 24
-  seconds: 0.12
-  flightSpeed: 6
-  width: 0.01
-  fullSpeed: 3.5
-  atRest: 0
-  color: {r: 0.75, g: 0.95, b: 1.5, a: 1}
 --- !u!114 &1088746737
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1212,6 +1183,109 @@ MonoBehaviour:
     fill: {r: 0.9, g: 0.86, b: 0.82, a: 1}
   glideSeconds: 6
   lightRise: 0.5
+--- !u!114 &1088746739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088746731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 492e9921b05b4bc89879b39a7037abd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeCamera
+  view: {fileID: 383947559}
+  cameraOffset: {x: 0, y: 0.85, z: -2.1}
+  lookAt: {x: 0, y: -0.15, z: 0.5}
+  fieldOfView: 50
+  follow: 0.2
+  followLag: 0.12
+  shakeDistance: 0.05
+  shakeSeconds: 0.35
+  moveKick: 2.5
+  lastCallKick: 6
+  kickSeconds: 0.35
+  paceWidening: 3
+  rushWidening: 3
+  watchLeaving: 0.6
+--- !u!114 &1088746740
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088746731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ab3a0d05de54399be5aceadcc8767cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeFlight
+  dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
+  leanPerSpeed: 3
+  leanPitch: 14
+  leanYaw: 8
+  leanLag: 0.05
+  settleOvershoot: 0.07
+  settleRoll: 10
+  settleSeconds: 0.4
+  knockDistance: 0.18
+  knockRoll: 18
+  knockSeconds: 0.5
+  hoverDistance: 0.012
+  hoverRoll: 1.2
+  hoverSeconds: 2.6
+  leaveThrust: {x: 2.2, y: 1.1, z: 13}
+  leaveBank: 38
+  hullFlash: 1.2
+  hullFlashSeconds: 0.15
+--- !u!114 &1088746741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088746731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5904c134be114eabaf83df34f0781ff1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeShots
+  boltMaterial: {fileID: 2100000, guid: 5898c2c302c6bd2418234146338e0813, type: 2}
+  orbMaterial: {fileID: 2100000, guid: ae9b0565e16baca448a9686f19e5c79b, type: 2}
+  laserMaterial: {fileID: 2100000, guid: f5d2234f96d9ac5469b50dc6442e74e9, type: 2}
+  haloMaterial: {fileID: 2100000, guid: f7a6556fca9a9a3438c442a5debfae17, type: 2}
+  glowMaterial: {fileID: 2100000, guid: fdc5f9fa85e2ef045b9717812f128021, type: 2}
+  sideSeen: 0.5
+  flyOnSpeedUp: 2.5
+  flyOnDistance: 14
+  laserPast: 0.25
+  laserWidth: 0.02
+  laserPulse: 0.8
+  laserPulseSpeedUp: 1.8
+  lastCallWidening: 1.4
+  boltRadius: 0.015
+  boltLength: 0.17
+  barThickness: 1.3
+  orbRadius: 0.065
+  tailSeconds: 0.2
+  tailWidth: 1.6
+  haloWidth: 2.6
+  haloLength: 1.35
+  haloFlicker: 23
+  lightRange: 1.6
+  lightIntensity: 1.6
+  burstSeconds: 0.1
+  burstRadius: 0.045
+  laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
+  laserCue: {r: 1.6, g: 0.08, b: 0.06, a: 1}
+  laserLastCall: {r: 3.6, g: 0.45, b: 0.3, a: 1}
+  boltColor: {r: 2.6, g: 1.7, b: 0.8, a: 1}
+  tailColor: {r: 1.8, g: 0.32, b: 0.07, a: 1}
+  haloColor: {r: 1.1, g: 0.3, b: 0.06, a: 1}
+  boltLight: {r: 1, g: 0.5, b: 0.2, a: 1}
+  orbLight: {r: 1, g: 0.78, b: 0.3, a: 1}
+  hitColor: {r: 6, g: 1.4, b: 0.6, a: 1}
 --- !u!1 &1092362385
 GameObject:
   m_ObjectHideFlags: 0
@@ -1488,7 +1562,7 @@ Light:
   m_ForceVisible: 0
   m_ShapeRadius: 0.025
   m_ShadowAngle: 0
-  m_LightUnit: 1
+  m_LightUnit: 2
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
 --- !u!1 &1401046613
@@ -1585,7 +1659,7 @@ Light:
   m_ForceVisible: 0
   m_ShapeRadius: 0.025
   m_ShadowAngle: 0
-  m_LightUnit: 1
+  m_LightUnit: 2
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
 --- !u!1 &1675923572
@@ -1598,6 +1672,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1675923574}
   - component: {fileID: 1675923573}
+  - component: {fileID: 1675923575}
   m_Layer: 0
   m_Name: Dodge Practice
   m_TagString: Untagged
@@ -1627,6 +1702,8 @@ MonoBehaviour:
   hud: {fileID: 1235223117}
   sounds: {fileID: 1769044412}
   grade: {fileID: 1271215469}
+  ending: {fileID: 1675923575}
+  endScreen: {fileID: 85875307}
   pauseMenu: {fileID: 83772908}
   seed: 0
   lastCallSlowdown: 0.3
@@ -1648,6 +1725,43 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1675923575
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1675923572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 472a0c922234de049a83263168a43d67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeEnding
+  pauseSeconds: 1
+  orders:
+  - words: Shield's down! Abort and recharge.
+    recording: {fileID: 8300000, guid: 146645f0ad9349e4db26b73ecae93042, type: 3}
+  - words: Shield's gone. Break off, now!
+    recording: {fileID: 8300000, guid: 3fc3f330e0f79b640aa0a02d2ae4bf32, type: 3}
+  - words: That's a wrap, pilot. Get back to base.
+    recording: {fileID: 8300000, guid: eb8e1ac411d389c4188926583f8dfdfd, type: 3}
+  - words: We're out of shield. Pull out!
+    recording: {fileID: 8300000, guid: 3f5b90d4b9f4def44bc07882113d4b94, type: 3}
+  - words: Disengage! Return to base.
+    recording: {fileID: 8300000, guid: 6a1ad67ed193f114e88a0a0c285b5ba4, type: 3}
+  - words: Shield at zero. Get out of there!
+    recording: {fileID: 8300000, guid: b8987c56aad5bb94ca06ead6dd0ad6da, type: 3}
+  - words: No shield, no fight. Fall back and recharge.
+    recording: {fileID: 8300000, guid: e5b8e98d139708d4fae52943e6168ee2, type: 3}
+  - words: Cease fire! Dart, punch it for home.
+    recording: {fileID: 8300000, guid: 0d81374c02d03724498cf847cabb9f1f, type: 3}
+  - words: Run's over. Hit the thrusters and go!
+    recording: {fileID: 8300000, guid: 9140c9a1d360bb54c8a5e89f8e06c6ba, type: 3}
+  - words: You took a beating, pilot. Go recharge.
+    recording: {fileID: 8300000, guid: 8d3f4c4f83d56cd4aac888e233a91980, type: 3}
+  silentOrderSeconds: 2.5
+  answerSeconds: 0.15
+  leavingSeconds: 1.9
 --- !u!1 &1769044411
 GameObject:
   m_ObjectHideFlags: 0
@@ -1715,15 +1829,34 @@ MonoBehaviour:
     volume: 0.45
     pitchJitter: 0.05
   nearMissPitch: 0.6
-  hit:
+  shieldImpact:
     clips:
-    - {fileID: 8300000, guid: 28dc4940f8ec9ec42a41794a26fb317c, type: 3}
-    - {fileID: 8300000, guid: 4288c81a3c717d643a4ceaa1ab9379ab, type: 3}
-    - {fileID: 8300000, guid: b12c138bc9b5f304a98ee15497c68555, type: 3}
-    - {fileID: 8300000, guid: 6045cb8fbf9b73648a389018791c6016, type: 3}
-    - {fileID: 8300000, guid: d8e2996a9044f184496d047616670997, type: 3}
-    volume: 0.55
-    pitchJitter: 0.08
+    - {fileID: 8300000, guid: 769152dc44511c149846572b6aef93a4, type: 3}
+    volume: 0.75
+    pitchJitter: 0.06
+  shieldRay:
+    clips:
+    - {fileID: 8300000, guid: 2ff241c46a7d43cbb4abfdf34b680c41, type: 3}
+    volume: 0.85
+    pitchJitter: 0.04
+  shieldHum:
+    clips:
+    - {fileID: 8300000, guid: 479b3dec75cd44f1b077bcfbb980f285, type: 3}
+    volume: 0.62
+    pitchJitter: 0.02
+  humSeconds: 0.42
+  shieldDust:
+    clips:
+    - {fileID: 8300000, guid: a175168dd862493893ddb3645439e6a9, type: 3}
+    volume: 0.44
+    pitchJitter: 0.04
+  dustSeconds: 0.6
+  shieldLow:
+    clips:
+    - {fileID: 8300000, guid: 5c3480ed9df24e5db8ae7ea2f216e5d7, type: 3}
+    volume: 0.9
+    pitchJitter: 0
+  shieldLowPause: 0.1
   milestone:
     clips:
     - {fileID: 8300000, guid: 8250859df73d47ff98c2f78f6c025783, type: 3}
@@ -1745,16 +1878,6 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 42e26f130bdb11746a5645ee6b5a3d5e, type: 3}
     volume: 0.55
     pitchJitter: 0
-  shieldImpact:
-    clips:
-    - {fileID: 8300000, guid: 769152dc44511c149846572b6aef93a4, type: 3}
-    volume: 0.45
-    pitchJitter: 0.06
-  hitThump:
-    clips:
-    - {fileID: 8300000, guid: 77fce9362806e2543a331423bf9b0486, type: 3}
-    volume: 0.6
-    pitchJitter: 0.05
   shimmer:
     clips:
     - {fileID: 8300000, guid: 4349c6a207b798c4a90b419afeb9b801, type: 3}
@@ -1765,6 +1888,20 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7302e83432877c24c957087c201d9371, type: 3}
     volume: 0.4
     pitchJitter: 0
+  shieldBreak:
+    clips:
+    - {fileID: 8300000, guid: c0c23517d6a76be4b8b875a3d1ab469d, type: 3}
+    volume: 0.8
+    pitchJitter: 0
+  voiceVolume: 1
+  leaving:
+    clips:
+    - {fileID: 8300000, guid: 5512cb97c1be7ee41a85b82fc435f4db, type: 3}
+    - {fileID: 8300000, guid: b3ff53a6862d89648b40a512cd8276ac, type: 3}
+    - {fileID: 8300000, guid: 86b44a954746fcf4f963264f2243b3bc, type: 3}
+    volume: 0.7
+    pitchJitter: 0
+  leavingPitch: 0.7
   musicMuffle: 0.35
   musicOpenStreak: 20
   hitMuffle: 0.75
@@ -2051,3 +2188,4 @@ SceneRoots:
   - {fileID: 1675923574}
   - {fileID: 83772911}
   - {fileID: 1271215470}
+  - {fileID: 85875310}

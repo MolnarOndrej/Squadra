@@ -1,4 +1,5 @@
 using Squadra.DodgePractice;
+using Squadra.Visuals;
 using UnityEngine;
 
 namespace Squadra
@@ -10,13 +11,15 @@ namespace Squadra
     ///
     /// The stage puts its parts together, each a component beside it that draws its own share: the Dart and how it
     /// flies (<see cref="DodgeFlight"/>), what is on its way (<see cref="DodgeShots"/>), the camera
-    /// (<see cref="DodgeCamera"/>), the wingtips' vapor trails (<see cref="WingTrails"/>) and the passing effects
-    /// (<see cref="DodgeEffects"/>). It tells them what happened and draws them in order. It keeps what belongs to the
-    /// whole: where the lanes leave room for hints and for the scenery passing by, and what lights up round the Dart.
-    /// A hit lights the Dart's shield, a bubble of hexagonal cells (<c>Squadra/DodgeShield</c>) flaring where the bolt
-    /// struck and rippling out from there, throws sparks and shakes the camera; a last-call dodge sends a golden ring
-    /// out from the Dart and bursts an Orb out of the near miss, while the dodged threat's lasers go out as for any
-    /// dodge.
+    /// (<see cref="DodgeCamera"/>) and the passing effects (<see cref="DodgeEffects"/>). It tells them what happened
+    /// and draws them in order. It keeps what belongs to the whole: where the lanes leave room for hints and for the
+    /// scenery passing by, and what lights up round the Dart.
+    /// A hit is taken by the Dart's shield (<see cref="EnergyShield"/>), which lights where the shot struck it and
+    /// spreads its energy from there, splashes sparks off it and shakes the camera, a wide ray harder than a bolt. The
+    /// shield shows the energy it has left, and the hit that takes the last of it breaks it and calls off whatever is
+    /// still on its way. A last-call dodge sends a golden
+    /// ring out from the Dart and bursts an Orb out of the near miss, while the dodged threat's lasers go out as for
+    /// any dodge.
     ///
     /// The stage's own frame has the Dart's neutral middle at its origin, its nose along +Z and its top along +Y, and
     /// the lanes run in it as <see cref="DodgeLanes"/> has them. The stage stands far beyond the backdrop camera's far
@@ -28,16 +31,12 @@ namespace Squadra
     {
         static readonly DodgeLane[] Lanes = { DodgeLane.Left, DodgeLane.Right, DodgeLane.Front, DodgeLane.Below };
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int HitDirectionId = Shader.PropertyToID("_HitDirection");
-        static readonly int SpreadId = Shader.PropertyToID("_Spread");
-        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         [SerializeField] DodgeCamera chase;
         [SerializeField] DodgeFlight flight;
         [SerializeField] DodgeShots shots;
         [SerializeField] DodgeEffects effects;
-        [SerializeField] WingTrails wingTrails;
-        [Tooltip("The Dart's shield, lit by a hit (Squadra/DodgeShield).")]
+        [Tooltip("The Dart's shield, lit by a hit (Squadra/EnergyShield).")]
         [SerializeField] Material shieldMaterial;
         [Tooltip("An additive material, tinted by vertex color: the last call's ring.")]
         [SerializeField] Material glowMaterial;
@@ -59,10 +58,19 @@ namespace Squadra
         [SerializeField] Vector2 frameUpDown = new Vector2(-3.5f, 2.2f);
 
         [Header("Look")]
-        [Tooltip("The shield bubble's size round the Dart: across, up and along.")]
-        [SerializeField] Vector3 shieldSize = new Vector3(0.55f, 0.28f, 0.72f);
-        [Tooltip("Seconds the shield takes to ripple out from a hit and fade.")]
-        [SerializeField] float shieldSeconds = 0.42f;
+        [Tooltip("The shield's size round the Dart: across, up and along; large enough to hold all of it, the wingtips "
+            + "and the nose a tenth inside, so a hit's dent doesn't reach them.")]
+        [SerializeField] Vector3 shieldSize = new Vector3(0.86f, 0.36f, 1.44f);
+        [Tooltip("The shield's middle, from the Dart's: behind it, as the Dart is widest at its tail.")]
+        [SerializeField] Vector3 shieldMiddle = new Vector3(0f, 0.01f, -0.14f);
+        [Tooltip("The color a shot burns in on the shield as it strikes, before it cools to the shield's own.")]
+        [SerializeField, ColorUsage(false, true)] Color shieldHeat = new Color(3.4f, 0.95f, 0.22f);
+        [Tooltip("How bright a hit's light on the shield shines on the Dart; 0 turns it off.")]
+        [SerializeField] float shieldLight = 1.6f;
+        [Tooltip("How much harder than a bolt's hit the shield's breaking shakes the camera.")]
+        [SerializeField] float breakShake = 2.4f;
+        [Tooltip("From how many places round the shield sparks fly as it breaks.")]
+        [SerializeField] int breakBursts = 7;
         [Tooltip("How far from the Dart's middle, toward the side a hit came from, its hull vents afterwards.")]
         [SerializeField] float ventOffset = 0.12f;
         [Tooltip("How far above the Dart's middle it vents, so the vapor streams back over the hull in view.")]
@@ -71,29 +79,25 @@ namespace Squadra
         [SerializeField] float waveRadius = 0.9f;
         [Tooltip("Seconds a last-call dodge's golden ring takes to spread and fade.")]
         [SerializeField] float waveSeconds = 0.45f;
-        [SerializeField, ColorUsage(false, true)] Color shieldColor = new Color(0.35f, 1.05f, 2.4f);
         [SerializeField, ColorUsage(false, true)] Color waveColor = new Color(4f, 2.6f, 0.8f);
 
         MaterialPropertyBlock block;
         DodgeTuning tuning;
         DodgeLanes lanes;
-        Transform shield;
-        Renderer shieldRenderer;
+        EnergyShield shield;
         Transform wave;
         Renderer waveRenderer;
         bool built;
         double now;
         double lastShown = double.NaN;
-        double hitAt = double.NegativeInfinity;
         double waveAt = double.NegativeInfinity;
-        Vector3 hitDirection = Vector3.forward;
 
         /// <summary>The camera the drill is seen through.</summary>
         public Camera View => chase != null ? chase.View : null;
 
         /// <summary>
-        /// How fast the world flies past now, 1 at the drill's base speed, as the scenery has it: the wingtips' trails
-        /// stream back at it and the view widens with it.
+        /// How fast the world flies past now, 1 at the drill's base speed, as the scenery has it: the view widens with
+        /// it.
         /// </summary>
         public float WorldPace { get; set; } = 1f;
 
@@ -103,8 +107,14 @@ namespace Squadra
         /// <summary>The Dart's middle as it stands now, in the world.</summary>
         public Vector3 DartPoint => built ? flight.Pivot.position : transform.position;
 
-        /// <summary>Where the Dart is drawn now, from the stage's middle, in the stage's space.</summary>
-        public Vector3 DartOffset => built ? flight.Offset : Vector3.zero;
+        /// <summary>
+        /// Where the Dart is drawn now, from the stage's middle, in the stage's space; as it leaves the drill, its place
+        /// in it.
+        /// </summary>
+        public Vector3 DartOffset => built ? flight.Offset - flight.Away : Vector3.zero;
+
+        /// <summary>How far the view ahead has slid as the camera turned; see <see cref="DodgeCamera.Slid"/>.</summary>
+        public Vector2 ViewSlid => built ? chase.Slid : Vector2.zero;
 
         /// <summary>
         /// Somewhere across the view, in the stage's space, that something <paramref name="radius"/> wide flying
@@ -187,12 +197,9 @@ namespace Squadra
             block = new MaterialPropertyBlock();
 
             flight.Build(rules);
-            if (wingTrails != null && flight.Model != null) wingTrails.Build(transform, flight.Pivot, flight.Model, View);
-            shots.Build(rules, lanes, chase, effects);
-
-            shieldRenderer = Shapes.CreatePart("Shield", transform, Resources.GetBuiltinResource<Mesh>("Sphere.fbx"), shieldMaterial);
-            shield = shieldRenderer.transform;
-            shield.gameObject.SetActive(false);
+            shield = new EnergyShield("Shield", transform, shieldMaterial, shieldSize, shieldLight);
+            PlaceShield();
+            shots.Build(rules, lanes, chase, effects, shield);
             waveRenderer = Shapes.CreatePart("Last Call Ring", transform, RingShape.Make(0.025f), glowMaterial);
             wave = waveRenderer.transform;
             wave.gameObject.SetActive(false);
@@ -227,27 +234,30 @@ namespace Squadra
             if (built) shots.Launch(incoming, from);
         }
 
-        /// <summary>Something reached the Dart: a hit bursts on it, a caught Orb shrinks into it, the rest fly on.</summary>
+        /// <summary>Something reached the Dart: a hit bursts on its shield, a caught Orb shrinks into it, the rest fly on.</summary>
         public void Resolve(DodgeOutcome outcome)
         {
             // What was never drawn changes nothing on stage.
-            if (!built || !shots.Resolve(outcome, flight.Offset)) return;
+            if (!built || !shots.Resolve(outcome, flight.Offset, out Vector3 contact)) return;
 
             double at = outcome.Incoming.CrossingTime;
             Vector3 lane = DodgeLanes.Direction(outcome.Incoming.Lane);
             Vector3 along = transform.TransformDirection(-lane);
             if (outcome.Result == DodgeResult.Hit)
             {
-                // The shield lights round the Dart, flaring where the bolt struck, and the Dart is knocked back
-                // along the bolt's way.
-                hitAt = at;
-                hitDirection = lane;
-                shield.gameObject.SetActive(true);
-                flight.StartHit(at, -lane);
-                chase.StartHit(at);
+                // The shield takes the shot where and as hard as it struck, and the Dart is knocked back along the
+                // shot's way.
+                float strength = DodgeShots.StrengthOf(outcome.Incoming);
+                float weight = ShieldStrength.Size(strength);
+                shield.Strike(at, contact, shieldHeat, strength);
+                shield.Energy = (float)outcome.ShieldEnergy / DodgeTuning.FullShield;
+                if (outcome.BrokeShield) BreakShield(at, contact);
+                flight.StartHit(at, -lane, weight);
+                chase.StartHit(at, outcome.BrokeShield ? Mathf.Max(weight, breakShake) : weight);
                 if (effects != null)
                 {
-                    effects.Sparks(DartPoint, along);
+                    effects.Sparks(transform.TransformPoint(contact), transform.TransformDirection((contact - shield.Root.localPosition).normalized),
+                        weight);
                     // The struck side vents for a moment: the side the bolt came from.
                     if (along.sqrMagnitude > 1e-6f)
                         effects.StartVent(flight.Pivot, flight.Pivot.InverseTransformDirection(-along.normalized) * ventOffset + Vector3.up * ventLift);
@@ -266,6 +276,39 @@ namespace Squadra
             }
         }
 
+        // The shield tears open from where the last shot struck, sparks fly off it all round, and nothing more comes.
+        void BreakShield(double at, Vector3 contact)
+        {
+            shield.Break(at, contact);
+            shots.CallOff(at);
+            if (effects == null) return;
+
+            for (int i = 0; i < breakBursts; i++)
+            {
+                Vector3 outward = Random.onUnitSphere;
+                Vector3 on = shield.Contact(shield.Root.localPosition, outward);
+                effects.Sparks(transform.TransformPoint(on), transform.TransformDirection(outward), 0.5f);
+            }
+        }
+
+        /// <summary>The run is over: what is still on its way to the Dart goes out.</summary>
+        public void CallOff()
+        {
+            if (built) shots.CallOff(now);
+        }
+
+        /// <summary>The Dart leaves the drill and flies away into the distance.</summary>
+        public void Leave()
+        {
+            if (built) flight.StartLeaving(now);
+        }
+
+        /// <summary>There is no Dart to fly while the player is grounded: the drill's space stands empty.</summary>
+        public void StayAway()
+        {
+            if (built) flight.StayAway();
+        }
+
         /// <summary>Draws the run as it stands now.</summary>
         public void Show(DodgeRun run)
         {
@@ -277,10 +320,10 @@ namespace Squadra
 
             // The Dart first: everything else is drawn from where it stands.
             flight.Show(run, deltaTime);
+            PlaceShield();
             shots.Show(now, flight.Offset);
-            ShowShield();
+            shield.Show(now);
             ShowWave();
-            if (wingTrails != null) wingTrails.Show(deltaTime, WorldPace);
             PlaceCamera(deltaTime);
         }
 
@@ -290,33 +333,21 @@ namespace Squadra
             if (built) chase.StartMove(now);
         }
 
-        void PlaceCamera(float deltaTime)
+        // Round the Dart as it flies, turning with it, so its wings stay inside through a roll and a hit's knock.
+        void PlaceShield()
         {
-            chase.Place(now, flight.Offset, WorldPace, Rush, deltaTime);
+            Quaternion turn = flight.Pivot.localRotation;
+            shield.Place(flight.Offset + turn * shieldMiddle, turn);
         }
 
-        // The shield bubble round the Dart: a flare where the bolt struck, a ring of cells rippling out from there,
-        // fading as it goes.
-        void ShowShield()
+        void OnDestroy()
         {
-            if (!shield.gameObject.activeSelf) return;
+            shield?.Destroy();
+        }
 
-            float t = (float)((now - hitAt) / shieldSeconds);
-            if (t >= 1f || t < 0f)
-            {
-                shield.gameObject.SetActive(false);
-                return;
-            }
-
-            shield.localPosition = flight.Offset;
-            shield.localScale = shieldSize * (0.92f + 0.08f * Mathf.Sqrt(t));
-            block.Clear();
-            block.SetColor(BaseColorId, shieldColor);
-            block.SetVector(HitDirectionId, hitDirection);
-            block.SetFloat(SpreadId, Mathf.Sqrt(t));
-            block.SetFloat(FadeId, (1f - t) * (1f - t));
-            shieldRenderer.SetPropertyBlock(block);
-            block.Clear();
+        void PlaceCamera(float deltaTime)
+        {
+            chase.Place(now, flight.Offset - flight.Away, flight.Away, WorldPace, Rush, deltaTime);
         }
 
         // A last-call dodge's golden ring, spreading out from the Dart, turned to the camera, and fading.

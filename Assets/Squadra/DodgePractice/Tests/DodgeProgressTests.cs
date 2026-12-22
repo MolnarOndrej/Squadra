@@ -78,6 +78,7 @@ namespace Squadra.Tests
             var first = new DodgeDriver(tuning, progress, script);
             first.Play(12, incoming => incoming.LastCallOpens);
             Assert.That(first.Run.Orbs, Is.GreaterThan(0));
+            Assert.That(first.Run.Xp, Is.GreaterThan(0));
             Assert.That(first.Run.Streak, Is.GreaterThan(0));
             Assert.That(first.Run.NextSpeed, Is.GreaterThan(tuning.BaseSpeed));
             int level = progress.Level;
@@ -89,6 +90,7 @@ namespace Squadra.Tests
                 var again = new DodgeDriver(tuning, progress, script);
 
                 Assert.AreEqual(0, again.Run.Orbs);
+                Assert.AreEqual(0, again.Run.Xp);
                 Assert.AreEqual(0, again.Run.Streak);
                 Assert.AreEqual(tuning.BaseSpeed, again.Run.NextSpeed);
                 Assert.AreEqual(tuning.StartGap, again.Run.NextLaunch);

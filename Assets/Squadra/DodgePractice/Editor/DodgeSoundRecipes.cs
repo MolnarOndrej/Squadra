@@ -5,54 +5,15 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// Dodge Practice's own sounds, synthesized like the battlefield's (<see cref="SoundRecipes"/>) with the shared
-    /// <see cref="SoundSynth"/>: the layers a hit, a last-call dodge and a milestone add to their sounds, and a
-    /// rush's rising sweep and the chord that clears it, and the level-up's fanfare. Every recipe is
-    /// deterministic, so rebuilding reproduces the same files.
+    /// <see cref="SoundSynth"/>: the layers a last-call dodge and a milestone add to their sounds, a rush's rising sweep
+    /// and the chord that clears it, and the level-up's fanfare. Every recipe is deterministic, so rebuilding reproduces
+    /// the same files.
     /// </summary>
     static class DodgeSoundRecipes
     {
         const double OutputPeak = 0.89; // about -1 dB
         const double MajorThird = 1.259921;
         const double Fifth = 1.498307;
-
-        /// <summary>The force-field recording the shield's impact is made from.</summary>
-        public const string ShieldSource = "forceField_000";
-
-        /// <summary>
-        /// A shot striking the Dart's shield: the force field's hum quickened into a short crackling flare, a bright
-        /// zap and a spit of static. Layered over the hit's explosion.
-        /// </summary>
-        public static float[][] ShieldImpact(Recording forceField)
-        {
-            var rng = new Random(2202);
-            float[] mix = Buffer(0.9);
-
-            float[] body = Replay(forceField, 0.05, 0.7, t => 1.35 - 0.4 * Clamp01(t / 0.5));
-            Svf(body, SynthFilter.High, t => 300, 0.7);
-            Normalize(body, 1);
-            Shape(body, t => Pluck(t, 0.004, 0.16));
-            Mix(mix, body, 0, 0.8);
-
-            Osc(mix, SynthWave.Square, 0, 0.12, t => Sweep(2400, 500, t / 0.1), t => 0.18 * Pluck(t, 0.001, 0.04));
-
-            float[] crackle = Noise(rng, 0.3);
-            Svf(crackle, SynthFilter.Band, t => Sweep(6000, 2000, t / 0.2), 1.5);
-            Normalize(crackle, 1);
-            Shape(crackle, t => Pluck(t, 0.002, 0.06));
-            Mix(mix, crackle, 0, 0.3);
-
-            return Finish(OutputPeak, Reverb(mix, 0.5, 0.6, 0.45, 0.18));
-        }
-
-        /// <summary>The weight of a hit: a low thump that drops in pitch, with a knock at its start.</summary>
-        public static float[][] HitThump()
-        {
-            float[] mix = Buffer(0.6);
-            Osc(mix, SynthWave.Sine, 0, 0.6, t => Sweep(90, 38, t / 0.25), t => Pluck(t, 0.002, 0.14));
-            Osc(mix, SynthWave.Sine, 0, 0.05, t => 180, t => 0.25 * Pluck(t, 0.0005, 0.012));
-            Drive(mix, 1.5);
-            return Finish(OutputPeak, mix);
-        }
 
         /// <summary>A last-call dodge's sparkle: high chimes climbing fast over a rising breath of air.</summary>
         public static float[][] Shimmer()

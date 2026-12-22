@@ -160,7 +160,7 @@ namespace Squadra
             source.volume = Volume * fade * level * pauseLevel * GameSettings.MusicVolume;
         }
 
-        /// <summary>Lowers the music under a match result, or brings it back.</summary>
+        /// <summary>Lowers the music under a match result or a spoken order, or brings it back.</summary>
         public static void Duck(bool ducked)
         {
             if (current != null) current.ducked = ducked;
