@@ -9,7 +9,8 @@ namespace Squadra
     /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
     /// on it), a slot for the battlefield model (filled in stage 3), the materials, the hull's paint for each
     /// owner's color, the engine's four states,
-    /// how far and how fast it banks, the guns' charge glow, how its positioning thrusters fire and the exhaust's particles. Every look provides the same named mount
+    /// how far and how fast it banks, the guns' charge glow, how its positioning thrusters fire, how its engine's flame
+    /// surges as it is opened up and the exhaust's particles. Every look provides the same named mount
     /// points (<see cref="MountNames"/>) and muzzle points (<see cref="MuzzleNames"/>), so effects and upgrades
     /// ask the look where a part sits or a gun fires from instead of guessing an offset per look.
     ///
@@ -58,9 +59,12 @@ namespace Squadra
         [Tooltip("The guns' charge glow areas, the copper bands at the front of their receivers.")]
         [SerializeField] Material chargeGlow;
 
-        [Tooltip("The plumes: the main engine's, the retro jets' flames, the side thrusters' puffs and the positioning "
-            + "thrusters' jets.")]
+        [Tooltip("The plumes: the retro jets' flames, the side thrusters' puffs and the positioning thrusters' jets.")]
         [SerializeField] Material plume;
+
+        [Tooltip("The main engine's flame, a volume of glowing gas (Squadra/DartFlame): its shape, strands, core and "
+            + "shock diamonds.")]
+        [SerializeField] Material engineFlame;
 
         [Tooltip("The positioning thrusters' light rings on top. Their own emission is their faint glow at rest; "
             + "firing, they burn in the owner's color.")]
@@ -100,7 +104,7 @@ namespace Squadra
 
         [Header("Engine states")]
         [SerializeField] DartEngineLook pushing = new DartEngineLook(1.15f, 1.05f, 4f, 1f, 0f, 1.4f, 0f, 0f, 0f);
-        [SerializeField] DartEngineLook cruising = new DartEngineLook(0.6f, 0.9f, 2f, 0.25f, 0f, 1f, 0f, 0f, 0f);
+        [SerializeField] DartEngineLook cruising = new DartEngineLook(0.8f, 0.9f, 2.4f, 0.25f, 0f, 1f, 0f, 0f, 0f);
         [SerializeField] DartEngineLook holdingStill = new DartEngineLook(0.17f, 0.8f, 1.3f, 0.1f, 0.6f, 0.35f, 0f, 0f, 1f);
         [SerializeField] DartEngineLook braking = new DartEngineLook(0f, 0.5f, 0f, 0f, 0f, 0.12f, 0.16f, 3f, 0f);
 
@@ -127,6 +131,66 @@ namespace Squadra
         [Tooltip("How bright a puff burns at its fullest.")]
         [Min(0f)]
         [SerializeField] float puffBrightness = 1.6f;
+
+        [Header("Engine surge")]
+        [Tooltip("How much longer the flame leaps as the engine is opened from nothing to full, as a share of its "
+            + "length; less for a smaller change.")]
+        [Min(0f)]
+        [SerializeField] float kickStretch = 0.7f;
+
+        [Tooltip("How much brighter the flame burns at that moment, as a share of its brightness.")]
+        [Min(0f)]
+        [SerializeField] float kickBrightness = 0.8f;
+
+        [Tooltip("How long the leap lasts: it fades to about a third in this many seconds.")]
+        [Min(0.01f)]
+        [SerializeField] float kickSeconds = 0.13f;
+
+        [Tooltip("How fast the ignition's bright wave runs down the flame, in Dart lengths per second.")]
+        [Min(0f)]
+        [SerializeField] float waveSpeed = 4.5f;
+
+        [Tooltip("How long the bell takes to heat up, in seconds.")]
+        [Min(0.01f)]
+        [SerializeField] float bellHeatSeconds = 0.15f;
+
+        [Tooltip("How long the bell takes to cool: it glows on after the flame is cut.")]
+        [Min(0.01f)]
+        [SerializeField] float bellCoolSeconds = 0.9f;
+
+        [Tooltip("How bright the metal at the bottom of the nozzle glows, as a share of the engine glow material's own: "
+            + "the flame's core burns over it.")]
+        [Min(0f)]
+        [SerializeField] float throatGlow = 0.12f;
+
+        [Tooltip("How fast the gas leaves, in Dart lengths per second, for how far the flame leans away from a Dart that "
+            + "moves sideways: the faster, the less.")]
+        [Min(0.1f)]
+        [SerializeField] float gasSpeed = 9f;
+
+        [Tooltip("About how long the flame takes to lean, in seconds.")]
+        [Min(0f)]
+        [SerializeField] float leanSeconds = 0.05f;
+
+        [Header("Engine light")]
+        [Tooltip("How bright a light the flame casts on the Dart's tail and what it passes while the engine pushes, for a "
+            + "model asked to cast it; less as the flame burns dimmer.")]
+        [Min(0f)]
+        [SerializeField] float engineLight = 1.2f;
+
+        [Tooltip("How far the engine light reaches, in Dart lengths.")]
+        [Min(0f)]
+        [SerializeField] float engineLightReach = 2.8f;
+
+        // Nearer, it washes the Dart's tail pale and hides its finish: the tail and the wings' trailing edges should
+        // only catch it.
+        [Tooltip("How far behind the engine's nozzle the light stands, in the flame, in Dart lengths.")]
+        [Min(0f)]
+        [SerializeField] float engineLightBack = 0.7f;
+
+        [Tooltip("How much the engine light flickers, as a share of its brightness.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] float engineLightFlicker = 0.15f;
 
         [Header("Banking")]
         [Tooltip("The largest bank to either side, in degrees.")]
@@ -252,35 +316,58 @@ namespace Squadra
         [Min(0f)]
         [SerializeField] float flashBrightness = 2.5f;
 
-        [Tooltip("Hot streaks the main engine throws out a second for each step of its plume's brightness.")]
+        [Tooltip("Hot sparks the main engine throws out a second while it pushes; fewer as its flame is shorter.")]
         [Min(0f)]
-        [SerializeField] float streamPerBrightness = 600f;
+        [SerializeField] float sparksPerSecond = 260f;
 
-        [Tooltip("How fast the engine's streaks leave the nozzle, slowest and fastest, in Dart lengths per second.")]
-        [SerializeField] Vector2 streamSpeed = new Vector2(6f, 9f);
+        [Tooltip("Sparks the engine throws out at once as it is opened from nothing to full.")]
+        [Min(0)]
+        [SerializeField] int sparksAtIgnition = 70;
 
-        [Tooltip("How long the engine's streaks last, shortest and longest, in seconds.")]
-        [SerializeField] Vector2 streamSeconds = new Vector2(0.07f, 0.13f);
+        [Tooltip("How fast the engine's sparks leave the nozzle, slowest and fastest, in Dart lengths per second.")]
+        [SerializeField] Vector2 sparkSpeed = new Vector2(5f, 10f);
 
-        [Tooltip("How thick the engine's streaks leave, thinnest and thickest, in Dart lengths; they thin out as they go.")]
-        [SerializeField] Vector2 streamSize = new Vector2(0.016f, 0.026f);
+        [Tooltip("How long the engine's sparks last while it pushes, shortest and longest, in seconds; less as its "
+            + "flame is shorter.")]
+        [SerializeField] Vector2 sparkSeconds = new Vector2(0.08f, 0.2f);
 
-        [Tooltip("How far the engine's streaks spread from its axis, in degrees.")]
+        [Tooltip("How thick the engine's sparks leave, thinnest and thickest, in Dart lengths; they thin out as they go.")]
+        [SerializeField] Vector2 sparkSize = new Vector2(0.004f, 0.009f);
+
+        [Tooltip("How far the engine's sparks spread from its axis, in degrees.")]
         [Range(0f, 45f)]
-        [SerializeField] float streamSpread = 5f;
+        [SerializeField] float sparkSpread = 6f;
 
-        [Tooltip("How long the engine's streak is drawn for its speed: its speed times this many seconds.")]
+        [Tooltip("How long the engine's spark is drawn for its speed: its speed times this many seconds.")]
         [Min(0f)]
-        [SerializeField] float streamStretch = 0.025f;
+        [SerializeField] float sparkStretch = 0.02f;
 
-        [Tooltip("How bright the engine's streaks burn: white-hot as they leave, turning to the owner's color.")]
+        [Tooltip("How bright the engine's sparks burn: white-hot as they leave, turning to the owner's color.")]
         [Min(0f)]
-        [SerializeField] float streamBrightness = 3.5f;
+        [SerializeField] float sparkBrightness = 2.4f;
 
-        [Tooltip("How much of the Dart's own motion the engine's streaks keep: the less, the more the stream bends "
-            + "away behind a Dart that moves.")]
+        [Tooltip("How much of the Dart's own motion the engine's sparks and motes keep: the less, the more they trail "
+            + "behind a Dart that moves.")]
         [Range(0f, 1f)]
-        [SerializeField] float streamKeepsMotion = 0.3f;
+        [SerializeField] float sparksKeepMotion = 0.3f;
+
+        [Tooltip("Glowing motes the engine leaves behind a second while it pushes: they slow down, drift apart and wink "
+            + "out.")]
+        [Min(0f)]
+        [SerializeField] float motesPerSecond = 90f;
+
+        [Tooltip("How fast the motes leave, slowest and fastest, in Dart lengths per second.")]
+        [SerializeField] Vector2 moteSpeed = new Vector2(1.6f, 4.2f);
+
+        [Tooltip("How long the motes last, shortest and longest, in seconds.")]
+        [SerializeField] Vector2 moteSeconds = new Vector2(0.25f, 0.6f);
+
+        [Tooltip("How big the motes are, smallest and largest, in Dart lengths.")]
+        [SerializeField] Vector2 moteSize = new Vector2(0.006f, 0.016f);
+
+        [Tooltip("How bright the motes glow.")]
+        [Min(0f)]
+        [SerializeField] float moteBrightness = 2.2f;
 
         public GameObject CloseUpModel => closeUpModel;
 
@@ -295,6 +382,8 @@ namespace Squadra
         public Material ChargeGlow => chargeGlow;
 
         public Material Plume => plume;
+
+        public Material EngineFlame => engineFlame;
 
         public Material ThrusterGlowTop => thrusterGlowTop;
 
@@ -317,6 +406,32 @@ namespace Squadra
         public float PuffLength => puffLength;
 
         public float PuffBrightness => puffBrightness;
+
+        public float KickStretch => kickStretch;
+
+        public float KickBrightness => kickBrightness;
+
+        public float KickSeconds => kickSeconds;
+
+        public float WaveSpeed => waveSpeed;
+
+        public float BellHeatSeconds => bellHeatSeconds;
+
+        public float BellCoolSeconds => bellCoolSeconds;
+
+        public float ThroatGlow => throatGlow;
+
+        public float GasSpeed => gasSpeed;
+
+        public float LeanSeconds => leanSeconds;
+
+        public float EngineLight => engineLight;
+
+        public float EngineLightReach => engineLightReach;
+
+        public float EngineLightBack => engineLightBack;
+
+        public float EngineLightFlicker => engineLightFlicker;
 
         public float LargestBank => largestBank;
 
@@ -376,21 +491,33 @@ namespace Squadra
 
         public float FlashBrightness => flashBrightness;
 
-        public float StreamPerBrightness => streamPerBrightness;
+        public float SparksPerSecond => sparksPerSecond;
 
-        public Vector2 StreamSpeed => streamSpeed;
+        public int SparksAtIgnition => sparksAtIgnition;
 
-        public Vector2 StreamSeconds => streamSeconds;
+        public Vector2 SparkSpeed => sparkSpeed;
 
-        public Vector2 StreamSize => streamSize;
+        public Vector2 SparkSeconds => sparkSeconds;
 
-        public float StreamSpread => streamSpread;
+        public Vector2 SparkSize => sparkSize;
 
-        public float StreamStretch => streamStretch;
+        public float SparkSpread => sparkSpread;
 
-        public float StreamBrightness => streamBrightness;
+        public float SparkStretch => sparkStretch;
 
-        public float StreamKeepsMotion => streamKeepsMotion;
+        public float SparkBrightness => sparkBrightness;
+
+        public float SparksKeepMotion => sparksKeepMotion;
+
+        public float MotesPerSecond => motesPerSecond;
+
+        public Vector2 MoteSpeed => moteSpeed;
+
+        public Vector2 MoteSeconds => moteSeconds;
+
+        public Vector2 MoteSize => moteSize;
+
+        public float MoteBrightness => moteBrightness;
 
         /// <summary>
         /// The hull's paint for an owner shown in <paramref name="color"/>: the shade chosen for a player's

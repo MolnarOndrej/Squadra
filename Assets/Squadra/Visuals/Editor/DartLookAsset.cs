@@ -45,8 +45,10 @@ namespace Squadra.EditorTools
         const string ThrusterVanesTopName = "DartThrusterVanesTop";
         const string ThrusterVanesUnderName = "DartThrusterVanesUnder";
 
-        // The exhaust's particles, made here rather than exported.
+        // The exhaust's particles and the main engine's flame, made here rather than exported.
         const string ExhaustName = "DartExhaust";
+        const string FlameName = "DartFlame";
+        const string FlameShader = "Squadra/DartFlame";
 
         // The positioning thrusters (the close-up's order: the left wing's, the right wing's, the spine's), and
         // each one's jets, up then down.
@@ -87,6 +89,7 @@ namespace Squadra.EditorTools
             {
                 DartLook complete = prefab.GetComponent<DartCloseUp>().Look;
                 AddExhaust(complete);
+                AddFlame(complete);
                 AddPanelLines(complete.Hull);
                 return prefab;
             }
@@ -286,6 +289,7 @@ namespace Squadra.EditorTools
             {
                 AddThrusterMaterials(look, materials);
                 AddExhaust(look);
+                AddFlame(look);
                 return look;
             }
 
@@ -298,6 +302,7 @@ namespace Squadra.EditorTools
             Wire(look, "plume", materials[PlumeName]);
             AddThrusterMaterials(look, materials);
             AddExhaust(look);
+            AddFlame(look);
             EditorUtility.SetDirty(look);
             return look;
         }
@@ -330,6 +335,16 @@ namespace Squadra.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        // As the exhaust's: a look made before the engine's flame was a volume gets its material.
+        static void AddFlame(DartLook look)
+        {
+            if (look == null || look.EngineFlame != null) return;
+
+            Wire(look, "engineFlame", EnsureMaterial(FlameName, FlameShader, null));
+            EditorUtility.SetDirty(look);
+            AssetDatabase.SaveAssets();
+        }
+
         // The root holds the controls; the body under it rolls with the bank; the model under that lies flat on
         // the battlefield, nose along +X and top toward the camera, which is how it comes in under its root. The
         // plumes are kept unlit and no longer than their roots until the engine first draws them.
@@ -344,10 +359,10 @@ namespace Squadra.EditorTools
                 model.transform.SetParent(body, false);
                 model.transform.localRotation = Quaternion.identity;
 
-                Renderer enginePlume = FindRenderer(model.transform, "Engine.Plume");
                 Object[] flames = FindRenderers(model.transform, "RetroJet.L.Flame", "RetroJet.R.Flame");
                 Object[] puffs = FindRenderers(model.transform, "Engine.Puff.L", "Engine.Puff.R", "RetroJet.L.Puff", "RetroJet.R.Puff");
-                Shorten(enginePlume);
+                // The exported cone the engine burned as before its flame was a volume (EngineFlame): never drawn.
+                Shorten(FindRenderer(model.transform, "Engine.Plume"));
                 foreach (Renderer plume in flames)
                     Shorten(plume);
                 foreach (Renderer plume in puffs)
@@ -358,7 +373,6 @@ namespace Squadra.EditorTools
                 Wire(closeUp, "body", body);
                 Wire(closeUp, "engine", FindRenderer(model.transform, "Engine"));
                 Wire(closeUp, "retroJets", FindRenderers(model.transform, "RetroJet.L", "RetroJet.R"));
-                Wire(closeUp, "enginePlume", enginePlume);
                 Wire(closeUp, "retroFlames", flames);
                 Wire(closeUp, "puffs", puffs);
                 Wire(closeUp, "mountPoints", Find(model.transform, DartLook.MountNames));

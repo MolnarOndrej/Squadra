@@ -55,7 +55,7 @@ MonoBehaviour:
   m_MainLightShadowmapResolution: 4096
   m_MainLightShadowmapDepthBits: 16
   m_AdditionalLightsRenderingMode: 1
-  m_AdditionalLightsPerObjectLimit: 4
+  m_AdditionalLightsPerObjectLimit: 5
   m_AdditionalLightShadowsSupported: 0
   m_AdditionalLightsShadowmapResolution: 2048
   m_AdditionalLightsShadowmapDepthBits: 16

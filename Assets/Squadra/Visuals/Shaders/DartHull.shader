@@ -23,7 +23,8 @@
 // clear coat down to bare metal along exposed edges and rubbing the bare metal's edges bright, grime (g), the light
 // stencils (b) and the hazard chevrons' yellow (a). Their colors are set here, so they are tuned without baking;
 // the stencils turn dark on a light owner's paint, so they read in every player's color.
-// _EngineHeat, set each frame on the engine's own renderer by DartCloseUp, lights the engine bell from inside.
+// _EngineHeat, set each frame on the engine's own renderer by DartCloseUp, lights the engine bell from inside: its
+// panels and seams, the tempered metal glowing and the flame's own light (_EngineLight) flickering over them.
 Shader "Squadra/DartHull"
 {
     Properties
@@ -73,7 +74,11 @@ Shader "Squadra/DartHull"
         _WornPaintPale ("Worn paint: how far toward white", Range(0, 1)) = 0.75
         _WornPaintLight ("Worn paint: brightness", Range(0, 1)) = 0.68
         [PerRendererData] _EngineHeat ("Engine heat (the engine's own, set each frame)", Float) = 0
-        _BellGlow ("Engine bell glow", Range(0, 8)) = 1.5
+        [PerRendererData] _EngineLight ("The flame's light in the bell (linear)", Vector) = (0.3, 0.6, 1, 1)
+        [PerRendererData] _EngineClock ("The clock the flame's light flickers on, in seconds", Float) = 0
+        _BellGlow ("Engine bell: the metal's own glow", Range(0, 8)) = 1.5
+        _BellLight ("Engine bell: the flame's light on it", Range(0, 8)) = 0.8
+        _BellPanels ("Engine bell: panels round it", Range(4, 48)) = 20
         _BellRimColor ("Engine bell toward the rim (bronze)", Color) = (0.9, 0.45, 0.18, 1)
         _BellMidColor ("Engine bell midway (purple)", Color) = (0.5, 0.25, 0.75, 1)
         _BellThroatColor ("Engine bell at the throat (blue)", Color) = (0.35, 0.5, 1, 1)
@@ -197,7 +202,11 @@ Shader "Squadra/DartHull"
             half _WornPaintPale;
             half _WornPaintLight;
             float _EngineHeat;
+            float4 _EngineLight;
+            float _EngineClock;
             half _BellGlow;
+            half _BellLight;
+            half _BellPanels;
             half4 _BellRimColor;
             half4 _BellMidColor;
             half4 _BellThroatColor;
@@ -441,6 +450,51 @@ Shader "Squadra/DartHull"
                 float3 domeOS;      // the head's dome: how far its normal tips outward, in the hull's space
             };
 
+            float BellHash(float2 p)
+            {
+                return ScratchHash(float3(p, 5.0)).x;
+            }
+
+            // Smooth noise round the bell, which joins up where its angle does.
+            float BellNoise(float round, float drift, float around)
+            {
+                float2 cell = floor(float2(round, drift));
+                float2 f = float2(round, drift) - cell;
+                f = f * f * (3.0 - 2.0 * f);
+                float next = fmod(cell.x + 1.0, around);
+                return lerp(lerp(BellHash(cell), BellHash(float2(next, cell.y)), f.x),
+                    lerp(BellHash(cell + float2(0.0, 1.0)), BellHash(float2(next, cell.y + 1.0)), f.x), f.y);
+            }
+
+            // What the inside of the engine's bell glows with, at a depth from 0 at its rim to 1 at its throat.
+            half3 BellGlow(float3 positionOS, float radius, half depth)
+            {
+                float turn = atan2(positionOS.z, positionOS.y) / TWO_PI + 0.5;
+
+                // Three rings of plates, each ring's seams between the last one's.
+                float ring = floor(depth * 3.0);
+                float around = turn * _BellPanels + 0.5 * ring;
+                float pixel = length(fwidth(positionOS)) / max(TWO_PI * radius / _BellPanels, 1e-4);
+                float seam = smoothstep(0.025 + pixel, 0.025, 0.5 - abs(frac(around) - 0.5));
+                float across = abs(frac(depth * 3.0 + 0.5) - 0.5) / 3.0;
+                float deep = fwidth(depth) + 0.004;
+                seam = max(seam, smoothstep(0.006 + deep, 0.006, across) * step(0.1, depth) * step(depth, 0.9));
+                float plate = BellHash(float2(fmod(floor(around), _BellPanels), ring + 3.0));
+
+                half3 temper = lerp(_BellRimColor.rgb, _BellMidColor.rgb, smoothstep(0.2, 0.6, depth + 0.12 * (plate - 0.5)));
+                temper = lerp(temper, _BellThroatColor.rgb, smoothstep(0.55, 0.95, depth));
+                half metal = _BellGlow * (0.004 + 0.5 * depth * depth * sqrt(depth)) * (0.4 + 1.2 * plate);
+
+                // The flame's light: patches of it wander round the wall as the gas churns, each plate's far edge
+                // catching a little more.
+                float churn = BellNoise(turn * 7.0, _EngineClock * 9.0, 7.0) * 0.6
+                    + BellNoise(turn * 13.0, 40.0 - _EngineClock * 15.0, 13.0) * 0.4;
+                half facet = 0.75 + 0.5 * frac(depth * 3.0);
+                half light = _BellLight * depth * depth * depth * (0.45 + 1.1 * churn) * facet;
+
+                return (temper * metal + (half3)_EngineLight.rgb * light) * (_EngineHeat * (1.0 - 0.85 * seam));
+            }
+
             HullDetail SampleHullDetail(float3 positionOS, half3 surfaceOS)
             {
                 HullDetail detail = (HullDetail)0;
@@ -627,10 +681,11 @@ Shader "Squadra/DartHull"
                 tippedOS = normalize(tippedOS + detail.domeOS - tippedOS * dot(tippedOS, detail.domeOS));
                 inputData.normalWS = normalize(TransformObjectToWorldNormal(tippedOS));
 
-                // The main engine's bell lit from inside by its burning core, as tempered steel shows it: bronze toward
-                // the rim, purple then blue deeper in, brighter the deeper. Only the engine's own renderer is given
-                // its heat (DartCloseUp, each frame, with the nozzle's glow), so every other part reads 0. The bell
-                // in the engine's own space: along X from its rim to its throat, the inner wall narrowing between.
+                // The main engine's bell lit from inside by its burning core. Its plates, parted by dark seams, glow as
+                // tempered steel does, bronze toward the rim, purple then blue deeper in, and catch the flame's light,
+                // brightest at the throat and flickering in patches. Only the engine's own renderer is given its heat
+                // (DartCloseUp, each frame), so every other part reads 0. The bell in the engine's own space: along X
+                // from its rim to its throat, the inner wall narrowing between.
                 if (_EngineHeat > 0.0)
                 {
                     float3 positionOS = TransformWorldToObject(input.positionWS);
@@ -639,10 +694,7 @@ Shader "Squadra/DartHull"
                     half depth = saturate((positionOS.x - _BellRim) / (_BellThroat - _BellRim));
                     half inward = saturate(-dot(normalOS.yz, positionOS.yz / max(radius, 1e-4)) * 2.0);
                     half inside = 1.0 - smoothstep(0.0, 0.004, radius - lerp(_BellRimRadius, _BellThroatRadius, depth));
-                    half3 tint = depth < 0.5 ? lerp(_BellRimColor.rgb, _BellMidColor.rgb, depth * 2.0)
-                        : lerp(_BellMidColor.rgb, _BellThroatColor.rgb, depth * 2.0 - 1.0);
-                    surfaceData.emission += tint * (_EngineHeat * _BellGlow * inward * inside * (1.0 - paint)
-                        * (0.15 + 0.85 * depth * depth));
+                    surfaceData.emission += BellGlow(positionOS, radius, depth) * (inward * inside * (1.0 - paint));
                 }
 
                 // Widened where the normal turns within a pixel: at the bevels, the panel lines' and the screw heads'.

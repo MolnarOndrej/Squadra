@@ -197,7 +197,12 @@ namespace Squadra
 
             // The defaults: Blue, or the color carried over, cruising, level and uncharged.
             if (Paint != null) Paint.Paint = paint;
-            if (Engine != null) Engine.Engine = EngineState.Cruising;
+            if (Engine != null)
+            {
+                Engine.Engine = EngineState.Cruising;
+                Engine.EngineCastsLight = true;
+            }
+
             if (Bank != null) Bank.Bank = 0f;
             if (Charge != null) Charge.Charge = 0f;
 
