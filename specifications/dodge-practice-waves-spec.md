@@ -43,6 +43,7 @@ From Dodge level 5 the pace comes in waves: a calm stretch, then a rush of threa
 ### Looks
 
 - **Shield.** The hit's shield bubble shrinks to about two thirds of its size, so it hugs the Dart instead of filling the screen; its cells, flare and ripple stay.
+- Note: the shield was redone later and no longer shows whole, only where it is struck; [the visual catalog](../docs/visual-catalog.md#dodge-practice) describes it (Hit).
 - **Wingtip trails.** Trails are shorter, taper to nothing at their old end and show only while the Dart moves, so they never run down to the edge of the screen.
 - **Dust.** The far specks are a little larger and brighter, and the near dust round the frame's edges a little thicker, so the speed reads at any pace.
 - **Bars from ahead.** A bar's laser is one beam through its middle instead of three stacked ones, so from the chase camera its last call is one slim line, not a pillar.

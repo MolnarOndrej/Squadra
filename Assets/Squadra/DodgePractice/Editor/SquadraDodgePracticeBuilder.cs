@@ -43,7 +43,6 @@ namespace Squadra.EditorTools
         const string LitShader = "Universal Render Pipeline/Lit";
         const string CrystalShader = "Squadra/OrbCrystal";
         const string BeamShader = "Squadra/DodgeBeam";
-        const string ShieldShader = "Squadra/DodgeShield";
         const string RockShader = "Squadra/DodgeRock";
         const string PlasmaShader = "Squadra/DodgePlasma";
         const string DroneShader = "Squadra/DodgeDrone";
@@ -68,7 +67,6 @@ namespace Squadra.EditorTools
             EnsureShaderMaterial("Bolt", PlasmaShader);
             EnsureBeamMaterial("Laser", 2f, 0.5f, 0.3f);
             EnsureBeamMaterial("Halo", 2.5f, 0.4f, 0.25f);
-            EnsureShaderMaterial("Shield", ShieldShader);
             EnsureGlowMaterial("Glow");
             EnsureShaderMaterial("Rock", RockShader);
             EnsureShaderMaterial("OrbCrystal", CrystalShader);
@@ -125,7 +123,7 @@ namespace Squadra.EditorTools
             EditorUtility.SetDirty(viewData);
             Wire(chase, "view", view);
             Wire(stage, "chase", chase);
-            Wire(stage, "shieldMaterial", LoadMaterial("Shield"));
+            Wire(stage, "shieldMaterial", SquadraAssetBuilder.EnsureShieldMaterial());
             Wire(stage, "glowMaterial", LoadMaterial("Glow"));
 
             DodgeFlight flight = Ensure<DodgeFlight>(stage);

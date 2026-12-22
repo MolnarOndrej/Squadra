@@ -32,6 +32,8 @@ The rules of the [Dart Dodge Practice](dart-dodge-practice-spec.md) look hold fo
 
 ### Hit
 
+> **Note:** The burst, the shield and the hull flash were redone later: the shield takes the shot where it strikes and spreads its energy from there. [The visual catalog](../docs/visual-catalog.md#dodge-practice) describes the look (Hit).
+
 The hit-stop, the knock, the hull flash, the sparks, the shake and the red edges stay. Added to them:
 
 - The struck shot bursts into a soft ball of light, white-hot at first, swelling as it cools to orange and fades.

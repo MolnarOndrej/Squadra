@@ -8,8 +8,8 @@ namespace Squadra
     /// Dodge Practice's Dart, up close, and how it flies the moves the rules have it in. The Dart flies its moves
     /// rather than sliding: it leans into how fast it is moving, its nose pitching up as it lifts and down as it lowers
     /// and turning toward a roll's slide, and on coming back to the middle it passes it by a little and settles. Each
-    /// move opens up its engine. A hit lights the hull white, knocks the Dart back along the bolt's way and lets it
-    /// wobble back into place. At rest the Dart hovers, drifting a hair up and down and to the sides and rocking its
+    /// move opens up its engine. A hit lights the hull for an instant, knocks the Dart back along the bolt's way and
+    /// lets it wobble back into place. At rest the Dart hovers, drifting a hair up and down and to the sides and rocking its
     /// wings a little, as a craft held in place on its thrusters does. All of this is drawn only: the spot the Dart is
     /// in is the rules', and the lean, the settle, the hover and the knock come and go around it.
     ///
@@ -52,8 +52,8 @@ namespace Squadra
         [SerializeField] float hoverRoll = 1.2f;
         [Tooltip("Seconds one slow drift of the hover takes.")]
         [SerializeField] float hoverSeconds = 2.6f;
-        [Tooltip("How bright the white light on the hull flashes as it is hit.")]
-        [SerializeField] float hullFlash = 5f;
+        [Tooltip("How bright the white light on the hull flashes as it is hit; much brighter and it outshines the impact on the shield.")]
+        [SerializeField] float hullFlash = 1.2f;
         [Tooltip("Seconds the hull's flash lasts.")]
         [SerializeField] float hullFlashSeconds = 0.15f;
 

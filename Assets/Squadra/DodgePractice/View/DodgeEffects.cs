@@ -267,16 +267,20 @@ namespace Squadra
             nearDust.Emit(emit, 1);
         }
 
-        /// <summary>Sparks thrown off a hit at <paramref name="at"/> by a bolt flying <paramref name="along"/>.</summary>
-        public void Sparks(Vector3 at, Vector3 along)
+        /// <summary>
+        /// Sparks splashing off the shield where a shot struck it at <paramref name="at"/>, the shield facing
+        /// <paramref name="outward"/> there: out along the surface and a little off it, never through it.
+        /// </summary>
+        public void Sparks(Vector3 at, Vector3 outward)
         {
             if (sparks == null) return;
 
             var emit = new ParticleSystem.EmitParams();
             for (int i = 0; i < sparkCount; i++)
             {
-                Vector3 heading = (along * 0.7f + Random.onUnitSphere).normalized;
-                emit.position = at + heading * 0.05f;
+                Vector3 sideways = Vector3.ProjectOnPlane(Random.onUnitSphere, outward).normalized;
+                Vector3 heading = (sideways + outward * Random.Range(0.1f, 0.9f)).normalized;
+                emit.position = at + heading * 0.02f;
                 emit.velocity = heading * (sparkSpeed * Random.Range(0.4f, 1.2f));
                 emit.startSize = sparkSize * Random.Range(0.6f, 1.4f);
                 emit.startLifetime = sparkSeconds * Random.Range(0.5f, 1.1f);

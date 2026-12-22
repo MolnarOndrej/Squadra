@@ -977,13 +977,13 @@ MonoBehaviour:
   hintClear: 1
   frameAcross: {x: 2.4, y: 7}
   frameUpDown: {x: -3.5, y: 2.2}
-  shieldSize: {x: 0.55, y: 0.28, z: 0.72}
-  shieldSeconds: 0.42
+  shieldSize: {x: 0.86, y: 0.38, z: 1.24}
+  shieldHeat: {r: 3.4, g: 0.95, b: 0.22, a: 1}
+  shieldLight: 1.6
   ventOffset: 0.12
   ventLift: 0.05
   waveRadius: 0.9
   waveSeconds: 0.45
-  shieldColor: {r: 0.35, g: 1.05, b: 2.4, a: 1}
   waveColor: {r: 4, g: 2.6, b: 0.8, a: 1}
 --- !u!114 &1088746739
 MonoBehaviour:
@@ -1036,7 +1036,7 @@ MonoBehaviour:
   hoverDistance: 0.012
   hoverRoll: 1.2
   hoverSeconds: 2.6
-  hullFlash: 5
+  hullFlash: 1.2
   hullFlashSeconds: 0.15
 --- !u!114 &1088746741
 MonoBehaviour:
@@ -1074,8 +1074,8 @@ MonoBehaviour:
   haloFlicker: 23
   lightRange: 1.6
   lightIntensity: 1.6
-  burstSeconds: 0.35
-  burstRadius: 0.12
+  burstSeconds: 0.1
+  burstRadius: 0.045
   laserFaint: {r: 0.35, g: 0.02, b: 0.02, a: 1}
   laserCue: {r: 1.6, g: 0.08, b: 0.06, a: 1}
   laserLastCall: {r: 3.6, g: 0.45, b: 0.3, a: 1}

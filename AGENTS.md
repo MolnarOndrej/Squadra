@@ -46,7 +46,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.Menus` | `Menus/Rules` | Where a keyboard move goes along a declared line of menu controls |
 | `Squadra.Sandbox` | `Sandbox/Rules` | Sandbox starting setup and session commands; references `Squadra.Simulation` |
 | `Squadra.Viewpoint` | `Camera/Rules` | How the camera fits, zooms and moves; not `Squadra.Camera`, which would hide `UnityEngine.Camera` in `namespace Squadra` |
-| `Squadra.Visuals` | `Visuals/Rules` | How a Dart's motion becomes its engine state and bank |
+| `Squadra.Visuals` | `Visuals/Rules` | How a Dart's motion becomes its engine state and bank, and where shots strike an energy shield |
 | `Squadra.DodgePractice` | `DodgePractice/Rules` | The Dodge Practice drill: moves, lanes, hits, pace, outcomes, session progress |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
 | `Squadra.MissionEditing` | `MissionEditor/Editing` | References `Squadra.Missions` only |
