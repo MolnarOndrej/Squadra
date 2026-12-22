@@ -18,7 +18,7 @@ var worlds = sandbox ? sandbox.Worlds : mission.Worlds;
 var match = sandbox ? sandbox.Session.Match : mission.Match;
 var layer = Object.FindAnyObjectByType<FleetLayer>();
 var oldBodies = layer.transform.Find("Dart Bodies").GetComponent<MeshRenderer>();
-var oldTrails = layer.GetComponent<MeshRenderer>();
+var oldEffects = layer.GetComponent<MeshRenderer>();
 var dots = oldBodies.GetComponent<MeshFilter>().sharedMesh;
 var labels = Object.FindObjectsByType<TMPro.TextMeshPro>().Where(t => t.enabled && t.name.StartsWith("Fleet")).ToArray();
 var anchors = Object.FindObjectsByType<TMPro.TextMeshPro>().ToDictionary(t => t, t => t.transform.position);
@@ -54,12 +54,6 @@ shape.uv = litCodes;
 fields.FindProperty("dartMaterial").objectReferenceValue = finish;
 fields.ApplyModifiedPropertiesWithoutUndo();
 batch = new DartBatch(filter, renderer);
-var wake = new GameObject("Review trails");
-wake.transform.position = new Vector3(0, 0, -1.9f);
-var dotsRenderer = wake.AddComponent<MeshRenderer>();
-dotsRenderer.sharedMaterial = oldTrails.sharedMaterial;
-dotsRenderer.sortingOrder = oldTrails.sortingOrder;
-var trails = new DotBatch(wake.AddComponent<MeshFilter>());
 var active = RenderTexture.active;
 var target = cam.targetTexture;
 var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.Default, RenderTextureReadWrite.Default, 8);
@@ -277,7 +271,7 @@ void Swarm(Fleet fleet, Vector2 center, TMPro.TextMeshPro label)
     var random = new System.Random(fleet.Id * 7919 + 17);
     float Jitter() => (float)random.NextDouble() - .5f;
     float top = center.y;
-    // Keep the rear trail clear of the other formations in this snapshot.
+    // Keep the swarm clear of the other formations in this snapshot.
     int existing = poses.Count;
     bool Clear(Vector2 slot)
     {
@@ -289,7 +283,7 @@ void Swarm(Fleet fleet, Vector2 center, TMPro.TextMeshPro label)
     if (independent && lowCount > 0)
     {
         // Choose independent positions on each level. Reserve more space along the course
-        // than across it so each sensor and its two trail dots have room.
+        // than across it to keep each silhouette clear.
         var chosen = new System.Collections.Generic.List<Vector2>();
         for (int index = 0; index < count + lowCount; index++)
         {
@@ -321,18 +315,9 @@ void Swarm(Fleet fleet, Vector2 center, TMPro.TextMeshPro label)
             if (low) Low(p, heading, fleet.Faction);
             else Add(p, heading, fleet.Faction);
             top = Mathf.Max(top, p.y);
-            Trail(p);
         }
         label.transform.position = new Vector2(center.x, top + .40f);
         return;
-    }
-    void Trail(Vector2 p)
-    {
-        Vector4 tint = Palette.Of(fleet.Faction).linear;
-        tint.w = .38f;
-        trails.Add(p - course * .163f, .043f, tint);
-        tint.w = .16f;
-        trails.Add(p - course * .207f, .029f, tint);
     }
     foreach (var slot in slots.OrderBy(Weight).Where(Clear).Take(count))
     {
@@ -344,16 +329,10 @@ void Swarm(Fleet fleet, Vector2 center, TMPro.TextMeshPro label)
             var q = p - course * (.084f + .055f * Mathf.Sin(paired * 1.73f))
                 + normal * (.087f + .02f * Mathf.Cos(paired * 2.4f));
             Low(q, heading, fleet.Faction);
-            Vector4 faint = Palette.Of(fleet.Faction).linear;
-            faint.w = .18f;
-            trails.Add(q - course * .163f, .043f, faint);
-            faint.w = .08f;
-            trails.Add(q - course * .207f, .029f, faint);
             top = Mathf.Max(top, q.y);
             paired++;
         }
         top = Mathf.Max(top, p.y);
-        Trail(p);
     }
     label.transform.position = new Vector2(center.x, top + .40f);
 }
@@ -464,7 +443,7 @@ try
         Add((v[i] + v[i + 2]) / 2, Mathf.Atan2(axis.y, axis.x), faction);
     }
     Views("control");
-    oldTrails.enabled = false;
+    oldEffects.enabled = false;
     foreach (var sample in sandbox ? new[] { "", "layers", "light", "free" } : new[] { "" })
     {
         layout = sample;
@@ -472,7 +451,6 @@ try
         independent = layout == "free";
         beneath.Clear();
         poses.Clear();
-        trails.Begin();
         for (int i = 0; i < worlds.Count; i++)
         {
             var state = WorldState.Of(match.Nodes[i]);
@@ -499,7 +477,6 @@ try
                 targetWorld.Position - direction * (targetWorld.OrbitRadius + standoff), fleet.Progress);
             Swarm(fleet, swarmCenter, label);
         }
-        trails.End();
         if (poses.Count * 4 != v.Length) throw new Exception("Control count changed");
         foreach (int units in layered ? new[] { 24 } : new[] { 21, 24, 28 })
         {
@@ -512,7 +489,6 @@ try
             var label = moon.GetComponentInChildren<TMPro.TextMeshPro>();
             var stress = new WorldState { Owner = Faction.Blue, Occupant = Faction.Blue, Darts = 300,
                 Arriving = Faction.Red, ArrivingDarts = 300 };
-            dotsRenderer.enabled = false;
             foreach (var t in labels) if (t != label) t.enabled = false;
             foreach (bool fighting in new[] {false, true})
             {
@@ -540,7 +516,6 @@ try
                 t.enabled = true;
                 t.transform.position = anchors[t];
             }
-            dotsRenderer.enabled = true;
         }
     }
 }
@@ -552,19 +527,17 @@ finally
         entry.Key.transform.position = entry.Value;
         if (labels.Contains(entry.Key)) entry.Key.enabled = true;
     }
-    oldBodies.enabled = oldTrails.enabled = true;
+    oldBodies.enabled = oldEffects.enabled = true;
     cam.targetTexture = target;
     cam.transform.position = pos;
     cam.orthographicSize = size;
     RenderTexture.active = active;
     RenderTexture.ReleaseTemporary(rt);
     group.SetActive(false);
-    wake.SetActive(false);
     lower.SetActive(false);
     lowerBatch.Dispose();
     batch.Dispose();
-    trails.Dispose();
     fields.Dispose();
-    foreach (var obj in new Object[] {group, wake, style, shape, baseline, tex, lower, lowerStyle, dim}) Object.Destroy(obj);
+    foreach (var obj in new Object[] {group, style, shape, baseline, tex, lower, lowerStyle, dim}) Object.Destroy(obj);
 }
 return result;

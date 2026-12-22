@@ -15,7 +15,7 @@ The descriptions also say what still shows at gameplay scale: the default size o
 
 ## Battlefield indicators
 
-World surfaces, ownership rings and Dart counts identify worlds during play. A single animated dashed line connects the orbits of the selected source and a valid destination under the pointer. Missions and the Sandbox use the same [order preview style](../Assets/Squadra/Visuals/Styles/OrderPreviewStyle.asset). The Sandbox shows a frozen example in Edit Mode. In flight, fleets are visible as moving Darts, individual trail dots and a Dart count.
+World surfaces, ownership rings and Dart counts identify worlds during play. A single animated dashed line connects the orbits of the selected source and a valid destination under the pointer. Missions and the Sandbox use the same [order preview style](../Assets/Squadra/Visuals/Styles/OrderPreviewStyle.asset). The Sandbox shows a frozen example in Edit Mode. In flight, fleets are visible as moving Darts with a fleet count.
 
 ## Planets
 
@@ -91,9 +91,9 @@ A Dart look is a material in [`Materials/Darts`](../Assets/Squadra/Visuals/Mater
 
 | Picture | Look | Description | Assets |
 | --- | --- | --- | --- |
-| <img src="visual-catalog/dart-dart.png" width="128" alt="Dart"> | **Dart** `dart` | Small round dot with a soft glow in the owner's color, so it shows no facing. At gameplay scale it is a few pixels across; stationed Darts read as a ring of colored dots along the world's owner ring. Trails, shots, explosions and sparks are round dots too. | [`Dart.mat`](../Assets/Squadra/Visuals/Materials/Darts/Dart.mat), [`Dart.asset`](../Assets/Squadra/Visuals/Meshes/Dart.asset) (mesh), [`Dot.shader`](../Assets/Squadra/Visuals/Shaders/Dot.shader) |
+| <img src="visual-catalog/dart-dart.png" width="128" alt="Dart"> | **Dart** `dart` | Small round dot with a soft glow in the owner's color, so it shows no facing. At gameplay scale it is a few pixels across; stationed Darts read as a ring of colored dots along the world's owner ring. Shots, explosions and sparks are round dots too. | [`Dart.mat`](../Assets/Squadra/Visuals/Materials/Darts/Dart.mat), [`Dart.asset`](../Assets/Squadra/Visuals/Meshes/Dart.asset) (mesh), [`Dot.shader`](../Assets/Squadra/Visuals/Shaders/Dot.shader) |
 
-The [battlefield propulsion prototype](../Art/Darts/renders/battlefield/drive/drive.png) shows how the main drive, fading nozzle and three positioning jets read at two zoom levels. [Review instructions and playback](../Art/Darts/README.md#package-05--battlefield-propulsion) cover the temporary Sandbox setup. Missions still use the dot above.
+The [battlefield propulsion prototype](../Art/Darts/renders/battlefield/drive/drive.png) shows how the main drive, fading nozzle and three positioning jets read at two zoom levels. Once the nozzle cools, a coasting Dart leaves no visible trail. [Review instructions and playback](../Art/Darts/README.md#package-05--battlefield-propulsion) cover the temporary Sandbox setup. Missions still use the dot above.
 
 ## Dodge Practice
 

@@ -41,7 +41,6 @@ namespace Squadra
         [SerializeField, FormerlySerializedAs("routeStyle")] OrderPreviewStyle orderPreviewStyle;
         [SerializeField] FleetStyle fleetStyle;
         [SerializeField] Material lineMaterial;
-        [SerializeField] Material dotMaterial;
 
         [Header("Scene")]
         [SerializeField] CameraRig rig;
@@ -267,7 +266,7 @@ namespace Squadra
             SceneManager.MoveGameObjectToScene(previewRoot, gameObject.scene);
             Transform parent = previewRoot.transform;
             orderPreview = new OrderPreview(views, parent, lineMaterial, orderPreviewStyle, animated: false);
-            darts = new SandboxDarts(parent, dotMaterial, fleetLabelTemplate, fleets.Length);
+            darts = new SandboxDarts(parent, fleetLabelTemplate, fleets.Length);
 
             foreach (Transform part in previewRoot.GetComponentsInChildren<Transform>(true))
             {

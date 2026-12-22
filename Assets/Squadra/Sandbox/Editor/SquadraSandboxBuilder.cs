@@ -82,7 +82,6 @@ namespace Squadra.EditorTools
             Wire(preview, "orderPreviewStyle", styles.OrderPreview);
             Wire(preview, "fleetStyle", styles.Fleets);
             Wire(preview, "lineMaterial", materials.Line);
-            Wire(preview, "dotMaterial", materials.Dot);
             Wire(preview, "rig", rig);
             Wire(preview, "backdrop", backdrop);
             Relayout(preview);

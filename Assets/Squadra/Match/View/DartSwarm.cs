@@ -6,8 +6,8 @@ namespace Squadra
 {
     /// <summary>
     /// The Darts of one fleet in transit: a loose teardrop, wide at the front and trailing off behind, that
-    /// fans out after launch and gathers again before arrival, each Dart facing its course with two fading
-    /// trail dots behind it. It flies from the source's orbit to the target's, stopping short when it
+    /// fans out after launch and gathers again before arrival, each Dart facing its course.
+    /// It flies from the source's orbit to the target's, stopping short when it
     /// needs to form up outside the orbit for a battle. The fleet's progress sets its position, and the
     /// shared <see cref="FleetStyle"/> sets its look. The same seed gives the same swarm shape.
     /// </summary>
@@ -99,25 +99,14 @@ namespace Squadra
             }
         }
 
-        /// <summary>
-        /// Draws the Darts where they were last placed, in the color of <paramref name="faction"/>: their
-        /// bodies into <paramref name="bodies"/>, facing the course, and their trails into <paramref name="trails"/>.
-        /// </summary>
-        public void Draw(DartBatch bodies, DotBatch trails, Faction faction, FleetStyle style)
+        /// <summary>Draws the Darts where they were last placed, facing the course.</summary>
+        public void Draw(DartBatch bodies, Faction faction, FleetStyle style)
         {
             Vector4 color = style.MovingTint(Palette.Of(faction));
-            Vector4 trail = color;
             float dotSize = style.DotSize;
             float heading = Mathf.Atan2(Direction.y, Direction.x);
             foreach (Vector2 position in positions)
-            {
                 bodies.Add(position, heading, dotSize, color);
-
-                trail.w = style.NearTrailOpacity;
-                trails.Add(position - Direction * style.NearTrailDistance, dotSize * style.NearTrailSize, trail);
-                trail.w = style.FarTrailOpacity;
-                trails.Add(position - Direction * style.FarTrailDistance, dotSize * style.FarTrailSize, trail);
-            }
         }
 
         /// <summary>Where the fleet's Dart count floats: above the swarm, clear of how far it has fanned out.</summary>

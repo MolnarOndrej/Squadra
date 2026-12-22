@@ -23,7 +23,7 @@ namespace Squadra
     /// How the Darts look comes from the shared <see cref="FleetStyle"/>; how many are drawn for a
     /// fleet and how fast they orbit comes from
     /// <see cref="DartDisplay"/>. The Darts' bodies are drawn by a <see cref="DartBatch"/> on a child made
-    /// when the match is bound, with the style's mesh and material; trails, shots and sparks stay round
+    /// when the match is bound, with the style's mesh and material. Shots and sparks stay round
     /// dots drawn by this object's own renderer, just in front of the bodies.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
@@ -243,7 +243,7 @@ namespace Squadra
             bodiesObject.transform.SetParent(transform, false);
             var renderer = bodiesObject.AddComponent<MeshRenderer>();
             renderer.sortingLayerID = own.sortingLayerID;
-            renderer.sortingOrder = own.sortingOrder - 1; // trails, shots and sparks are drawn over the bodies
+            renderer.sortingOrder = own.sortingOrder - 1; // shots and sparks are drawn over the bodies
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return new DartBatch(bodiesObject.AddComponent<MeshFilter>(), renderer);
@@ -692,7 +692,7 @@ namespace Squadra
                     deltaTime / 0.5f);
 
                 PlaceTransit(transit, time, out Vector2 center, out float formation);
-                swarm.Draw(bodies, batch, fleet.Faction, style);
+                swarm.Draw(bodies, fleet.Faction, style);
                 transit.Label.transform.position = swarm.LabelPosition(center, formation, style);
             }
         }

@@ -1162,7 +1162,6 @@ MonoBehaviour:
   orderPreviewStyle: {fileID: 11400000, guid: 33d397f98fd891143bb8b8642797209a, type: 2}
   fleetStyle: {fileID: 11400000, guid: d9e68d0a02e0baa4e8ed6eadb9d2a889, type: 2}
   lineMaterial: {fileID: 2100000, guid: b2fc229337e07af4693cf440e0a19f47, type: 2}
-  dotMaterial: {fileID: 2100000, guid: ea0887fc0bafa344885d0f8522c3fab6, type: 2}
   rig: {fileID: 1465770650}
   backdrop: {fileID: 367454629}
   worldsRoot: {fileID: 1664292467}

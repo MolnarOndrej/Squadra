@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>A mesh of camera-facing quads rebuilt every frame: fleet dots and sparks in one draw call.</summary>
+    /// <summary>A mesh of camera-facing quads rebuilt every frame: shots and sparks in one draw call.</summary>
     public sealed class DotBatch
     {
         readonly Mesh mesh;

@@ -25,11 +25,5 @@ MonoBehaviour:
   swarmSpreadPerDot: 0.045
   swarmLength: 1.5
   labelGap: 0.38
-  nearTrailDistance: 0.1
-  nearTrailSize: 0.75
-  nearTrailOpacity: 0.38
-  farTrailDistance: 0.2
-  farTrailSize: 0.55
-  farTrailOpacity: 0.16
   frontGap: 0.5
   strayDistance: 0.1

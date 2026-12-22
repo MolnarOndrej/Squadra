@@ -4,8 +4,8 @@ namespace Squadra
 {
     /// <summary>
     /// How the Darts are drawn: the shape and material of one Dart and its size and brightness, how far
-    /// apart they stand in orbit and in a battle formation, the trail of a fleet in transit, how wide its
-    /// swarm spreads, and the shape of a battle's two fronts. One asset is shared by every mission and
+    /// apart they stand in orbit and in a battle formation, how wide a travelling swarm spreads,
+    /// and the shape of a battle's two fronts. One asset is shared by every mission and
     /// the sandbox. A Dart takes its owner's color from <see cref="Palette"/>; how many Darts are drawn
     /// for a fleet and how fast they orbit are behavior (<see cref="DartDisplay"/>), and timing stays in
     /// code. <c>Squadra &gt; Rebuild Mission Scene</c> creates the asset with these defaults when it is
@@ -30,7 +30,7 @@ namespace Squadra
         [Tooltip("The shape of one Dart, nose along +X and top toward the camera (or turned so by the "
             + "rotation below); a mesh one unit long is drawn twice the dot radius long. Required: "
             + "Visuals/Meshes/Dart is the round dot. Needs Read/Write enabled in its import settings and at most "
-            + "256 vertices. Trails, shots, explosions and sparks stay dots.")]
+            + "256 vertices. Shots, explosions and sparks stay dots.")]
         [SerializeField] Mesh dartMesh;
         [Tooltip("Turns the Dart mesh, in degrees, so that its nose points along +X and its top faces the camera.")]
         [SerializeField] Vector3 dartMeshRotation;
@@ -63,16 +63,6 @@ namespace Squadra
         [SerializeField, Min(0f)] float swarmLength = 1.5f;
         [Tooltip("Height of the fleet's Dart count above its swarm, in world units.")]
         [SerializeField] float labelGap = 0.38f;
-        [Tooltip("Distance behind each dot of the first trail dot, in world units.")]
-        [SerializeField, Min(0f)] float nearTrailDistance = 0.1f;
-        [Tooltip("Size of the first trail dot, relative to a dot.")]
-        [SerializeField, Min(0f)] float nearTrailSize = 0.75f;
-        [SerializeField, Range(0f, 1f)] float nearTrailOpacity = 0.38f;
-        [Tooltip("Distance behind each dot of the second trail dot, in world units.")]
-        [SerializeField, Min(0f)] float farTrailDistance = 0.2f;
-        [Tooltip("Size of the second trail dot, relative to a dot.")]
-        [SerializeField, Min(0f)] float farTrailSize = 0.55f;
-        [SerializeField, Range(0f, 1f)] float farTrailOpacity = 0.16f;
 
         [Header("Battle")]
         [Tooltip("Gap between the defenders' front and the attackers' front, in world units.")]
@@ -100,12 +90,6 @@ namespace Squadra
         public float SwarmSpreadPerDot => swarmSpreadPerDot;
         public float SwarmLength => swarmLength;
         public float LabelGap => labelGap;
-        public float NearTrailDistance => nearTrailDistance;
-        public float NearTrailSize => nearTrailSize;
-        public float NearTrailOpacity => nearTrailOpacity;
-        public float FarTrailDistance => farTrailDistance;
-        public float FarTrailSize => farTrailSize;
-        public float FarTrailOpacity => farTrailOpacity;
 
         public float FrontGap => frontGap;
         public float StrayDistance => strayDistance;

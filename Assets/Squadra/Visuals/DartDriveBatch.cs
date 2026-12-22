@@ -38,16 +38,11 @@ namespace Squadra
             colors.Clear();
         }
 
-        /// <summary>Pass the travel velocity for trips and zero for other manoeuvres.</summary>
-        public void Add(Vector2 center, Quaternion rotation, float size, Color paint, DartThrust thrust, float heat,
-            DotBatch trails, Vector2 velocity, bool lower)
+        public void Add(Vector2 center, Quaternion rotation, float size, Color paint, DartThrust thrust, float heat)
         {
             if (size <= 0f || paint.a <= 0f) return;
             Vector3 top = rotation * Vector3.back;
             Vector3 aft = rotation * Vector3.left;
-            float reach = look.BurnReach * Mathf.Sqrt((float)thrust.Main);
-            if (velocity.sqrMagnitude > 0f)
-                Trail(trails, center, velocity.normalized, size, paint, lower, aft, reach);
             if (heat > 0f || thrust.Main > 0)
             {
                 DartEngineLook burn = look.Engine(EngineState.Pushing);
@@ -58,7 +53,7 @@ namespace Squadra
                 if (thrust.Main > 0)
                 {
                     float power = Mathf.Sqrt((float)thrust.Main);
-                    Glow(bell, aft, size * reach, .098f * size * burn.PlumeWidth, paint,
+                    Glow(bell, aft, size * look.BurnReach * power, .098f * size * burn.PlumeWidth, paint,
                         power * burn.PlumeBrightness, Profile.Burn);
                 }
             }
@@ -80,22 +75,6 @@ namespace Squadra
                 Glow(root, jet, scale * look.ManeuverReach * Mathf.Sqrt(power), .035f * scale, paint,
                     power * look.ManeuverBrightness * .55f, Profile.Jet);
             }
-        }
-
-        // Keep the travel cue behind the velocity even when the main drive is braking ahead.
-        static void Trail(DotBatch dots, Vector2 center, Vector2 direction, float size, Vector4 paint, bool lower,
-            Vector2 aft, float reach)
-        {
-            Vector2 step = direction * size;
-            // A launch plume already marks the path. Fade the dots under it, keeping
-            // them fully visible during a tail-first burn on the opposite side.
-            float alignment = Vector2.Dot(-direction, aft);
-            float cover = Mathf.InverseLerp(.15f, .4f, reach) * Mathf.InverseLerp(.85f, 1f, alignment);
-            float alpha = paint.w * (1f - .94f * cover);
-            paint.w = alpha * (lower ? .18f : .38f);
-            dots.Add(center - step * .68f, .18f * size, paint);
-            paint.w = alpha * (lower ? .08f : .16f);
-            dots.Add(center - step * .86f, .12f * size, paint);
         }
 
         // Screen-facing strip, with a round cap when seen down the jet. Keep the end's

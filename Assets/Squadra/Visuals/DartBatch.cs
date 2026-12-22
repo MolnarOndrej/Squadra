@@ -7,8 +7,8 @@ namespace Squadra
     /// The bodies of the Darts drawn in one frame, rebuilt every frame into one mesh: a copy of the
     /// shared Dart mesh for each Dart drawn, turned to its heading and colored for its owner. Darts of one color share a submesh, and the renderer draws each submesh with the Dart
     /// material and that color in a property block of its own, so the shared material is never changed;
-    /// the color is in the vertices too, for a shader that reads it there. Trails, shots and sparks are
-    /// not bodies: they stay round dots in a <see cref="DotBatch"/>. With no usable Dart mesh or material
+    /// the color is in the vertices too, for a shader that reads it there. Shots and sparks
+    /// stay round dots in a <see cref="DotBatch"/>. With no usable Dart mesh or material
     /// in the style it draws no bodies and says why as an error, once until the style changes.
     /// </summary>
     public sealed class DartBatch

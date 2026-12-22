@@ -62,7 +62,6 @@ void Begin()
     lowerBatch.Begin(style);
     upper.Begin();
     under.Begin();
-    trails.Begin();
 }
 void End()
 {
@@ -70,26 +69,24 @@ void End()
     lowerBatch.End();
     upper.End();
     under.End();
-    trails.End();
 }
-void Ship(Vector2 p, Quaternion rotation, Color paint, DartThrust thrust, float heat, Vector2 course, bool low)
+void Ship(Vector2 p, Quaternion rotation, Color paint, DartThrust thrust, float heat, bool low)
 {
     (low ? lowerBatch : batch).Add(p, rotation, length, paint);
-    (low ? under : upper).Add(p, rotation, length, paint, thrust, heat, trails, course, low);
+    (low ? under : upper).Add(p, rotation, length, paint, thrust, heat);
 }
 void Fly(Vector2 p, FlightSample sample, Color paint, float heading = 0, bool low = false)
 {
     var q = sample.State.Rotation;
     var headingRotation = Quaternion.AngleAxis(heading * Mathf.Rad2Deg, Vector3.forward);
     var pose = headingRotation * new Quaternion(q.X, q.Y, q.Z, q.W);
-    var v = sample.State.Velocity;
-    Ship(p, pose, paint, sample.Thrust, (float)sample.Heat, headingRotation * new Vector3(v.X, v.Y), low);
+    Ship(p, pose, paint, sample.Thrust, (float)sample.Heat, low);
 }
 void Move(Vector2 p, double time, float roll, float lift, Color paint)
 {
     var move = new DartManoeuvre(time, lift, 0, roll);
     float angle = lift == 0 ? roll * (float)move.Amount : 57f;
-    Ship(p, Quaternion.AngleAxis(angle, Vector3.right), paint, move.Thrust, 0, default, false);
+    Ship(p, Quaternion.AngleAxis(angle, Vector3.right), paint, move.Thrust, 0, false);
 }
 void Shot(string name, float height, int w, int h)
 {
@@ -105,7 +102,7 @@ void Shot(string name, float height, int w, int h)
 try
 {
     if (!sandbox) return "Play Sandbox first.";
-    oldBodies.enabled = oldTrails.enabled = false;
+    oldBodies.enabled = oldEffects.enabled = false;
     foreach (var t in labels) t.enabled = false;
     var fleet = match.Fleets.Single(f => f.Darts == 40);
     var label = labels.Single(t => t.text == "40" && t.name.StartsWith("Fleet Label"));
@@ -145,7 +142,7 @@ try
         Shot("small" + i, 10, 330, 208);
     }
 
-    // Include both flight planes, their reliefs, drive effects and dots in the allocation check.
+    // Include both flight planes, their reliefs and drive effects in the allocation check.
     for (int i = 0; i < 32; i++) FleetAt(i * .3);
     long before = GC.GetAllocatedBytesForCurrentThread();
     for (int i = 0; i < 320; i++) FleetAt((i % 32) * .3);
@@ -159,17 +156,16 @@ try
         FleetAt(time);
         if (upperMesh.subMeshCount > 1 || lowerMesh.subMeshCount > 1) throw new Exception("Extra drive batch");
         int n = (upperMesh.vertexCount + lowerMesh.vertexCount) / 4;
-        int dotsDrawn = wake.GetComponent<MeshFilter>().sharedMesh.vertexCount / 4;
         result += $" / {trip.Sample(time).Phase} {n} quads";
-        if (time == times[3] && (n != 0 || dotsDrawn != 2 * poses.Count)) throw new Exception("Bad cold coast");
+        if (time == times[3] && n != 0) throw new Exception("Bad cold coast");
         if ((time == times[0] || time == times[5]) && n != 2 * poses.Count) throw new Exception("Missing burn");
-        if (time == times[7] && (n != 0 || dotsDrawn != 0)) throw new Exception("Light or dots at rest");
+        if (time == times[7] && n != 0) throw new Exception("Light at rest");
     }
     // At level, +Z is away from the viewer. Test the actual strip axes, including the reversal.
     void CheckJets(DartThrust push, params int[] signs)
     {
         Begin();
-        Ship(origin, Quaternion.identity, blue, push, 0, default, false);
+        Ship(origin, Quaternion.identity, blue, push, 0, false);
         End();
         var v = upperMesh.vertices;
         if (v.Length != signs.Length * 4) throw new Exception("Unexpected jet count");
@@ -202,21 +198,19 @@ finally
     Frame(initial.Center, initial.Height);
     foreach (var entry in anchors) entry.Key.transform.position = entry.Value;
     foreach (var t in labels) t.enabled = true;
-    oldBodies.enabled = oldTrails.enabled = true;
+    oldBodies.enabled = oldEffects.enabled = true;
     cam.targetTexture = target;
     cam.transform.position = pos;
     cam.orthographicSize = size;
     RenderTexture.active = active;
     RenderTexture.ReleaseTemporary(rt);
     group.SetActive(false);
-    wake.SetActive(false);
     lower.SetActive(false);
     upper.Dispose();
     under.Dispose();
     lowerBatch.Dispose();
     batch.Dispose();
-    trails.Dispose();
     fields.Dispose();
-    foreach (var obj in new Object[] {group, wake, style, shape, baseline, tex, lower, lowerStyle, dim}) Object.Destroy(obj);
+    foreach (var obj in new Object[] {group, style, shape, baseline, tex, lower, lowerStyle, dim}) Object.Destroy(obj);
 }
 return result;

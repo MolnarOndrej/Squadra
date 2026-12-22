@@ -10,7 +10,7 @@ namespace Squadra
     /// Places, headings, swarms and colors come from what the mission's fleet layer draws with
     /// (<see cref="DartFormations"/>, <see cref="DartSwarm"/> and the shared
     /// <see cref="FleetStyle"/>), and the Darts' bodies are drawn the same way, by a <see cref="DartBatch"/>
-    /// with the style's mesh and material, beneath the trails. Only the movement is left out: Darts do not
+    /// with the style's mesh and material. Only the movement is left out: Darts do not
     /// orbit, settle, lunge or fire. Each frame is drawn between <see cref="Begin"/> and <see cref="End"/>.
     /// </summary>
     sealed class SandboxDarts
@@ -18,29 +18,16 @@ namespace Squadra
         // The moment every sample is drawn at. Nothing moves, so it is always the same picture.
         const float Moment = 0f;
 
-        // Drawn where the mission scene draws its fleets: the bodies just beneath the trails.
-        const int DotsSortingOrder = 10;
-        const int BodiesSortingOrder = DotsSortingOrder - 1;
+        // Match the mission fleet layer's body order.
+        const int BodiesSortingOrder = 9;
 
-        readonly DotBatch batch;
         readonly DartBatch bodies;
         readonly TextMeshPro[] labels;
         readonly bool[] shown;
 
         /// <summary>Creates the dots and labels of <paramref name="fleets"/> fleets, under <paramref name="parent"/>.</summary>
-        public SandboxDarts(Transform parent, Material dotMaterial, TextMeshPro labelTemplate,
-            int fleets)
+        public SandboxDarts(Transform parent, TextMeshPro labelTemplate, int fleets)
         {
-            var go = new GameObject("Dots");
-            go.transform.SetParent(parent, false);
-            var filter = go.AddComponent<MeshFilter>();
-            var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = dotMaterial;
-            renderer.sortingOrder = DotsSortingOrder;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            batch = new DotBatch(filter);
-
             var bodiesObject = new GameObject("Dart Bodies");
             bodiesObject.transform.SetParent(parent, false);
             var bodiesRenderer = bodiesObject.AddComponent<MeshRenderer>();
@@ -60,7 +47,6 @@ namespace Squadra
         /// <summary>Starts a frame drawn with the Dart mesh and material <paramref name="style"/> has now.</summary>
         public void Begin(FleetStyle style)
         {
-            batch.Begin();
             bodies.Begin(style);
             System.Array.Clear(shown, 0, shown.Length);
         }
@@ -117,7 +103,7 @@ namespace Squadra
 
             double elapsed = progress * duration;
             swarm.Place(progress, elapsed, duration - elapsed, Moment, style, out Vector2 center, out float formation);
-            swarm.Draw(bodies, batch, faction, style);
+            swarm.Draw(bodies, faction, style);
 
             TextMeshPro label = labels[slot];
             if (label != null)
@@ -134,7 +120,6 @@ namespace Squadra
         public void End()
         {
             bodies.End();
-            batch.End();
             for (int i = 0; i < shown.Length; i++)
             {
                 if (shown[i]) continue;
@@ -145,7 +130,6 @@ namespace Squadra
         public void Dispose()
         {
             bodies.Dispose();
-            batch.Dispose();
         }
     }
 }
