@@ -1,4 +1,4 @@
-// The battlefield relief is already turned by DartBatch. Its smooth panel normals
+// The same relief draws through instance transforms or a combined mesh. Its panel normals
 // turn with it, while the sun stays at the upper left of the orthographic view.
 Shader "Squadra/BattlefieldDart"
 {
@@ -18,6 +18,7 @@ Shader "Squadra/BattlefieldDart"
 
             HLSLPROGRAM
             #pragma vertex Vert
+            #pragma multi_compile_instancing
             #pragma fragment Frag
             #pragma target 3.5
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -28,6 +29,12 @@ Shader "Squadra/BattlefieldDart"
                 float4 _Eye;
             CBUFFER_END
 
+            UNITY_INSTANCING_BUFFER_START(Ships)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Owner)
+            UNITY_INSTANCING_BUFFER_END(Ships)
+
+            struct InstanceInput { UNITY_VERTEX_INPUT_INSTANCE_ID };
+
             struct Varyings
             {
                 float4 position : SV_POSITION;
@@ -37,13 +44,18 @@ Shader "Squadra/BattlefieldDart"
             };
 
             Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, float2 code : TEXCOORD0,
-                float4 tint : COLOR)
+                float4 tint : COLOR, InstanceInput input)
             {
+                UNITY_SETUP_INSTANCE_ID(input);
                 Varyings o;
                 o.position = TransformObjectToHClip(position);
                 o.normal = TransformObjectToWorldNormal(normal);
                 o.code = code;
-                o.paint = tint.rgb;
+                #if defined(UNITY_INSTANCING_ENABLED)
+                    o.paint = UNITY_ACCESS_INSTANCED_PROP(Ships, _Owner).rgb;
+                #else
+                    o.paint = tint.rgb;
+                #endif
                 return o;
             }
 

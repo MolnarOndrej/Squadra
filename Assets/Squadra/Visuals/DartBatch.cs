@@ -2,14 +2,17 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>One opaque relief mesh per height. Vertex paint lets every owner share one draw.</summary>
+    /// <summary>One height of opaque reliefs. Keep a combined mesh for edit previews and non-instancing hardware.</summary>
     public sealed class DartBatch
     {
         const int MostVertices = 1 << 19;
         bool warnedFull;
         readonly Mesh mesh;
         readonly MeshRenderer renderer;
+        readonly DartInstances instances;
+        bool instanced;
         Mesh source;
+        int perHull;
         Vector3[] shapeVertices;
         Vector3[] shapeNormals;
         Vector2[] shapeUvs;
@@ -24,7 +27,7 @@ namespace Squadra
         int[] triangles;
 
         /// <summary>Draws into <paramref name="filter"/>'s mesh with <paramref name="target"/>.</summary>
-        public DartBatch(MeshFilter filter, MeshRenderer target)
+        public DartBatch(MeshFilter filter, MeshRenderer target, bool allowInstancing = false)
         {
             mesh = new Mesh
             {
@@ -35,15 +38,28 @@ namespace Squadra
             mesh.MarkDynamic();
             filter.sharedMesh = mesh;
             renderer = target;
+            if (allowInstancing && SystemInfo.supportsInstancing) instances = new DartInstances(renderer);
         }
 
         public void Begin(Mesh shape, Material material)
         {
             drawn = 0;
             if (renderer.sharedMaterial != material) renderer.sharedMaterial = material;
-            if (source != shape)
+            bool useInstances = instances != null && material.enableInstancing;
+            if (source != shape || useInstances != instanced)
             {
                 source = shape;
+                perHull = shape.vertexCount;
+                capacity = 0;
+                warnedFull = false;
+                instanced = useInstances;
+                if (instanced)
+                {
+                    mesh.Clear();
+                    instances.Begin(shape, material);
+                    return;
+                }
+                instances?.Clear();
                 shapeVertices = shape.vertices;
                 shapeNormals = shape.normals;
                 shapeUvs = shape.uv;
@@ -55,9 +71,8 @@ namespace Squadra
                     shapeVertices[i] = level * shapeVertices[i];
                     shapeNormals[i] = level * shapeNormals[i];
                 }
-                capacity = 0;
-                warnedFull = false;
             }
+            if (instanced) instances.Begin(shape, material);
         }
 
         public void Add(Vector2 center, float heading, float size, Color paint)
@@ -68,16 +83,21 @@ namespace Squadra
         public bool Add(Vector2 center, Quaternion rotation, float size, Color paint)
         {
             if (size <= 0f || paint.a <= 0f) return false;
-            if (drawn >= MostVertices / shapeVertices.Length)
+            if (drawn >= MostVertices / perHull)
             {
                 if (!warnedFull)
                     Debug.LogWarning("Squadra: too many Darts on one plane. Lower the visible limits.", renderer);
                 warnedFull = true;
                 return false;
             }
-            if (drawn == capacity) Reserve(drawn + 1);
             // Mirror the finished surface on the underside during a tail-first burn.
             Matrix4x4 pose = Matrix4x4.Rotate(rotation);
+            if (instanced)
+            {
+                instances.Add(drawn++, center, rotation, size, pose.m22 < 0f, paint);
+                return true;
+            }
+            if (drawn == capacity) Reserve(drawn + 1);
             if (pose.m22 < 0f) pose.SetColumn(2, -pose.GetColumn(2));
             int first = drawn++ * shapeVertices.Length;
             for (int i = 0; i < shapeVertices.Length; i++)
@@ -91,6 +111,11 @@ namespace Squadra
 
         public void End()
         {
+            if (instanced)
+            {
+                instances.End(drawn);
+                return;
+            }
             mesh.Clear();
             if (drawn == 0) return;
             int count = drawn * shapeVertices.Length;
@@ -102,10 +127,15 @@ namespace Squadra
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(1000f, 1000f, 10f));
         }
 
-        public void Clear() => mesh.Clear();
+        public void Clear()
+        {
+            instances?.Clear();
+            mesh.Clear();
+        }
 
         public void Dispose()
         {
+            instances?.Dispose();
             if (Application.isPlaying) Object.Destroy(mesh);
             else Object.DestroyImmediate(mesh);
         }

@@ -423,21 +423,36 @@ try
     for (int i = 0; i < worlds.Count; i++)
         worlds[i].Refresh(match.Nodes[i], 3, false, false);
     // Use the live integration as the control. Its two hulls have the prepared relief.
-    int vertices = AssetDatabase.LoadAssetAtPath<DartLook>(root + "Models/Dart/DartLook.asset").BattlefieldModel.vertexCount;
-    int actual = live.Where(r => r.name == "Dart Bodies").Sum(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount / vertices);
-    // The first and last stations of the longitudinal section sit at +/-0.46 on the
-    // centre line. Read them back for the control CSV without drawing over the live scene.
-    foreach (var hull in live.Where(r => r.name == "Dart Bodies"))
+    var relief = AssetDatabase.LoadAssetAtPath<DartLook>(root + "Models/Dart/DartLook.asset").BattlefieldModel;
+    var model = relief.vertices;
+    object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
+    var planes = Read(layer, "bodies");
+    void Record(Vector2 tail, Vector2 nose)
     {
-        var points = hull.GetComponent<MeshFilter>().sharedMesh.vertices;
-        for (int end = vertices; end <= points.Length; end += vertices)
+        Vector2 axis = nose - tail;
+        poses.Add(((tail + nose) * .5f, Mathf.Atan2(axis.y, axis.x), Color.white));
+    }
+    foreach (var plane in new[] { "upper", "lower" })
+    {
+        var hull = Read(Read(planes, plane), "hulls");
+        if (!(bool)Read(hull, "instanced"))
         {
-            Vector2 tail = points[end - 22];
-            Vector2 nose = points[end - 14];
-            Vector2 axis = nose - tail;
-            poses.Add(((tail + nose) * .5f, Mathf.Atan2(axis.y, axis.x), Color.white));
+            var points = ((Mesh)Read(hull, "mesh")).vertices;
+            for (int end = model.Length; end <= points.Length; end += model.Length)
+                Record(points[end - 22], points[end - 14]);
+            continue;
+        }
+        var instances = Read(hull, "instances");
+        int left = (int)Read(instances, "count");
+        foreach (var chunk in (System.Collections.IEnumerable)Read(instances, "chunks"))
+        {
+            var matrices = (Matrix4x4[])chunk.GetType().GetField("Poses").GetValue(chunk);
+            for (int i = 0; i < Math.Min(left, matrices.Length); i++)
+                Record(matrices[i].MultiplyPoint3x4(model[model.Length - 22]), matrices[i].MultiplyPoint3x4(model[model.Length - 14]));
+            left -= matrices.Length;
         }
     }
+    int actual = poses.Count;
     Views("control");
     foreach (var r in live) r.enabled = false;
     foreach (var sample in sandbox ? new[] { "", "layers", "light", "free" } : new[] { "" })

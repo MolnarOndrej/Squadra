@@ -86,11 +86,12 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
         if (j >= 0) data.Add(FormattableString.Invariant($"{total},{j},{aimMs},{separateMs},{rankMs}"));
     }
 }
-File.WriteAllLines("Recordings/DartStress/costs.csv", data);
+File.WriteAllLines("Recordings/DartStress/Optimized/costs.csv", data);
 var batch = (DartBatch)Read(Read(Read(layer, "bodies"), "upper"), "hulls");
 var model = style.Look.BattlefieldModel;
 int limit = (int)Read(batch, "MostVertices") / model.vertexCount;
-batch.Begin(model, style.Look.BattlefieldHull);
+var fallback = new Material(style.Look.BattlefieldHull) { enableInstancing = false };
+batch.Begin(model, fallback);
 for (int i = 0; i < limit; i++)
     if (!batch.Add(new Vector2(i % 60, i / 60) * 0.3f, Quaternion.identity, style.DartLength, Color.white))
         throw new Exception($"Missing body {i}");
@@ -100,4 +101,5 @@ if (mesh.vertexCount != limit * model.vertexCount || mesh.GetIndexCount(0) != li
     throw new Exception("Incomplete batch");
 string result = $"{limit} bodies, {mesh.vertexCount} vertices, {mesh.GetIndexCount(0)} indices, max index {mesh.triangles.Max()}";
 layer.Tick(0);
+Obj.DestroyImmediate(fallback);
 return result;

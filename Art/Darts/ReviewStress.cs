@@ -17,10 +17,14 @@ var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.Binding
 var style = (FleetStyle)typeof(FleetLayer).GetField("style", flags).GetValue(layer);
 var shape = style.Look.BattlefieldModel;
 var filters = layer.GetComponentsInChildren<MeshFilter>();
-var hulls = filters.Where(f => f.name == "Dart Bodies").Select(f => f.sharedMesh).ToArray();
+object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
+var planes = Read(layer, "bodies");
+var hulls = new[] { "upper", "lower" }.Select(p => Read(Read(planes, p), "hulls")).ToArray();
+var instances = hulls.Select(h => Read(h, "instances")).ToArray();
+var counts = instances.Select(h => h?.GetType().GetField("count", flags)).ToArray();
 var drives = filters.Where(f => f.name == "Dart Drives").Select(f => f.sharedMesh).ToArray();
 if (worlds.Count != 4 || hulls.Length != 2 || drives.Length != 2) return "Expected four worlds and two planes.";
-var output = "Recordings/DartStress/";
+var output = "Recordings/DartStress/Optimized/";
 Directory.CreateDirectory(output);
 File.WriteAllText(output + "system.txt", $"{Application.unityVersion} {SystemInfo.processorType} {SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height} AA {QualitySettings.antiAliasing} vSync {QualitySettings.vSyncCount} target {Application.targetFrameRate} vertices {shape.vertexCount} indices {shape.GetIndexCount(0)}");
 sandbox.SetPaused(true);
@@ -31,8 +35,11 @@ var timing = new FrameTiming[1];
 var rows = new System.Collections.Generic.List<string>();
 rows.Add("case,target,frame,stamp,frame_ms,main_ms,render_ms,gpu_ms,wall_ms,advance_ms,tick_ms,advance_B,tick_B,expected,upper,lower,quads,shots,sparks");
 double Ms(long start, long end) => (end - start) * 1000.0 / Stopwatch.Frequency;
-int Count(Mesh mesh)
+int Count(int index)
 {
+    if (counts[index] != null && style.Look.BattlefieldHull.enableInstancing)
+        return (int)counts[index].GetValue(instances[index]);
+    var mesh = (Mesh)Read(hulls[index], "mesh");
     int n = mesh.vertexCount / shape.vertexCount;
     if (mesh.vertexCount != n * shape.vertexCount || mesh.GetIndexCount(0) != n * shape.GetIndexCount(0))
         throw new Exception("Incomplete geometry");
@@ -40,14 +47,29 @@ int Count(Mesh mesh)
 }
 void CheckFraming()
 {
-    foreach (var mesh in hulls)
+    void Check(Vector3 v)
     {
-        foreach (var v in mesh.vertices)
+        var p = camera.WorldToViewportPoint(v);
+        if (!(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1 && p.z > 0))
+            throw new Exception($"Out of frame {v} at {p}");
+    }
+    var points = shape.vertices;
+    for (int i = 0; i < 2; i++)
+    {
+        if (!(bool)Read(hulls[i], "instanced"))
         {
-            var p = camera.WorldToViewportPoint(v);
-            if (!(p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1 && p.z > 0))
-                throw new Exception($"Out of frame {v} at {p}");
+            foreach (var v in ((Mesh)Read(hulls[i], "mesh")).vertices) Check(v);
+            continue;
         }
+        int remaining = Count(i);
+        foreach (var chunk in (System.Collections.IEnumerable)Read(instances[i], "chunks"))
+        {
+            var poses = (Matrix4x4[])chunk.GetType().GetField("Poses").GetValue(chunk);
+            for (int k = 0; k < Math.Min(remaining, poses.Length); k++)
+                foreach (var point in points) Check(poses[k].MultiplyPoint3x4(point));
+            remaining -= poses.Length;
+        }
+        if (remaining > 0) throw new Exception("Missing instance data");
     }
 }
 foreach (string mode in new[] { "orbit", "flight", "battle", "loss", "repeat" })
@@ -117,7 +139,7 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
         long endTick = Stopwatch.GetTimestamp();
         long b3 = GC.GetAllocatedBytesForCurrentThread();
         int expected = losses ? 4 * match.Nodes[0].Darts : target;
-        int upper = Count(hulls[0]), lower = Count(hulls[1]);
+        int upper = Count(0), lower = Count(1);
         if (upper + lower != expected || match.Battles.Count != (fight ? 2 : 0))
             throw new Exception($"{mode} {target} frame {i}: expected {expected}, found {upper}+{lower}");
         if (i == -32 || i == -16 || i == 119) CheckFraming();

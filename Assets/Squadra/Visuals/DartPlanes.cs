@@ -21,7 +21,7 @@ namespace Squadra
             public Plane(Transform parent, float depth, int order, int layer)
             {
                 MeshRenderer bodies = Make(parent, "Dart Bodies", depth, order, layer);
-                hulls = new DartBatch(bodies.gameObject.AddComponent<MeshFilter>(), bodies);
+                hulls = new DartBatch(bodies.gameObject.AddComponent<MeshFilter>(), bodies, Application.isPlaying);
                 renderer = Make(bodies.transform, "Dart Drives", 0f, order, layer);
                 filter = renderer.gameObject.AddComponent<MeshFilter>();
             }

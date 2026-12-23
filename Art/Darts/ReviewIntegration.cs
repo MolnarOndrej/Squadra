@@ -64,6 +64,13 @@ try
     Shot("normal", sandbox ? new Vector2(.35f, -.7f) : mission.Worlds[0].Position, 10);
     if (!edit)
     {
+        object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
+        var planes = Read(layer, "bodies");
+        foreach (var plane in new[] { "upper", "lower" })
+        {
+            var hull = Read(Read(planes, plane), "hulls");
+            result += $" / {plane} bodies {Read(hull, "drawn")} instanced {Read(hull, "instanced")}";
+        }
         var worlds = sandbox ? sandbox.Worlds : mission.Worlds;
         var match = sandbox ? sandbox.Session.Match : mission.Match;
         result += " / " + string.Join(", ", worlds.Select((w, i) => $"{i} at {w.Position}: {match.Nodes[i].Darts}"));
