@@ -422,7 +422,7 @@ try
     // Show fully settled rings even if the opening was paused on its first frame.
     for (int i = 0; i < worlds.Count; i++)
         worlds[i].Refresh(match.Nodes[i], 3, false, false);
-    // Use the live integration as the control. Its two hulls have the prepared relief.
+    // Use the live integration as the control. Its hulls have the prepared relief.
     var relief = AssetDatabase.LoadAssetAtPath<DartLook>(root + "Models/Dart/DartLook.asset").BattlefieldModel;
     var model = relief.vertices;
     object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
@@ -432,7 +432,7 @@ try
         Vector2 axis = nose - tail;
         poses.Add(((tail + nose) * .5f, Mathf.Atan2(axis.y, axis.x), Color.white));
     }
-    foreach (var plane in new[] { "upper", "lower" })
+    foreach (var plane in new[] { "upper", "lower", "farUpper", "farLower" })
     {
         var hull = Read(Read(planes, plane), "hulls");
         if (!(bool)Read(hull, "instanced"))

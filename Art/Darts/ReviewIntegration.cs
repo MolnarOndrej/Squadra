@@ -58,8 +58,8 @@ try
     if (!edit) layer.Tick(0);
     var meshes = Resources.FindObjectsOfTypeAll<MeshFilter>().Where(f => f.gameObject.activeInHierarchy && f.sharedMesh && f.name.StartsWith("Dart ")).ToArray();
     result += string.Join(", ", meshes.Select(f => $"{f.name} {f.sharedMesh.vertexCount} vertices, {f.sharedMesh.subMeshCount} submeshes"));
-    if (meshes.Length != 4 || meshes.Any(f => f.sharedMesh.subMeshCount != 1))
-        throw new Exception("Expected two hull and two drive batches.");
+    if (meshes.Length != 8 || meshes.Any(f => f.sharedMesh.subMeshCount != 1))
+        throw new Exception("Expected four hull and four drive batches.");
     var labels = Resources.FindObjectsOfTypeAll<TMPro.TextMeshPro>().Where(t => t.isActiveAndEnabled && t.name.StartsWith("Fleet Label")).ToArray();
     result += " / labels " + string.Join(", ", labels.Select(t => $"{t.text} at {t.transform.position}"));
     Shot("map", new Vector2((float)lens.WholeMap.Center.X, (float)lens.WholeMap.Center.Y), (float)lens.WholeMap.Height);
@@ -68,7 +68,7 @@ try
     {
         object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
         var planes = Read(layer, "bodies");
-        foreach (var plane in new[] { "upper", "lower" })
+        foreach (var plane in new[] { "upper", "lower", "farUpper", "farLower" })
         {
             var hull = Read(Read(planes, plane), "hulls");
             result += $" / {plane} bodies {Read(hull, "drawn")} instanced {Read(hull, "instanced")}";

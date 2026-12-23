@@ -193,7 +193,7 @@ The Sandbox pass above also produces these samples. Run the board and geometry s
 
 [Selected orbit loop](renders/battlefield/formations/selected.webp) · [Original and selected at gameplay size](renders/battlefield/formations/selected.png) · [Three alternatives at closest zoom](renders/battlefield/formations/light.png)
 
-Keep the compact two-level formations, offsets and passing speeds from the first layered sample. The darker Darts looked like shadows, so both heights now share the approved material at 0.24 units. Depth comes from occlusion and relative motion. The orbit geometry is provisional pending equatorial orbits. The right column’s [independent paths](renders/battlefield/formations/equal-light.webp) were an alternative.
+Keep the compact two-level formations, offsets and passing speeds from the first layered sample. The darker Darts looked like shadows, so both heights now share the approved material at 0.24 units. Depth comes from occlusion and relative motion. The round orbit shown here has since been tilted into each world's equator, as described in [Package 10](#package-10--equatorial-orbits). The right column’s [independent paths](renders/battlefield/formations/equal-light.webp) were an alternative.
 
 The Sandbox script records the middle column (`light`). The geometry check compares its positions and headings with the original layered sample. The minimum exposed fraction of a lower Dart’s projected convex outline was 74% across 60 orbit frames, 83% in the travelling still and 84% in battle. Counts and fleet label clearance held. The same board and packing commands above produce `selected.png` and `selected.webp` in `Temp/DartFormations/`.
 
@@ -227,7 +227,7 @@ The 40-Dart travelling fleet uses the Package 03 positions with 20 visible Darts
 
 ### Package 06 · Mission and Sandbox
 
-`FleetStyle` selects the shared Dart look. `BattlefieldRelief` prepares `Models/Dart/Battlefield.asset` from the read-only FBX using the same lighting normals and two sections as the review. To rebuild after changing the export, remove only the prepared mesh and run **Squadra > Rebuild Mission Scene**. The assigned materials are the reviewed `BattlefieldDart.mat` and `DartDrive.mat` in `Materials/Darts/Work`. Each height uses one opaque hull batch and one transparent drive batch across all owners. Shots and sparks stay on the fleet layer.
+`FleetStyle` selects the shared Dart look. `BattlefieldRelief` prepares `Models/Dart/Battlefield.asset` from the read-only FBX using the same lighting normals and two sections as the review. To rebuild after changing the export, remove only the prepared mesh and run **Squadra > Rebuild Mission Scene**. The assigned materials are the reviewed `BattlefieldDart.mat` and `DartDrive.mat` in `Materials/Darts/Work`. Each height uses one opaque hull batch and one transparent drive batch across all owners, and another pair for the parked Darts beyond their world. Shots and sparks stay on the fleet layer.
 
 Open Sandbox at 1920 × 1080. Run `unity command script eval -- --file Art/Darts/ReviewIntegration.cs` in Edit Mode for the preview and again in Play Mode. If it pauses the opening layout, run it again after a frame. Exit Play Mode, open Mission and run it just after starting play. The script renders the actual scene camera at map scale, 10 and 3.5 units high into `Temp/DartIntegration`. It checks the number of hull and drive meshes and their submeshes, and reports calling-thread managed bytes for 320 warmed paused fleet ticks. Planning, growth, camera rendering and capture are outside that measurement. The earlier formation comparison now takes the live scene as its control.
 
@@ -342,3 +342,30 @@ For a comparison with Package 08B, use the same four-world Sandbox run and [stre
 All 2,400 samples matched Package 08B for upper and lower hull counts, drive quads and fleet sparks. Projectile counts vary with actual contacts and the longer fade. The 1,440-sample repeat without captures averaged 16.67 ms between updates for two battles with 2,000 visible Darts. The longest interval was 29.04 ms in the 1,000-Dart loss case. Both runs measured zero managed bytes on the calling thread inside match advancement and fleet ticks. Standalone performance was not measured.
 
 The Mission and Sandbox reinforcement replays finished in 312 and 327 combat ticks with 38 and 36 survivors respectively. All 203 sampled launches matched the firing barrel's position and direction. Six paused redraws were pixel-identical. Switching to the mesh fallback changed at most eleven pixels in any of those six images.
+
+### Package 10 · Equatorial orbits
+
+[Seven seconds of the finished orbits](renders/battlefield/orbits/live.webp): fleets circling, a launch from all around Aureole and Rime, a landing and a battle. The [specification](../../specifications/equatorial-orbits-spec.md) gives the reasons and the prototypes it chose from.
+
+A Dart keeps its place as an angle and a distance in the plane of its world's orbit. `WorldOrbit` tilts that plane into the view and says where the Dart is seen, how its hull leans and whether it is beyond the world. Leaving for a battle or another world, a Dart levels out of the plane as it goes, and changes sides only outside the world's outline.
+
+Darts beyond their world have their own pair of hull and drive batches at each height. The globe surfaces write no depth, so an invisible disc per globe (`GlobeMask`) hides those Darts up to the globe's edge while they still show over its rings. An asteroid has no round edge. Its surface is drawn after the far Darts instead, so its real outline hides them.
+
+The aura alone shows the owner for now. Its opacity is 0.34 at a planet of radius 1. Smaller worlds cover less of its bright middle, so theirs is lowered until it is equally bright at their edge.
+
+The checks ran in a headless editor on the same machine as the earlier packages, with the code before this package and after it:
+
+- Sent through a round orbit, every Dart of a 45-second match at eight worlds stayed within 0.000001 units of its earlier place and pose, and the pictures differed at up to four pixels.
+- Tilted, 1.1 million Dart positions over three busy matches of 45 seconds, two of them with worlds crowded together, had 4,114 changes of side. The nearest was 0.117 units outside its world's edge.
+- The preview and the first live frame of the Sandbox drew the same hulls at each height and side. Paused ticks allocated nothing. Instancing and the mesh fallback differed at up to two pixels.
+
+[ReviewStress.cs](ReviewStress.cs) gave these times for `FleetLayer.Tick`, median and 95th percentile in milliseconds, without a Game view and without a frame rate limit. They don't compare with the tables above. Flights, battles and losses stayed within 0.2 ms of the earlier medians with instancing. All medians of managed bytes were zero.
+
+| Case | Visible | Before | After |
+| --- | --- | --- | --- |
+| Orbit | 100 | 0.08 / 0.10 | 0.11 / 0.13 |
+| Orbit | 500 | 0.27 / 0.30 | 0.43 / 0.52 |
+| Orbit | 1,000 | 0.51 / 0.56 | 0.82 / 0.94 |
+| Orbit | 2,000 | 0.97 / 1.09 | 1.58 / 1.73 |
+
+Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card took 2.29 ms before and 3.36 ms after with 2,000 Darts in orbit, and 1.52 and 2.04 ms with 1,000. Frame times in the Game view were not measured again.
