@@ -1,6 +1,6 @@
 # Squadra main menu and mission map
 
-> **Superseded in part.** The [menu look](menu-look-spec.md) replaces the visual direction, puts the Squadra logo at the left above the buttons instead of centered at the top, and shows the mission map as cards without connectors. Pages, unlocks, progress and Settings stay as specified here.
+> **Superseded in part.** The [menu look](menu-look-spec.md) replaces the visual direction, puts the Squadra logo at the left above the buttons instead of centered at the top, and shows the mission map as cards without connectors. Pages, unlocks, progress and Settings stay as specified here. With the [base of operations](base-of-operations-spec.md), Single Player opens the base, and the mission map opens there.
 
 ## Problem Statement
 

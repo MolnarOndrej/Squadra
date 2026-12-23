@@ -95,7 +95,7 @@ The drill looks like flight through space rather than a diagram, following the c
 
 - Escape or the shared pause button opens the pause menu with **Resume**, **Settings**, **Quit to Menu**, and **Quit to Desktop**. Dodge Practice omits Restart. A hit resets the streak and the pace for new spawns during the current run. To begin a fresh run, leave practice and enter it again.
 - Pause freezes manoeuvres, threats, spawn timing, and Orb animations. Directional input is reserved for menu navigation while paused. Resume continues from the same moment in the run. Use the shared Settings and keyboard navigation. Quit to Menu asks nothing, since leaving whenever they like is what a player practising wants: it ends the run at once and opens the main menu, and the session keeps what the run earned. Quit to Desktop follows the shared exit behavior and its confirmation.
-  - Note: changed later. Quit to Menu still asks nothing, but the Dart is seen flying away before the main menu opens.
+  - Note: changed later. Quit to Menu still asks nothing, but the Dart is seen flying away before the main menu opens. With the [base of operations](base-of-operations-spec.md) it is called Back to Base and leads to the base.
 
 ### Shared parts and their users
 

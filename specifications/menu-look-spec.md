@@ -1,5 +1,7 @@
 # Squadra menu look
 
+> **Superseded in part.** With the [base of operations](base-of-operations-spec.md), Single Player opens the base instead of the mission map, and the map opens there, with the same look. The quick-play card's Mission map opens the base with the map already open.
+
 ## Problem Statement
 
 Squadra's screens share one deep-navy style with gold highlights, all-capital labels in the default font, and buttons that grow when they take the focus. It reads as a placeholder next to the worlds and Darts on the battlefield: plain, a little stiff, with nothing that says "Squadra" except the word itself. The main menu offers no shortcut for a returning player, and the mission map shows the campaign as small dots that will not carry more than a number and a lock. The colors are partly typed out screen by screen, so the style can't be changed in one place, and a later step that recolors the menus as the campaign goes on (see Out of Scope) has nothing to hang on.
