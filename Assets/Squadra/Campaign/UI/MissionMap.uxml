@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The contents of the mission map's screen, run by MissionMap. The document that shows it places it as an
+        instance with the classes of a screen reached from a menu (screen, its page modifier and hidden), so the
+        instance itself is the screen. The screen's own look comes from Menu.uss in Menus/UI, which that
+        document loads.
+    -->
+    <ui:Style src="MissionMap.uss" />
+    <ui:VisualElement class="screen-top">
+        <ui:VisualElement class="screen-head">
+            <Squadra.BackButton name="mapBackButton" />
+            <ui:Label text="Campaign" class="screen-title" />
+        </ui:VisualElement>
+        <ui:Label text="Choose a mission" class="screen-subtitle" />
+    </ui:VisualElement>
+    <ui:VisualElement class="screen-body map-body">
+        <ui:Button name="previousPageButton" class="page-arrow page-arrow--previous">
+            <Squadra.MenuIcon kind="Previous" class="page-arrow__icon" />
+        </ui:Button>
+        <ui:VisualElement class="map-missions">
+            <ui:VisualElement name="missionSlots" class="mission-slots" />
+            <ui:VisualElement name="campaignProgress" class="campaign-progress">
+                <ui:VisualElement name="campaignProgressBar" class="campaign-progress__bar" />
+                <ui:Label name="campaignProgressLabel" class="campaign-progress__label" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Button name="nextPageButton" class="page-arrow page-arrow--next">
+            <Squadra.MenuIcon kind="Next" class="page-arrow__icon" />
+        </ui:Button>
+    </ui:VisualElement>
+</ui:UXML>

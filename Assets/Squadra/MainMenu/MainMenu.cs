@@ -240,15 +240,7 @@ namespace Squadra
 
         void Awake()
         {
-            // The menu runs at normal speed whatever the game speed; a mission left behind takes its
-            // pause with it.
-            GameSettings.Clock.EndRun();
-            CampaignSession.EndMission();
-            MusicPlayer.PlayMenu();
-
-            // Every assigned mission is prepared before the menu takes input, so the map knows which can
-            // be played. Missions already prepared this session are kept as they are.
-            MissionLibrary.Prepare(map.Catalog);
+            BetweenMissions.Begin(map.Catalog);
         }
 
         void Start()
