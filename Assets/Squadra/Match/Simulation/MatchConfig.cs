@@ -22,7 +22,7 @@ namespace Squadra.Simulation
         public Faction Human = Faction.Blue;
 
         /// <summary>Common fleet speed in game units per second. Travel time is distance divided by this.</summary>
-        public double FleetSpeed = 2.4;
+        public double FleetSpeed = 1.6;
 
         /// <summary>Seconds a fleet must hold an object before ownership changes.</summary>
         public double CaptureDuration = 5.0;
