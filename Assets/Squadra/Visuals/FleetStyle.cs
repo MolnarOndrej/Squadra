@@ -9,6 +9,8 @@ namespace Squadra
         public const int MostMeshVertices = 256;
 
         [SerializeField] DartLook dartLook;
+        [Tooltip("Invisible. Hides the Darts that are behind a planet or a moon.")]
+        [SerializeField] Material globeMask;
         [SerializeField, Min(0.01f)] float dartLength = 0.24f;
         [Tooltip("Radius for shots, explosions and sparks in world units.")]
         [SerializeField, Min(0f)] float dotRadius = 0.055f;
@@ -26,6 +28,7 @@ namespace Squadra
         [SerializeField, Min(0f)] float labelGap = 0.4f;
 
         public DartLook Look => dartLook;
+        public Material GlobeMask => globeMask;
         public float DartLength => dartLength;
         public float DotRadius => dotRadius;
         public float LaneSpacing => laneSpacing;
@@ -57,6 +60,8 @@ namespace Squadra
                 return dartLook.name + " needs its close-up model with three positioning nozzles.";
             if (!dartLook.TryGetMuzzle(0, out _, out _) || !dartLook.TryGetMuzzle(1, out _, out _))
                 return dartLook.name + " needs both named gun muzzles.";
+            if (!Usable(globeMask, "Squadra/GlobeMask"))
+                return name + " needs a supported globe mask material. Run Squadra > Rebuild Mission Scene.";
             return null;
         }
 

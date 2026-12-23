@@ -49,6 +49,7 @@ namespace Squadra
         /// </summary>
         public void Garrison(WorldView world, WorldState state, float frontAngle, DartDisplay display, FleetStyle style)
         {
+            if (world.GlobeRadius > 0f) bodies.HideBehind(world.Position, world.GlobeRadius);
             int defenders = DartFormations.StationedDots(state.Darts, display);
             float clearance = 0f;
             WorldOrbit orbit = world.Orbit;
@@ -72,7 +73,7 @@ namespace Squadra
                     float heading = orbit.Heading(DartFormations.Heading(angle, i, count, stationed,
                         state.Fighting ? 1f : 0f, display.OrbitSpeed), laid);
                     bodies.Add(world.Position + DartFormations.Seen(orbit, place, laid),
-                        DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low, default, 0f);
+                        DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low, false, default, 0f);
                 }
             }
             world.PlaceCount(clearance);

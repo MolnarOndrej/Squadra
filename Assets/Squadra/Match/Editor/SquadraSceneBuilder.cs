@@ -40,7 +40,7 @@ namespace Squadra.EditorTools
         // Sorting orders, back to front.
         const int OrderBackdrop = -100;
         const int OrderAura = -20;
-        const int OrderSurface = 0;
+        const int OrderSurface = -1; // a globe's; WorldView draws a rock later, over the Darts behind it
         const int OrderOwnerRing = 5;
         const int OrderCaptureRing = 6;
         const int OrderSelectionRing = 7;

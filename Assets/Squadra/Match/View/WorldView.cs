@@ -19,6 +19,7 @@ namespace Squadra
     public sealed class WorldView : MonoBehaviour
     {
         static readonly int TintId = Shader.PropertyToID("_Tint");
+        static readonly int RollId = Shader.PropertyToID("_Roll");
 
         // How the rings move: timing, not looks, so it stays here rather than in the style.
         const float OwnerRingSpin = 0.01f;     // turns per second
@@ -69,6 +70,9 @@ namespace Squadra
         /// <summary>The plane the stationed fleet orbits in.</summary>
         internal WorldOrbit Orbit { get; private set; } = new WorldOrbit(1f, 0f);
 
+        /// <summary>Radius of the round edge that hides what is behind the world. A rock has none: it is 0.</summary>
+        internal float GlobeRadius { get; private set; }
+
         public float PickRadius => OrbitRadius + 0.3f;
         public Vector2 Position => transform.position;
 
@@ -81,6 +85,10 @@ namespace Squadra
             transform.position = new Vector3(position.x, position.y, 0f);
             bodyRadius = radius;
             if (surface != null) surface.sharedMaterial = surfaceMaterial;
+            // Only Asteroid.shader draws a shape of its own; every other surface is a globe.
+            bool rock = surfaceMaterial != null && surfaceMaterial.HasProperty(RollId);
+            GlobeRadius = rock ? 0f : radius;
+            if (surface != null) surface.sortingOrder = rock ? DartPlanes.RockOrder : DartPlanes.GlobeOrder;
             Layout();
         }
 

@@ -712,6 +712,7 @@ namespace Squadra
             if (fighting && playing && deltaTime > 0f) Fight(garrison, battle, world.Orbit, deltaTime);
             if (!fighting || !playing) garrison.CancelCharge();
 
+            if (world.GlobeRadius > 0f) bodies.HideBehind(world.Position, world.GlobeRadius);
             DrawSide(garrison.Stationed, world.Orbit, deltaTime, stationedColor.linear);
             DrawSide(garrison.Arriving, world.Orbit, deltaTime, arrivingColor.linear);
             DrawLeaving(garrison, world.Orbit, deltaTime);
@@ -934,7 +935,7 @@ namespace Squadra
             Quaternion pose = dot.Pose(orbit);
             float size = Size(dot);
             Vector4 weapon = effects.Bolts.Charge(dot.Guns, effects.Illumination(dot.Position));
-            bodies.Add(dot.Position, pose, size, paint, dot.Low, dot.Thrust, dot.Heat, weapon);
+            bodies.Add(dot.Position, pose, size, paint, dot.Low, false, dot.Thrust, dot.Heat, weapon);
             if (dot.Guns.Charge > 0f) effects.Bolts.DrawCharge(batch, dot.Position, pose, size, dot.Guns);
         }
 

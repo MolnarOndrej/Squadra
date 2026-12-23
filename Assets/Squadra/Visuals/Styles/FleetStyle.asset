@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: FleetStyle
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.FleetStyle
   dartLook: {fileID: 11400000, guid: 08d9e53401f34e4498861337dd77af12, type: 2}
+  globeMask: {fileID: 2100000, guid: c6e5f2162f8e498fa7f7473899d80401, type: 2}
   dartLength: 0.24
   dotRadius: 0.055
   laneSpacing: 0.33

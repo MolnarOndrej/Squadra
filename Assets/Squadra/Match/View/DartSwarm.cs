@@ -250,13 +250,13 @@ namespace Squadra
                     Quaternion pose = DartFormations.Pose(orbit, heading * Mathf.Deg2Rad, from.Laid * (1f - t))
                         * Quaternion.AngleAxis(from.Roll * (1f - t), Vector3.right);
                     bodies.Add(Position(i), pose, style.DartLength * Mathf.Lerp(from.Size, 1f, t),
-                        paint, t < 0.5f ? from.Low : Lower(i), default, Heat(i));
+                        paint, t < 0.5f ? from.Low : Lower(i), false, default, Heat(i));
                     continue;
                 }
 
                 var q = samples[i].State.Rotation;
                 bodies.Add(Position(i), course * new Quaternion(q.X, q.Y, q.Z, q.W), style.DartLength, paint,
-                    Lower(i), samples[i].Thrust, Heat(i));
+                    Lower(i), false, samples[i].Thrust, Heat(i));
             }
         }
     }
