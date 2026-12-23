@@ -8,7 +8,7 @@ In Mission and the playable Sandbox the Darts have two fixed guns, but shots lea
 
 ## Solution
 
-Show the firing gun charge, flash and send a short, bright bolt straight out of its muzzle. A hit throws sparks from the struck edge. A miss flies on and fades. A destroyed Dart disappears in a concentrated white-hot flash that briefly lights nearby hulls.
+Show the firing gun charge, flash and send a short, bright bolt straight out of its muzzle. A hit stops the bolt at the struck surface. Only a miss or a successful dodge lets the bolt fly past the target on its original course and slowly fade from view. A destroyed Dart disappears in a concentrated white-hot flash that briefly lights nearby hulls.
 
 Package 09 brings these visuals forward from [Per-Dart battles](backlog.md#per-dart-battles). The [existing battle](dart-battle-spec.md) still decides when each side loses a Dart. A visible hit can leave a Dart flying, and a loss can happen without a visible hit.
 
@@ -16,7 +16,7 @@ Package 09 brings these visuals forward from [Per-Dart battles](backlog.md#per-d
 
 1. As a player, I want to see which gun is about to fire and follow its shot from the barrel, so that a Dart's facing makes sense.
 2. As a player, I want to recognize the same weapon on every side, so that I can tell its fire from fleet colors and engine glow.
-3. As a player, I want sparks where a shot meets a hull and misses that fly past, so that I can follow the exchange as Darts move.
+3. As a player, I want to see a bolt stop on impact or streak past a Dart that evades it and slowly fade, so that I can tell a hit from a miss as the fleets move.
 4. As a player, I want a loss to look distinct from a hit, so that I can tell which Darts survived even when one stands for several.
 5. As a player, I want to see the fighting at strategic zoom and the gun detail up close, so that I can follow both fronts without losing sight of the counts.
 6. As a player, I want the battle to keep its pace, sound and outcome at every zoom and speed, so that I can still plan reinforcements and pause to inspect the action.
@@ -32,12 +32,13 @@ Package 09 brings these visuals forward from [Per-Dart battles](backlog.md#per-d
 - Fit charging into the existing time before a shot. Keep the first shot due 0.25 seconds into battle, the existing cadence and weighting by each side's visible strength. Shorten the visible build-up if needed. Never hold a shot or queue a catch-up volley to finish an animation.
 - A charge follows its Dart through movement and changes of rank. If that Dart disappears, clear its charge. A replacement shooter for a due shot fires from its own muzzle. A reused Dart inherits neither charge nor barrel history. When fighting ends, cancel pending charges and stop new fire.
 
-### Contact, misses and future shields
+### Hits, misses and future dodges
 
 - Judge visible contact along the distance the bolt travelled during the step, accounting for the opposing Darts' motion. A bolt that crosses a hull between frames still strikes it. A Dart that has moved clear leaves no sparks at its old position. Keep the shot local to its battle.
 - On the first visible opposing hull it meets, end the bolt at the incoming edge. Throw a small, short spray of sparks whose direction follows the strike. Leave the hull, paint and flight intact. There is no damage state.
-- A miss carries on along the same line beyond the front and fades within a bounded distance and lifetime. No steering, snap to a target, flash in empty space or travel dots. A shot already in flight cannot hit a retired Dart or transfer to a new battle.
-- Keep the incoming direction and contact point available separately from the hull response. A future shield can take the contact at its own surface instead of producing sparks on the hull behind it. Today every battlefield Dart is unshielded. [Dart progression](backlog.md#dart-progression-training-upgrades-and-shields) retains that work.
+- **Miss.** The bolt visibly clears the target on its original heading. Its core and tail gradually lose brightness until they disappear, with enough travel past the target to read the miss at normal speed. Keep the fade within a bounded distance and lifetime. No steering, abrupt cutoff, impact flash or sparks at the missed Dart. A shot already in flight cannot hit a retired Dart or transfer to a new battle.
+- **Successful dodge.** When [per-Dart battles](backlog.md#per-dart-battles) introduce dodge chance, the simulation decides whether the target dodges. Show the same straight flight and gradual fade as a miss, even if the drawn bolt briefly overlaps the dodging Dart. Suppress both hull and shield impacts on that Dart. Package 09 adds no dodge roll and assigns no combat outcome to today's sidesteps.
+- **Shield hit.** Keep the incoming direction and contact point separate from the hull response. When a future shield intercepts a bolt, stop it at the shield surface and show only the shield response. No bolt or sparks reach the hull behind it. Today every battlefield Dart is unshielded. [Dart progression](backlog.md#dart-progression-training-upgrades-and-shields) retains that work.
 
 ### Losing a Dart
 
@@ -75,6 +76,7 @@ Keep each step passing its tests. Land this specification separately before impl
 ## Testing Decisions
 
 - In `Visuals/Tests`, follow `ThrusterLayoutTests`, `ShieldSurfaceTests` and `ShieldImpactsTests` for any new visual rules. Exercise their public behavior with alternating guns, cancelled charges, a moving target, a crossing between frames, a miss, the first of two contacts, reversed strike directions, pause and expiry. Compare one large step with smaller steps along the same paths.
+- Compare a hit and a near miss at normal speed in both live scenes. A hit leaves no bolt beyond the hull. Track the miss past the target on the same line until its brightness fades smoothly to zero. Pause and resume during the fade. When dodge chance and shields arrive, repeat with a confirmed dodge that overlaps the drawn hull and a confirmed shield hit. Only the dodged bolt should continue past that Dart.
 - Run all Edit Mode tests and the format check. Keep `Match/Tests` coverage of battles, reinforcement at a due loss, elimination and results unchanged. Check compilation and the Console. Run the scene startup checks and inspect the captures.
 - Play `Match/Scenes/Mission.unity` and `Sandbox/Scenes/Sandbox.unity`. Compare matched before and after Unity captures and short recordings at normal speed, at strategic and closest zoom. Step through both barrels, both heights, a sidestep, a miss, a surviving hit and a visible loss. Check the same events with instancing and the mesh fallback.
 - Exercise a duel, unequal forces, compressed fleets, simultaneous battles and reinforcements. Remove a charging Dart, pause mid-flight, change speed and zoom, recolor, reset and start again. Check the final casualty, return to orbit, friendly landing, capture, audio and results. Keep the authored rate settings in both scenes (24 shots, 8 shot sounds and 5 blast sounds per second per battle) and the existing voice limits. Verify the static Sandbox preview, Showcase charge controls and Dodge Practice shields remain unchanged.
