@@ -32,6 +32,11 @@ namespace Squadra
             RenderPipelineManager.beginCameraRendering += Draw;
         }
 
+        public void Reserve(int bodies)
+        {
+            while (chunks.Count * ChunkSize < bodies) chunks.Add(new Chunk());
+        }
+
         public void Begin(Mesh model, Material hull)
         {
             shape = model;

@@ -31,6 +31,18 @@ namespace Squadra
             filter.sharedMesh = mesh;
         }
 
+        // A cold fleet can light every port at once. Grow while planning, before
+        // the first frame of a braking burn or a reversal of the positioning jets.
+        internal void Reserve(int bodies)
+        {
+            int quads = bodies * (2 + ThrusterLayout.Count);
+            if (vertices.Capacity >= quads * 4) return;
+            vertices.Capacity = quads * 4;
+            coordinates.Capacity = quads * 4;
+            colors.Capacity = quads * 4;
+            indices.Capacity = quads * 6;
+        }
+
         public void Begin()
         {
             vertices.Clear();

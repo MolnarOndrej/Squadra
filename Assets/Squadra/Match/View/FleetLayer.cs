@@ -104,7 +104,7 @@ namespace Squadra
 
         readonly Dictionary<int, Transit> transits = new Dictionary<int, Transit>();
         readonly Stack<TextMeshPro> labelPool = new Stack<TextMeshPro>();
-        readonly Stack<Dot> dotPool = new Stack<Dot>();
+        readonly Stack<Dot> dotPool = new Stack<Dot>(2 * DartDisplay.MostDotsAllowed);
         readonly DartRanks ranks = new DartRanks();
         readonly DartContacts contacts = new DartContacts();
         readonly DartEffects effects = new DartEffects();
@@ -192,13 +192,14 @@ namespace Squadra
                 if (battle != null) AddStartingDots(garrison, n, garrison.Arriving, battle.ArrivingDarts, true, false);
             }
 
-            if (batch == null) batch = new DotBatch(GetComponent<MeshFilter>());
+            if (batch == null) batch = new DotBatch(GetComponent<MeshFilter>(), DartEffects.QuadCapacity);
             if (bodies == null)
             {
                 var own = GetComponent<MeshRenderer>();
                 bodies = new DartPlanes(transform, own.sortingOrder - 1, own.sortingLayerID);
             }
 
+            ReserveBodies();
             paintedPalette = Palette.Version;
             foreach (Fleet fleet in match.Fleets)
                 BeginTransit(fleet);
@@ -265,6 +266,16 @@ namespace Squadra
             if (display != null && next.OrbitSpeed != display.OrbitSpeed)
                 orbitShift += elapsed * (display.OrbitSpeed - next.OrbitSpeed);
             display = next;
+            if (match != null) ReserveBodies();
+        }
+
+        // Budget both sides at each world and the actual swarms already moving.
+        // Their display limit may differ from the current Sandbox override.
+        void ReserveBodies()
+        {
+            int count = 2 * worlds.Count * display.MostStationedDots;
+            foreach (Transit transit in transits.Values) count += transit.Swarm.Count;
+            bodies.Reserve(style.Look, count);
         }
 
         void OnDestroy()
@@ -295,6 +306,7 @@ namespace Squadra
                 Label = RentLabel(fleet),
             };
             transits[fleet.Id] = transit;
+            ReserveBodies();
             if (!launch) return;
 
             List<Dot> source = garrisons[fleet.SourceId].Stationed;

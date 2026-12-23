@@ -7,13 +7,17 @@ namespace Squadra
     public sealed class DotBatch
     {
         readonly Mesh mesh;
-        readonly List<Vector3> vertices = new List<Vector3>(1024);
-        readonly List<Vector2> uvs = new List<Vector2>(1024);
-        readonly List<Color> colors = new List<Color>(1024);
-        readonly List<int> triangles = new List<int>(1536);
+        readonly List<Vector3> vertices;
+        readonly List<Vector2> uvs;
+        readonly List<Color> colors;
+        readonly List<int> triangles;
 
-        public DotBatch(MeshFilter filter)
+        public DotBatch(MeshFilter filter, int quads)
         {
+            vertices = new List<Vector3>(4 * quads);
+            uvs = new List<Vector2>(4 * quads);
+            colors = new List<Color>(4 * quads);
+            triangles = new List<int>(6 * quads);
             mesh = new Mesh { name = "Fleet Dots", hideFlags = HideFlags.DontSave };
             mesh.MarkDynamic();
             filter.sharedMesh = mesh;

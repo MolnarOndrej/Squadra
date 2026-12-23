@@ -12,6 +12,10 @@ namespace Squadra
     {
         const int MaxSparks = 700;
         const int MaxShots = 160;
+        // A final explosion can add its debris after reaching the cap. Leave space
+        // for landing and capture bursts too. Each moving shot uses three quads.
+        const int SparkCapacity = MaxSparks + 64;
+        public const int QuadCapacity = SparkCapacity + MaxShots * 3;
 
         struct Spark
         {
@@ -32,8 +36,8 @@ namespace Squadra
             public Vector4 Color;
         }
 
-        readonly List<Spark> sparks = new List<Spark>(256);
-        readonly List<Shot> shots = new List<Shot>(64);
+        readonly List<Spark> sparks = new List<Spark>(SparkCapacity);
+        readonly List<Shot> shots = new List<Shot>(MaxShots);
 
         /// <summary>Shots in flight across all battles.</summary>
         public int ShotsInFlight => shots.Count;

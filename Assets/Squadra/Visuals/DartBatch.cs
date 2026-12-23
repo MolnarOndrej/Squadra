@@ -12,7 +12,7 @@ namespace Squadra
         readonly DartInstances instances;
         bool instanced;
         Mesh source;
-        int perHull;
+        int limit;
         Vector3[] shapeVertices;
         Vector3[] shapeNormals;
         Vector2[] shapeUvs;
@@ -41,6 +41,10 @@ namespace Squadra
             if (allowInstancing && SystemInfo.supportsInstancing) instances = new DartInstances(renderer);
         }
 
+        internal static int Limit(Mesh shape) => MostVertices / shape.vertexCount;
+
+        internal void Prepare(int count) => instances?.Reserve(count);
+
         public void Begin(Mesh shape, Material material)
         {
             drawn = 0;
@@ -49,7 +53,7 @@ namespace Squadra
             if (source != shape || useInstances != instanced)
             {
                 source = shape;
-                perHull = shape.vertexCount;
+                limit = Limit(shape);
                 capacity = 0;
                 warnedFull = false;
                 instanced = useInstances;
@@ -83,7 +87,7 @@ namespace Squadra
         public bool Add(Vector2 center, Quaternion rotation, float size, Color paint)
         {
             if (size <= 0f || paint.a <= 0f) return false;
-            if (drawn >= MostVertices / perHull)
+            if (drawn >= limit)
             {
                 if (!warnedFull)
                     Debug.LogWarning("Squadra: too many Darts on one plane. Lower the visible limits.", renderer);
@@ -144,7 +148,7 @@ namespace Squadra
         void Reserve(int bodies)
         {
             int perBody = shapeVertices.Length;
-            capacity = Mathf.Min(MostVertices / perBody, Mathf.Max(bodies, Mathf.Max(capacity * 2, 64)));
+            capacity = Mathf.Min(limit, Mathf.Max(bodies, Mathf.Max(capacity * 2, 64)));
             int count = capacity * perBody;
             System.Array.Resize(ref vertices, count);
             System.Array.Resize(ref normals, count);

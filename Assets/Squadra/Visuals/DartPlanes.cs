@@ -39,7 +39,7 @@ namespace Squadra
                 return target;
             }
 
-            public void Begin(DartLook next)
+            void Configure(DartLook next)
             {
                 if (look != next)
                 {
@@ -48,6 +48,18 @@ namespace Squadra
                     drives = new DartDriveBatch(filter, look);
                 }
                 if (renderer.sharedMaterial != look.BattlefieldDrive) renderer.sharedMaterial = look.BattlefieldDrive;
+            }
+
+            public void Reserve(DartLook next, int count)
+            {
+                Configure(next);
+                hulls.Prepare(count);
+                drives.Reserve(count);
+            }
+
+            public void Begin(DartLook next)
+            {
+                Configure(next);
                 hulls.Begin(look.BattlefieldModel, look.BattlefieldHull);
                 drives.Begin();
             }
@@ -85,6 +97,13 @@ namespace Squadra
         {
             upper = new Plane(parent, -0.45f, order, layer);
             lower = new Plane(parent, -0.30f, order, layer);
+        }
+
+        public void Reserve(DartLook look, int count)
+        {
+            int capacity = Mathf.Min(Mathf.NextPowerOfTwo(count), DartBatch.Limit(look.BattlefieldModel));
+            upper.Reserve(look, capacity);
+            lower.Reserve(look, capacity);
         }
 
         public void Begin(FleetStyle style)
