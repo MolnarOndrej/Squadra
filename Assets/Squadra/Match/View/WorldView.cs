@@ -9,7 +9,7 @@ namespace Squadra
     /// <summary>
     /// One planet, moon or asteroid in the scene. It is a copy of the scene's world template, given its
     /// place, size and surface when the mission's battlefield is built, and shows the world's live
-    /// state: ownership ring and aura in the owner's color, selection outline, fleet count and capture
+    /// state: an aura in the owner's color, selection outline, fleet count and capture
     /// progress. While a battle is fought here it shows both sides' counts,
     /// and a capture that was running is shown held at the progress it had reached. The surface is the
     /// shared material of the world's look and is never changed by ownership. The orbit, rings and aura
@@ -19,6 +19,7 @@ namespace Squadra
     public sealed class WorldView : MonoBehaviour
     {
         static readonly int TintId = Shader.PropertyToID("_Tint");
+        static readonly int PowerId = Shader.PropertyToID("_Power");
         static readonly int RollId = Shader.PropertyToID("_Roll");
         static readonly int TiltId = Shader.PropertyToID("_Tilt");
         static readonly int RingOpacityId = Shader.PropertyToID("_RingOpacity");
@@ -29,8 +30,7 @@ namespace Squadra
         const float OrbitOpening = 0.4f;
 
         // How the rings move: timing, not looks, so it stays here rather than in the style.
-        const float OwnerRingSpin = 0.01f;     // turns per second
-        const float SelectionRingSpin = 0.035f;
+        const float SelectionRingSpin = 0.035f; // turns per second
         const float CapturePulseRate = 6f;     // radians per second
         const float SelectionPulseRate = 4.5f;
 
@@ -39,6 +39,7 @@ namespace Squadra
         [SerializeField] WorldStyle style;
         [SerializeField] MeshRenderer surface;
         [SerializeField] MeshRenderer aura;
+        [Tooltip("Not drawn until it gets a look that goes with the tilted orbits.")]
         [SerializeField] MeshRenderer ownerRing;
         [SerializeField] MeshRenderer captureRing;
         [SerializeField] MeshRenderer selectionRing;
@@ -47,7 +48,6 @@ namespace Squadra
         // Given by Setup: the mission's or the sandbox's, never kept with the scene.
         float countClearance;
         float bodyRadius = 1f; // world units
-        RingStyle owner;
         RingStyle capture;
         RingStyle selection;
         MaterialPropertyBlock auraBlock;
@@ -58,6 +58,7 @@ namespace Squadra
         bool previewHovered;
 
         Color shownColor = Palette.Neutral;
+        float auraShare = 1f;
         float ownedAmount;
         float selectAmount;
         float hoverAmount;
@@ -92,11 +93,6 @@ namespace Squadra
             transform.position = new Vector3(position.x, position.y, 0f);
             bodyRadius = radius;
             if (surface != null) surface.sharedMaterial = surfaceMaterial;
-            // Only Asteroid.shader draws a shape of its own; every other surface is a globe.
-            Orbit = OrbitOf(surfaceMaterial);
-            bool rock = surfaceMaterial != null && surfaceMaterial.HasProperty(RollId);
-            GlobeRadius = rock ? 0f : radius;
-            if (surface != null) surface.sortingOrder = rock ? DartPlanes.RockOrder : DartPlanes.GlobeOrder;
             Layout();
         }
 
@@ -159,7 +155,7 @@ namespace Squadra
 
         void Preview()
         {
-            if (surface == null || ownerRing == null || style == null) return;
+            if (surface == null || captureRing == null || selectionRing == null || style == null) return;
             EnsureHandles();
             Layout();
             Render(preview, 1000f, previewSelected, previewHovered, false);
@@ -167,28 +163,43 @@ namespace Squadra
 
         void EnsureHandles()
         {
-            if (owner == null && ownerRing != null) owner = new RingStyle(ownerRing);
+            if (ownerRing != null && ownerRing.enabled) ownerRing.enabled = false;
             if (capture == null && captureRing != null) capture = new RingStyle(captureRing);
             if (selection == null && selectionRing != null) selection = new RingStyle(selectionRing);
             if (auraBlock == null) auraBlock = new MaterialPropertyBlock();
         }
 
-        /// <summary>Sizes and places the child visuals from <see cref="bodyRadius"/>.</summary>
+        /// <summary>Sizes and places the child visuals and the fleet's orbit from <see cref="bodyRadius"/> and the surface.</summary>
         public void Layout()
         {
             if (surface != null)
             {
                 float side = Shapes.BodyQuadSide(surface.sharedMaterial, bodyRadius);
                 surface.transform.localScale = new Vector3(side, side, 1f);
+
+                // Only Asteroid.shader draws a shape of its own; every other surface is a globe.
+                bool rock = surface.sharedMaterial != null && surface.sharedMaterial.HasProperty(RollId);
+                surface.sortingOrder = rock ? DartPlanes.RockOrder : DartPlanes.GlobeOrder;
+                GlobeRadius = rock ? 0f : bodyRadius;
+                Orbit = OrbitOf(surface.sharedMaterial);
             }
 
             if (aura != null && style != null)
             {
                 float side = (OrbitRadius + style.AuraReach) * 2f;
                 aura.transform.localScale = new Vector3(side, side, 1f);
+                auraShare = Mathf.Min(1f, AuraAtEdge(1f) / AuraAtEdge(bodyRadius));
             }
 
             PlaceCount(countClearance);
+        }
+
+        // How bright the aura is where it leaves the world's edge. A small world covers less of the bright middle,
+        // which would swallow the fleet in its own color, so it gets no more light there than a planet of radius 1.
+        float AuraAtEdge(float radius)
+        {
+            float power = aura.sharedMaterial != null ? aura.sharedMaterial.GetFloat(PowerId) : 1f;
+            return Mathf.Pow(1f - radius / (radius + style.OrbitGap + style.AuraReach), power);
         }
 
         // Keep counts in front of both opaque flight planes and below the formation.
@@ -204,7 +215,7 @@ namespace Squadra
 
         void Render(WorldState state, float deltaTime, bool selected, bool hovered, bool snapHover)
         {
-            if (owner == null || style == null) return;
+            if (capture == null || selection == null || style == null) return;
 
             float blend = 1f - Mathf.Exp(-deltaTime * 6f);
             float fast = 1f - Mathf.Exp(-deltaTime * 14f);
@@ -220,20 +231,10 @@ namespace Squadra
 
             float time = Application.isPlaying ? Time.time : 0f;
 
-            // Ownership ring: a solid glowing band when owned, a faint dashed circle when neutral. The
-            // dashes go or come at once; everything else blends.
-            RingTuning ownerLook = RingTuning.Lerp(style.NeutralRing, style.OwnedRing, ownedAmount);
-            owner.Radius = OrbitRadius;
-            owner.Shape(ownerLook);
-            owner.Dashes = owned ? style.OwnedRing.Dashes : style.NeutralRing.Dashes;
-            owner.Spin = OwnerRingSpin;
-            owner.Tint = Palette.Hdr(shownColor, ownerLook.Brightness + flash * style.FlashBrightness,
-                ownerLook.Opacity);
-            owner.Apply();
-
+            // Alone in showing the owner, also with no Darts here or with a captor's in orbit.
             if (aura != null)
             {
-                float alpha = Mathf.Lerp(style.NeutralAuraOpacity, style.OwnedAuraOpacity, ownedAmount)
+                float alpha = Mathf.Lerp(style.NeutralAuraOpacity, style.OwnedAuraOpacity * auraShare, ownedAmount)
                     + flash * style.FlashAuraOpacity + selectAmount * style.SelectedAuraOpacity;
                 auraBlock.SetVector(TintId, Palette.Hdr(shownColor, style.AuraBrightness, alpha));
                 aura.SetPropertyBlock(auraBlock);

@@ -37,7 +37,7 @@ MonoBehaviour:
   auraReach: 1.5
   auraBrightness: 1
   neutralAuraOpacity: 0.03
-  ownedAuraOpacity: 0.11
+  ownedAuraOpacity: 0.34
   flashAuraOpacity: 0.5
   selectedAuraOpacity: 0.08
   captureOffset: 0.2

@@ -267,6 +267,7 @@ namespace Squadra.EditorTools
             MeshRenderer aura = Shapes.CreateQuad("Aura", go.transform, materials.Glow, OrderAura);
             MeshRenderer surface = Shapes.CreateQuad("Surface", go.transform, surfaceMaterial, OrderSurface);
             MeshRenderer ownerRing = Shapes.CreateQuad("Ownership Ring", go.transform, materials.Ring, OrderOwnerRing);
+            ownerRing.enabled = false;
             MeshRenderer captureRing = Shapes.CreateQuad("Capture Ring", go.transform, materials.Ring, OrderCaptureRing);
             MeshRenderer selectionRing = Shapes.CreateQuad("Selection Ring", go.transform, materials.Ring, OrderSelectionRing);
 

@@ -175,7 +175,7 @@ namespace Squadra
             if (!Frozen) session.Advance(deltaTime);
             orders.DropUnusableSelection();
 
-            // Paused, a world still answers an edit or a selection on real time: its ring takes a new owner's
+            // Paused, a world still answers an edit or a selection on real time: its aura takes a new owner's
             // color and its outline follows the selection. Nothing of the match moves.
             float worldBlend = Frozen ? Time.unscaledDeltaTime : deltaTime;
             int selected = orders.Outlined;
