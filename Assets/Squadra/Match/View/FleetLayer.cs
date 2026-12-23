@@ -67,6 +67,16 @@ namespace Squadra
             public bool Low;
             public float Heat;
             public float Roll;
+            public Quaternion Pose
+            {
+                get
+                {
+                    Quaternion pose = Quaternion.AngleAxis(Heading * Mathf.Rad2Deg, Vector3.forward);
+                    if (Roll != 0f) pose *= Quaternion.AngleAxis(Roll, Vector3.right);
+                    return pose;
+                }
+            }
+
             public DartThrust Thrust;
             public float InRank;
             public Color Tint;      // kept by a dot that is fading out
@@ -130,7 +140,7 @@ namespace Squadra
         public int ArrivingDots(int world) => garrisons[world].Arriving.Count;
 
         /// <summary>Shots in flight across all battles.</summary>
-        public int ShotsInFlight => effects.ShotsInFlight;
+        public int ShotsInFlight => effects.Bolts.ShotsInFlight;
 
         /// <summary>Sparks alive right now: explosions, landings and captures.</summary>
         public int SparkCount => effects.SparkCount;
@@ -516,7 +526,7 @@ namespace Squadra
                 Faction faction = fromStationed ? battle.Stationed : battle.Arriving;
                 Vector2 from = shooters[Random.Range(0, shooters.Count)].Position;
                 Vector2 to = targets[Random.Range(0, targets.Count)].Position + Random.insideUnitCircle * 0.06f;
-                effects.Shoot(from, to, Palette.Of(faction));
+                effects.Bolts.Shoot(from, to, Palette.Of(faction));
 
                 if (sounds != null && garrison.ShotSoundIn <= 0f)
                 {
@@ -821,9 +831,7 @@ namespace Squadra
         void DrawBody(Dot dot, float deltaTime, Color paint)
         {
             dot.Heat = Mathf.Max(0f, dot.Heat - deltaTime / style.Look.HeatSeconds);
-            Quaternion pose = Quaternion.AngleAxis(dot.Heading * Mathf.Rad2Deg, Vector3.forward);
-            if (dot.Roll != 0f) pose *= Quaternion.AngleAxis(dot.Roll, Vector3.right);
-            bodies.Add(dot.Position, pose, style.DartLength * Mathf.Clamp01(dot.Shown), paint, dot.Low, dot.Thrust, dot.Heat);
+            bodies.Add(dot.Position, dot.Pose, style.DartLength * Mathf.Clamp01(dot.Shown), paint, dot.Low, dot.Thrust, dot.Heat);
         }
 
         void DrawLeaving(Garrison garrison, float deltaTime)

@@ -35,10 +35,16 @@ namespace Squadra
         {
             if (halfSize <= 0f || color.w <= 0f) return;
 
-            vertices.Add(new Vector3(center.x - halfSize, center.y - halfSize, DartPlanes.EffectDepth));
-            vertices.Add(new Vector3(center.x - halfSize, center.y + halfSize, DartPlanes.EffectDepth));
-            vertices.Add(new Vector3(center.x + halfSize, center.y + halfSize, DartPlanes.EffectDepth));
-            vertices.Add(new Vector3(center.x + halfSize, center.y - halfSize, DartPlanes.EffectDepth));
+            Quad(center, new Vector2(halfSize, 0f), new Vector2(0f, halfSize), color);
+        }
+
+        void Quad(Vector2 center, Vector2 along, Vector2 across, Vector4 color)
+        {
+            Vector3 point = new Vector3(center.x, center.y, DartPlanes.EffectDepth);
+            vertices.Add(point - (Vector3)along - (Vector3)across);
+            vertices.Add(point - (Vector3)along + (Vector3)across);
+            vertices.Add(point + (Vector3)along + (Vector3)across);
+            vertices.Add(point + (Vector3)along - (Vector3)across);
             uvs.Add(new Vector2(0f, 0f));
             uvs.Add(new Vector2(0f, 1f));
             uvs.Add(new Vector2(1f, 1f));
