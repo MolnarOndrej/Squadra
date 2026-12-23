@@ -26,6 +26,7 @@ namespace Squadra
         readonly Departure[] departures;
         readonly Vector2 center;
         readonly WorldOrbit orbit;
+        readonly float clear; // from here on a hull no longer overlaps the world it leaves
         readonly double gatherShare;
         readonly float gatherSeconds;
         readonly float cooling;
@@ -72,6 +73,7 @@ namespace Squadra
             {
                 center = source.Position;
                 orbit = source.Orbit;
+                clear = source.BodyRadius + 0.6f * style.DartLength;
                 departures = new Departure[count];
                 cooling = style.Look.HeatSeconds;
             }
@@ -208,8 +210,12 @@ namespace Squadra
             LabelPosition = new Vector3(x / Count, top + style.LabelGap, DartPlanes.LabelDepth);
         }
 
-        public Vector2 Position(int index)
+        public Vector2 Position(int index) => Position(index, out _);
+
+        // A ship leaving from behind its world has to clear the edge before it is drawn in front.
+        Vector2 Position(int index, out bool behind)
         {
+            behind = false;
             if (gathering < 1f)
             {
                 Departure from = departures[index];
@@ -220,8 +226,16 @@ namespace Squadra
                 float angle = from.Angle + from.Speed * carry + turn * Mathf.Deg2Rad * t;
                 // Clear the limb before moving out to the leading ranks.
                 float outward = Mathf.Lerp(t, t * t, Mathf.Abs(turn) / 180f);
+                float laid = from.Laid * (1f - t);
+                // On a short route the last ranks form up over the world. They come round its edge first.
+                if (from.Laid > 0f && slot.magnitude < clear)
+                {
+                    laid = from.Laid * (1f - Mathf.SmoothStep(0f, 1f, gathering / 0.6f));
+                    outward = Mathf.SmoothStep(0f, 1f, (gathering - 0.5f) / 0.5f);
+                }
                 Vector2 place = DartFormations.Polar(angle, Mathf.Lerp(from.Radius, slot.magnitude, outward));
-                return center + DartFormations.Seen(orbit, place, from.Laid * (1f - t));
+                behind = DartFormations.Behind(orbit, place, laid);
+                return center + DartFormations.Seen(orbit, place, laid);
             }
             Point p = samples[index].State.Position;
             return origin + offsets[index] + Direction * p.X;
@@ -249,8 +263,9 @@ namespace Squadra
                     float heading = Mathf.LerpAngle(from.Heading * Mathf.Rad2Deg, headingDegrees, t);
                     Quaternion pose = DartFormations.Pose(orbit, heading * Mathf.Deg2Rad, from.Laid * (1f - t))
                         * Quaternion.AngleAxis(from.Roll * (1f - t), Vector3.right);
-                    bodies.Add(Position(i), pose, style.DartLength * Mathf.Lerp(from.Size, 1f, t),
-                        paint, t < 0.5f ? from.Low : Lower(i), false, default, Heat(i));
+                    Vector2 position = Position(i, out bool behind);
+                    bodies.Add(position, pose, style.DartLength * Mathf.Lerp(from.Size, 1f, t),
+                        paint, t < 0.5f ? from.Low : Lower(i), behind, default, Heat(i));
                     continue;
                 }
 

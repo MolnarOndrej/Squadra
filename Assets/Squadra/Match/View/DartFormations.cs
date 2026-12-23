@@ -29,6 +29,10 @@ namespace Squadra
             return DotCount(darts, display.OneDotPerDartUpTo, display.MostTravellingDots);
         }
 
+        // Darts cross in front of their world from right to left, as its surface and rings turn: clockwise in
+        // the plane of the orbit, for a speed above zero.
+        const float Way = -1f;
+
         // The small formation fills three lanes. A large one passes at two heights in
         // each of two bands. Unequal populations keep the passes from synchronizing.
         public static void OrbitPlace(WorldView world, int index, int count, float time, float rotation,
@@ -49,7 +53,7 @@ namespace Squadra
                     upper * OrbitPitch / Circle) + (low ? -0.039f : 0.039f);
                 angle = (slot + 0.4f * ring) * Circle / n + 0.21f;
                 if (low) angle -= 0.074f / radius;
-                angle += rotation * (low ? 0.5f : 1f);
+                angle += Way * rotation * (low ? 0.5f : 1f);
                 radius += 0.012f * Mathf.Sin(3f * angle + ring);
                 return;
             }
@@ -63,7 +67,7 @@ namespace Squadra
             float step = Circle / columns;
             angle = step * (column + lane * 0.35f + 0.11f) + 0.29f;
             angle += 0.32f * Mathf.Max(0f, step - OrbitPitch / radius) * Mathf.Sin(column * 2.4f + lane * 3);
-            angle += rotation - time * lane * 0.075f;
+            angle += Way * (rotation - time * lane * 0.075f);
             radius += 0.012f * Mathf.Sin(column * 1.7f + lane);
         }
 
@@ -71,7 +75,7 @@ namespace Squadra
         {
             if (!stationed) return angle + Mathf.PI;
             float speed = count > 32 ? orbitSpeed : orbitSpeed - index % 3 * 0.075f;
-            return angle + (speed < 0f ? -1f : 1f) * (1f - formed) * (Mathf.PI * 0.5f);
+            return angle + (speed < 0f ? -Way : Way) * (1f - formed) * (Mathf.PI * 0.5f);
         }
 
         static int Lower(int count) => count > 32 ? Mathf.RoundToInt(count * 0.47f) : 0;
@@ -138,6 +142,12 @@ namespace Squadra
         {
             Point seen = orbit.Seen(new Point(place.x, place.y), laid);
             return new Vector2(seen.X, seen.Y);
+        }
+
+        /// <summary>True for a Dart beyond its world, which hides it wherever the two overlap.</summary>
+        public static bool Behind(in WorldOrbit orbit, Vector2 place, float laid)
+        {
+            return orbit.Behind(new Point(place.x, place.y), laid);
         }
 
         /// <summary>The place seen at an offset from the world, the other way round.</summary>

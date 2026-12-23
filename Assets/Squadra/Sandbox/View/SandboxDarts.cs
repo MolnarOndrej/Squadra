@@ -73,7 +73,8 @@ namespace Squadra
                     float heading = orbit.Heading(DartFormations.Heading(angle, i, count, stationed,
                         state.Fighting ? 1f : 0f, display.OrbitSpeed), laid);
                     bodies.Add(world.Position + DartFormations.Seen(orbit, place, laid),
-                        DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low, false, default, 0f);
+                        DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low,
+                        DartFormations.Behind(orbit, place, laid), default, 0f);
                 }
             }
             world.PlaceCount(clearance);

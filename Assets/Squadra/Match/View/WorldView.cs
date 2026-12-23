@@ -20,6 +20,13 @@ namespace Squadra
     {
         static readonly int TintId = Shader.PropertyToID("_Tint");
         static readonly int RollId = Shader.PropertyToID("_Roll");
+        static readonly int TiltId = Shader.PropertyToID("_Tilt");
+        static readonly int RingOpacityId = Shader.PropertyToID("_RingOpacity");
+        static readonly int RingOpeningId = Shader.PropertyToID("_RingOpening");
+        static readonly int RingRollId = Shader.PropertyToID("_RingRoll");
+
+        // Wide enough for the lanes of a large fleet to pass, and flat enough to read as an equator.
+        const float OrbitOpening = 0.4f;
 
         // How the rings move: timing, not looks, so it stays here rather than in the style.
         const float OwnerRingSpin = 0.01f;     // turns per second
@@ -86,10 +93,22 @@ namespace Squadra
             bodyRadius = radius;
             if (surface != null) surface.sharedMaterial = surfaceMaterial;
             // Only Asteroid.shader draws a shape of its own; every other surface is a globe.
+            Orbit = OrbitOf(surfaceMaterial);
             bool rock = surfaceMaterial != null && surfaceMaterial.HasProperty(RollId);
             GlobeRadius = rock ? 0f : radius;
             if (surface != null) surface.sortingOrder = rock ? DartPlanes.RockOrder : DartPlanes.GlobeOrder;
             Layout();
+        }
+
+        // Along the planetary rings where a look shows them. Most looks carry the ring values unused, so their
+        // opacity decides. Elsewhere the orbit leans with the surface, along its equator.
+        static WorldOrbit OrbitOf(Material surface)
+        {
+            if (surface == null) return new WorldOrbit(OrbitOpening, 0f);
+            if (surface.HasProperty(RingOpacityId) && surface.GetFloat(RingOpacityId) > 0f)
+                return new WorldOrbit(surface.GetFloat(RingOpeningId), surface.GetFloat(RingRollId));
+            if (surface.HasProperty(RollId)) return new WorldOrbit(OrbitOpening, surface.GetFloat(RollId));
+            return new WorldOrbit(OrbitOpening, surface.HasProperty(TiltId) ? -surface.GetFloat(TiltId) : 0f);
         }
 
         /// <summary>Scale-pops the fleet count, e.g. when a Dart is built or a fleet arrives.</summary>

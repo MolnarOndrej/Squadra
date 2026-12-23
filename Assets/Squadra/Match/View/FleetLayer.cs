@@ -67,6 +67,7 @@ namespace Squadra
             public Vector2 Position;  // where it was last drawn
             public Vector2 Separation;
             public bool Low;
+            public bool Behind;       // beyond its world, which hides it
             public float Heat;
             public int Id;
             public DartGuns Guns;
@@ -252,7 +253,9 @@ namespace Squadra
             dot.Laid = stationed && gathered <= 0f ? 1f : 0f;
             dot.Heading = orbit.Heading(DartFormations.Heading(dot.Angle, index, count, stationed, gathered,
                 display.OrbitSpeed), dot.Laid);
-            dot.Position = world.Position + DartFormations.Seen(orbit, DartFormations.Polar(dot.Angle, dot.Radius), dot.Laid);
+            Vector2 place = DartFormations.Polar(dot.Angle, dot.Radius);
+            dot.Position = world.Position + DartFormations.Seen(orbit, place, dot.Laid);
+            dot.Behind = DartFormations.Behind(orbit, place, dot.Laid);
         }
 
         // Puts away everything drawn for the match bound before: its fleets in transit, its dots, shots
@@ -795,7 +798,7 @@ namespace Squadra
                 settle *= enemies.Count == 0 ? 1.35f : 0.65f;
             bool aim = deltaTime > 0f && enemies.Count > 0;
             bool separate = deltaTime > 0f && (garrison.Formed || garrison.Returning > 0f);
-            float laid = stationed && !garrison.Formed ? 1f : 0f;
+            bool orbiting = stationed && !garrison.Formed;
             float decay = Mathf.Exp(-10f * deltaTime);
             for (int i = 0; i < dots.Count; i++)
             {
@@ -813,13 +816,14 @@ namespace Squadra
                         Mathf.Infinity, deltaTime);
                     dot.Radius = Mathf.SmoothDamp(dot.Radius, radius, ref dot.RadiusSpeed, settle,
                         Mathf.Infinity, deltaTime);
-                    Lay(dot, laid, settle, deltaTime);
+                    // A ship that came in close stays in front until it has cleared the world's edge.
+                    Lay(dot, orbiting && dot.Radius > world.BodyRadius + 0.6f * style.DartLength ? 1f : 0f, settle, deltaTime);
 
                     // Turning with the path is not a turn to catch up with.
                     dot.Heading += dot.Angle - previous;
                     dot.Heading += Bend(orbit, dot, dots.Count, stationed, garrison.Formed, out float heading) - bend;
                     float remaining = Mathf.Abs(turn) * dot.Radius + Mathf.Abs(radius - dot.Radius);
-                    dot.InRank = Mathf.MoveTowards(dot.InRank, enemies.Count > 0 && remaining < style.DartLength ? 1f : 0f,
+                    dot.InRank = Mathf.MoveTowards(dot.InRank, enemies.Count > 0 && remaining < style.DartLength && !dot.Behind ? 1f : 0f,
                         deltaTime / 0.24f);
                     dot.Previous = dot.Position;
                     // Ships keep their distance in the plane they share, where neighbouring lanes
@@ -855,8 +859,13 @@ namespace Squadra
                     dot.Heading = Mathf.SmoothDampAngle(dot.Heading * Mathf.Rad2Deg, heading * Mathf.Rad2Deg,
                         ref dot.HeadingSpeed, settle, Mathf.Infinity, deltaTime) * Mathf.Deg2Rad;
                     if (separate) contacts.Read(i, out dot.Position, out dot.Separation);
+                    dot.Behind = false;
                     if (dot.Laid > 0f)
-                        dot.Position = center + DartFormations.Seen(orbit, dot.Position - center, dot.Laid);
+                    {
+                        Vector2 place = dot.Position - center;
+                        dot.Position = center + DartFormations.Seen(orbit, place, dot.Laid);
+                        dot.Behind = DartFormations.Behind(orbit, place, dot.Laid);
+                    }
                 }
                 garrison.Clearance = Mathf.Max(garrison.Clearance,
                     DartFormations.Clearance(orbit, DartFormations.PlaceAt(orbit, dot.Position - center, dot.Laid), dot.Laid,
@@ -871,7 +880,8 @@ namespace Squadra
         {
             if (dot.Laid == target) return;
             dot.Laid = Mathf.SmoothDamp(dot.Laid, target, ref dot.LaidSpeed, settle, Mathf.Infinity, deltaTime);
-            if (Mathf.Abs(dot.Laid - target) > 0.001f) return;
+            // The last sliver of tilt is out of sight, but would keep a ship in formation behind its world.
+            if (Mathf.Abs(dot.Laid - target) > (target == 0f ? 0.02f : 0.001f)) return;
             dot.Laid = target;
             dot.LaidSpeed = 0f;
         }
@@ -935,8 +945,8 @@ namespace Squadra
             Quaternion pose = dot.Pose(orbit);
             float size = Size(dot);
             Vector4 weapon = effects.Bolts.Charge(dot.Guns, effects.Illumination(dot.Position));
-            bodies.Add(dot.Position, pose, size, paint, dot.Low, false, dot.Thrust, dot.Heat, weapon);
-            if (dot.Guns.Charge > 0f) effects.Bolts.DrawCharge(batch, dot.Position, pose, size, dot.Guns);
+            bodies.Add(dot.Position, pose, size, paint, dot.Low, dot.Behind, dot.Thrust, dot.Heat, weapon);
+            if (dot.Guns.Charge > 0f && !dot.Behind) effects.Bolts.DrawCharge(batch, dot.Position, pose, size, dot.Guns);
         }
 
         void DrawLeaving(Garrison garrison, WorldOrbit orbit, float deltaTime)
@@ -1001,6 +1011,7 @@ namespace Squadra
             dot.HeadingSpeed = 0f;
             dot.Laid = 0f;
             dot.LaidSpeed = 0f;
+            dot.Behind = false;
             dot.Shown = 1f;
             dot.Phase = Random.value * Mathf.PI * 2f;
             dot.Restless = Random.value < 0.4f ? 1f : 0.2f;
