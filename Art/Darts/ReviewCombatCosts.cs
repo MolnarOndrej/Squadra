@@ -9,7 +9,6 @@ using Obj = UnityEngine.Object;
 using Random = UnityEngine.Random;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.Collections;
 using System.Reflection;
 
 var sandbox = Obj.FindAnyObjectByType<SandboxRun>();
@@ -20,7 +19,8 @@ var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public
 object Read(object src, string field) => src.GetType().GetField(field, flags).GetValue(src);
 var style = (FleetStyle)Read(layer, "style");
 var ranks = Read(layer, "ranks");
-var slots = (NativeArray<int>)Read(ranks, "slots");
+var start = (Action<int, float, float, bool>)Delegate.CreateDelegate(typeof(Action<int, float, float, bool>), ranks, "Start");
+var slot = (Func<int, int>)Delegate.CreateDelegate(typeof(Func<int, int>), ranks, "Slot");
 var assign = (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), ranks, "Assign");
 var contacts = Read(layer, "contacts");
 T Bind<T>(string name) where T : Delegate => (T)Delegate.CreateDelegate(typeof(T), contacts, name);
@@ -62,12 +62,17 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
             i % 2 == 0 ? "Stationed" : "Arriving")).ToArray();
         if (sides.Any(s => s.Count != n)) throw new Exception("Expected one pair lost per battle");
 
-        // Assign leaves starts and targets intact for the last side. Reset the permutation
-        // just as Start does and verify that replaying this casualty produces the same slots.
-        var expected = slots.ToArray().Take(n).ToArray();
-        for (int i = 0; i < n; i++) slots[i] = i;
-        double rankMs = Measure(() => assign(n));
-        if (!expected.SequenceEqual(slots.ToArray().Take(n))) throw new Exception("Rank replay changed");
+        // Defenders share out their places in the front once, before a battle. The last ones' places are
+        // still set. Have them come from all round their world, twice, and verify that it ends the same.
+        int[] Rank(out double ms)
+        {
+            for (int i = 0; i < n; i++) start(i, i * 2f * Mathf.PI / n, 1.45f, i % 2 == 0);
+            ms = Measure(() => assign(n));
+            return Enumerable.Range(0, n).Select(slot).ToArray();
+        }
+        var first = Rank(out double rankMs);
+        if (!first.SequenceEqual(Rank(out _))) throw new Exception("Ranks changed");
+        if (first.Distinct().Count() != n) throw new Exception("Two share a place");
         double separateMs = 0;
         for (int k = 0; k < 4; k++)
         {

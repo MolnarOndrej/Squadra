@@ -1086,10 +1086,10 @@ namespace Squadra
                 }
                 else
                 {
-                    Dot foeAhead = battle != null && leader == dot && foes.Count > 0 ? NextFoe(garrison, dot, foes, center) : null;
-                    if (foeAhead != null)
+                    Dot next = battle != null && leader == dot && foes.Count > 0 ? NextFoe(garrison, dot, foes, center) : null;
+                    if (next != null)
                     {
-                        dot.Foe = foeAhead;
+                        dot.Foe = next;
                         dot.FoeId = dot.Foe.Id;
                         dot.Sortie.Side = Next() < 0.5f ? -1f : 1f;
                         dot.Sortie.Begin(SortiePhase.Strike);

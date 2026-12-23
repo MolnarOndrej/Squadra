@@ -276,7 +276,7 @@ Calling-thread managed allocations inside `Match.Advance` (including casualty ca
 
 #### Where the time goes
 
-[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of separation on all four sides. (The figures below also time aiming, which battles no longer need.) It replays the last side’s actual rank inputs and checks the same slot permutation. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
+[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of separation on all four sides. (The figures below also time aiming, which battles no longer need.) It also times how long one side takes to share out its places in the front, and checks that it does so the same way twice. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
 
 | Visible | Aim, all | Separate, all | Assign, one side | Batch CPU | Instanced CPU | Whole GPU, batch / instanced |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -391,7 +391,7 @@ Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card t
 
 ### Battles in motion
 
-[A battle of 24 against 24](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit to the survivors joining it, and [one of 200 against 200](renders/battlefield/battle/large.webp).
+[A battle of 24 against 34](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit to the survivors joining it, and [one of 150 against 210](renders/battlefield/battle/large.webp).
 
 Darts used to hold their ranks while they fought: they moved at 0.3 to 0.4 units a second, mostly sideways, and jerked whenever a loss moved the ranks up. Now every Dart in a battle, or getting ready for one, is flown by a [`DartPilot`](../../Assets/Squadra/Visuals/Rules/DartPilot.cs). It turns its nose where it is to go, the main drive pushes along the nose and the thrusters bend its way after it. All pushes have limits, so nothing it is told makes it jump. A [`DartSortie`](../../Assets/Squadra/Visuals/Rules/DartSortie.cs) tells it what to do:
 
