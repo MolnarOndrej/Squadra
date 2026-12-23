@@ -110,6 +110,8 @@ This follows [Mission Editor](mission-editor-spec.md) and [node size and asteroi
 
 ### World materials, names and session assignments
 
+> **Note.** [Equatorial orbits](equatorial-orbits-spec.md) hides the owner ring until it gets a new look. A stronger aura shows the owner's color meanwhile.
+
 - Dedicate separate Planets, Moons and Asteroids folders to selectable world surface materials under the Visuals feature. Keep ring, aura/glow, fleet, line, background and other unrelated materials outside these pools. Retain the existing Thalassa and Ember planet materials and Lune moon material in their appropriate pools; provide at least one recognizable asteroid material during implementation.
 - Each selectable material variant has a stable identity and material reference. Its asset label may remain Thalassa, Ember or Lune, but that label does not prescribe the generated world's name. Future model choices, if introduced, must also have stable identities in the assignment.
 - Provide one bundled, editable name dictionary file for each type: planets, moons and asteroids. Seed each dictionary with a few nonempty, distinct names during implementation. Dictionaries are separate from material pools and the mission JSON; a planet using the Thalassa material can have any planet name. Adding names does not require adding materials, and adding materials does not require adding names.

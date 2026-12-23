@@ -71,6 +71,8 @@ The Dart gets a fresh design around these thrusters, specified on its own after 
 
 ### Turning, dodging and holding
 
+> **Note.** [Equatorial orbits](equatorial-orbits-spec.md) takes parked Darts out of the map's plane: they orbit along their world's equator, all in the direction the globe turns, with their hulls leaning halfway into that plane. Gravity still holds them there with their engines dark. This also settles the orbits left out under Out of Scope.
+
 - A Dart turns flat, on RCS. Its heading and its puffs show the turn.
 - A **sidestep** slides the Dart sideways while it keeps its heading, with puffs on the side it pushes off from. It is the Dart's dodge.
 - A Dart at rest needs no thrust. A parked Dart needs none either: its world's gravity holds it in its orbit, as a real orbit is held, so its engine is off. Now and then a small puff corrects where the drawn orbit differs from a free one: lanes that turn at speeds of their own, one of them the other way round, and the radius's slight sway. An orbiting Dart faces along its orbit, turning with it, which needs no thrust once it turns.
