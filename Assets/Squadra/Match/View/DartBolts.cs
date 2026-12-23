@@ -1,0 +1,249 @@
+using System.Collections.Generic;
+using Squadra.Simulation;
+using Squadra.Visuals;
+using UnityEngine;
+using Point = System.Numerics.Vector2;
+
+namespace Squadra
+{
+    /// <summary>Shots in flight across all battles. Only opposing hulls in the original battle can intercept one.</summary>
+    sealed class DartBolts
+    {
+        const int MaxShots = 160;
+        const float SparkSeconds = 0.13f;
+        public const int QuadCapacity = MaxShots * 6;
+
+        struct Shot
+        {
+            public Battle Battle;
+            public bool FromStationed;
+            public DartBolt Path;
+            public float Age;
+            public Vector2 Direction;
+            public float Speed;
+            public Vector2 Strike;
+            public int Hit;
+        }
+
+        struct Target
+        {
+            public Point Previous;
+            public Point Center;
+            public float Heading;
+            public float Length;
+            public float Roll;
+            public int Id;
+        }
+
+        // A bolt usually crosses only a few rows. Reject whole runs of hulls before
+        // calculating their orientation, including both ends of each sidestep.
+        const int Group = 16;
+        readonly Vector4[] bounds = new Vector4[(DartDisplay.MostDotsAllowed + Group - 1) / Group];
+        readonly List<Shot> shots = new List<Shot>(MaxShots);
+        readonly Target[] side = new Target[DartDisplay.MostDotsAllowed];
+        readonly Vector3[] muzzles = new Vector3[2];
+        readonly Vector3[] directions = new Vector3[2];
+        Vector4 emission;
+        float brightness;
+        int contacts;
+
+        public int ShotsInFlight => shots.Count - contacts;
+
+        public void Configure(DartLook look)
+        {
+            for (int i = 0; i < 2; i++) look.TryGetMuzzle(i, out muzzles[i], out directions[i]);
+            emission = look.ChargeGlowColor.linear;
+            brightness = look.ChargeGlowBrightness;
+        }
+
+        public Vector4 Charge(DartGuns guns, float light)
+        {
+            // Positive RGB charges the left plate, negative the right. W is local blast light.
+            Vector4 glow = emission * (brightness * guns.Charge * (guns.Barrel == 0 ? 1f : -1f));
+            glow.w = light;
+            return glow;
+        }
+
+        public void DrawCharge(DotBatch batch, Vector2 center, Quaternion pose, float size, DartGuns guns)
+        {
+            // The plate itself is subpixel at strategic zoom. Let a little light spill along the barrel.
+            Vector2 point = center + (Vector2)(pose * muzzles[guns.Barrel]) * size;
+            Vector2 axis = (Vector2)(pose * directions[guns.Barrel]);
+            Vector4 tint = emission * 1.5f;
+            tint.w = guns.Charge;
+            batch.Flare(point - axis * (size * 0.07f), axis, size * 0.15f, size * 0.085f, tint);
+        }
+
+        public void Shoot(Battle battle, bool stationed, Vector2 center, Quaternion pose, float size,
+            int barrel, float range)
+        {
+            // A longer-lived miss can fill the pool. Keep the next casualty and sound draws independent of that.
+            float speed = Random.Range(4.5f, 6.5f);
+            if (shots.Count >= MaxShots) return;
+            Vector2 start = center + (Vector2)(pose * muzzles[barrel]) * size;
+            Vector2 direction = ((Vector2)(pose * directions[barrel])).normalized;
+            shots.Add(new Shot
+            {
+                Battle = battle,
+                FromStationed = stationed,
+                Path = new DartBolt(ToPoint(start), ToPoint(direction) * speed, range / speed),
+                Direction = direction,
+                Speed = speed,
+            });
+        }
+
+        public void Clear()
+        {
+            shots.Clear();
+            contacts = 0;
+        }
+
+        public void Advance(float dt)
+        {
+            if (dt <= 0f) return;
+            for (int i = shots.Count - 1; i >= 0; i--)
+            {
+                Shot shot = shots[i];
+                shot.Age += dt;
+                if (shot.Hit != 0 && shot.Age >= SparkSeconds)
+                    Remove(i);
+                else shots[i] = shot;
+            }
+        }
+
+        // Reuse the same target buffer for each side. Store only this step, never a pooled Dart.
+        public void Track(int index, int id, Vector2 previous, Vector2 current, float heading, float roll, float length)
+        {
+            float radius = length * 0.6f;
+            ref Vector4 box = ref bounds[index / Group];
+            if (index % Group == 0)
+                box = new Vector4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
+            box.x = Mathf.Min(box.x, Mathf.Min(previous.x, current.x) - radius);
+            box.y = Mathf.Min(box.y, Mathf.Min(previous.y, current.y) - radius);
+            box.z = Mathf.Max(box.z, Mathf.Max(previous.x, current.x) + radius);
+            box.w = Mathf.Max(box.w, Mathf.Max(previous.y, current.y) + radius);
+            side[index] = new Target
+            {
+                Id = id,
+                Previous = ToPoint(previous),
+                Center = ToPoint(current),
+                Heading = heading,
+                Roll = roll,
+                Length = length,
+            };
+        }
+
+        public void Trace(Battle battle, bool stationed, int count, float dt)
+        {
+            for (int i = 0; i < shots.Count; i++)
+            {
+                Shot shot = shots[i];
+                if (shot.Hit != 0 || shot.Battle != battle || shot.FromStationed == stationed) continue;
+                float age = shot.Age - dt;
+                float duration = Mathf.Min(dt, shot.Path.Lifetime - age);
+                if (duration <= 0f) continue;
+                Point start = shot.Path.At(age);
+                Point end = shot.Path.At(age + duration);
+                float first = float.PositiveInfinity;
+                Point min = Point.Min(start, end);
+                Point max = Point.Max(start, end);
+                for (int k = 0; k < count; k++)
+                {
+                    if (k % Group == 0)
+                    {
+                        ref Vector4 box = ref bounds[k / Group];
+                        if (min.X > box.z || min.Y > box.w || max.X < box.x || max.Y < box.y)
+                        {
+                            k += Group - 1;
+                            continue;
+                        }
+                    }
+                    ref Target hull = ref side[k];
+                    Point center = duration == dt ? hull.Center : Point.Lerp(hull.Previous, hull.Center, duration / dt);
+                    float at = DartBolt.Contact(start, end, hull.Previous, center, hull.Heading, hull.Length, hull.Roll);
+                    if (at >= first) continue;
+                    first = at;
+                    shot.Hit = hull.Id;
+                }
+                if (shot.Hit == 0) continue;
+                shot.Strike = ToVector(Point.Lerp(start, end, first));
+                shot.Age = dt - first * duration;
+                shots[i] = shot;
+                contacts++;
+            }
+        }
+
+        // A loss at the same instant takes the place of the small impact.
+        public Vector2 LossDirection(int id, Vector2 fallback)
+        {
+            for (int i = shots.Count - 1; i >= 0; i--)
+            {
+                Shot shot = shots[i];
+                if (shot.Hit != id || shot.Age > 0.04f) continue;
+                fallback = shot.Direction;
+                Remove(i);
+            }
+            return fallback;
+        }
+
+        void Remove(int index)
+        {
+            if (shots[index].Hit != 0) contacts--;
+            shots[index] = shots[shots.Count - 1];
+            shots.RemoveAt(shots.Count - 1);
+        }
+
+        public void Draw(DotBatch batch, float radius)
+        {
+            for (int i = shots.Count - 1; i >= 0; i--)
+                if (shots[i].Hit == 0 && shots[i].Age >= shots[i].Path.Lifetime) Remove(i);
+
+            for (int i = shots.Count - 1; i >= 0; i--)
+            {
+                Shot shot = shots[i];
+                if (shot.Hit != 0)
+                {
+                    Impact(batch, shot, radius);
+                    continue;
+                }
+
+                Vector4 light = emission * 4f;
+                Vector2 direction = shot.Direction;
+                if (shot.Age < 0.055f)
+                {
+                    light.w = 1f - shot.Age / 0.055f;
+                    Vector2 tip = ToVector(shot.Path.Origin);
+                    batch.Flare(tip, direction, radius * 0.85f, radius * 0.6f, light);
+                    batch.Flare(tip, Vector2.Perpendicular(direction), radius, radius * 0.16f,
+                        new Vector4(3f, 1.8f, 3f, light.w));
+                }
+                if (shot.Age == 0f) continue;
+                Vector2 head = ToVector(shot.Path.At(shot.Age));
+                float trail = Mathf.Min(radius * 3.2f, shot.Speed * shot.Age);
+                light.w = shot.Path.Brightness(shot.Age);
+                batch.Bolt(head - direction * trail, head, radius * 0.49f, light);
+            }
+        }
+
+        void Impact(DotBatch batch, Shot shot, float radius)
+        {
+            float t = Mathf.Clamp01(shot.Age / SparkSeconds);
+            float fade = (1f - t) * (1f - t);
+            Vector4 glow = emission * 3f;
+            glow.w = fade;
+            batch.Flare(shot.Strike, shot.Direction, radius * 0.75f, radius, glow);
+            int pieces = contacts > 16 ? 2 : 5;
+            for (int j = 0; j < pieces; j++)
+            {
+                float angle = (j * 3 % 5 - 2) * 0.59f + 0.16f * Mathf.Sin(shot.Hit + j);
+                Vector2 ray = shot.Direction * Mathf.Cos(angle) + Vector2.Perpendicular(shot.Direction) * Mathf.Sin(angle);
+                float reach = radius * (1.7f + 0.45f * j);
+                batch.Spark(shot.Strike + ray * (reach * t), ray, radius * 0.65f, radius * 0.135f,
+                    new Vector4(5f, 2.6f, 1.6f, fade));
+            }
+        }
+
+        static Point ToPoint(Vector2 v) => new Point(v.x, v.y);
+        static Vector2 ToVector(Point p) => new Vector2(p.X, p.Y);
+    }
+}

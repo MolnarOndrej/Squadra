@@ -44,7 +44,7 @@ namespace Squadra
 
         void OnFleetLaunched(Fleet fleet)
         {
-            fleets.BeginTransit(fleet);
+            fleets.Launch(fleet);
             WorldView source = worlds[fleet.SourceId];
             effects.Shockwave(source.Position, Palette.Of(fleet.Faction), source.OrbitRadius * 0.85f,
                 source.OrbitRadius * 1.3f, 0.45f, 1.6f);

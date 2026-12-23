@@ -1,13 +1,14 @@
 using Squadra.Simulation;
 using Squadra.Visuals;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Squadra
 {
     /// <summary>
     /// One whole look of a Dart, self-contained, so a faction can later get a look of its own that behaves the
     /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
-    /// on it), a slot for the battlefield model (filled in stage 3), the materials, the hull's paint for each
+    /// on it), the batched battlefield relief, the materials, the hull's paint for each
     /// owner's color, the engine's four states,
     /// how far and how fast it banks, the guns' charge glow, how its positioning thrusters fire, how its engine's flame
     /// surges as it is opened up and the exhaust's particles. Every look provides the same named mount
@@ -35,14 +36,45 @@ namespace Squadra
         /// <summary>The muzzle points every Dart look provides, one at each gun's barrel tip.</summary>
         public static readonly string[] MuzzleNames = { "Muzzle.Gun.L", "Muzzle.Gun.R" };
 
+        [Header("Flight (seconds and world units)")]
+        [SerializeField, Min(0.01f)] float burnAcceleration = 12f;
+        [FormerlySerializedAs("rcsAcceleration")]
+        [SerializeField, Min(0.01f)] float thrusterAcceleration = 2f;
+        [SerializeField, Min(0.01f)] float burnSeconds = 0.48f;
+        [Tooltip("Seconds to turn through 180 degrees before launch.")]
+        [SerializeField, Min(0.01f)] float turnSeconds = 1.15f;
+        [SerializeField, Min(0.01f)] float flipSeconds = 1f;
+        [SerializeField, Range(0f, 0.99f)] float coastShare = 0.7f;
+        [Tooltip("Extra time for the continuous arrival turn. Also the preferred length of a hop pulse.")]
+        [SerializeField, Min(0.01f)] float settleSeconds = 0.25f;
+        [Tooltip("Prefer a hop if the average speed covers this distance or less in half the arrival turn.")]
+        [SerializeField, Min(0.001f)] float settleDistance = 0.035f;
+        [SerializeField, Range(0f, 0.99f)] float stagger = 0.12f;
+        [SerializeField, Min(0.01f)] float heatSeconds = 2.5f;
+        [SerializeField, Min(0f)] float burnReach = 0.55f;
+        [FormerlySerializedAs("rcsReach")]
+        [SerializeField, Min(0f)] float maneuverReach = 0.11f;
+        [FormerlySerializedAs("rcsBrightness")]
+        [SerializeField, Min(0f)] float maneuverBrightness = 4f;
+        [SerializeField, Min(0f)] float battlefieldPuffScale = 2f;
+
+        public FlightSettings Flight => new FlightSettings(burnAcceleration, thrusterAcceleration, burnSeconds,
+            turnSeconds, flipSeconds, coastShare, settleSeconds, settleDistance, stagger);
+        public float HeatSeconds => heatSeconds;
+        public float BurnReach => burnReach;
+        public float ManeuverReach => maneuverReach;
+        public float ManeuverBrightness => maneuverBrightness;
+        public float BattlefieldPuffScale => battlefieldPuffScale;
+
         [Header("Models")]
         [Tooltip("The close-up model: a prefab with DartCloseUp on its root, one unit long, nose along +X and top "
             + "toward the camera.")]
         [SerializeField] GameObject closeUpModel;
 
-        [Tooltip("The battlefield model, at most 256 vertices, drawn in batches by the thousand. Empty until stage 3 "
-            + "of the Dart look fills it.")]
+        [Tooltip("The battlefield model, at most 256 vertices, drawn in batches by the thousand.")]
         [SerializeField] Mesh battlefieldModel;
+        [SerializeField] Material battlefieldHull;
+        [SerializeField] Material battlefieldDrive;
 
         [Header("Materials")]
         [Tooltip("The hull and its parts, reading the baked maps; the owner's paint is laid on where the base map's "
@@ -59,12 +91,15 @@ namespace Squadra
         [Tooltip("The guns' charge glow areas, the copper bands at the front of their receivers.")]
         [SerializeField] Material chargeGlow;
 
-        [Tooltip("The plumes: the retro jets' flames, the side thrusters' puffs and the positioning thrusters' jets.")]
+        [Tooltip("The retro jets' flames and the side thrusters' puffs.")]
         [SerializeField] Material plume;
 
         [Tooltip("The main engine's flame, a volume of glowing gas (Squadra/DartFlame): its shape, strands, core and "
             + "shock diamonds.")]
         [SerializeField] Material engineFlame;
+
+        [Tooltip("The gas from the three positioning nozzles, edged in the owner's color.")]
+        [SerializeField] Material positioningJet;
 
         [Tooltip("The positioning thrusters' light rings on top. Their own emission is their faint glow at rest; "
             + "firing, they burn in the owner's color.")]
@@ -80,8 +115,7 @@ namespace Squadra
         [Tooltip("The positioning thrusters' vanes underneath, as on top.")]
         [SerializeField] Material thrusterVanesUnder;
 
-        [Tooltip("The exhaust's particles, the thrusters' streaks and the engine's stream: an additive "
-            + "particle material, which each part tints.")]
+        [Tooltip("The additive material for the main engine's sparks and motes.")]
         [SerializeField] Material exhaust;
 
         [Header("Paint")]
@@ -234,7 +268,7 @@ namespace Squadra
 
         [Tooltip("How far a jet reaches at full, in Dart lengths.")]
         [Min(0f)]
-        [SerializeField] float jetReach = 0.06f;
+        [SerializeField] float jetReach = 0.11f;
 
         [Tooltip("How bright a jet burns at full.")]
         [Min(0f)]
@@ -246,7 +280,7 @@ namespace Squadra
 
         [Tooltip("How bright a light ring burns, in the owner's color, while its side fires at full.")]
         [Min(0f)]
-        [SerializeField] float ringGlowAtFull = 6f;
+        [SerializeField] float ringGlowAtFull = 3.66f;
 
         [Tooltip("How bright the vanes glow at rest, in the owner's color.")]
         [Min(0f)]
@@ -254,56 +288,9 @@ namespace Squadra
 
         [Tooltip("How bright the vanes glow, in the owner's color, while their side fires at full.")]
         [Min(0f)]
-        [SerializeField] float vaneGlowAtFull = 3f;
+        [SerializeField] float vaneGlowAtFull = 0.285f;
 
         [Header("Exhaust")]
-        [Tooltip("Hot streaks a positioning thruster's jet throws out a second while it fires at full; fewer as it "
-            + "fires less.")]
-        [Min(0f)]
-        [SerializeField] float jetStreaksPerSecond = 900f;
-
-        [Tooltip("Hot streaks a jet throws out at once as it lights.")]
-        [Min(0)]
-        [SerializeField] int jetStreaksAtLighting = 12;
-
-        [Tooltip("How hard a jet must fire, from 0 to 1, to throw streaks: the faint tail of a burst throws none.")]
-        [Range(0f, 1f)]
-        [SerializeField] float jetStreaksFrom = 0.08f;
-
-        [Tooltip("How hard a jet must fire, from 0 to 1, to light: rising past it throws the lighting "
-            + "streaks.")]
-        [Range(0f, 1f)]
-        [SerializeField] float jetLightsAt = 0.15f;
-
-        [Tooltip("How fast a jet's streaks leave the port, slowest and fastest, in Dart lengths per second.")]
-        [SerializeField] Vector2 jetStreakSpeed = new Vector2(2.5f, 4.5f);
-
-        [Tooltip("How long a jet's streaks last, shortest and longest, in seconds.")]
-        [SerializeField] Vector2 jetStreakSeconds = new Vector2(0.04f, 0.08f);
-
-        [Tooltip("How thick a jet's streaks leave, thinnest and thickest, in Dart lengths; they thin out as they go.")]
-        [SerializeField] Vector2 jetStreakSize = new Vector2(0.009f, 0.014f);
-
-        [Tooltip("How far a jet's streaks spread from its axis, in degrees.")]
-        [Range(0f, 45f)]
-        [SerializeField] float jetSpread = 7f;
-
-        [Tooltip("How long a jet's streak is drawn for its speed: its speed times this many seconds.")]
-        [Min(0f)]
-        [SerializeField] float jetStreakStretch = 0.022f;
-
-        [Tooltip("How bright a jet's streaks burn: white-hot as they leave, turning to the owner's color.")]
-        [Min(0f)]
-        [SerializeField] float jetStreakBrightness = 2.2f;
-
-        [Tooltip("How much of the Dart's own motion a jet's streaks keep: the less, the more they trail.")]
-        [Range(0f, 1f)]
-        [SerializeField] float jetKeepsMotion = 0.5f;
-
-        [Tooltip("How fast a jet's streaks drift back along the Dart, in Dart lengths per second.")]
-        [Min(0f)]
-        [SerializeField] float jetDrift = 1.5f;
-
         [Tooltip("Hot sparks the main engine throws out a second while it pushes; fewer as its flame is shorter.")]
         [Min(0f)]
         [SerializeField] float sparksPerSecond = 260f;
@@ -360,6 +347,8 @@ namespace Squadra
         public GameObject CloseUpModel => closeUpModel;
 
         public Mesh BattlefieldModel => battlefieldModel;
+        public Material BattlefieldHull => battlefieldHull;
+        public Material BattlefieldDrive => battlefieldDrive;
 
         public Material Hull => hull;
 
@@ -372,6 +361,8 @@ namespace Squadra
         public Material Plume => plume;
 
         public Material EngineFlame => engineFlame;
+
+        public Material PositioningJet => positioningJet;
 
         public Material ThrusterGlowTop => thrusterGlowTop;
 
@@ -448,30 +439,6 @@ namespace Squadra
         public float VaneGlowAtRest => vaneGlowAtRest;
 
         public float VaneGlowAtFull => vaneGlowAtFull;
-
-        public float JetStreaksPerSecond => jetStreaksPerSecond;
-
-        public int JetStreaksAtLighting => jetStreaksAtLighting;
-
-        public float JetStreaksFrom => jetStreaksFrom;
-
-        public float JetLightsAt => jetLightsAt;
-
-        public Vector2 JetStreakSpeed => jetStreakSpeed;
-
-        public Vector2 JetStreakSeconds => jetStreakSeconds;
-
-        public Vector2 JetStreakSize => jetStreakSize;
-
-        public float JetSpread => jetSpread;
-
-        public float JetStreakStretch => jetStreakStretch;
-
-        public float JetStreakBrightness => jetStreakBrightness;
-
-        public float JetKeepsMotion => jetKeepsMotion;
-
-        public float JetDrift => jetDrift;
 
         public float SparksPerSecond => sparksPerSecond;
 

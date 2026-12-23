@@ -57,13 +57,9 @@
                     <ui:VisualElement name="engineButtons" class="side-panel__buttons" />
                 </ui:VisualElement>
 
-                <ui:VisualElement name="bankSection">
-                    <ui:Label text="Bank" class="side-panel__heading" />
-                    <ui:VisualElement class="side-panel__row">
-                        <ui:Slider name="bankSlider" class="side-panel__slider" />
-                        <ui:Label name="bankValue" class="side-panel__value" />
-                    </ui:VisualElement>
-                    <ui:Label text="Left to right, level in the middle." class="side-panel__note" />
+                <ui:VisualElement name="maneuverSection">
+                    <ui:Label text="Positioning thrusters" class="side-panel__heading" />
+                    <ui:VisualElement name="maneuverButtons" class="side-panel__buttons" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="chargeSection">
@@ -80,7 +76,7 @@
                         <ui:Label text="Fly the loop" class="side-panel__label" />
                         <ui:Toggle name="flightToggle" class="switch" />
                     </ui:VisualElement>
-                    <ui:Label text="Its engine and bank follow its motion while it flies." class="side-panel__note" />
+                    <ui:Label text="The engine and thrusters follow the flight." class="side-panel__note" />
                 </ui:VisualElement>
             </ui:Instance>
         </ui:VisualElement>

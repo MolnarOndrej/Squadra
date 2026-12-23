@@ -5,18 +5,15 @@ using UnityEngine.Rendering;
 namespace Squadra
 {
     /// <summary>
-    /// A Dart's exhaust as particles, as its <see cref="DartLook"/> sets it: hot streaks thrown out of each
-    /// positioning thruster's jet while it fires, a handful at once as it lights; and round the main engine's flame
-    /// (<see cref="EngineFlame"/>) thin sparks and slow, glowing motes, as many and as far as the flame reaches, with a
-    /// burst of sparks as the engine is opened up. The particles are left in space as they leave, keeping only part of
-    /// the Dart's motion, so they trail behind a Dart that moves and bend away as it turns. They leave white-hot and
-    /// turn to the owner's color as they fade, through the look's one additive material, which each part tints.
+    /// Sparks and slow, glowing motes round the main engine's flame (<see cref="EngineFlame"/>), as many
+    /// and as far as the flame reaches, with a burst of sparks as the engine is opened up.
+    /// The particles keep part of the Dart's motion, so they trail behind it and bend away as it turns.
+    /// They leave white-hot and turn to the owner's color as they fade.
     ///
     /// They run on the steps the close-up model takes, on its clock: still while a drill pauses, slow while it
     /// slows. Each particle given in a step is shown as old as it is at the step's end, where it has flown since it
-    /// was due (<see cref="ExhaustTally.AgeOf"/>), so a slow frame rate shows the same exhaust as a fast one, short
-    /// streaks included. Everything is made with the model, and stays switched off until its first step, so a scene that
-    /// measures the model as it comes in measures the Dart, not empty particle systems; a step allocates nothing.
+    /// was due (<see cref="ExhaustTally.AgeOf"/>), so a slow frame rate shows the same exhaust as a fast one.
+    /// Both systems stay inactive until the first step so the scene measures the Dart alone.
     /// </summary>
     public sealed class DartExhaust
     {
@@ -24,63 +21,44 @@ namespace Squadra
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
 
         // How many particles each part can show at once: far more than its rates and lifetimes keep alive.
-        const int MostStreaks = 1000;
         const int MostSparks = 600;
         const int MostMotes = 300;
 
         readonly Transform owner;
         readonly DartLook look;
-        readonly Transform[] jets;
         readonly Transform nozzle;
         readonly GameObject root;
         readonly Texture2D dot;
-        readonly ParticleSystem streaks;
         readonly ParticleSystem sparks;
         readonly ParticleSystem motes;
-        readonly ExhaustTally[] jetTallies;
         readonly ExhaustTally sparkTally = new ExhaustTally();
         readonly ExhaustTally moteTally = new ExhaustTally();
-        readonly Births streakBirths;
         readonly Births sparkBirths;
         readonly Births moteBirths;
-        readonly float[] lastFiring;
         Vector3 lastPosition;
         bool placed;
         Color paint;
         bool painted;
 
         /// <summary>
-        /// The exhaust of the model at <paramref name="owner"/>, out of its thrusters'
-        /// <paramref name="thrusterJets"/> (each streams along its +X) and its engine's mount point at the
-        /// <paramref name="nozzle"/> (which streams along its -X), painted <paramref name="paint"/>.
+        /// The engine exhaust streams along the mount's -X and takes the owner's color.
         /// </summary>
-        public DartExhaust(Transform owner, DartLook look, Renderer[] thrusterJets, Transform nozzle, Color paint)
+        public DartExhaust(Transform owner, DartLook look, Transform nozzle, Color paint)
         {
             this.owner = owner;
             this.look = look;
             this.nozzle = nozzle;
-            jets = new Transform[thrusterJets.Length];
-            jetTallies = new ExhaustTally[thrusterJets.Length];
-            lastFiring = new float[thrusterJets.Length];
-            for (int i = 0; i < thrusterJets.Length; i++)
-            {
-                jets[i] = thrusterJets[i] != null ? thrusterJets[i].transform : null;
-                jetTallies[i] = new ExhaustTally();
-            }
-
             root = new GameObject("Exhaust") { layer = owner.gameObject.layer };
             root.SetActive(false);
             root.transform.SetParent(owner, false);
             dot = GlowDot.Make("Dart Exhaust Dot");
             var block = new MaterialPropertyBlock();
-            streaks = NewSystem("Jet Streaks", MostStreaks, look.JetStreakStretch, look.JetStreakBrightness, Fading(1f, 0.4f), block);
             sparks = NewSystem("Engine Sparks", MostSparks, look.SparkStretch, look.SparkBrightness, Fading(1f, 0.3f), block);
             motes = NewSystem("Engine Motes", MostMotes, 0f, look.MoteBrightness, Fading(1f, 0.2f), block);
             ParticleSystem.LimitVelocityOverLifetimeModule drag = motes.limitVelocityOverLifetime;
             drag.enabled = true;
             drag.limit = 0.3f;
             drag.dampen = 0.06f;
-            streakBirths = new Births(streaks, MostStreaks);
             sparkBirths = new Births(sparks, MostSparks);
             moteBirths = new Births(motes, MostMotes);
             Paint(paint);
@@ -99,11 +77,6 @@ namespace Squadra
             // White as it leaves, then the owner's color warmed toward white, fading out.
             Color hot = Color.Lerp(color, Color.white, 0.25f);
             hot.a = 1f;
-            var fade = new Gradient();
-            fade.SetKeys(
-                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(hot, 0.35f), new GradientColorKey(hot, 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.6f, 0.4f), new GradientAlphaKey(0f, 1f) });
-            SetFade(streaks, fade);
 
             // The engine's sparks come in once clear of the bell, their tails drawn back along their flight with
             // them, rather than at their birth inside it: seen from behind, the newest of them lie over one another on
@@ -123,12 +96,10 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Moves on by <paramref name="deltaTime"/> seconds of the model's clock (zero holds everything still), with
-        /// each jet firing as hard as <paramref name="jetFiring"/> says, from 0 to 1, in the jets' order, and the
-        /// engine's flame as long as <paramref name="flame"/>, a share of its length while pushing. The engine having
-        /// just been opened up, <paramref name="ignition"/> is by how much, from 0 to 1; otherwise 0.
+        /// Advances the engine particles on the model's clock. Flame length is relative to the pushing
+        /// state. Ignition is the increase in thrust on opening the engine, zero otherwise.
         /// </summary>
-        public void Step(float deltaTime, float[] jetFiring, float flame, float ignition)
+        public void Step(float deltaTime, float flame, float ignition)
         {
             if (root.layer != owner.gameObject.layer) SetLayer(owner.gameObject.layer);
             if (!root.activeSelf) root.SetActive(true);
@@ -144,24 +115,18 @@ namespace Squadra
             }
 
             // What is out moves on first; what the step gives comes out after, as old as it is by the step's end.
-            streaks.Simulate(deltaTime, false, false, false);
             sparks.Simulate(deltaTime, false, false, false);
             motes.Simulate(deltaTime, false, false, false);
             if (deltaTime <= 0f) return;
 
             float scale = owner.lossyScale.x;
-            Vector3 back = nozzle != null ? -nozzle.right : -owner.right;
-            streakBirths.Begin();
             sparkBirths.Begin();
             moteBirths.Begin();
-            FireJets(deltaTime, jetFiring, motion, back, scale);
             FireEngine(deltaTime, flame, ignition, motion, scale);
-            streakBirths.Finish();
             sparkBirths.Finish();
             moteBirths.Finish();
 
             // Emitting wakes a system, and an awake one moves on by itself every frame: only the model's clock may.
-            streaks.Pause(false);
             sparks.Pause(false);
             motes.Pause(false);
         }
@@ -169,21 +134,14 @@ namespace Squadra
         /// <summary>
         /// Takes away everything out and forgets where the owner was, as when it has been put somewhere new without
         /// flying there: the next step starts afresh wherever it is then, as the first did, instead of reading the
-        /// jump as speed and flinging a streak along it.
+        /// jump as speed and flinging a spark along it.
         /// </summary>
         public void Clear()
         {
-            streaks.Clear(false);
             sparks.Clear(false);
             motes.Clear(false);
             sparkTally.Clear();
             moteTally.Clear();
-            for (int i = 0; i < jetTallies.Length; i++)
-            {
-                jetTallies[i].Clear();
-                lastFiring[i] = 0f;
-            }
-
             placed = false;
         }
 
@@ -192,44 +150,6 @@ namespace Squadra
         {
             Object.Destroy(root);
             Object.Destroy(dot);
-        }
-
-        // Streaks out along each firing jet, and a handful at once as one lights: as it shows lit at the step's end,
-        // those are new then.
-        void FireJets(float deltaTime, float[] jetFiring, Vector3 motion, Vector3 back, float scale)
-        {
-            Vector3 carried = motion * look.JetKeepsMotion + back * (look.JetDrift * scale);
-            int count = Mathf.Min(jets.Length, jetFiring.Length);
-            for (int i = 0; i < count; i++)
-            {
-                float firing = jetFiring[i];
-                bool lights = firing > look.JetLightsAt && lastFiring[i] <= look.JetLightsAt;
-                lastFiring[i] = firing;
-                Transform jet = jets[i];
-                if (jet == null) continue;
-
-                Vector3 along = jet.right;
-                Vector3 port = jet.position;
-
-                if (firing <= look.JetStreaksFrom)
-                {
-                    jetTallies[i].Clear();
-                    continue;
-                }
-
-                ExhaustTally tally = jetTallies[i];
-                int due = tally.Take(look.JetStreaksPerSecond * firing, deltaTime, MostStreaks);
-                int streakCount = due + (lights ? look.JetStreaksAtLighting : 0);
-                float alpha = 0.63f + 0.37f * firing;
-                for (int s = 0; s < streakCount; s++)
-                {
-                    float age = s < due ? (float)tally.AgeOf(s) : 0f;
-                    Vector3 direction = Cone(along, look.JetSpread);
-                    Vector3 velocity = carried + direction * (Between(look.JetStreakSpeed) * scale);
-                    streakBirths.Add(Particle(port + direction * (0.01f * scale * Random.value) + (velocity - motion) * age,
-                        velocity, Between(look.JetStreakSeconds), Between(look.JetStreakSize) * scale, alpha, 0f), age);
-                }
-            }
         }
 
         // Sparks and motes round the flame, as many and lasting as long as it reaches; and as the engine is opened up, a
@@ -319,7 +239,6 @@ namespace Squadra
         void SetLayer(int layer)
         {
             root.layer = layer;
-            streaks.gameObject.layer = layer;
             sparks.gameObject.layer = layer;
             motes.gameObject.layer = layer;
         }

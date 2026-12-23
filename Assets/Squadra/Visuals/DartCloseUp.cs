@@ -6,9 +6,8 @@ namespace Squadra
 {
     /// <summary>
     /// A Dart's close-up model, as its <see cref="DartLook"/> draws it: shown one or a few at a time, lit by the
-    /// scene. It offers the Dart's controls: the owner's paint, the four engine states, the bank, the guns'
-    /// charge glow and the positioning thrusters, and names its mount and muzzle points. Training mini-games and
-    /// per-Dart battles drive the same controls; the Showcase is their first user.
+    /// scene. The Showcase supplies sampled engine heat and thrust. Dodge Practice still controls the
+    /// four engine looks and bank independently. Both use the same paint, charge and positioning jets.
     ///
     /// The paint, the charge and the glows are set per renderer and material slot, so the shared materials never
     /// change. The engine eases from one state's look to the next, and the body eases toward a new bank, both on
@@ -16,7 +15,7 @@ namespace Squadra
     /// drill does that pauses and slows: then the plumes flicker and the puffs fire on that clock too. In Edit Mode
     /// they show at once.
     ///
-    /// The positioning thrusters fire as the owner reports the Dart's motion changing: the change becomes a lift
+    /// In Dodge Practice the owner reports the Dart's motion changing: the change becomes a lift
     /// along the Dart's top, a roll and a pitch about its centre of mass, each paid out as a burst on the model's
     /// clock, and the three thrusters share them as the layout of their ports asks. A thruster pushing the Dart
     /// toward its top fires out of its underside: that side's jet streams out, its light ring brightens and its
@@ -24,12 +23,12 @@ namespace Squadra
     ///
     /// The main engine burns as a volume of gas (<see cref="EngineFlame"/>). Opening it up makes it surge: the flame
     /// leaps and a bright wave runs down it, and its bell heats up at once and cools slowly (<see cref="EngineSurge"/>).
-    /// In Play Mode the exhaust is drawn in particles too (<see cref="DartExhaust"/>): hot streaks out of the jets
-    /// as they fire and sparks round the engine's flame, on the model's clock.
+    /// The positioning jets flare from their bores. Only the main engine emits particles in Play Mode
+    /// (<see cref="DartExhaust"/>), on the model's clock.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DartCloseUp : MonoBehaviour, IPaintControl, IEngineControl, IBankControl, IChargeControl, INamedPoints,
-        IClockControl, IThrusterControl
+        IClockControl, IThrusterControl, IFlightControl
     {
         static readonly int PaintColorId = Shader.PropertyToID("_PaintColor");
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -118,7 +117,6 @@ namespace Squadra
         Vector4 ringRestTop;
         Vector4 ringRestUnder;
         DartExhaust exhaust;
-        float[] jetFiring;
 
         // The change of motion reported and not yet fired, as the world sees it.
         Vector3 reportedSpeed;
@@ -189,8 +187,7 @@ namespace Squadra
             {
                 engineState = value;
                 if (!Ready()) return;
-                double before = surge.Kick;
-                if (surge.Open(Thrust(value))) ignition = Mathf.Max(ignition, (float)(surge.Kick - before));
+                OpenEngine(StateThrust(value));
                 if (!Application.isPlaying || look.EngineEaseSeconds <= 0f) EaseEngine(1f);
                 if (!Application.isPlaying) SettleEngine();
                 DrawEngine(Now());
@@ -208,6 +205,41 @@ namespace Squadra
                 if (value && engineLight == null && nozzle != null) engineLight = new EngineLight(body, nozzle, look);
                 DrawEngine(Now());
             }
+        }
+
+        // Flight takes over the engine only when requested. Dodge Practice still flies
+        // its own choreography with the original four looks and animated bank.
+        bool flightControl;
+        public FlightSettings Settings => look.Flight;
+        public float HeatSeconds => look.HeatSeconds;
+        public DartThrust Thrust { get; private set; }
+
+        public void ShowThrust(DartThrust thrust, float heat)
+        {
+            if (!Ready()) return;
+            if (!flightControl)
+            {
+                flightControl = true;
+                foreach (Renderer jet in retroJets) jet.enabled = false;
+                var mounts = new List<Transform>();
+                foreach (Transform point in mountPoints)
+                    if (point != null && !point.name.StartsWith("Mount.RetroJet.")) mounts.Add(point);
+                mountPoints = mounts.ToArray();
+            }
+            Thrust = thrust;
+            thrusterLayout?.Split(thrust.Lift, thrust.Roll, thrust.Pitch, thrusts);
+            DartEngineLook burn = look.Engine(EngineState.Pushing);
+            // Even a light burn is bright. Keep some headroom for a hard push.
+            float strength = Mathf.Min(1f, 4f * Mathf.Sqrt((float)thrust.Main));
+            OpenEngine(strength);
+            plumeLength = look.BurnReach * strength;
+            plumeWidth = burn.PlumeWidth * Mathf.Sqrt(strength);
+            plumeBrightness = burn.PlumeBrightness * strength;
+            plumeFlicker = burn.PlumeFlicker;
+            nozzleGlow = burn.NozzleGlow * heat;
+            pulse = retroBrightness = retroLength = puffStrength = 0f;
+            DrawEngine(Now());
+            DrawThrusters();
         }
 
         public float LargestBank => look != null ? look.LargestBank : 0f;
@@ -360,15 +392,14 @@ namespace Squadra
                 Roll(Mathf.Abs(bank - shownBank) < 0.01f ? bank : Mathf.Lerp(shownBank, bank, bankStep));
             }
 
-            EaseEngine(1f - Mathf.Exp(-3f * deltaTime / Mathf.Max(look.EngineEaseSeconds, 0.0001f)));
-            surge.Advance(deltaTime, look.Engine(engineState).NozzleGlow);
-            FireThrusters(deltaTime);
+            if (!flightControl)
+                EaseEngine(1f - Mathf.Exp(-3f * deltaTime / Mathf.Max(look.EngineEaseSeconds, 0.0001f)));
+            surge.Advance(deltaTime, flightControl ? nozzleGlow : look.Engine(engineState).NozzleGlow);
+            if (!flightControl) FireThrusters(deltaTime);
             DrawThrusters();
             if (exhaust != null)
             {
-                for (int i = 0; i < jetFiring.Length; i++)
-                    jetFiring[i] = Firing(i / 2, i % 2 == 0);
-                exhaust.Step(deltaTime, jetFiring, plumeLength / Mathf.Max(look.Engine(EngineState.Pushing).PlumeLength, 0.01f), ignition);
+                exhaust.Step(deltaTime, plumeLength / Mathf.Max(look.Engine(EngineState.Pushing).PlumeLength, 0.01f), ignition);
                 if (deltaTime > 0f) ignition = 0f;
                 flame?.Lean(exhaust.Motion, look.GasSpeed, look.LeanSeconds, deltaTime);
             }
@@ -377,9 +408,15 @@ namespace Squadra
         }
 
         // How hard the engine burns in a state, as a share of its thrust while it pushes.
-        float Thrust(EngineState state)
+        float StateThrust(EngineState state)
         {
             return look.Engine(state).PlumeBrightness / Mathf.Max(look.Engine(EngineState.Pushing).PlumeBrightness, 0.01f);
+        }
+
+        void OpenEngine(float strength)
+        {
+            double before = surge.Kick;
+            if (surge.Open(strength)) ignition = Mathf.Max(ignition, (float)(surge.Kick - before));
         }
 
         void SettleEngine()
@@ -417,7 +454,7 @@ namespace Squadra
             engineGlowAtFull = engineGlow != null ? engineGlow.GetVector(EmissionColorId) : Vector4.zero;
             CollectSlots();
             surge = new EngineSurge(look.KickSeconds, look.BellHeatSeconds, look.BellCoolSeconds);
-            surge.Open(Thrust(engineState));
+            surge.Open(StateThrust(engineState));
             Transform nozzle = MountPoint(EngineMount);
             if (look.EngineFlame != null && nozzle != null)
                 flame = new EngineFlame(body, nozzle, look.EngineFlame, 0.37f);
@@ -426,7 +463,7 @@ namespace Squadra
                     + "Squadra > Build Showcase Scene.", this);
             flamePlumes = MakePlumes(retroFlames, 1.9f);
             puffPlumes = MakePlumes(puffs, 3.3f);
-            jetPlumes = MakePlumes(thrusterJets, 5.1f);
+            MakeJets();
             thrusterLayout = MakeLayout();
             ringRestTop = Emission(look.ThrusterGlowTop);
             ringRestUnder = Emission(look.ThrusterGlowUnder);
@@ -436,8 +473,7 @@ namespace Squadra
             {
                 if (look.Exhaust != null)
                 {
-                    jetFiring = new float[thrusterJets.Length];
-                    exhaust = new DartExhaust(transform, look, thrusterJets, nozzle, paintColor);
+                    exhaust = new DartExhaust(transform, look, nozzle, paintColor);
                 }
                 else
                 {
@@ -497,7 +533,7 @@ namespace Squadra
 
         // Where the thrusters stand about the centre of mass, in the body's own space: along the nose (+X) and
         // across to the right wing (-Y). Without them, or placed so they can't move the Dart, they never fire.
-        ThrusterLayout MakeLayout()
+        internal ThrusterLayout MakeLayout(Vector3[] ports = null)
         {
             if (thrusters.Length != ThrusterLayout.Count || centreOfMass == null)
             {
@@ -512,6 +548,7 @@ namespace Squadra
             {
                 if (thrusters[i] == null) return null;
                 Vector3 port = body.InverseTransformPoint(thrusters[i].transform.position);
+                if (ports != null) ports[i] = port;
                 along[i] = port.x;
                 across[i] = -port.y;
             }
@@ -525,6 +562,39 @@ namespace Squadra
             {
                 Debug.LogError("Squadra: the Dart's positioning thrusters won't fire: " + problem.Message, this);
                 return null;
+            }
+        }
+
+        // Keep the six exported roots and their rotations. Each draws the front of a box around
+        // the gas, sized from the port so the wing jets stay narrower than the spine jet.
+        void MakeJets()
+        {
+            jetPlumes = new Plume[thrusterJets.Length];
+            if (look.PositioningJet == null)
+            {
+                Debug.LogError("Squadra: the Dart's look has no positioning jet material. Run Squadra > Build Dodge Practice Scene.", this);
+                return;
+            }
+
+            Mesh box = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            for (int i = 0; i < jetPlumes.Length; i++)
+            {
+                Renderer jet = thrusterJets[i];
+                if (jet == null) continue;
+                // Measure the fixed port, which survives a script reload even after the cone is replaced.
+                // All bores span the same fraction of the port. The spine is 0.05055 units across.
+                Mesh port = thrusters[i / 2].GetComponent<MeshFilter>().sharedMesh;
+                float width = port.bounds.size.x / 0.05055f;
+                jetPlumes[i] = new Plume
+                {
+                    Renderer = jet,
+                    Axis = 0,
+                    Scale = new Vector3(1f, width, width),
+                    Seed = 5.1f + i * 0.71f,
+                };
+                jet.GetComponent<MeshFilter>().sharedMesh = box;
+                jet.sharedMaterial = look.PositioningJet;
+                jet.localBounds = new Bounds(Vector3.right * 0.5f, new Vector3(1f, 0.09f, 0.09f));
             }
         }
 
@@ -626,7 +696,8 @@ namespace Squadra
                     look.PuffBrightness * puff, 0.3f, edge);
             }
 
-            float heat = (float)surge.Heat * pulseShare * (1f + 0.5f * kick);
+            // Planned flight already supplies the bell's warming and cooling at this instant.
+            float heat = flightControl ? nozzleGlow : (float)surge.Heat * pulseShare * (1f + 0.5f * kick);
             // The flame's light on the bell is the owner's color, paled; it goes with the flame, as the heat does not.
             Vector4 bellLight = Vector4.Lerp(edge, Vector4.one, 0.15f) * Mathf.Clamp01(plumeBrightness * (1f + kick));
             Vector4 engineGlow = engineGlowAtFull * (nozzleGlow * pulseShare * look.ThroatGlow);
@@ -676,8 +747,10 @@ namespace Squadra
             liftBurst.Advance(deltaTime, -speed.z);
             rollBurst.Advance(deltaTime, turn.x);
             pitchBurst.Advance(deltaTime, turn.y);
-            thrusterLayout.Split(liftBurst.Pending / look.ThrusterLiftAtFull, rollBurst.Pending / look.ThrusterRollAtFull,
-                pitchBurst.Pending / look.ThrusterPitchAtFull, thrusts);
+            double lift = liftBurst.Pending / look.ThrusterLiftAtFull;
+            double roll = rollBurst.Pending / look.ThrusterRollAtFull;
+            double pitch = pitchBurst.Pending / look.ThrusterPitchAtFull;
+            thrusterLayout.Split(lift, roll, pitch, thrusts);
         }
 
         // The jets, light rings and vanes as the thrusters fire now: each side shows only as it fires.
@@ -687,7 +760,9 @@ namespace Squadra
             for (int i = 0; i < jetPlumes.Length; i++)
             {
                 float firing = Firing(i / 2, i % 2 == 0);
-                DrawPlume(jetPlumes[i], look.JetReach * firing, 1f, look.JetBrightness * firing, 0.3f, owner);
+                float reach = flightControl ? look.ManeuverReach : look.JetReach;
+                float brightness = flightControl ? look.ManeuverBrightness : look.JetBrightness;
+                DrawPlume(jetPlumes[i], reach * Mathf.Sqrt(firing), 1f, brightness * firing, 0f, owner);
             }
 
             for (int i = 0; i < slotRenderers.Count; i++)
@@ -720,8 +795,7 @@ namespace Squadra
             }
         }
 
-        // How hard a thruster fires out of its top or its underside, from 0 to 1: a push toward the Dart's top
-        // streams out underneath.
+        // A push toward the top streams out underneath.
         float Firing(int thruster, bool top)
         {
             if (thruster < 0 || thruster >= thrusts.Length) return 0f;

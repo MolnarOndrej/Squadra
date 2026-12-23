@@ -138,6 +138,14 @@ namespace Squadra
         // a match half set up, and the match gets no time before it is complete.
         void Awake()
         {
+            string problem = fleets.DartProblem();
+            if (problem != null)
+            {
+                Debug.LogError("Squadra: " + problem, this);
+                enabled = false;
+                return;
+            }
+
             mission = FindMission();
             if (mission == null)
             {

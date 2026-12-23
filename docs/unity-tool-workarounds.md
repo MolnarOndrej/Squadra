@@ -34,6 +34,9 @@ A string returned by `script eval` goes to stdout. Keep stderr separate for CLI 
 
 `unity command console status --format json` includes both the captured counts and, once seeded, `groundTruth` from the Editor. The capture can retain entries that the visible Console has cleared. Use `console get --level warn` to inspect messages. See [Modal dialogs](#modal-dialogs) if a command reports a blocked editor.
 
+- **A completed profiling script can coincide with two Pipeline Console errors.** On Windows, a failed response to `GET /api/commands` was followed by “This operation cannot be performed after the response has been submitted” in `BasePipelineServer`. Check the stack and command result before repeating a long run. Both the script’s return value and the expected 720 timing rows were present during the Dart hull comparison. Seen 2026-12-23.
+- **A synchronous Edit Mode run can return before the Test Runner restores the scene.** Starting Play Mode immediately can interrupt `RestoreSceneSetupTask` with "This cannot be used during play mode" and leave an empty scene. Before starting Play Mode, check that `SceneManager.GetActiveScene().path` has returned to the original path and the expected root objects are present. If interrupted, stop Play Mode, reopen the original scene and rerun the tests.
+  Intermittent. Seen 2026-12-22 on Windows after a full run.
 - **Only a `.cs` file is accepted.**
   Check: eval the same script saved as `.txt`; "File must have a .cs extension" = still true. Seen 2026-12-21.
 - **Single calls time out at about 50 s for no visible reason.** Wrap an eval or capture in `timeout 60` and run it again.
@@ -46,6 +49,8 @@ A string returned by `script eval` goes to stdout. Keep stderr separate for CLI 
   Seen 2026-12-03: an eval could no longer find its script in `Temp/` after the editor restarted. The same check ran from `Logs/`.
 - **`unity command test run -- --mode editor` right after a recompile can fail once** with "Editor closed the connection" or "No Pipeline instance found". Wait for the recompile status to report completion. If a reload interrupts the synchronous test result, use `unity command test run -- --mode editor --async-tests true` and poll `unity command test status`.
   Intermittent; a run right after a recompile passed in the 2026-11-30 and 2026-12-01 rechecks. Seen 2026-11.
+- **Starting Play Mode while an asynchronous Edit Mode run is finishing can interrupt scene restoration.** Wait for `unity command test status -- --detail failures` to report `completed` before entering play. If the Console shows `RestoreSceneSetupTask` throwing “This cannot be used during play mode”, stop play, reopen the intended scene and rerun the tests. The totals alone can still show every test passing.
+  Seen 2026-12-23. During a domain reload the Pipeline server also logged a disposed `HttpRequestQueueV2Handle` for a command sent while the editor was compiling. Wait for `script recompile_status` to report completion before starting play.
 - **`capture game_view` defaults to 1280×720.** Set `--width 1920 --height 1080` to capture a 1920×1080 Game view at full resolution, including UI Toolkit. Match the Game view aspect ratio to avoid stretching.
   Check: compare the PNG dimensions with and without explicit dimensions at a 1920×1080 Game view. Seen 2026-12-21.
 - **The Game view can have focus inside a background editor.** Check `UnityEditorInternal.InternalEditorUtility.isApplicationActive` for the editor and `Application.isFocused` for the game. With `editor.playmode start` the game ran in the background. The editor stayed inactive while the game reported focus.

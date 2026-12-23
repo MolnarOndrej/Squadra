@@ -106,7 +106,11 @@ Why: the author plans to revisit the game's sound, and the new Dart engine state
 
 Add **Anti-aliasing** to Settings > Graphics, saved with the other preferences, offering the techniques the render pipeline (URP) has: Off, FXAA (fast, softens the whole image a little), SMAA (sharper, a little slower), MSAA at 2x, 4x or 8x (smooths the edges of models only, costs more at higher counts) and TAA (smoothest, can blur or ghost in motion).
 
-Why: the game's worlds, routes and dots are drawn with soft edges and have needed none, so it runs with none today (MSAA off in `Assets/Settings/UniversalRP.asset`, no anti-aliasing on any camera). 3D models show stepped edges without it, as the Dart did in the Showcase, and stage 3 brings a 3D Dart to the battlefield, where players may want to trade speed for smoother edges. Open questions for its specification: the default; whether all of the techniques are worth offering or a few; how MSAA, set in the pipeline asset for every camera, and the others, set per camera, are applied at runtime to every scene's cameras; and whether the Showcase, an authoring scene, follows the setting or keeps a fixed one so reviews compare.
+Why: players should be able to trade smoother edges for better performance. Mission and Sandbox used 8x MSAA in the [Package 02 review](../Art/Darts/README.md#package-02-lighting-review). The [Off and 8x comparison](../Art/Darts/renders/battlefield/lighting/samples.png) shows stepped wing and nose edges with MSAA off. The review did not test 2x or 4x.
+
+Compare Off, 2x, 4x and 8x in Mission and Sandbox. Verify the effective sample count and measure GPU frame time on representative hardware. At opening and closest zoom, check blue, red and neutral Darts alone and in fleets against bright and dark backgrounds. Watch for shimmer during turns and slow movement, and check that silhouettes and owner colors stay readable even with AA off. Evaluate 4x as the default and 8x as an optional higher-quality setting. If lower settings hurt readability, test shader edge smoothing on the Darts and measure its cost.
+
+Open questions for its specification: the default after these comparisons; whether all of the techniques are worth offering or a few; how MSAA, set in the pipeline asset for every camera, and the others, set per camera, are applied at runtime to every scene's cameras; and whether the Showcase, an authoring scene, follows the setting or keeps a fixed one so reviews compare.
 
 ## Visual catalog pictures out of date
 

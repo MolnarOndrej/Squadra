@@ -3,18 +3,22 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>
-    /// The short-lived dots of the fleet layer: the shots of a battle, the explosion of a destroyed
-    /// dot and the sparks of a landing or a capture. They decide nothing and stand for no Darts; each
-    /// one only ages and fades. Both kinds have a cap, so a huge battle cannot flood the frame.
-    /// </summary>
+    /// <summary>Short-lived battle effects and the separate round sparks of landings and captures.</summary>
     sealed class DartEffects
     {
         const int MaxSparks = 700;
-        const int MaxShots = 160;
+        // A final explosion can add its debris after reaching the cap. Leave space
+        // for landing and capture bursts too.
+        const int SparkCapacity = MaxSparks + 64;
+        public const int QuadCapacity = SparkCapacity * 3 + DartBolts.QuadCapacity;
+
+        public readonly DartBolts Bolts = new DartBolts();
+
+        enum Kind { Burst, Loss, Aggregate, Streak }
 
         struct Spark
         {
+            public Kind Kind;
             public Vector2 Position;
             public Vector2 Velocity;
             public float Age;
@@ -23,63 +27,73 @@ namespace Squadra
             public Vector4 Color;
         }
 
-        struct Shot
-        {
-            public Vector2 From;
-            public Vector2 To;
-            public float Age;
-            public float Life;
-            public Vector4 Color;
-        }
-
-        readonly List<Spark> sparks = new List<Spark>(256);
-        readonly List<Shot> shots = new List<Shot>(64);
-
-        /// <summary>Shots in flight across all battles.</summary>
-        public int ShotsInFlight => shots.Count;
-
+        // Only the freshest full losses cast light. Keep the work per hull bounded even in a rout.
+        readonly Vector3[] lights = new Vector3[12];
+        int lightCount;
+        readonly List<Spark> sparks = new List<Spark>(SparkCapacity);
         /// <summary>Sparks alive right now: explosions, landings and captures.</summary>
         public int SparkCount => sparks.Count;
 
-        /// <summary>A shot from one dot toward another, in the shooter's color. Dropped when too many are in flight.</summary>
-        public void Shoot(Vector2 from, Vector2 to, Color shooterColor)
+        public void Begin(float dt)
         {
-            if (shots.Count >= MaxShots) return;
-
-            shots.Add(new Shot
+            Bolts.Advance(dt);
+            // Finish swap-removals before drawing. Rebuilding a paused frame must submit
+            // the same lights and transparent quads in the same order as the live frame.
+            if (dt > 0f) AdvanceSparks(dt);
+            lightCount = 0;
+            for (int i = sparks.Count - 1; i >= 0 && lightCount < lights.Length; i--)
             {
-                From = from,
-                To = to,
-                Life = Mathf.Max(0.07f, Vector2.Distance(from, to) / Random.Range(4.5f, 6.5f)),
-                Color = Palette.Hdr(Palette.Bright(shooterColor, 0.55f), 4.2f, 1f),
-            });
+                Spark spark = sparks[i];
+                if (spark.Kind != Kind.Loss) continue;
+                float light = 1f - spark.Age / 0.12f;
+                if (light > 0f)
+                    lights[lightCount++] = new Vector3(spark.Position.x, spark.Position.y, light * light);
+            }
         }
 
-        /// <summary>A white-hot flash that shrinks on the spot, and debris in the fleet's color.</summary>
-        public void Explode(Vector2 position, Color color, float scale, float dotRadius)
+        public float Illumination(Vector2 point)
+        {
+            float strongest = 0f;
+            for (int i = 0; i < lightCount; i++)
+            {
+                Vector3 light = lights[i];
+                float dx = point.x - light.x;
+                float dy = point.y - light.y;
+                float falloff = 1f - (dx * dx + dy * dy) * 3.2f;
+                if (falloff <= 0f) continue;
+                strongest = Mathf.Max(strongest, falloff * falloff * light.z);
+            }
+            return strongest * 0.43f;
+        }
+
+        public void Explode(Vector2 position, Vector2 incoming, bool visibleLoss, float dotRadius)
         {
             if (sparks.Count >= MaxSparks) return;
-
+            float scale = visibleLoss ? 1f : 0.7f;
             sparks.Add(new Spark
             {
+                Kind = visibleLoss ? Kind.Loss : Kind.Aggregate,
                 Position = position,
+                Velocity = incoming,
                 Life = 0.22f,
-                Size = dotRadius * 1.7f * scale,
-                Color = Palette.Hdr(Palette.Bright(color, 0.6f), 3.6f, 1f),
+                Size = dotRadius * (visibleLoss ? 2.45f : 1.1f),
             });
 
-            Vector4 debris = Palette.Hdr(Palette.Bright(color, 0.2f), 3.2f, 1f);
+            // Preserve the number, order and lifetime of the old samples. Changes to zoom,
+            // illumination or spray density must never change subsequent casualty or audio draws.
             int pieces = Mathf.RoundToInt(6f * scale);
             for (int i = 0; i < pieces; i++)
             {
-                float angle = Random.value * Mathf.PI * 2f;
+                float angle = (Random.value - 0.5f) * 2.65f;
+                Vector2 ray = incoming * Mathf.Cos(angle) + Vector2.Perpendicular(incoming) * Mathf.Sin(angle);
+                if (i % 3 == 0) ray = -ray;
                 sparks.Add(new Spark
                 {
+                    Kind = Kind.Streak,
                     Position = position,
-                    Velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(0.6f, 2.2f) * scale,
+                    Velocity = ray * Random.Range(0.6f, 2.2f) * scale,
                     Life = Random.Range(0.28f, 0.55f),
-                    Size = dotRadius * Random.Range(0.6f, 1.2f),
-                    Color = debris,
+                    Size = dotRadius * Random.Range(0.6f, 1.2f) * scale,
                 });
             }
         }
@@ -106,50 +120,16 @@ namespace Squadra
             }
         }
 
-        /// <summary>Ages and draws every shot, then every spark. With no time passing nothing ages.</summary>
         /// <summary>Drops every shot and spark at once, as when the battlefield is laid down afresh.</summary>
         public void Clear()
         {
-            shots.Clear();
+            Bolts.Clear();
             sparks.Clear();
         }
 
-        public void Draw(DotBatch batch, float deltaTime, float dotRadius)
+        void AdvanceSparks(float deltaTime)
         {
-            DrawShots(batch, deltaTime, dotRadius);
-            DrawSparks(batch, deltaTime);
-        }
-
-        void DrawShots(DotBatch batch, float deltaTime, float dotRadius)
-        {
-            for (int i = shots.Count - 1; i >= 0; i--)
-            {
-                Shot shot = shots[i];
-                shot.Age += deltaTime;
-                if (shot.Age >= shot.Life)
-                {
-                    shots[i] = shots[shots.Count - 1];
-                    shots.RemoveAt(shots.Count - 1);
-                    continue;
-                }
-
-                shots[i] = shot;
-
-                // A bright head with a short tail behind it.
-                Vector2 path = shot.To - shot.From;
-                Vector2 direction = path.sqrMagnitude > 1e-6f ? path.normalized : Vector2.right;
-                Vector2 head = Vector2.Lerp(shot.From, shot.To, shot.Age / shot.Life);
-                Vector4 color = shot.Color;
-                batch.Add(head, dotRadius * 1.15f, color);
-                color.w = 0.5f;
-                batch.Add(head - direction * 0.06f, dotRadius * 0.95f, color);
-                color.w = 0.22f;
-                batch.Add(head - direction * 0.12f, dotRadius * 0.75f, color);
-            }
-        }
-
-        void DrawSparks(DotBatch batch, float deltaTime)
-        {
+            float drag = Mathf.Exp(-3.2f * deltaTime);
             for (int i = sparks.Count - 1; i >= 0; i--)
             {
                 Spark spark = sparks[i];
@@ -161,11 +141,46 @@ namespace Squadra
                     continue;
                 }
 
-                spark.Velocity *= Mathf.Exp(-3.2f * deltaTime);
-                spark.Position += spark.Velocity * deltaTime;
+                if (spark.Kind == Kind.Burst || spark.Kind == Kind.Streak)
+                {
+                    spark.Velocity *= drag;
+                    spark.Position += spark.Velocity * deltaTime;
+                }
                 sparks[i] = spark;
+            }
+        }
 
+        public void Draw(DotBatch batch, float dotRadius)
+        {
+            Bolts.Draw(batch, dotRadius);
+            float density = 180f / Mathf.Max(180, sparks.Count);
+            for (int i = sparks.Count - 1; i >= 0; i--)
+            {
+                Spark spark = sparks[i];
                 float remaining = 1f - spark.Age / spark.Life;
+                if (spark.Kind == Kind.Loss || spark.Kind == Kind.Aggregate)
+                {
+                    float flash = remaining * remaining;
+                    float size = spark.Size * (1.3f - 0.5f * flash);
+                    batch.Flare(spark.Position, spark.Velocity, size, size,
+                        new Vector4(5.5f, 1.6f, 0.34f, flash));
+                    if (spark.Kind == Kind.Loss)
+                    {
+                        batch.Flare(spark.Position, spark.Velocity, size * 0.66f, size * 0.6f,
+                            new Vector4(6f, 6f, 5f, flash * flash));
+                        batch.Flare(spark.Position, Vector2.Perpendicular(spark.Velocity), size * 2.2f, size * 0.15f,
+                            new Vector4(3f, 1.5f, 0.62f, flash * flash));
+                    }
+                    continue;
+                }
+
+                if (spark.Kind == Kind.Streak)
+                {
+                    batch.Spark(spark.Position, spark.Velocity.normalized, spark.Size * remaining, spark.Size * 0.16f,
+                        new Vector4(6f, 2.8f * remaining, 0.7f, remaining * remaining * density));
+                    continue;
+                }
+
                 Vector4 color = spark.Color;
                 color.w = remaining;
                 batch.Add(spark.Position, spark.Size * 2f * (0.35f + 0.65f * remaining), color);

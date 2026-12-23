@@ -3,9 +3,8 @@ using Squadra.Visuals;
 namespace Squadra
 {
     /// <summary>
-    /// A model whose engine shows what it is doing with its speed, such as a Dart: pushing, cruising,
-    /// holding still or braking, easing from one to the next as its look does. <see cref="DartMotion"/>
-    /// gives the state from the model's motion.
+    /// Dodge Practice selects an engine look directly for the drill and the surrounding traffic.
+    /// A model following a planned trip takes its thrust through IFlightControl instead.
     /// </summary>
     public interface IEngineControl
     {

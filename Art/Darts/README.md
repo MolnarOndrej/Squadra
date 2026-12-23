@@ -133,3 +133,212 @@ In `renders/a/`, with the maps on the hull:
 ## The game capture
 
 `renders/sandbox-10-units-high.png` was taken in the Sandbox at 1920×1080 in play mode: the Sandbox opens on its whole map, so its camera was zoomed (`CameraRig.Lens.ZoomAt`) to the starting view's height of 10 world units, then captured with `ScreenCapture.CaptureScreenshot`. The scene was not changed or saved. Retake it the same way if the planets, the dots or the camera's starting height change; `SANDBOX_CROP` in the script picks the planet from it.
+
+## Battlefield prototype
+
+Run Blender 5.3 with `-b --factory-startup --python-exit-code 1 -P Art/Darts/build_dart.py -- --battlefield`. This path exports only Battlefield.fbx. The one-unit top relief shares design A's outline, panels and hardpoints. It needs depth testing and a fixed overhead view. In Unity mesh space the nose faces −X and the top faces +Z. Rotate 180 degrees around Y for a right-facing Dart. Read Muzzle.Gun.L and Muzzle.Gun.R relative to the mesh before batching.
+
+UV0.x selects owner paint (1) or metal (0). UV0.y up to 1 gives the tone. Values 2, 3 and 4 identify charge, engine and eye respectively. Preserve values above 1. BattlefieldReview.shader supplies temporary colors only.
+
+For the [review captures](renders/battlefield/), play Sandbox and run `unity command script eval -- --file Art/Darts/ReviewBattlefield.cs` once, then exit play. The script writes opening.png, closest.png and pair.png to Temp. It centers on Lune at heights 10 and 3.5, places 27 stationary ships plus three singles, then uses the Showcase renderer for the pair. The existing Sandbox dots remain visible elsewhere. The opening crop is 440 × 400 from (710, 340).
+
+### Package 02 visual acceptance
+
+Package 01 approved the interceptor silhouette, proportions and length of 0.24 world units. Keep all three fixed.
+
+Package 02 must improve sharpness at opening zoom. Compare a new Unity capture with the [opening baseline](renders/battlefield/opening.png) and its [native crop](renders/battlefield/crop.png) at 100% scale. Use the same stationary layout, 1920 × 1080 resolution and 10-unit view height (about 26 pixels per Dart). Show clearer wing and nose edges and better separation between owner paint and metal for blue, red and neutral Darts, both alone and in the fleet. Check the [closest view](renders/battlefield/closest.png) for regressions at 3.5 units.
+
+### Package 02 lighting review
+
+[Opening comparison](renders/battlefield/lighting/opening.png) · [Closest and opening on two backgrounds](renders/battlefield/lighting/closest.png) · [Turn and drift](renders/battlefield/lighting/turn.webp) · [Mission](renders/battlefield/lighting/mission.png) · [1× and 8×](renders/battlefield/lighting/samples.png)
+
+Play Sandbox and run `unity command script eval -- --file Art/Darts/ReviewBattlefieldLight.cs`, then exit play. The script writes the matched pairs and frame sequences to `Temp/DartLight/`. It draws both finishes in the same update so the moving backdrop and spinning worlds match. The [full frames](renders/battlefield/lighting/) use the Package 01 layout and crop above. The loop shows 72 steps of five degrees with a small sideways drift, played at 20 frames per second. It samples both zooms at native resolution. These are staged poses for lighting review.
+
+[BattlefieldDart.shader](../../Assets/Squadra/Visuals/Shaders/BattlefieldDart.shader) reads linear owner color, part codes and turned normals from DartBatch. The [material](../../Assets/Squadra/Visuals/Materials/Darts/Work/BattlefieldDart.mat) stays outside the catalog scan. A temporary readable copy of the relief supplies shaped normals for the wing, spine and nozzle and a brighter metal tone on the sensor mount. This preparation in [ReviewBattlefieldLight.cs](ReviewBattlefieldLight.cs) is needed for the look. The FBX itself remains read-only. Each stationary frame uses 30 × 194 vertices in one mesh with three color groups. The eye emits light and the engine is cold.
+
+On Direct3D 11 in the Unity 7 beta editor, both 1920 × 1080 Game views used Renderer2D with 8× geometry coverage. To check the live pass, draw a temporary opaque quad with a diagnostic fragment shader reporting `countbits(mask)` for `uint mask : SV_Coverage` and inspect a pixel inside one triangle in the Game view. The resolved backbuffer reported one sample. The separate 1× control in the review script changes only the temporary capture target.
+
+The slow sweep moves three Darts at 27 degrees across one pixel in 16 steps. In the reviewed run, the largest adjacent-frame grayscale pixel changes on a 0–255 scale were 64, 45 and 64 for the prototype and 62, 50 and 62 for the new material (blue, red, neutral). This checks a single heading and subpixel path. Tiny glints can still shift, particularly on red.
+
+### Package 03 formation review
+
+[Current and proposed spacing](renders/battlefield/formations/spacing.png) · [Sandbox](renders/battlefield/formations/sandbox.png) · [First Contact](renders/battlefield/formations/mission.png) · [Crowded Lune](renders/battlefield/formations/moon.png)
+
+Keep the approved 0.24 length for review. Each column uses the same poses. At 1920 × 1080 the lengths 0.21, 0.24 and 0.28 span about 23, 26 and 30 pixels in the standard 10-unit view. Both scenes actually open on their whole map at this aspect ratio. See the [Sandbox opening](renders/battlefield/formations/sandbox-24-map.png) at 16.52 units high and [First Contact opening](renders/battlefield/formations/mission-24-map.png) at 13.725. The closest view is 3.5 units high. The boards use native pixels from the scene camera, including world-space text. Screen overlays such as the Sandbox panel are outside the camera capture.
+
+The [review script](ReviewFormations.cs) stages static poses in Play Mode. The control reads centres and headings from the paused dot batch. The proposed layout uses the same game counts and the approved relief, finish and lighting preparation. It changes no scene, style, import or simulation. Layout values in world units for later integration are as follows.
+
+- Leave 0.285 between three lanes and budget 0.32 of arc per ship. Expand the lanes together if the circumference cannot hold the count. Keep the world count below the entire rotating area.
+- Stagger the swarm by 0.412 along the course and 0.244 across it, with seeded variation. Leave 0.50 around other formations when choosing slots and keep the count 0.40 above the highest centre. The 40 travelling Darts draw as 34 ships under the existing count rule.
+- Fit battle rows from the surface out, giving longer arcs more ships. Use 0.26 along each row, 0.34 between rows and 0.62 between opposing fronts. Lower the count when a row crosses its width. Keep world-space text closer to the camera than the opaque relief so a Dart cannot cover the HUD.
+- Lune is an isolated sample at radius 0.5. Both sides of the downward battle show 64 ships for 300 Darts each. At 0.24 the tightest hull gap is 0.0665 and the closest fleet label is 0.127 away, about 7 and 14 pixels in the 10-unit view. At 0.28 the hull gap falls to 0.0345, under four pixels. These measurements cover the staged poses only. Movement, changes of formation and competing fleets on arbitrary maps still need separate checks.
+
+To repeat, play the authored Sandbox with a 1920 × 1080 Game view. Run `./Art/Darts/ReviewFormations.ps1` in PowerShell to reset and pause, then repeat after a frame to capture. Exit play and open the standalone Mission scene. Enter play and pause immediately with `unity command script eval 'return UnityEngine.Object.FindAnyObjectByType<Squadra.GameController>().SetPaused(true);'`. Run the same PowerShell script once at 30 vs 30, then exit play. The script reuses the setup from [ReviewBattlefieldLight.cs](ReviewBattlefieldLight.cs). All frames and measurements go to `Temp/DartFormations/`.
+
+Run `./Art/Darts/FormationBoards.ps1` on Windows for the four boards. For the geometry check, install Shapely if needed with `python -m pip install --target Temp/DartFormations/deps shapely` and run `python Art/Darts/check_formations.py`. It compares convex outlines of the projected mesh with one another and with fleet text bounds. It also checks the number of ships and labels. Screen overlays and HUD text are outside this measurement.
+
+#### Package 03 follow-up · Flight above another Dart
+
+[Orbit loop](renders/battlefield/formations/overpass.webp) · [One and two planes](renders/battlefield/formations/layers.png) · [Closest zoom](renders/battlefield/formations/depth.png)
+
+This alternative lets large fleets spread in depth. The Sandbox experiment switches above 32 visible Darts as a comparison point. Both layers use opaque 0.24-unit Darts. A second batch 0.15 units farther from the camera uses a temporary copy of the material with dimmer paint, glints and eye. The upper hull occludes the lower one where they cross. The orthographic view gives no perspective cue, so the two layers also have offset paths. Two orbital bands each have unequal numbers at the two heights. That lets some Darts overtake while others are apart.
+
+The loop shows 64 ships on Lune in a native 820-pixel crop at closest zoom. In two seconds the upper ships move two places, the lower one place. These speeds illustrate depth only. The swarm and battle views are stills. With 300 vs 300 the battle takes three rows per side across two heights. The smallest same-height gap there was 0.027 units, about three pixels at the standard view. Moving fronts could need more room. A switch of layout on a single production or casualty would cause a jump, so the cutoff is for the review only.
+
+The Sandbox pass above also produces these samples. Run the board and geometry scripts again and run `python Art/Darts/pack_overpass.py` with Pillow for the loop. The check allows projected overlaps across heights and measures the uncovered fraction of each lower hull’s convex outline. The minimum was 74% across 60 orbit frames, 83% for the passing fleet and 84% for the battle. The loop packer checks every decoded frame against its Unity source.
+
+#### Package 03 follow-up · Equal lighting at both heights
+
+**Approved for Package 03 — middle column, equal brightness and the previous positions.**
+
+[Selected orbit loop](renders/battlefield/formations/selected.webp) · [Original and selected at gameplay size](renders/battlefield/formations/selected.png) · [Three alternatives at closest zoom](renders/battlefield/formations/light.png)
+
+Keep the compact two-level formations, offsets and passing speeds from the first layered sample. The darker Darts looked like shadows, so both heights now share the approved material at 0.24 units. Depth comes from occlusion and relative motion. The orbit geometry is provisional pending equatorial orbits. The right column’s [independent paths](renders/battlefield/formations/equal-light.webp) were an alternative.
+
+The Sandbox script records the middle column (`light`). The geometry check compares its positions and headings with the original layered sample. The minimum exposed fraction of a lower Dart’s projected convex outline was 74% across 60 orbit frames, 83% in the travelling still and 84% in battle. Counts and fleet label clearance held. The same board and packing commands above produce `selected.png` and `selected.webp` in `Temp/DartFormations/`.
+
+### Package 04 · Flight in Showcase
+
+[Round trip in Unity](renders/flight/flight.webp) · [Outbound comparison](renders/flight/flight.png)
+
+Play Showcase and enable **Fly the loop**. The first burn accelerates the Dart to the right. It coasts dark, pitches through half a turn and brakes with the main engine pointing right. The main engine cancels the last drift. The three positioning nozzles start a continuous 180-degree pitch, switch off through the middle and fire in reverse to stop the turn nose-first. After arriving it rolls and slides both ways, lifts and descends. Switch to Three-quarter to see the height changes.
+
+Only the two wing nozzles and the spine nozzle handle fast manoeuvres. Each fires straight through the hull. To pitch, the spine fires opposite the wings. A pure roll uses the two wings in opposition. Lift and descent use all three together. Showcase uses `DodgeTuning.PoseOf` for the same roll angles and travel distances as Dodge Practice. It eases into each pose over 0.75 seconds and back over another 0.75 seconds, with 0.3 seconds to see each pose and the level Dart. Dodge Practice keeps its quick response to a press. Both scenes use the same three-port layout. Dodge Practice reports changes in motion through `ThrusterMotion` and spreads them into short bursts. Showcase samples each pose and its acceleration together through `DartManoeuvre`. The jets reverse at peak speed and cut off during the hold. During a roll the wings fire in opposition, with the part of the slide along the hull’s top shared across the three ports. The Showcase skips the drill's camera shake, impacts and idle sway.
+
+The source FBX stays as exported. Dodge Practice still controls its own engine looks, positioning jets and traffic bank. The Showcase loop uses model lengths and the travel speed tuned in the scene. The flight settings are on the Dart look. No battlefield formation, timing or orbit changes are part of this review.
+
+To capture the default loop, start Showcase in Play Mode at 16:9 with the blue Dart. Run `unity command script eval -- --file Art/Darts/ReviewFlight.cs --timeout 200`, then `python Art/Darts/pack_flight.py` with Pillow on Windows. The script samples the actual Showcase loop and steps the exhaust at about 24 frames per second. It captures the outbound leg from above and the return from the three-quarter preset. It renders the camera stack at 1280 × 720, cropping the 972 × 720 model area without scaling. The packer compares every decoded frame with the Unity crops in `Temp/DartFlight`. Board frame numbers assume the default timing.
+
+### Package 05 · Battlefield propulsion
+
+[Individual Darts and the compact fleet](renders/battlefield/drive/drive.png) · [Eight seconds of Unity playback](renders/battlefield/drive/drive.webp)
+
+The Sandbox camera follows each sample in place. The blue Dart in the loop flies an 18-unit trip in seven seconds, then holds. It burns, cools for 2.5 seconds and coasts dark. Only the main plume, nozzle heat and positioning jets mark propulsion. No travel dots appear during launch, coast, turns or braking. The last pitch takes 1.25 seconds. Heat can remain after the engine cuts off.
+
+The other two rows in the loop isolate the positioning jets. Red rolls through 90 degrees. Neutral shows a descent with the hull held at 57 degrees so the jets are visible from the side. The last two rows of the still use the same moves in blue and red. These are separate manoeuvre samples with their own timing. Only the two wings and the spine fire. The exhaust points opposite the push, reverses for braking and cuts off for the hold. A jet pointing away can be hidden behind its hull.
+
+For integration, pass the same pose, linear owner color and length to `DartBatch` and `DartDriveBatch`. Give the latter [DartDrive.mat](../../Assets/Squadra/Visuals/Materials/Darts/Work/DartDrive.mat) on a renderer sharing the hull's origin. Each plane uses one drive mesh across all paints. The jets use the close-up prefab's port locations and mass through `ThrusterLayout`. The [shader](../../Assets/Squadra/Visuals/Shaders/DartDrive.shader) limits a jet's contribution to 2.2 per channel before additive blending. The camera's bloom stays enabled. Both planes have the same hull lighting.
+
+The original overhead relief is flat enough to vanish edge-on. The review adds two thin sections to its temporary readable copy, taking the hull from 194 to 216 vertices. The batch mirrors the finished surface for the underside. These sections are a visual approximation for turns. Carry the mesh preparation forward with the Package 02 normals when integrating. The FBX, import settings, AA, scene wiring and match rules are unchanged.
+
+To repeat, play Sandbox at 1920 × 1080. Run `./Art/Darts/ReviewDrive.ps1 -Loop` in PowerShell, then repeat after a frame if it paused the starting layout. Exit play and run `python Art/Darts/pack_drive.py` with Pillow on Windows. It verifies all 192 decoded frames against the camera crops in `Temp/DartDrive`. Omit `-Loop` for the stills and checks alone.
+
+The 40-Dart travelling fleet uses the Package 03 positions with 20 visible Darts above and 14 below. The check sampled and uploaded the hull and drive meshes on both planes 320 times after warm-up with zero managed bytes on the calling thread. Launch and braking each used 68 drive quads. Cold coast and rest both had zero drive quads. The check also inspects jet directions and reversal. It excludes planning, buffer growth, camera rendering and capture. Fleet positions are fixed for comparison. Live match movement belongs to Package 06.
+
+### Package 06 · Mission and Sandbox
+
+`FleetStyle` selects the shared Dart look. `BattlefieldRelief` prepares `Models/Dart/Battlefield.asset` from the read-only FBX using the same lighting normals and two sections as the review. To rebuild after changing the export, remove only the prepared mesh and run **Squadra > Rebuild Mission Scene**. The assigned materials are the reviewed `BattlefieldDart.mat` and `DartDrive.mat` in `Materials/Darts/Work`. Each height uses one opaque hull batch and one transparent drive batch across all owners. Shots and sparks stay on the fleet layer.
+
+Open Sandbox at 1920 × 1080. Run `unity command script eval -- --file Art/Darts/ReviewIntegration.cs` in Edit Mode for the preview and again in Play Mode. If it pauses the opening layout, run it again after a frame. Exit Play Mode, open Mission and run it just after starting play. The script renders the actual scene camera at map scale, 10 and 3.5 units high into `Temp/DartIntegration`. It checks the number of hull and drive meshes and their submeshes, and reports calling-thread managed bytes for 320 warmed paused fleet ticks. Planning, growth, camera rendering and capture are outside that measurement. The earlier formation comparison now takes the live scene as its control.
+
+### Package 08 · Battlefield stress tests
+
+At commit `0b97383`, two simultaneous battles held 500 visible Darts near 60 frames per second in the editor. At 1,000 they exceeded the 16.67 ms frame budget. At 2,000 the main thread spent most of the frame in `FleetLayer.Tick`. Rebuilding hulls was expensive even in orbit. Combat added two searches over pairs of Darts and, when the visible count changed, the cost of assigning new slots.
+
+#### Repeat the run
+
+Play the four-world Sandbox at 1920 × 1080. Run these commands in order in the same Play session, then exit play even if a check fails. The scripts take over the play copy, hide UI Toolkit, reposition the worlds, and replace the Sandbox update with a fixed 1/60 s step per rendered frame. The stress match has no sound layer or production. The display overrides affect just this run. Normal missions still draw at most 64 per side or travelling fleet.
+
+```powershell
+unity command script eval -- --file Art/Darts/ReviewStress.cs --timeout 200
+unity command script eval -- --file Art/Darts/ReviewCombatCosts.cs --timeout 120
+unity command script eval -- --file Art/Darts/CompareHulls.cs --timeout 120
+```
+
+[ReviewStress.cs](ReviewStress.cs) writes `system.txt`, `frames.csv` and game captures under `Recordings/DartStress/`. Each case warms for 48 frames and records 120. Four worlds share the orbit load. Two equal fleets fly opposite courses on separate routes. Two equal battles have four sides, each capped at a quarter of the target and starting with three times that many real Darts. Casualties, shots and sparks continue while the visible total stays fixed. The loss and repeat cases start one-to-one and fall to 60% of their starting size over two seconds. Only those cases hold the simulation clock during warm-up.
+
+#### Editor results
+
+Unity 7000.0.0b2 on an i5-14600KF and RTX 4080 SUPER, Direct3D 11, 8× AA, vSync 1, 60 fps target. Times in milliseconds. Main thread, GPU and frame columns use Unity frame timings. Tick measures just `FleetLayer.Tick` with a stopwatch. Columns overlap. Unity returns delayed frame timings, so compare distributions within each case. The GPU median excludes 98 zero readings across the 2,400 samples. The frame columns give the median and 95th percentile. These are editor measurements, sensitive to machine load. An earlier run of the 2,000-Dart battles took 53.75 ms per frame at the median.
+
+| Case | Visible | Main median | GPU median | Tick median | Frame median | Frame p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Orbit | 100 | 2.42 | 3.21 | 0.87 | 16.70 | 17.05 |
+| Orbit | 500 | 5.94 | 4.46 | 4.19 | 16.66 | 16.98 |
+| Orbit | 1,000 | 10.54 | 4.78 | 8.62 | 16.70 | 17.40 |
+| Orbit | 2,000 | 19.87 | 6.11 | 17.90 | 21.40 | 22.10 |
+| Flight | 100 | 2.73 | 4.89 | 1.18 | 16.67 | 17.08 |
+| Flight | 500 | 7.76 | 4.88 | 5.96 | 16.68 | 17.21 |
+| Flight | 1,000 | 13.89 | 4.98 | 11.89 | 16.77 | 17.66 |
+| Flight | 2,000 | 26.10 | 7.16 | 24.09 | 27.66 | 32.27 |
+| Two battles | 100 | 2.86 | 1.39 | 1.19 | 16.68 | 17.10 |
+| Two battles | 500 | 8.51 | 4.01 | 6.48 | 16.68 | 17.05 |
+| Two battles | 1,000 | 17.14 | 5.17 | 15.02 | 18.71 | 19.24 |
+| Two battles | 2,000 | 41.05 | 10.97 | 38.71 | 42.65 | 43.55 |
+| Losses | 100 → 60 | 2.60 | 1.30 | 1.01 | 16.66 | 17.25 |
+| Losses | 500 → 300 | 8.17 | 3.59 | 6.18 | 16.66 | 22.54 |
+| Losses | 1,000 → 600 | 24.04 | 5.99 | 21.75 | 26.61 | 33.66 |
+| Losses | 2,000 → 1,200 | 52.19 | 11.75 | 49.73 | 54.05 | 73.87 |
+
+Every sampled hull count matched, including the first 2,000-Dart loss step which immediately removed four Darts. Both meshes had the expected index counts and the framing checks found no clipped hull vertices. Ships can still occlude one another. The prepared relief uses 216 vertices and 474 indices. A single height accepted 2,427 complete hulls, 524,232 vertices and 1,150,398 indices with maximum index 524,231. With a 524,288 vertex cap, body 2,428 on that height would be refused along with its drive.
+
+Calling-thread managed allocations inside `Match.Advance` (including casualty callbacks) and `FleetLayer.Tick` were zero throughout orbit and fixed-count combat. At 500, 1,000 and 2,000 in flight, drive buffers grew by allocating 1,024,480, 1,228,992 and 2,457,792 bytes respectively across the measured windows. The biggest individual tick allocated 1,638,496 bytes at 8,000 drive quads. At 500 and 1,000 with visible losses, sparks and dot buffers grew by 108,664 and 217,208 bytes across both calls. Replaying flight and losses at retained capacity gave zero bytes, with matching drive quad counts and matching loss, shot and spark counts. Setup, planning, world refresh, rendering outside the tick, captures and the test harness are outside the allocation probes. To repeat the warm flight check after the hull comparison, run a scratch copy of `ReviewStress.cs` in the same session with the `!sandbox.enabled` guard omitted, only `"flight"` in the mode list and output under `Recordings/DartStress/Warm/`.
+
+#### Where the time goes
+
+[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of aiming and separation on all four sides. It replays the last side’s actual rank inputs and checks the same slot permutation. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
+
+| Visible | Aim, all | Separate, all | Assign, one side | Batch CPU | Instanced CPU | Whole GPU, batch / instanced |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.045 | 0.014 | 0.059 | 0.788 | 0.032 | 0.94 / 1.81 |
+| 500 | 0.749 | 0.313 | 1.397 | 4.058 | 0.095 | 3.37 / 4.07 |
+| 1,000 | 2.810 | 1.204 | 3.416 | 8.544 | 0.171 | 4.91 / 4.84 |
+| 2,000 | 11.130 | 4.845 | 7.658 | 17.153 | 0.323 | 1.74 / 2.45 |
+
+Both hull paths allocated zero bytes after warm-up. At 2,000 the paired 1080p captures differed at five pixels by at most one RGB level. GPU time varied between runs. The reliable advantage was CPU submission. This experiment covers fixed combat poses only. A production change would also need to preserve the mirrored underside through pitch, live effects, preview rendering and hardware fallback.
+
+Instancing alone would still leave substantial combat work. Doubling a side quadruples the pairs examined for aim and separation. Rank assignment checks at most 95 later slots per Dart for up to four passes, but one loss can trigger both sides. Prioritize narrowing candidate searches while retaining closest-forward selection, tie order and the order of separation pushes. Measure re-ranking on casualty frames separately. Keep the approved model, display counts and simulation intact.
+
+### Package 08B · Live fleet optimization
+
+Repeat the three Package 08 commands above in one Sandbox Play session. They now exercise the production paths and write under `Recordings/DartStress/Optimized/`. The original scripts and results description are at `55052c3`. The two paths use the same battlefield relief and material settings. A copy with instancing disabled forces the mesh fallback for comparison.
+
+- `DartBatch` owns the vertex budget and selects the path. On supported hardware in play, `DartInstances` keeps the latest transforms and paint per height and submits up to 250 hulls per call when a camera renders. Paused frames retain their poses. The negative local Z scale keeps the finished surface visible during a tail-first burn. The Sandbox edit preview and hardware without instancing use the combined mesh.
+- `FleetLayer` retains movement and the order in which the two sides see each other. `DartContacts` bounds consecutive groups of 16 ships, skipping groups that cannot improve aim or touch the current ship. It widens a bound immediately when an earlier neighbour moves. `DartRanks` updates only the two costs affected by a swap. All three Burst jobs run synchronously with strict floating point and the original visit order.
+- Hull and drive buffers reserve space when a match binds, the display changes or a fleet starts moving. Both heights allow for the two sides at each world plus current swarms, up to the per-height vertex budget. At 2,427 slots on each plane the drive lists alone reserve about 4.9 MB for all five possible quads per ship. This trades retained memory for smooth braking. Shots, sparks and the pool of returned ships start with space for bursts.
+
+Same editor, hardware, AA, display overrides and sampling interval as Package 08. Times in milliseconds. Each cell gives the median and 95th percentile for 120 samples. The GPU columns omit 84 unavailable readings across the 2,400 samples.
+
+| Case | Visible | Main thread | GPU | Fleet tick | Frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Orbit | 100 | 1.99 / 2.15 | 2.45 / 3.38 | 0.13 / 0.14 | 16.69 / 16.90 |
+| Orbit | 500 | 2.27 / 2.65 | 2.79 / 3.98 | 0.33 / 0.46 | 16.69 / 17.31 |
+| Orbit | 1,000 | 2.54 / 2.86 | 4.24 / 4.85 | 0.56 / 0.73 | 16.67 / 17.47 |
+| Orbit | 2,000 | 2.97 / 3.40 | 4.00 / 5.31 | 1.01 / 1.20 | 16.65 / 17.53 |
+| Flight | 100 | 2.32 / 2.75 | 4.16 / 5.59 | 0.45 / 0.64 | 16.65 / 17.26 |
+| Flight | 500 | 3.80 / 4.79 | 4.09 / 6.25 | 1.96 / 2.83 | 16.69 / 17.55 |
+| Flight | 1,000 | 5.72 / 7.50 | 4.90 / 5.75 | 3.76 / 5.48 | 16.66 / 17.86 |
+| Flight | 2,000 | 9.01 / 12.71 | 5.04 / 6.26 | 7.11 / 10.82 | 16.72 / 17.99 |
+| Two battles | 100 | 2.27 / 2.56 | 4.59 / 5.52 | 0.40 / 0.46 | 16.68 / 17.14 |
+| Two battles | 500 | 3.72 / 4.52 | 4.11 / 6.62 | 1.66 / 1.84 | 16.64 / 17.48 |
+| Two battles | 1,000 | 5.36 / 5.92 | 3.62 / 5.07 | 3.27 / 3.53 | 16.65 / 17.65 |
+| Two battles | 2,000 | 9.01 / 9.53 | 6.76 / 10.05 | 6.86 / 7.24 | 16.67 / 17.31 |
+| Losses | 100 → 60 | 1.86 / 2.29 | 4.24 / 9.02 | 0.32 / 0.42 | 16.66 / 17.20 |
+| Losses | 500 → 300 | 3.13 / 4.20 | 8.02 / 8.42 | 1.55 / 2.41 | 16.70 / 17.86 |
+| Losses | 1,000 → 600 | 5.78 / 7.39 | 7.44 / 7.98 | 4.01 / 5.60 | 16.62 / 18.91 |
+| Losses | 2,000 → 1,200 | 10.29 / 13.61 | 7.46 / 8.59 | 8.16 / 11.76 | 16.63 / 17.74 |
+
+Two outliers reached 230.37 ms in the 1,000-Dart battle and 176.92 ms in the 2,000-Dart loss run. No measured fleet tick in those cases exceeded 12.22 ms. The cause remains unconfirmed. A second run omitted the screenshot call and repeated the battle and loss cases three times each at 1,000 and 2,000. Across 360 samples per case, both fixed-count battles averaged 16.67 ms between updates with a maximum of 17.06 ms. With losses, three update intervals exceeded 20 ms and the longest was 22.20 ms. These are short editor runs with a 60 fps target. Standalone performance remains unmeasured.
+
+At 2,000 the median search times for aim and separation fell to 0.84 and 0.32 ms, with 0.62 ms for assigning one side. The probes now time the jobs alone, excluding packing and heading smoothing. The full fleet tick includes both. Preparing two heights of fixed combat poses took 0.40 ms versus 17.38 ms for rebuilding the meshes. Camera submission for instances occurs later and is included in whole-frame measurements.
+
+All 2,400 samples matched Package 08 by height, drive quad count, shots and sparks. The stress runs measured zero managed bytes inside `Match.Advance` and `FleetLayer.Tick`, including all 1,440 frames of the repeat without captures. One separate Sandbox replay measured 6,208 bytes during combat and its instrumented repeat measured zero. Mission and Sandbox ended at the prior 312 and 327 ticks with 38 and 36 survivors. The previous occasional close passes remain.
+
+The ordered scans in [ReviewCombatCosts.cs](ReviewCombatCosts.cs) check the optimized contact results. A separate 36-step comparison at 25, 64, 125, 250, 500 and 1,000 per side reproduced the original positions, headings, slots, shot and spark counts byte for byte. At 2,000 the paired hull screenshots differed at two pixels by one RGB level. Seven paired flight captures checked a 64-Dart flight from thrust through coast, pitch and braking. At most nine pixels differed in any pair at 1920 × 1080.
+
+### Package 09 · Battlefield weapons and destruction
+
+[Three seconds of Mission combat](renders/battlefield/weapons.webp) from the Unity camera at a view height of 3.5 units. The clip plays 90 lossless frames at 30 fps. The [specification](../../specifications/dart-weapons-spec.md) describes the difference between a hit, a visible loss and an aggregated loss.
+
+The gun bands use the relief's existing charge code. Each Dart charges one side at a time. The barrel positions come from the named points on the same look, transformed with the hull at release. A bolt follows the barrel direction. Contact uses the relative travel of the bolt and each opposing Dart over the step, with two tapered sections approximating the nose and wings. The two heights are for drawing. A miss keeps its heading while the core and tail fade over 0.36 game seconds. When drawing many losses at once, only twelve recent full flashes can light the surrounding hulls. The strongest nearby contribution wins.
+
+For a comparison with Package 08B, use the same four-world Sandbox run and [stress procedure](#repeat-the-run), with the play copy's target set to 60 fps. Use a fresh output directory to keep the earlier captures. The following editor times in milliseconds give the median and 95th percentile for 120 samples per case at 1920 × 1080 with 8× AA on the same machine.
+
+| Case | Visible | Main thread | GPU | Fleet tick | Frame |
+| --- | --- | --- | --- | --- | --- |
+| Two battles | 2,000 | 9.43 / 9.82 | 6.43 / 8.35 | 7.36 / 7.58 | 16.70 / 17.02 |
+| Losses | 2,000 → 1,200 | 10.75 / 14.66 | 6.28 / 8.06 | 8.80 / 12.60 | 16.61 / 17.38 |
+
+All 2,400 samples matched Package 08B for upper and lower hull counts, drive quads and fleet sparks. Projectile counts vary with actual contacts and the longer fade. The 1,440-sample repeat without captures averaged 16.67 ms between updates for two battles with 2,000 visible Darts. The longest interval was 29.04 ms in the 1,000-Dart loss case. Both runs measured zero managed bytes on the calling thread inside match advancement and fleet ticks. Standalone performance was not measured.
+
+The Mission and Sandbox reinforcement replays finished in 312 and 327 combat ticks with 38 and 36 survivors respectively. All 203 sampled launches matched the firing barrel's position and direction. Six paused redraws were pixel-identical. Switching to the mesh fallback changed at most eleven pixels in any of those six images.

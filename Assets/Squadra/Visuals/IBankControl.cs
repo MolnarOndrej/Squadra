@@ -1,9 +1,7 @@
 namespace Squadra
 {
     /// <summary>
-    /// A model that rolls around its length into a turn, such as a Dart, at any angle up to its look's
-    /// largest. <see cref="Visuals.DartMotion"/> gives the bank from the model's motion, as a share of the
-    /// largest.
+    /// Dodge Practice can pose its traffic at a bank up to the largest angle the look allows.
     /// </summary>
     public interface IBankControl
     {

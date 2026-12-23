@@ -89,7 +89,7 @@ namespace Squadra.EditorTools
             {
                 DartLook complete = prefab.GetComponent<DartCloseUp>().Look;
                 AddExhaust(complete);
-                AddFlame(complete);
+                AddGasMaterials(complete);
                 AddPanelLines(complete.Hull);
                 return prefab;
             }
@@ -289,7 +289,7 @@ namespace Squadra.EditorTools
             {
                 AddThrusterMaterials(look, materials);
                 AddExhaust(look);
-                AddFlame(look);
+                AddGasMaterials(look);
                 return look;
             }
 
@@ -302,7 +302,7 @@ namespace Squadra.EditorTools
             Wire(look, "plume", materials[PlumeName]);
             AddThrusterMaterials(look, materials);
             AddExhaust(look);
-            AddFlame(look);
+            AddGasMaterials(look);
             EditorUtility.SetDirty(look);
             return look;
         }
@@ -335,12 +335,15 @@ namespace Squadra.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        // As the exhaust's: a look made before the engine's flame was a volume gets its material.
-        static void AddFlame(DartLook look)
+        // A look built with the earlier cones keeps its tuning and gains the missing volumes.
+        static void AddGasMaterials(DartLook look)
         {
-            if (look == null || look.EngineFlame != null) return;
+            if (look == null || (look.EngineFlame != null && look.PositioningJet != null)) return;
 
-            Wire(look, "engineFlame", EnsureMaterial(FlameName, FlameShader, null));
+            if (look.EngineFlame == null)
+                Wire(look, "engineFlame", EnsureMaterial(FlameName, FlameShader, null));
+            if (look.PositioningJet == null)
+                Wire(look, "positioningJet", EnsureMaterial("DartJet", "Squadra/DartJet", null));
             EditorUtility.SetDirty(look);
             AssetDatabase.SaveAssets();
         }

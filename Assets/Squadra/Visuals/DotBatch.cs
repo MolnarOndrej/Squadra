@@ -3,17 +3,21 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>A mesh of camera-facing quads rebuilt every frame: fleet dots and sparks in one draw call.</summary>
+    /// <summary>A mesh of camera-facing quads rebuilt every frame: shots and sparks in one draw call.</summary>
     public sealed class DotBatch
     {
         readonly Mesh mesh;
-        readonly List<Vector3> vertices = new List<Vector3>(1024);
-        readonly List<Vector2> uvs = new List<Vector2>(1024);
-        readonly List<Color> colors = new List<Color>(1024);
-        readonly List<int> triangles = new List<int>(1536);
+        readonly List<Vector3> vertices;
+        readonly List<Vector2> uvs;
+        readonly List<Color> colors;
+        readonly List<int> triangles;
 
-        public DotBatch(MeshFilter filter)
+        public DotBatch(MeshFilter filter, int quads)
         {
+            vertices = new List<Vector3>(4 * quads);
+            uvs = new List<Vector2>(4 * quads);
+            colors = new List<Color>(4 * quads);
+            triangles = new List<int>(6 * quads);
             mesh = new Mesh { name = "Fleet Dots", hideFlags = HideFlags.DontSave };
             mesh.MarkDynamic();
             filter.sharedMesh = mesh;
@@ -31,14 +35,38 @@ namespace Squadra
         {
             if (halfSize <= 0f || color.w <= 0f) return;
 
-            vertices.Add(new Vector3(center.x - halfSize, center.y - halfSize, 0f));
-            vertices.Add(new Vector3(center.x - halfSize, center.y + halfSize, 0f));
-            vertices.Add(new Vector3(center.x + halfSize, center.y + halfSize, 0f));
-            vertices.Add(new Vector3(center.x + halfSize, center.y - halfSize, 0f));
-            uvs.Add(new Vector2(0f, 0f));
-            uvs.Add(new Vector2(0f, 1f));
-            uvs.Add(new Vector2(1f, 1f));
-            uvs.Add(new Vector2(1f, 0f));
+            Quad(center, new Vector2(halfSize, 0f), new Vector2(0f, halfSize), color);
+        }
+
+        // Separate UV ranges select the profile in Dot.shader. A bolt has its bright end
+        // at the front. Sparks and flashes taper at both ends.
+        public void Bolt(Vector2 tail, Vector2 head, float radius, Vector4 color)
+        {
+            Vector2 half = (head - tail) * 0.5f;
+            Quad(tail + half, half, Vector2.Perpendicular(half.normalized) * radius, color, 2f);
+        }
+
+        public void Flare(Vector2 center, Vector2 direction, float length, float radius, Vector4 color)
+        {
+            Quad(center, direction * length, Vector2.Perpendicular(direction) * radius, color, 4f);
+        }
+
+        public void Spark(Vector2 center, Vector2 direction, float length, float radius, Vector4 color)
+        {
+            Quad(center, direction * length, Vector2.Perpendicular(direction) * radius, color, 6f);
+        }
+
+        void Quad(Vector2 center, Vector2 along, Vector2 across, Vector4 color, float profile = 0f)
+        {
+            Vector3 point = new Vector3(center.x, center.y, DartPlanes.EffectDepth);
+            vertices.Add(point - (Vector3)along - (Vector3)across);
+            vertices.Add(point - (Vector3)along + (Vector3)across);
+            vertices.Add(point + (Vector3)along + (Vector3)across);
+            vertices.Add(point + (Vector3)along - (Vector3)across);
+            uvs.Add(new Vector2(profile, 0f));
+            uvs.Add(new Vector2(profile, 1f));
+            uvs.Add(new Vector2(profile + 1f, 1f));
+            uvs.Add(new Vector2(profile + 1f, 0f));
             var c = new Color(color.x, color.y, color.z, color.w);
             colors.Add(c);
             colors.Add(c);

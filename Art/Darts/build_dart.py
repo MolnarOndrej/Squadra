@@ -2252,4 +2252,69 @@ def main():
     print("Squadra: built the Dart's close-up model")
 
 
-main()
+def battlefield():
+    """Top-facing relief for the fixed battlefield camera. UV0 = paint weight, metal brightness or part code."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    vertices, faces, codes = [], [], []
+
+    def panel(points, height, paint, tone):
+        faces.append(list(range(len(vertices), len(vertices) + len(points))))
+        vertices.extend((x, y, height) for x, y in points)
+        codes.append((paint, tone))
+
+    def band(start, end, width, height, tone, center=0):
+        panel([(start, center-width), (end, center-width), (end, center+width),
+               (start, center+width)], height, 0, tone)
+
+    for side in (-1, 1):
+        def half(points, height, paint, tone):
+            panel([(x, side*y) for x, y in points], height, paint, tone)
+
+        half(A_OUTLINE, 0, 0, .34)
+        half(A_WING_PANEL, .003, 1, .84 if side > 0 else .7)
+        half([(-.39, 0), (.47, 0), (.18, .032), (-.33, .072), (-.39, .061)], .006, 0, .08)
+        half([(-.335, 0), (.46, 0), (.17, .024), (-.335, .054)], .009, 1, 1 if side > 0 else .56)
+        half([(-.33, .033), (.17, .024), (-.335, .054)], .012, 1, .38 if side > 0 else .97)
+        half([(-.397, .105), (-.32, .073), (-.36, .145), (-.441, .168)], .005, 0, .16)
+        gx, gy, gz = A_GUN
+        y = side * gy
+        band(gx, gx + GUN_LENGTH, .008, .015, .04, y)
+        band(gx, gx + .056, .018, .016, .075, y)
+        band(gx + .012, gx + .043, .011, .017, 2, y)
+        for radius, level, tone in [(.024, .006, .72), (.019, .008, .04)]:
+            panel([(-.292 + radius*math.cos(i*math.pi/4), side*.138 + radius*math.sin(i*math.pi/4))
+                   for i in range(8)], level, 0, tone)
+
+    band(-.465, -.326, .066, .014, .08)
+    band(-.437, -.343, .042, .016, .44)
+    band(-.426, -.347, .016, .018, .13)
+    band(-.46, -.438, .064, .019, .28)
+    band(-.473, -.46, .05, .02, 3)
+    band(.435, A_EYE[0], .009, .018, .08)
+    band(.472, .5, .007, .019, 4)
+    mesh = bpy.data.meshes.new("Battlefield")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    uv = mesh.uv_layers.new()
+    for face, code in zip(mesh.polygons, codes):
+        if face.normal.z < 0:
+            face.flip()
+        for index in face.loop_indices:
+            uv.data[index].uv = code
+    hull = bpy.data.objects.new("Battlefield", mesh)
+    bpy.context.collection.objects.link(hull)
+    for sign, name in [(1, "L"), (-1, "R")]:
+        marker = bpy.data.objects.new("Muzzle.Gun." + name, None)
+        bpy.context.collection.objects.link(marker)
+        marker.parent = hull
+        marker.location = (gx + GUN_LENGTH, sign * gy, gz)
+    path = os.path.abspath(os.path.join(HERE, "../../Assets/Squadra/Visuals/Models/Dart/Battlefield.fbx"))
+    stable_fbx_ids()
+    bpy.ops.export_scene.fbx(filepath=path, bake_anim=False, use_triangles=True,
+                             apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y")
+
+
+if "--battlefield" in sys.argv:
+    battlefield()
+else:
+    main()

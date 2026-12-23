@@ -68,7 +68,7 @@ namespace Squadra
             wave.Age = 0f;
             wave.Life = Mathf.Max(0.05f, life);
             wave.Active = true;
-            wave.Ring.Renderer.transform.position = position;
+            wave.Ring.Renderer.transform.position = new Vector3(position.x, position.y, DartPlanes.EffectDepth);
             wave.Ring.Visible = true;
             ApplyWave(wave);
         }
@@ -101,7 +101,6 @@ namespace Squadra
             floater.Active = true;
             floater.Text.text = text;
             floater.Text.fontSize = fontSize;
-            floater.Text.transform.position = position;
             floater.Text.gameObject.SetActive(delay <= 0f);
             ApplyFloater(floater);
         }
@@ -169,7 +168,7 @@ namespace Squadra
             float pop = 1f + 0.35f * Mathf.Clamp01(1f - t * 6f);
 
             Transform textTransform = floater.Text.transform;
-            textTransform.position = floater.Start + Vector2.up * (floater.Rise * eased);
+            textTransform.position = new Vector3(floater.Start.x, floater.Start.y + floater.Rise * eased, DartPlanes.LabelDepth);
             textTransform.localScale = new Vector3(pop, pop, 1f);
 
             Color color = floater.Color;

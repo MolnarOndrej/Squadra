@@ -12,9 +12,9 @@ namespace Squadra
     /// The Showcase's controls, on a <see cref="SidePanel"/> that looks and behaves as the Sandbox's does:
     /// from the top, the model picker once the list holds more than one model, the preset angles and the
     /// anti-aliasing, the turntable and the model's named points, then a section for each kind of control the shown model
-    /// offers (its owner's color, engine state, bank, charge and flight) and none for those it does not.
+    /// offers (its owner's color, engine, maneuvers, charge and flight) and none for those it does not.
     /// It shows the model's state every frame and hands every edit to the <see cref="Showcase"/> or the
-    /// model's controls. While the model flies, the engine buttons and the bank slider show what its motion
+    /// model's controls. While the model flies, the engine buttons and the thruster buttons show what its motion
     /// gives and cannot be changed. Nothing here is saved.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -25,10 +25,13 @@ namespace Squadra
         const string ChosenClass = "color-picker__swatch--chosen";
         const string OpenClass = "color-picker__swatch--open";
 
-        static readonly EngineState[] EngineStates =
-            { EngineState.Pushing, EngineState.Cruising, EngineState.HoldingStill, EngineState.Braking };
-
-        static readonly string[] EngineNames = { "Pushing", "Cruising", "Holding still", "Braking" };
+        static readonly string[] ManeuverNames = { "Pitch up", "Pitch down", "Roll left", "Roll right", "Lift", "Lower" };
+        static readonly DartThrust[] Pushes =
+        {
+            new DartThrust(0, 0, 1), new DartThrust(0, 0, -1),
+            new DartThrust(0, 1, 0), new DartThrust(0, -1, 0),
+            new DartThrust(1, 0, 0), new DartThrust(-1, 0, 0),
+        };
 
         // The anti-aliasing a camera stack can have: temporal anti-aliasing is not one of them.
         static readonly AntialiasingMode[] Smoothings =
@@ -42,7 +45,8 @@ namespace Squadra
 
         [SerializeField] UIDocument document;
 
-        readonly List<Button> engineButtons = new List<Button>();
+        readonly Button[] engineButtons = new Button[2];
+        readonly Button[] maneuverButtons = new Button[ManeuverNames.Length];
         readonly List<Button> swatches = new List<Button>();
 
         Showcase showcase;
@@ -60,15 +64,12 @@ namespace Squadra
         ColorPicker picker;
         Label hexLabel;
         VisualElement engineSection;
-        VisualElement bankSection;
-        Slider bankSlider;
-        Label bankValue;
+        VisualElement maneuverSection;
         VisualElement chargeSection;
         Slider chargeSlider;
         Label chargeValue;
         VisualElement flightSection;
         Toggle flightToggle;
-        float shownBank = float.NaN;
         float shownCharge = float.NaN;
         Color shownPaint = Color.clear;
 
@@ -88,7 +89,6 @@ namespace Squadra
         void BuildControls(VisualElement root)
         {
             side?.Release();
-            engineButtons.Clear();
             swatches.Clear();
 
             modelSection = root.Q("modelSection");
@@ -101,9 +101,7 @@ namespace Squadra
             pickerBox = root.Q("pickerBox");
             hexLabel = root.Q<Label>("hexLabel");
             engineSection = root.Q("engineSection");
-            bankSection = root.Q("bankSection");
-            bankSlider = root.Q<Slider>("bankSlider");
-            bankValue = root.Q<Label>("bankValue");
+            maneuverSection = root.Q("maneuverSection");
             chargeSection = root.Q("chargeSection");
             chargeSlider = root.Q<Slider>("chargeSlider");
             chargeValue = root.Q<Label>("chargeValue");
@@ -121,14 +119,21 @@ namespace Squadra
             root.Q<Button>("threeQuarterButton").clicked += () => showcase.ShowView(ShowcaseView.ThreeQuarter);
             turntableToggle.RegisterValueChangedCallback(e => showcase.Turntable = e.newValue);
             pointsToggle.RegisterValueChangedCallback(_ => ShowPoints());
-            bankSlider.RegisterValueChangedCallback(e => SetBank(e.newValue));
             chargeSlider.RegisterValueChangedCallback(e => SetCharge(e.newValue));
             flightToggle.RegisterValueChangedCallback(e => showcase.SetFlying(e.newValue));
 
             BuildModels();
             BuildAntialiasing(root.Q<DropdownField>("antialiasingField"));
             BuildSwatches(root.Q("swatches"));
-            BuildEngine(root.Q("engineButtons"));
+            VisualElement engine = root.Q("engineButtons");
+            engineButtons[0] = AddButton(engine, "Burning", () => showcase.SetBurning(true));
+            engineButtons[1] = AddButton(engine, "Off", () => showcase.SetBurning(false));
+            VisualElement maneuver = root.Q("maneuverButtons");
+            for (int i = 0; i < Pushes.Length; i++)
+            {
+                DartThrust thrust = Pushes[i];
+                maneuverButtons[i] = AddButton(maneuver, ManeuverNames[i], () => showcase.Fire(thrust));
+            }
             side = new SidePanel(root);
             new MenuTooltip(root);
 
@@ -192,19 +197,12 @@ namespace Squadra
             INamedPoints points = showcase.Points;
             Show(pointsSection, points != null && points.PointCount > 0);
             Show(colorSection, showcase.Paint != null);
-            Show(engineSection, showcase.Engine != null);
-            Show(bankSection, showcase.Bank != null);
+            Show(engineSection, showcase.CanFly);
+            Show(maneuverSection, showcase.CanFly);
             Show(chargeSection, showcase.Charge != null);
             Show(flightSection, showcase.CanFly);
 
-            if (showcase.Bank != null)
-            {
-                bankSlider.lowValue = -showcase.Bank.LargestBank;
-                bankSlider.highValue = showcase.Bank.LargestBank;
-            }
-
             ClosePicker();
-            shownBank = float.NaN;
             shownCharge = float.NaN;
             shownPaint = Color.clear;
             ShowPoints();
@@ -279,26 +277,12 @@ namespace Squadra
             showcase.Paint.Paint = color;
         }
 
-        void BuildEngine(VisualElement parent)
+        static Button AddButton(VisualElement parent, string name, System.Action action)
         {
-            for (int i = 0; i < EngineStates.Length; i++)
-            {
-                EngineState state = EngineStates[i];
-                var button = new Button(() => SetEngine(state)) { text = EngineNames[i] };
-                button.AddToClassList("side-panel__button");
-                parent.Add(button);
-                engineButtons.Add(button);
-            }
-        }
-
-        void SetEngine(EngineState state)
-        {
-            if (showcase.Engine != null && !showcase.Flying) showcase.Engine.Engine = state;
-        }
-
-        void SetBank(float degrees)
-        {
-            if (showcase.Bank != null && !showcase.Flying) showcase.Bank.Bank = degrees;
+            var button = new Button(action) { text = name };
+            button.AddToClassList("side-panel__button");
+            parent.Add(button);
+            return button;
         }
 
         void SetCharge(float charge)
@@ -319,27 +303,19 @@ namespace Squadra
 
             if (showcase.Paint != null) ShowPaint(showcase.Paint.Paint);
 
-            if (showcase.Engine != null)
+            if (showcase.CanFly)
             {
-                EngineState engine = showcase.Engine.Engine;
-                for (int i = 0; i < engineButtons.Count; i++)
+                DartThrust thrust = showcase.Drive.Thrust;
+                bool burning = flying ? thrust.Main > 0 : showcase.Burning;
+                engineButtons[0].EnableInClassList(OnClass, burning);
+                engineButtons[1].EnableInClassList(OnClass, !burning);
+                engineSection.SetEnabled(!flying);
+                maneuverSection.SetEnabled(!flying);
+                for (int i = 0; i < Pushes.Length; i++)
                 {
-                    engineButtons[i].EnableInClassList(OnClass, EngineStates[i] == engine);
-                    engineButtons[i].SetEnabled(!flying);
-                }
-            }
-
-            if (showcase.Bank != null)
-            {
-                bankSlider.SetEnabled(!flying);
-                float bank = showcase.Bank.Bank;
-                if (bank != shownBank)
-                {
-                    shownBank = bank;
-                    bankSlider.SetValueWithoutNotify(bank);
-                    bankValue.text = Mathf.Abs(bank) < 0.5f
-                        ? "level"
-                        : Mathf.RoundToInt(Mathf.Abs(bank)).ToString(CultureInfo.InvariantCulture) + (bank < 0f ? "° left" : "° right");
+                    DartThrust push = Pushes[i];
+                    bool lit = push.Lift * thrust.Lift + push.Roll * thrust.Roll + push.Pitch * thrust.Pitch > 0;
+                    maneuverButtons[i].EnableInClassList(OnClass, lit);
                 }
             }
 

@@ -69,11 +69,7 @@ namespace Squadra
         IEngineControl engine;
         IClockControl modelClock;
         IThrusterControl thrusters;
-        bool flying;
-        Vector3 flownAt;
-        Quaternion flownTurn = Quaternion.identity;
-        Vector3 flownVelocity;
-        Vector3 flownSpin;
+        readonly ThrusterMotion motion = new ThrusterMotion();
         bool engineOpen;
         Light flash;
         double hitAt = double.NegativeInfinity;
@@ -216,7 +212,7 @@ namespace Squadra
             float settle = Swing((float)((now - settleAt) / settleSeconds));
             move += settleFrom * (settleOvershoot * settle);
             roll += settleRollFrom * settleRoll * settle;
-            Fly(move, Quaternion.Euler(-lean.x, lean.y, roll), deltaTime);
+            motion.Fly(thrusters, transform, move, Quaternion.Euler(-lean.x, lean.y, roll), deltaTime);
 
             // A hit pushes the Dart along the bolt's way at once and lets it wobble back.
             float knock = (float)((now - hitAt) / knockSeconds);
@@ -267,27 +263,6 @@ namespace Squadra
             return leaveThrust.sqrMagnitude > 1e-6f
                 ? Quaternion.Slerp(Quaternion.identity, Quaternion.LookRotation(leaveThrust), turned)
                 : Quaternion.identity;
-        }
-
-        // Tells the model how the motion the Dart flies itself changed since the last frame, as the world sees it,
-        // so its thrusters fire for it. A still drill changes nothing.
-        void Fly(Vector3 at, Quaternion turn, float deltaTime)
-        {
-            if (thrusters == null || deltaTime <= 0f) return;
-
-            Vector3 velocity = (at - flownAt) / deltaTime;
-            (turn * Quaternion.Inverse(flownTurn)).ToAngleAxis(out float angle, out Vector3 axis);
-            if (angle > 180f) angle -= 360f;
-            Vector3 spin = Mathf.Abs(angle) > 1e-4f ? axis * (angle / deltaTime) : Vector3.zero;
-            if (flying)
-                thrusters.ChangeMotion(transform.TransformVector(velocity - flownVelocity),
-                    transform.TransformDirection(spin - flownSpin));
-
-            flying = true;
-            flownAt = at;
-            flownTurn = turn;
-            flownVelocity = velocity;
-            flownSpin = spin;
         }
 
         // A swing past the middle and back, dying away over t from 0 to 1: first the way past, then a little back.

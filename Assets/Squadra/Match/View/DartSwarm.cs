@@ -1,135 +1,257 @@
 using System.Collections.Generic;
 using Squadra.Simulation;
+using Squadra.Visuals;
 using UnityEngine;
+using Point = System.Numerics.Vector2;
 
 namespace Squadra
 {
-    /// <summary>
-    /// The Darts of one fleet in transit: a loose teardrop, wide at the front and trailing off behind, that
-    /// fans out after launch and gathers again before arrival, each Dart facing its course with two fading
-    /// trail dots behind it. It flies from the source's orbit to the target's, stopping short when it
-    /// needs to form up outside the orbit for a battle. The fleet's progress sets its position, and the
-    /// shared <see cref="FleetStyle"/> sets its look. The same seed gives the same swarm shape.
-    /// </summary>
+    /// <summary>A deterministic, staggered fleet. Plan once at launch and sample by match time.
+    /// A change of deadline or destination replans only the remaining flight.</summary>
     sealed class DartSwarm
     {
+        struct Departure
+        {
+            public float Angle;
+            public float Radius;
+            public float Speed;
+            public float Heading;
+            public float Roll;
+            public float Heat;
+            public float Size;
+            public bool Low;
+        }
+
+        readonly Departure[] departures;
+        readonly Vector2 center;
+        readonly double gatherShare;
+        readonly float gatherSeconds;
+        readonly float cooling;
+        float elapsed;
+        float gathering = 1f;
+        readonly DartTrip[] trips;
         readonly Vector2[] offsets;
-        readonly Vector2[] positions;
-        readonly float[] phases;
+        readonly FlightSample[] samples;
+        readonly FlightPath path;
+        readonly int upper;
+        readonly float lead;
+        readonly Vector2 origin;
+        readonly Quaternion course;
+        readonly float distance;
+        double duration;
+        double plannedAt;
+        float standoff;
 
-        /// <summary>
-        /// Shapes the swarm of <paramref name="dots"/> dots for the fleet <paramref name="seed"/> stands for,
-        /// on its way from <paramref name="source"/> to <paramref name="target"/>.
-        /// </summary>
-        public DartSwarm(int seed, int dots, WorldView source, WorldView target, FleetStyle style)
+        public Vector2 Direction => path.Direction;
+        public int Count => offsets.Length;
+        public Vector3 LabelPosition { get; private set; }
+
+        public DartSwarm(Fleet fleet, int count, WorldView source, WorldView target,
+            WorldState targetState, FleetStyle style, bool launching = false)
         {
-            var path = new FlightPath(source, target);
-            Direction = path.Direction;
-            Start = path.Start;
-            End = path.End;
+            path = new FlightPath(source, target);
+            course = Quaternion.AngleAxis(Mathf.Atan2(Direction.y, Direction.x) * Mathf.Rad2Deg, Vector3.forward);
+            float span = Mathf.Max(0f, Vector2.Dot(path.End - path.Start, Direction));
+            samples = new FlightSample[count];
+            offsets = new Vector2[count];
+            upper = count > 32 ? count - Mathf.RoundToInt(count * 0.41f) : count;
+            Arrange(fleet.Id, style);
+            // Keep the entire file clear of the two worlds, leaving room to fly on short routes.
+            float tail = 0f;
+            foreach (Vector2 offset in offsets)
+            {
+                float along = Vector2.Dot(offset, Direction);
+                lead = Mathf.Max(lead, along);
+                tail = Mathf.Max(tail, -along);
+            }
+            standoff = Standoff(fleet.Faction, targetState, style);
+            duration = fleet.Duration;
+            if (launching)
+            {
+                center = source.Position;
+                departures = new Departure[count];
+                cooling = style.Look.HeatSeconds;
+            }
 
+            // Coincident worlds have no travel time. Fleet.Progress is already one,
+            // so hold the formation at the target orbit until the match reports arrival.
+            if (duration <= 0)
+            {
+                origin = path.End - Direction * standoff;
+                Place(fleet, targetState, style);
+                return;
+            }
+
+            float launch = Mathf.Min(tail, span * 0.3f);
+            origin = path.Start + Direction * launch;
+            distance = span - launch;
+            FlightSettings flight = style.Look.Flight;
+            if (launching)
+            {
+                // Shorten the rendezvous first on tight routes. Allow enough time for
+                // the far side of the orbit to turn even when the trip becomes a hop.
+                double spare = duration - flight.FlipSeconds - flight.ArrivalSeconds - flight.BurnSeconds;
+                double gather = System.Math.Min(0.9, duration * 0.24);
+                gather = System.Math.Min(gather, System.Math.Max(0.35, spare * 0.8));
+                gatherSeconds = (float)gather;
+                gatherShare = gather / duration;
+                plannedAt = gather;
+            }
+
+            trips = new DartTrip[count];
+            for (int i = 0; i < count; i++)
+            {
+                trips[i] = new DartTrip(default, Destination(), duration - plannedAt, flight, i + 1, style.Look.HeatSeconds);
+            }
+
+            if (!launching) Place(fleet, targetState, style);
+        }
+
+        public Vector2 Slot(int index) => origin + offsets[index] - center;
+
+        public void Depart(int i, Vector2 position, float speed, float heading, float roll, float heat, float size, bool low)
+        {
+            Vector2 offset = position - center;
+            departures[i] = new Departure
+            {
+                Angle = Mathf.Atan2(offset.y, offset.x),
+                Radius = offset.magnitude,
+                Speed = speed,
+                Heading = heading,
+                Roll = roll,
+                Heat = heat,
+                Size = Mathf.Clamp01(size),
+                Low = low
+            };
+        }
+
+        // Stagger adjacent files, then take slots from the centre of a tapered ellipse.
+        void Arrange(int seed, FleetStyle style)
+        {
+            var slots = new List<Vector2>();
+            int span = Mathf.CeilToInt(Mathf.Sqrt(upper));
+            for (int i = -span; i <= span; i++)
+                for (int j = -span; j <= span; j++)
+                    slots.Add(new Vector2(style.FileSpacing * (i + 0.5f * (j & 1)) + 0.096f * Mathf.Sin(j * 2.26f),
+                        style.RankSpacing * j));
+            slots.Sort((a, b) => Weight(a).CompareTo(Weight(b)));
             var random = new System.Random(seed * 7919 + 17);
-            float spread = Spread(dots, style);
-            offsets = new Vector2[dots];
-            phases = new float[dots];
-            positions = new Vector2[dots];
-            for (int i = 0; i < dots; i++)
-            {
-                // A loose teardrop: wide at the front, trailing off behind.
-                float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                float radius = Mathf.Sqrt((float)random.NextDouble());
-                float along = Mathf.Cos(angle) * radius;
-                float across = Mathf.Sin(angle) * radius * Mathf.Lerp(0.35f, 0.8f, (along + 1f) * 0.5f);
-                offsets[i] = new Vector2(along * spread * style.SwarmLength, across * spread);
-                phases[i] = (float)random.NextDouble() * Mathf.PI * 2f;
-            }
-        }
-
-        /// <summary>Where the fleet set out from: the source's orbit.</summary>
-        public Vector2 Start { get; }
-
-        /// <summary>Where it is headed: the target's orbit.</summary>
-        public Vector2 End { get; }
-
-        public Vector2 Direction { get; }
-
-        /// <summary>Where each dot was last placed.</summary>
-        public IReadOnlyList<Vector2> Positions => positions;
-
-        /// <summary>
-        /// 1 when the fleet is heading for the outer formation of a battle, 0 when it lands on the orbit;
-        /// whoever moves the swarm eases it between the two.
-        /// </summary>
-        public float Standoff;
-
-        /// <summary>
-        /// True when a fleet of <paramref name="fleet"/> will form up outside the orbit of a world in
-        /// <paramref name="target"/>'s state, facing a force stationed there.
-        /// </summary>
-        public static bool FormsUpOutside(Faction fleet, WorldState target)
-        {
-            if (target.Fighting) return target.Arriving == fleet;
-            return target.Darts > 0 && target.Occupant != fleet;
-        }
-
-        /// <summary>
-        /// Places the dots for a fleet <paramref name="progress"/> of the way along its course,
-        /// <paramref name="elapsed"/> seconds after it set out and <paramref name="remaining"/> before it
-        /// arrives. <paramref name="center"/> is the middle of the swarm. <paramref name="formation"/>
-        /// measures how far it has fanned out, from 0.3 to 1.
-        /// </summary>
-        public void Place(float progress, double elapsed, double remaining, float time, FleetStyle style,
-            out Vector2 center, out float formation)
-        {
-            float standoff = (style.FrontGap + style.RowSpacing) * Mathf.SmoothStep(0f, 1f, Standoff);
-            Vector2 end = End - Direction * standoff;
-            center = Vector2.Lerp(Start, end, progress);
+            float Jitter() => (float)random.NextDouble() - 0.5f;
             var normal = new Vector2(-Direction.y, Direction.x);
-
-            // The swarm fans out after launch and gathers again before arrival.
-            float opening = Mathf.Clamp01((float)elapsed / 0.45f);
-            float closing = Mathf.Clamp01((float)remaining / 0.3f);
-            formation = Mathf.Lerp(0.3f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.Min(opening, closing)));
-
-            for (int i = 0; i < offsets.Length; i++)
+            int paired = 0;
+            for (int i = 0; i < upper; i++)
             {
-                Vector2 offset = offsets[i] * formation;
-                float wobble = 0.03f * Mathf.Sin(time * 3.1f + phases[i]);
-                positions[i] = center + Direction * offset.x + normal * (offset.y + wobble);
+                Vector2 slot = slots[i];
+                offsets[i] = Direction * (slot.x + 0.044f * Jitter()) + normal * (slot.y + 0.051f * Jitter());
+                if (paired >= (i + 1) * (Count - upper) / upper) continue;
+                offsets[upper + paired] = offsets[i] - Direction * (0.084f + 0.055f * Mathf.Sin(paired * 1.73f))
+                    + normal * (0.087f + 0.02f * Mathf.Cos(paired * 2.4f));
+                paired++;
             }
         }
 
-        /// <summary>
-        /// Draws the Darts where they were last placed, in the color of <paramref name="faction"/>: their
-        /// bodies into <paramref name="bodies"/>, facing the course, and their trails into <paramref name="trails"/>.
-        /// </summary>
-        public void Draw(DartBatch bodies, DotBatch trails, Faction faction, FleetStyle style)
+        static float Weight(Vector2 v)
         {
-            Vector4 color = style.MovingTint(Palette.Of(faction));
-            Vector4 trail = color;
-            float dotSize = style.DotSize;
-            float heading = Mathf.Atan2(Direction.y, Direction.x);
-            foreach (Vector2 position in positions)
+            float across = 1.68f * v.y / Mathf.Clamp(1f + 0.52f * v.x, 0.38f, 1.24f);
+            return v.x * v.x + across * across;
+        }
+
+        // Plan on local +X so the two half-turns are pure pitches even on a diagonal course.
+        FlightState Destination()
+        {
+            return new FlightState(new Point(Mathf.Max(distance * 0.3f, distance - standoff), 0f), 0);
+        }
+
+        float Standoff(Faction faction, WorldState target, FleetStyle style)
+        {
+            if (target.Fighting)
             {
-                bodies.Add(position, heading, dotSize, color);
-
-                trail.w = style.NearTrailOpacity;
-                trails.Add(position - Direction * style.NearTrailDistance, dotSize * style.NearTrailSize, trail);
-                trail.w = style.FarTrailOpacity;
-                trails.Add(position - Direction * style.FarTrailDistance, dotSize * style.FarTrailSize, trail);
+                if (target.Arriving != faction) return lead;
+                // Reinforcements wait behind the existing rows, clear even at the head of the swarm.
+                return style.FrontGap + 2f * style.RowSpacing + lead + 0.5f;
             }
+            return target.Darts > 0 && target.Occupant != faction ? lead + style.FrontGap + style.RowSpacing : lead;
         }
 
-        /// <summary>Where the fleet's Dart count floats: above the swarm, clear of how far it has fanned out.</summary>
-        public Vector2 LabelPosition(Vector2 center, float formation, FleetStyle style)
+        public void Place(Fleet fleet, WorldState target, FleetStyle style)
         {
-            return center + Vector2.up * (Spread(offsets.Length, style) * formation + style.LabelGap);
+            elapsed = (float)fleet.Elapsed;
+            double launch = gatherShare * fleet.Duration;
+            gathering = launch > 0 ? Mathf.Clamp01((float)(fleet.Elapsed / launch)) : 1f;
+            float gap = Standoff(fleet.Faction, target, style);
+            if ((duration != fleet.Duration || standoff != gap) && fleet.Remaining > 0)
+            {
+                standoff = gap;
+                double now = System.Math.Max(0, fleet.Elapsed / fleet.Duration * duration - plannedAt);
+                plannedAt = System.Math.Max(fleet.Elapsed, launch);
+                for (int i = 0; i < Count; i++)
+                    trips[i] = trips[i].Retime(now, fleet.Duration - plannedAt, Destination());
+                duration = fleet.Duration;
+            }
+
+            float x = 0f;
+            float top = float.NegativeInfinity;
+            for (int i = 0; i < Count; i++)
+            {
+                if (trips != null) samples[i] = trips[i].Sample(System.Math.Max(0, fleet.Elapsed - plannedAt));
+                // Reserve the count above the outgoing file. Following the highest ship
+                // around the far side would sweep the label across the world and HUD.
+                Vector2 point = gathering < 1f ? origin + offsets[i] : Position(i);
+                x += point.x;
+                top = Mathf.Max(top, point.y);
+            }
+            LabelPosition = new Vector3(x / Count, top + style.LabelGap, DartPlanes.LabelDepth);
         }
 
-        // How wide the swarm of a fleet of this many dots is in transit, before it fans out and after it gathers.
-        static float Spread(int dots, FleetStyle style)
+        public Vector2 Position(int index)
         {
-            return style.SwarmSpread + style.SwarmSpreadPerDot * Mathf.Sqrt(dots);
+            if (gathering < 1f)
+            {
+                Departure from = departures[index];
+                Vector2 slot = Slot(index);
+                float turn = Mathf.DeltaAngle(from.Angle * Mathf.Rad2Deg, Mathf.Atan2(slot.y, slot.x) * Mathf.Rad2Deg);
+                float t = Mathf.SmoothStep(0f, 1f, gathering);
+                float carry = gatherSeconds * gathering * (1f - gathering) * (1f - gathering);
+                float angle = from.Angle + from.Speed * carry + turn * Mathf.Deg2Rad * t;
+                // Clear the limb before moving out to the leading ranks.
+                float outward = Mathf.Lerp(t, t * t, Mathf.Abs(turn) / 180f);
+                return center + DartFormations.Polar(angle, Mathf.Lerp(from.Radius, slot.magnitude, outward));
+            }
+            Point p = samples[index].State.Position;
+            return origin + offsets[index] + Direction * p.X;
+        }
+
+        public bool Lower(int index) => index >= upper;
+
+        public float Heat(int index)
+        {
+            float heat = (float)samples[index].Heat;
+            if (departures == null) return heat;
+            return Mathf.Max(heat, departures[index].Heat - elapsed / cooling);
+        }
+
+        public void Draw(DartPlanes bodies, Faction faction, FleetStyle style)
+        {
+            Color paint = Palette.Of(faction).linear;
+            float headingDegrees = Mathf.Atan2(Direction.y, Direction.x) * Mathf.Rad2Deg;
+            for (int i = 0; i < Count; i++)
+            {
+                if (gathering < 1f)
+                {
+                    Departure from = departures[i];
+                    float t = Mathf.SmoothStep(0f, 1f, gathering);
+                    float heading = Mathf.LerpAngle(from.Heading * Mathf.Rad2Deg, headingDegrees, t);
+                    Quaternion pose = Quaternion.AngleAxis(heading, Vector3.forward)
+                        * Quaternion.AngleAxis(from.Roll * (1f - t), Vector3.right);
+                    bodies.Add(Position(i), pose, style.DartLength * Mathf.Lerp(from.Size, 1f, t),
+                        paint, t < 0.5f ? from.Low : Lower(i), default, Heat(i));
+                    continue;
+                }
+
+                var q = samples[i].State.Rotation;
+                bodies.Add(Position(i), course * new Quaternion(q.X, q.Y, q.Z, q.W), style.DartLength, paint,
+                    Lower(i), samples[i].Thrust, Heat(i));
+            }
         }
     }
 }
