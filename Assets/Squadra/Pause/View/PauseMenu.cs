@@ -9,9 +9,9 @@ namespace Squadra
 {
     /// <summary>
     /// The pause menu of a mission, a sandbox run or Dodge Practice: Paused above Resume, Restart (for a run
-    /// that offers it), Settings, Quit to Menu and Quit to Desktop, the shared Settings screen, and the
-    /// confirmation dialog. The Pause Menu button
-    /// and Escape open it even over a result. Escape backs out of it one step at a time. It asks the run
+    /// that offers it), Settings, the way out (Back to Base or Quit to Menu) and Quit to Desktop, the shared
+    /// Settings screen, and the confirmation dialog. The Pause Menu button and Escape open it even over a result.
+    /// Escape backs out of it one step at a time. It asks the run
     /// (<see cref="IPausableRun"/>: the mission's game controller, the sandbox run or the practice run) to freeze and
     /// release itself, for the text of a quit confirmation, or none, and to carry out a confirmed restart or quit, which
     /// it may first play its way out for, seen without the menu;
@@ -450,6 +450,8 @@ namespace Squadra
                 buttons[i].EnableInClassList(HiddenClass, !offers);
                 if (offers) offered[shown++] = buttons[i];
             }
+
+            if (run.LeadsToBase) root.Q<MenuButton>(ButtonName(PauseAction.QuitToMenu)).Caption = QuitPrompt.BackToBase;
 
             root.Q<Button>("settingsBackButton").clicked += Back;
             dialog = new MenuDialog(root.Q("dialog"), sounds, OnDialogOpened, OnDialogClosed);

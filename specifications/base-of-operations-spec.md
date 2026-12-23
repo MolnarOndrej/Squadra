@@ -1,5 +1,16 @@
 # Squadra base of operations
 
+> **Changed after playing the rough base (2026-12-23).** The [README](../README.md#base-of-operations) describes what stands now.
+>
+> - **The Evasion Field is under construction at first,** like the other six. Its finished look, its line and its way to Dodge Practice are kept for when it opens, and Dodge Practice joins the build then. Before that, the drill is to [look as if it were flown next to the base](backlog.md#dodge-practice-in-the-bases-surroundings).
+> - **No cranes and no scaffolding.** Nothing weighs anything up there. A building site shows what is built so far under a hologram of the whole building, and small builder drones carry the parts over and weld them in. This replaces the cranes, scaffolding and welders below and in the building sites' picture.
+> - **Every place but Command has an unseen area,** a little wider than its platform and building, in which pointing means that place, also where Command's horns reach across it.
+> - **The arrow keys follow a rule of the base's own,** since UI Toolkit's choice left most places out of reach.
+> - **The switch over (step 6) came early:** Single Player opens the base, and missions and Dodge Practice lead back to it.
+> - **The galaxy above Command shows the campaign:** its missions are worlds along one arm, won, next or still to come.
+> - **The lights come on from the citadel outward** when the player arrives from the main menu.
+> - **Squadrons don't pass yet.** They wait for the battlefield Dart, as step 5 says; until then shuttles are what flies near the base.
+
 ## Problem Statement
 
 Single Player opens a row of mission cards on a wallpaper. Between missions the player has no place of their own: nothing shows that they command a squadron, and nothing leads to the trainings and upgrades planned in [Dart progression](backlog.md#dart-progression-training-upgrades-and-shields). Dodge Practice, the first training, is in neither the menu nor the build, so a player can't reach it at all. Each new training would need another button somewhere.

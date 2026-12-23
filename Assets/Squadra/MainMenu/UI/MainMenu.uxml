@@ -1,5 +1,4 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:Template name="MissionMap" src="../../Campaign/UI/MissionMap.uxml" />
     <ui:Template name="Settings" src="../../Settings/UI/Settings.uxml" />
     <ui:Template name="Dialog" src="../../Menus/UI/Dialog.uxml" />
     <ui:Style src="../../Menus/UI/Menu.uss" />
@@ -32,8 +31,6 @@
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-
-        <ui:Instance template="MissionMap" name="mapScreen" class="screen screen--page hidden" />
 
         <ui:Instance template="Settings" name="settingsScreen" class="screen screen--page hidden" />
 

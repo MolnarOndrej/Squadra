@@ -1,0 +1,83 @@
+using System;
+using UnityEngine;
+
+namespace Squadra
+{
+    /// <summary>
+    /// One place of the base of operations, an entry of its <see cref="HomePlaces"/> list, with everything the base
+    /// needs to know about it. Points and views are measured from the place's dock, the middle of its platform:
+    /// X to the right, Y up, Z away from the camera.
+    /// </summary>
+    [Serializable]
+    public sealed class HomePlace
+    {
+        [Tooltip("Stable id. Never change or reuse it once shipped.")]
+        [SerializeField] string id = "";
+        [SerializeField] string name = "";
+        [Tooltip("The color of its title, its outline and its light. Never red, which is the enemy's.")]
+        [ColorUsage(false)]
+        [SerializeField] Color color = Color.white;
+        [Tooltip("What it is for, in a few words, shown on the card.")]
+        [SerializeField] string purpose = "";
+        [Tooltip("One sentence about it, shown on the card.")]
+        [TextArea]
+        [SerializeField] string sentence = "";
+
+        [Header("Where it stands")]
+        [Tooltip("The dock of the wheel its platform is on: the part of the name after \"Dock.\".")]
+        [SerializeField] string dock = "";
+        [Tooltip("The point its title stands on.")]
+        [SerializeField] Vector3 titlePoint = new Vector3(0f, 1.5f, 0f);
+        [Tooltip("Where its light hangs.")]
+        [SerializeField] Vector3 lightPoint = new Vector3(0f, 1.6f, -0.4f);
+        [Min(0.1f)]
+        [SerializeField] float lightRange = 5f;
+
+        [Tooltip("How far round the place pointing still counts as pointing at it, also where Command reaches behind or before "
+            + "it. 0: only the place itself, as for Command, which reaches across the whole base.")]
+        [Min(0f)]
+        [SerializeField] float pointMargin = 0.35f;
+
+        [Header("The camera's view of it as the player enters")]
+        [SerializeField] Vector3 viewFrom = new Vector3(0f, 2.2f, -5f);
+        [SerializeField] Vector3 viewAt = new Vector3(0f, 0.6f, 0f);
+
+        [Header("How it looks")]
+        [Tooltip("Shown once the place is built.")]
+        [SerializeField] GameObject finishedModel;
+        [Tooltip("Shown while the place is under construction.")]
+        [SerializeField] GameObject siteModel;
+
+        [Header("What it leads to")]
+        [Tooltip("Off while the place is under construction.")]
+        [SerializeField] bool built;
+        [SerializeField] PlaceDestination leadsTo;
+        [Tooltip("The scene's path, for a place that leads to a scene.")]
+        [SerializeField] string scenePath = "";
+        [Tooltip("The training whose level and wait the place shows.")]
+        [SerializeField] PlaceTraining training;
+
+        public string Id => id;
+        public string Name => name;
+        public Color Color => color;
+        public string Purpose => purpose;
+        public string Sentence => sentence;
+        public string Dock => dock;
+        public Vector3 TitlePoint => titlePoint;
+        public Vector3 LightPoint => lightPoint;
+        public float LightRange => lightRange;
+        public float PointMargin => pointMargin;
+        public Vector3 ViewFrom => viewFrom;
+        public Vector3 ViewAt => viewAt;
+        public bool Built => built;
+        public PlaceDestination LeadsTo => leadsTo;
+        public string ScenePath => scenePath;
+        public PlaceTraining Training => training;
+
+        /// <summary>The model for the state the place is in.</summary>
+        public GameObject Model => built ? finishedModel : siteModel;
+
+        public bool LeadsSomewhere =>
+            leadsTo == PlaceDestination.MissionMap || (leadsTo == PlaceDestination.Scene && !string.IsNullOrEmpty(scenePath));
+    }
+}

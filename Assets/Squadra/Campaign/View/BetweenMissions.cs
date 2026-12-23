@@ -2,7 +2,7 @@ namespace Squadra
 {
     /// <summary>
     /// What a screen the player comes back to between missions does as it opens, so that each starts from the same
-    /// state: the main menu does it first thing.
+    /// state: the main menu and the base of operations do it first thing.
     /// </summary>
     public static class BetweenMissions
     {

@@ -1,0 +1,213 @@
+/*
+ * The base of operations: a title over each place, the card about the highlighted one, and the mission map over the
+ * dimmed base. Colors, radii and fonts are the names of MenuLook.uss; each place's own color comes from its entry in
+ * Places.asset and is set from code. Sizes are for the 1920 x 1080 panel.
+ */
+
+.base-view,
+.base-layer,
+.base-titles,
+.base-dim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Titles and card fade away as the camera sets off into a place. */
+.base-layer {
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.base-layer--away {
+    opacity: 0;
+}
+
+.base-dim {
+    background-color: rgba(7, 9, 24, 0.86);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.6s;
+}
+
+.base-dim--on {
+    opacity: 1;
+}
+
+.base-head {
+    position: absolute;
+    left: var(--screen-edge);
+    top: 64px;
+}
+
+.base-heading {
+    margin: 0;
+    padding: 0;
+    font-size: 34px;
+    -unity-font-definition: var(--font-bold);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+/* ------------------------------------------------------------------ titles */
+
+/* A point of the panel that follows its place; the title stands on it, on a thin stem. */
+.place-anchor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.place-stem {
+    position: absolute;
+    left: -1px;
+    bottom: 0;
+    width: 2px;
+    height: 16px;
+    opacity: 0.7;
+}
+
+.place-title {
+    position: absolute;
+    left: 0;
+    bottom: 16px;
+    translate: -50% 0;
+    margin: 0;
+    padding: 7px 18px 8px 18px;
+    align-items: center;
+    background-color: rgba(7, 9, 24, 0.62);
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 18px;
+    transition-property: background-color, border-color;
+    transition-duration: 0.14s;
+}
+
+.menu-root .place-title:hover,
+.menu-root .place-title:focus {
+    background-color: rgba(7, 9, 24, 0.62);
+}
+
+.place-title__name {
+    margin: 0;
+    padding: 0;
+    font-size: 22px;
+    -unity-font-definition: var(--font-bold);
+    white-space: nowrap;
+}
+
+.place-title__line {
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.place-title__line--empty {
+    display: none;
+}
+
+/* What a place that can't be entered says is dimmed, and lifted while highlighted. Not its plate: the words need it to
+   read over the busy base. */
+.place-title--locked > .place-title > .place-title__name {
+    opacity: 0.86;
+}
+
+.place-title--locked > .place-title > .place-title__line,
+.place-title--locked > .place-stem {
+    opacity: 0.66;
+}
+
+.place-title--lit.place-title--locked > .place-title > .place-title__name,
+.place-title--lit.place-title--locked > .place-title > .place-title__line,
+.place-title--lit.place-title--locked > .place-stem {
+    opacity: 1;
+}
+
+.menu-root .place-title--lit > .place-title,
+.menu-root .place-title--lit > .place-title:hover,
+.menu-root .place-title--lit > .place-title:focus {
+    background-color: rgba(14, 19, 44, 0.9);
+}
+
+.place-title--new > .place-title > .place-title__line {
+    -unity-font-definition: var(--font-bold);
+    color: var(--gold);
+}
+
+.menu-root .place-title:active,
+.menu-root .place-title.disabled-press,
+.menu-root .place-title--lit > .place-title:active,
+.menu-root .place-title--lit > .place-title.disabled-press {
+    background-color: var(--accent-press);
+}
+
+/* ------------------------------------------------------------------ card */
+
+.place-card {
+    position: absolute;
+    left: 60px;
+    bottom: 48px;
+    width: 440px;
+    padding: 24px 30px 26px 36px;
+    background-color: rgba(10, 13, 32, 0.86);
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: 28px;
+    overflow: hidden;
+}
+
+.place-card__stripe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+}
+
+.place-card__purpose {
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    -unity-font-definition: var(--font-semibold);
+    white-space: normal;
+}
+
+.place-card__name {
+    margin: 4px 0 6px 0;
+    padding: 0;
+    font-size: 36px;
+    -unity-font-definition: var(--font-bold);
+}
+
+.place-card__sentence {
+    margin: 0 0 18px 0;
+    padding: 0;
+    font-size: 18px;
+    white-space: normal;
+    color: var(--text-dim);
+}
+
+.place-card__foot {
+    flex-direction: row;
+    align-items: center;
+}
+
+.place-card__enter {
+    height: 54px;
+    padding: 0 34px;
+    font-size: 19px;
+    border-radius: 27px;
+}
+
+.place-card__line {
+    flex-shrink: 1;
+    margin: 0 0 0 20px;
+    padding: 0;
+    font-size: 18px;
+    white-space: normal;
+}

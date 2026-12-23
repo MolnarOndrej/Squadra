@@ -5,7 +5,7 @@ namespace Squadra
 {
     /// <summary>
     /// The campaign state that outlives a scene: progress for this game session, the mission being played
-    /// and a pending request to open the menu on the mission map. Nothing here is saved, so every launch
+    /// and a pending request to open the base on the mission map. Nothing here is saved, so every launch
     /// starts a fresh campaign.
     /// </summary>
     [AutoStaticsCleanup]
@@ -61,7 +61,7 @@ namespace Squadra
             return CampaignRules.ConcludeMission(missions, Progress, activeMissionId, victory);
         }
 
-        /// <summary>Asks the menu to open on the mission map the next time its scene loads.</summary>
+        /// <summary>Asks the base to open on the mission map the next time its scene loads.</summary>
         public static void RequestMap()
         {
             mapRequested = true;

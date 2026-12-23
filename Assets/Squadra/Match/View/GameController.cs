@@ -107,6 +107,8 @@ namespace Squadra
 
         bool IPausableRun.OffersRestart => true;
 
+        bool IPausableRun.LeadsToBase => true;
+
         bool IPausableRun.HasResultsBackdrop => hud != null && hud.ResultVisible;
 
         float IPausableRun.PlayOut() => 0f;
@@ -149,10 +151,10 @@ namespace Squadra
             mission = FindMission();
             if (mission == null)
             {
-                // Nothing to play: back to the map rather than an empty battlefield.
+                // Nothing to play: back to the base rather than an empty battlefield.
                 leaving = true;
                 enabled = false;
-                MainMenu.OpenCampaignMap();
+                BaseArrival.ReturnFrom(gameObject.scene.path);
                 return;
             }
 
@@ -330,18 +332,18 @@ namespace Squadra
             if (CampaignSession.TryBeginMission(catalog, missionIndex, out string scenePath))
                 SceneManager.LoadScene(scenePath);
             else
-                BackToMenu(); // never offered when it cannot be launched; the map is the safe way out
+                BackToMenu(); // never offered when it cannot be launched; the base is the safe way out
         }
 
         /// <summary>
-        /// Leaves the mission for the menu's mission map, paused or not. An unfinished match is simply
+        /// Leaves the mission for the base, paused or not. An unfinished match is simply
         /// dropped: only a victory that was already recorded counts for the campaign.
         /// </summary>
         public void BackToMenu()
         {
             leaving = true;
             EndRun();
-            MainMenu.OpenCampaignMap();
+            BaseArrival.ReturnFrom(gameObject.scene.path);
         }
 
         /// <summary>Closes the game from the mission. Settings are already saved; the campaign is not kept.</summary>

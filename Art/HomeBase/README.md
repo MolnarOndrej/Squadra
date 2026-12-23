@@ -1,0 +1,71 @@
+# Base of operations: art sources
+
+The Crowned Wheel in orbit over Aureole, as the [Base of Operations](../../README.md#base-of-operations) scene shows it. Everything is built by scripts, so a change goes into a script and never into an exported file. The approved pictures are in [`reference`](reference); `concept-base.png` counts most.
+
+One unit is about 25 meters. A Dart is one unit long and a crew member 0.07 tall. X runs right and Y away from the camera.
+
+## Building it
+
+From the repository root:
+
+```powershell
+blender --background --factory-startup --python Art/HomeBase/build_base.py -- --bake
+```
+
+| Script | Writes | Takes about |
+| --- | --- | --- |
+| `build_base.py` | every model, `Assets/Squadra/Visuals/Models/HomeBase/<Model>.fbx` | 20 seconds |
+| `build_base.py -- --bake` | the models and their light maps, `Textures/<Model>Light.png`, on the graphics card and with a fixed seed | 5 minutes on an RTX 4080 SUPER |
+| `build_base.py -- --draft` | the same at half size and with few samples, for looking at | half a minute |
+| `build_base.py -- --check --no-export` | nothing: it lists faces that would flicker and pieces that float (`check.py`) | 15 seconds |
+| `surfaces.py` | the tiling surfaces, `HullShape.png` and `HullTone.png` | 15 seconds |
+| `clouds.py` | the planet's clouds, `Clouds.png` | a minute |
+
+`--only <model> ...` keeps it to some models. The others still darken and light them in the bake. Commit only maps baked with `--bake`, never drafts.
+
+Run the check before a bake. It looks at the whole base as it stands, which the delivery gate can't: `Art/ConceptToModel/gate.py` judges one model alone, so it calls everything on a building site's floor floating (the floor is part of `Wheel`), and it also counts overlaps nobody can see.
+
+Then run **Squadra > Build Base of Operations Scene**. It makes what is missing and keeps every value tuned in the scene.
+
+## Part map
+
+| Part | Where | What it is |
+| --- | --- | --- |
+| Outer ring | `wheel.py`, `ring_sector` | 12 sectors of 4 bays: deck with the tram's channel, armored walls outside and inside, machinery and masts below |
+| Citadel's ring | `wheel.py`, `citadel_sector` | 6 sectors, exported as `Platform.Command`, since pointing at it means Command |
+| Platforms | `wheel.py`, `platform` | one per dock in `layout.py`, two of them free |
+| Roads | `wheel.py`, `road` | straight decks on girders between docks and rings, from the list in `layout.py` |
+| Citadel | `citadel.py` | terraces, tower, bridge, six horns, two pads, the dish |
+| Places | `places.py` | seven building sites, the finished Evasion Field and the builder drone |
+| Holograms | `plan.py` | what is still to be built, as bare solids and their edges |
+| Traffic | `traffic.py` | tram, cart, shuttle, crew |
+
+Empties in the models mark points the game reads:
+
+| Mark | Meaning |
+| --- | --- |
+| `Dock.<name>` | where a place stands |
+| `Road.<n>.A`, `.B` | both ends of a road, for the carts |
+| `Track` | the middle of the tram's channel |
+| `Walk.<name>` | a point of the circle the crew walks on a platform |
+| `Pad.<n>` | a shuttle's pad on the citadel |
+| `Stock.<n>`, `Work.<n>` | where the builder drones fetch parts, and where they weld them in |
+
+An object whose name ends in `.Detail` holds the small parts of the one beside it. It is drawn but can't be pointed at.
+
+## How a part gets its look
+
+- **One material for everything solid.** A vertex color says which color, surface, shade and wear a part has, so a whole model is drawn at once. The names are those of [`HomeBaseHull.shader`](../../Assets/Squadra/HomeBase/Shaders/HomeBaseHull.shader).
+- **Surfaces** tile on the first texture coordinates, which are in units. They are made from geometry drawn by `surfaces.py`, never from a generated picture.
+- **Lamps cost nothing while playing.** `part.lamp(...)` puts a lamp into the bake only. The map holds how open a point is, the light of the place's own lamps, of the white lamps, and the star's light bounced back, so the game can brighten each kind by itself.
+
+- **No two faces in one plane.** They would flicker as the camera moves. Paint, strewn parts and crossing girders therefore each lie a hair higher or are a hair thinner than their neighbors (`Part.hair` in `kit.py`).
+
+## Adding a place
+
+1. Use a free dock, or add one to `DOCKS` in `layout.py` with a road to it in `SPOKES`.
+2. Write its model in `places.py`, round its dock as the origin, and list it in `MODELS` in `build_base.py`.
+3. Check it with `--check`, then build and bake it with `--only <model>`, and the `Wheel` too if its dock or road is new.
+4. Add its entry to `Assets/Squadra/HomeBase/Places.asset`. No code changes.
+
+Two platforms stand free, and a further ring fits outside the present one.

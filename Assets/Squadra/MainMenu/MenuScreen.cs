@@ -4,7 +4,6 @@ namespace Squadra
     public enum MenuScreen
     {
         Main,
-        Map,
         Settings,
     }
 }

@@ -8,10 +8,10 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// Runs the menu scene: the main menu with its quick-play card, the mission map, Settings and the
-    /// confirmation dialog over them. It moves between screens, keeps keyboard focus on something sensible,
-    /// turns Escape into the same action as the on-screen Back buttons, and loads a mission when the map or
-    /// the card launches one, or the Sandbox scene when Sandbox is pressed.
+    /// Runs the menu scene: the main menu with its quick-play card, Settings and the confirmation dialog over
+    /// them. It moves between screens, keeps keyboard focus on something sensible, turns Escape into the same
+    /// action as the on-screen Back buttons, and loads the base of operations when Single Player is pressed, a
+    /// mission when the card launches one, or the Sandbox scene when Sandbox is pressed.
     /// </summary>
     public sealed class MainMenu : MonoBehaviour, IDialogHost
     {
@@ -28,7 +28,8 @@ namespace Squadra
         const long LaunchFadeMilliseconds = 350;
 
         [SerializeField] UIDocument document;
-        [SerializeField] MissionMap map;
+        [Tooltip("The campaign's missions, for the quick-play card.")]
+        [SerializeField] MissionCatalog catalog;
         [SerializeField] MenuAudio sounds;
 
         VisualElement root;
@@ -39,9 +40,7 @@ namespace Squadra
         Button sandboxButton;
         Button settingsButton;
         Button quitButton;
-        Button mapBackButton;
         Button lastColumnButton;
-        Button mapOpener;
         QuickPlayCard quickPlay;
         MenuDialog dialog;
         SettingsScreen settings;
@@ -60,22 +59,12 @@ namespace Squadra
         public bool KeyboardMode => navigation != null && navigation.Keyboard;
         public bool DialogOpen => dialog != null && dialog.IsOpen;
 
-        /// <summary>True from the moment a mission or the sandbox is launched until its scene replaces the menu.</summary>
+        /// <summary>True from the moment the base, a mission or the sandbox is opened until its scene replaces the menu.</summary>
         public bool IsLoading => loading;
 
         /// <summary>
-        /// Loads the menu straight onto the mission map. This is the entry point for other scenes, such
-        /// as the results screen's Back to Menu button.
-        /// </summary>
-        public static void OpenCampaignMap()
-        {
-            CampaignSession.RequestMap();
-            SceneManager.LoadScene(SceneName);
-        }
-
-        /// <summary>
-        /// Loads the menu on its main screen, as the sandbox's Quit to Menu does. No campaign state is
-        /// touched.
+        /// Loads the menu on its main screen, as the sandbox's Quit to Menu and the way back from the base do. No
+        /// campaign state is touched.
         /// </summary>
         public static void Open()
         {
@@ -84,7 +73,17 @@ namespace Squadra
 
         // ------------------------------------------------------------------ player actions
 
-        public void OpenMap() => Show(MenuScreen.Map);
+        /// <summary>
+        /// Opens the base of operations, the single player's home, with the mission map already up when
+        /// <paramref name="onMap"/> is set. Further calls are ignored while the scene loads.
+        /// </summary>
+        public void OpenBase(bool onMap = false)
+        {
+            if (loading || DialogOpen || screen != MenuScreen.Main) return;
+
+            if (onMap) CampaignSession.RequestMap();
+            LoadScene(BaseArrival.SceneName);
+        }
 
         public void OpenSettings() => Show(MenuScreen.Settings);
 
@@ -127,7 +126,7 @@ namespace Squadra
         public void Launch(int missionIndex)
         {
             if (loading || DialogOpen) return;
-            if (!CampaignSession.TryBeginMission(map.Catalog, missionIndex, out string scenePath)) return;
+            if (!CampaignSession.TryBeginMission(catalog, missionIndex, out string scenePath)) return;
 
             LoadScene(scenePath);
         }
@@ -199,8 +198,6 @@ namespace Squadra
         void Show(MenuScreen target)
         {
             MenuScreen previous = screen;
-            if (previous == MenuScreen.Map && target != MenuScreen.Map) map.Close();
-
             screen = target;
             for (int i = 0; i < screens.Length; i++)
             {
@@ -208,7 +205,6 @@ namespace Squadra
                 screens[i].EnableInClassList(HiddenClass, i != (int)target);
             }
 
-            if (target == MenuScreen.Map) map.Open();
             if (target == MenuScreen.Settings) settings.Open();
 
             // The fade-in starts a frame later, once the screen has been laid out transparent.
@@ -221,7 +217,6 @@ namespace Squadra
             // Returning to the main menu puts the focus back on the button that was used to leave it.
             Focusable focus = target != MenuScreen.Main ? DefaultFocus(target)
                 : previous == MenuScreen.Settings ? settingsButton
-                : previous == MenuScreen.Map && mapOpener != null ? mapOpener
                 : singlePlayerButton;
             MenuFocus.Soon(root, focus);
         }
@@ -230,7 +225,6 @@ namespace Squadra
         {
             switch (target)
             {
-                case MenuScreen.Map: return map.DefaultFocus() ?? mapBackButton;
                 case MenuScreen.Settings: return settings.DefaultFocus;
                 default: return singlePlayerButton;
             }
@@ -240,7 +234,7 @@ namespace Squadra
 
         void Awake()
         {
-            BetweenMissions.Begin(map.Catalog);
+            BetweenMissions.Begin(catalog);
         }
 
         void Start()
@@ -248,9 +242,9 @@ namespace Squadra
             root = document.rootVisualElement;
             menuRoot = root.Q("menuRoot");
             fade = root.Q("fade");
-            screens = new[] { root.Q("mainScreen"), root.Q("mapScreen"), root.Q("settingsScreen") };
+            screens = new[] { root.Q("mainScreen"), root.Q("settingsScreen") };
 
-            // Another wallpaper each time the menu opens, at launch and on the way back from a mission.
+            // Another wallpaper each time the menu opens, at launch and on the way back to it.
             root.Q<MenuWallpaper>("wallpaper").ShowNext();
 
             // The version set in the Player settings (Project Settings > Player > Version).
@@ -260,24 +254,13 @@ namespace Squadra
             sandboxButton = root.Q<Button>("sandboxButton");
             settingsButton = root.Q<Button>("settingsButton");
             quitButton = root.Q<Button>("quitButton");
-            mapBackButton = root.Q<Button>("mapBackButton");
             Button multiPlayerButton = root.Q<Button>("multiPlayerButton");
             multiPlayerButton.SetEnabled(false);
             lastColumnButton = singlePlayerButton;
-            quickPlay = new QuickPlayCard(screens[(int)MenuScreen.Main], Launch, () =>
-            {
-                sounds.Select();
-                mapOpener = quickPlay.MapButton;
-                OpenMap();
-            });
-            quickPlay.Refresh(map.Catalog);
+            quickPlay = new QuickPlayCard(screens[(int)MenuScreen.Main], Launch, () => OpenBase(onMap: true));
+            quickPlay.Refresh(catalog);
 
-            singlePlayerButton.clicked += () =>
-            {
-                sounds.Select();
-                mapOpener = singlePlayerButton;
-                OpenMap();
-            };
+            singlePlayerButton.clicked += () => OpenBase();
             sandboxButton.clicked += OpenSandbox;
             settingsButton.clicked += () =>
             {
@@ -285,7 +268,6 @@ namespace Squadra
                 OpenSettings();
             };
             quitButton.clicked += AskToQuit;
-            mapBackButton.clicked += Back;
             root.Q<Button>("settingsBackButton").clicked += Back;
             dialog = new MenuDialog(root.Q("dialog"), sounds, OnDialogOpened, OnDialogClosed);
 
@@ -294,10 +276,9 @@ namespace Squadra
             navigation.SetKeyboard(false);
             DeclareMainLayout(multiPlayerButton);
             navigation.AddLine(MenuAxis.Row, true, dialog.CancelButton, dialog.ConfirmButton);
-            map.Bind(screens[(int)MenuScreen.Map], sounds, navigation, Launch);
             settings = new SettingsScreen(screens[(int)MenuScreen.Settings], this, sounds, navigation);
 
-            Show(CampaignSession.ConsumeMapRequest() ? MenuScreen.Map : MenuScreen.Main);
+            Show(MenuScreen.Main);
             root.schedule.Execute(() => fade.RemoveFromClassList(FadeClass)).StartingIn(50);
         }
 
