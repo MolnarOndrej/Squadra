@@ -12,9 +12,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 996ef1706e4680446b2a66d3e4695cb7, type: 3}
   m_Name: DartLook
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DartLook
+  burnAcceleration: 12
+  thrusterAcceleration: 2
+  burnSeconds: 0.48
+  turnSeconds: 1.15
+  flipSeconds: 1
+  coastShare: 0.7
+  settleSeconds: 0.25
+  settleDistance: 0.035
+  stagger: 0.12
+  heatSeconds: 2.5
+  burnReach: 0.55
   maneuverReach: 0.11
+  maneuverBrightness: 4
+  battlefieldPuffScale: 2
   closeUpModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
-  battlefieldModel: {fileID: 0}
+  battlefieldModel: {fileID: 4300000, guid: 83f7dd4fbfec6854db280f42ee8f5a21, type: 2}
+  battlefieldHull: {fileID: 2100000, guid: 509c6d39cbed9f84c9612308c10420ef, type: 2}
+  battlefieldDrive: {fileID: 2100000, guid: 4586a06ad4a0d884a9417a411516f8c4, type: 2}
   hull: {fileID: 2100000, guid: c8c2ac4acd06d1c4a86bde4064c1e598, type: 2}
   sensorEye: {fileID: 2100000, guid: 72964a815a42ba54181715893d798ccb, type: 2}
   engineGlow: {fileID: 2100000, guid: 8d700084a1b995d49bf033c12f1f7044, type: 2}

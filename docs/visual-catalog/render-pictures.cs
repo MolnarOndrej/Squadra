@@ -8,12 +8,12 @@
 // world surfaces on the same quad a world is drawn on and Darts with the game's DartBatch, in the owner
 // tint and size the FleetStyle gives them. Everything else in the scene is hidden while it renders.
 // Nothing is saved: the scenes that were open are opened again from disk at the end, and no asset is
-// changed (a Dart that is not the FleetStyle's is drawn with a temporary copy of it).
+// changed.
 //
 // The looks of the game are the surfaces and backdrops listed in WorldLooks (Squadra > Rebuild Mission
-// Scene lists the materials put in Materials/Planets, Moons, Asteroids and Backdrops) and every material
-// in Materials/Darts, drawn with the mesh of the same name in Visuals/Meshes, or else the FleetStyle's.
-//
+// Scene lists the materials put in Materials/Planets, Moons, Asteroids and Backdrops) and the
+// battlefield Dart look assigned to FleetStyle.
+
 // The close-up models are the models in the Showcase's list (Showcase/Models.asset). Each is drawn as the
 // Showcase shows it, in the Showcase scene with its lights, backdrop and post-processing, from the
 // three-quarter preset at the model's closest view, with its actions at their defaults (Blue, level,
@@ -52,14 +52,11 @@ bool comparison = false;
 // is the nearest folder in the path named Planets, Moons, Asteroids, Backdrops or Darts, so a candidate
 // can sit in a subfolder the scene builder does not list, such as Materials/Planets/Work. The ID is the
 // file name in lower case. A Dart is "material" or "material;mesh"; without a mesh it is drawn with the
-// FleetStyle's. The FleetStyle's mesh rotation and Dot Radius apply to every Dart. A close-up model is
-// the model of an entry in the Showcase's list, such as the Dart's close-up model, which stays a candidate
-// until stage 3 of the Dart look adds it to the catalog.
+// FleetStyle's prepared relief. A close-up candidate must be in the Showcase list.
 string[] candidates =
 {
-    "Assets/Squadra/Visuals/Models/Dart/Dart.prefab",
     // "Assets/Squadra/Visuals/Materials/Planets/Work/Aurora.mat",
-    // "Assets/Squadra/Visuals/Materials/Darts/Work/Arrow.mat;Assets/Squadra/Visuals/Meshes/Arrow.asset",
+    // "Assets/Squadra/Visuals/Materials/Darts/Work/Arrow.mat;Assets/Squadra/Visuals/Models/Arrow/Battlefield.asset",
 };
 
 // ---------------------------------------------------------------------------------- the run
@@ -69,8 +66,6 @@ const string ShowcaseScene = "Assets/Squadra/Showcase/Scenes/Showcase.unity";
 const string ShowcaseModelsPath = "Assets/Squadra/Showcase/Models.asset";
 const string LooksPath = "Assets/Squadra/Visuals/WorldLooks.asset";
 const string FleetStylePath = "Assets/Squadra/Visuals/Styles/FleetStyle.asset";
-const string DartFolder = "Assets/Squadra/Visuals/Materials/Darts";
-const string MeshFolder = "Assets/Squadra/Visuals/Meshes";
 string catalogDir = Path.GetFullPath("docs/visual-catalog");
 string comparisonDir = Path.GetFullPath("Recordings/VisualCatalog");
 
@@ -103,7 +98,7 @@ var backdrops = new List<(string id, Material material, bool candidate)>();
 var darts = new List<(string id, Material material, Mesh mesh, bool candidate)>();
 var candidateModels = new HashSet<GameObject>();
 
-// The looks of the game: the pools missions are dealt from, and the Dart materials.
+// The looks of the game: the pools missions are dealt from, and the Dart look.
 WorldPools pools = looks.ToPools();
 foreach (var bodyType in bodyTypes)
 {
@@ -119,22 +114,8 @@ foreach (string id in pools.Backdrops)
     if (looks.TryGetBackdrop(id, out Material material)) backdrops.Add((id, material, false));
 }
 
-Mesh DartMeshFor(Material material)
-{
-    if (material == fleetStyle.DartMaterial) return fleetStyle.DartMesh;
-    var own = AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshFolder}/{material.name}.asset");
-    return own != null ? own : fleetStyle.DartMesh;
-}
-
-foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { DartFolder }))
-{
-    string path = AssetDatabase.GUIDToAssetPath(guid);
-    if (Path.GetDirectoryName(path)?.Replace('\\', '/') != DartFolder) continue; // the folder itself, not its subfolders
-    var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-    if (material != null) darts.Add((material.name.ToLowerInvariant(), material, DartMeshFor(material), false));
-}
-
-darts.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+if (fleetStyle.DartProblem() is string problem) return problem;
+darts.Add(("dart", fleetStyle.Look.BattlefieldHull, fleetStyle.Look.BattlefieldModel, false));
 
 string[] typeFolders = bodyTypes.Select(t => t.folder).Append(BackdropTypeFolder).Append(DartTypeFolder).ToArray();
 foreach (string entry in candidates)
@@ -171,7 +152,7 @@ foreach (string entry in candidates)
     else if (folder == DartTypeFolder)
     {
         string meshPath = parts.Length > 1 ? parts[1].Trim() : null;
-        Mesh mesh = meshPath != null ? AssetDatabase.LoadAssetAtPath<Mesh>(meshPath) : fleetStyle.DartMesh;
+        Mesh mesh = meshPath != null ? AssetDatabase.LoadAssetAtPath<Mesh>(meshPath) : fleetStyle.Look.BattlefieldModel;
         if (mesh == null) return $"Candidate mesh not found: {meshPath}";
         darts.Add((id, material, mesh, true));
     }
@@ -297,7 +278,7 @@ try
         body.enabled = true;
     }
 
-    // Darts: a batch of the game's own, drawn with a temporary copy of the FleetStyle for another look.
+    // One hull batch, painted by owner just as in the live fleet layer.
     var dartsObject = Made(new GameObject("Darts") { hideFlags = HideFlags.DontSave });
     dartsObject.transform.SetParent(stage.transform, false);
     var dartRenderer = dartsObject.AddComponent<MeshRenderer>();
@@ -307,38 +288,14 @@ try
     var dartFilter = dartsObject.AddComponent<MeshFilter>();
     var dartBatch = new DartBatch(dartFilter, dartRenderer);
     Made(dartFilter.sharedMesh);
-    FleetStyle StyleFor(Material material, Mesh mesh)
+    void ShowDarts(Material material, Mesh mesh, IEnumerable<(Vector2 at, Faction owner)> placed)
     {
-        if (material == fleetStyle.DartMaterial && mesh == fleetStyle.DartMesh) return fleetStyle;
-        FleetStyle copy = Made(UnityEngine.Object.Instantiate(fleetStyle));
-        copy.hideFlags = HideFlags.DontSave;
-        // FleetStyle has no setters: these are its serialized field names, which SquadraAssetBuilder sets too.
-        var so = new SerializedObject(copy);
-        SerializedProperty materialProperty = so.FindProperty("dartMaterial");
-        SerializedProperty meshProperty = so.FindProperty("dartMesh");
-        if (materialProperty == null || meshProperty == null)
-            throw new InvalidOperationException("FleetStyle has no dartMaterial or dartMesh field; update this script.");
-        materialProperty.objectReferenceValue = material;
-        meshProperty.objectReferenceValue = mesh;
-        so.ApplyModifiedPropertiesWithoutUndo();
-        return copy;
-    }
-
-    // Null, with the reason logged, for a Dart look the game could not draw either.
-    FleetStyle DrawableStyle(string id, Material material, Mesh mesh)
-    {
-        FleetStyle style = StyleFor(material, mesh);
-        string problem = style.DartProblem();
-        if (problem == null) return style;
-        log.AppendLine($"dart-{id} not drawn: {problem}");
-        return null;
-    }
-
-    void ShowDarts(FleetStyle style, IEnumerable<(Vector2 at, Faction owner)> placed)
-    {
-        dartBatch.Begin(style);
+        if (!mesh.isReadable || mesh.vertexCount > FleetStyle.MostMeshVertices ||
+            !mesh.HasVertexAttribute(VertexAttribute.Normal) || !mesh.HasVertexAttribute(VertexAttribute.TexCoord0))
+            throw new InvalidOperationException($"Use a prepared battlefield relief for {material.name}.");
+        dartBatch.Begin(mesh, material);
         foreach (var (at, owner) in placed)
-            dartBatch.Add(at, 0f, style.DotSize, style.StationedTint(Palette.Of(owner))); // nose to the right
+            dartBatch.Add(at, 0f, fleetStyle.DartLength, Palette.Of(owner).linear);
         dartBatch.End();
     }
 
@@ -379,13 +336,11 @@ try
         // Dart: one Blue Dart, nose to the right, filling about half the picture.
         foreach (var (id, material, mesh, candidate) in darts.Where(d => d.candidate == ofCandidates))
         {
-            FleetStyle style = DrawableStyle(id, material, mesh);
-            if (style == null) continue;
-            ShowDarts(style, new[] { (middle, Faction.Blue) });
-            Save(Render(middle, style.DotSize, 256, 256), directory, $"dart-{id}.png", Mark(candidate));
+            ShowDarts(material, mesh, new[] { (middle, Faction.Blue) });
+            Save(Render(middle, fleetStyle.DartLength, 256, 256), directory, $"dart-{id}.png", Mark(candidate));
         }
 
-        ShowDarts(fleetStyle, Array.Empty<(Vector2, Faction)>());
+        dartBatch.Clear();
     }
 
     if (catalogPictures) CloseUps(catalogDir, false);
@@ -418,10 +373,8 @@ try
         var drawn = new List<string>();
         foreach (var (id, material, mesh, candidate) in darts)
         {
-            FleetStyle style = DrawableStyle(id, material, mesh);
-            if (style == null) continue;
-            float step = style.DotSize * 2.5f;
-            ShowDarts(style, new[]
+            float step = fleetStyle.DartLength * 1.25f;
+            ShowDarts(material, mesh, new[]
             {
                 (middle + new Vector2(0f, step), Faction.Blue),
                 (middle, Faction.Red),
@@ -431,7 +384,7 @@ try
             drawn.Add(id + Mark(candidate));
         }
 
-        ShowDarts(fleetStyle, Array.Empty<(Vector2, Faction)>());
+        dartBatch.Clear();
         if (dartCells.Count > 0) Save(Strip(dartCells), comparisonDir, "compare-dart.png", ": " + string.Join(", ", drawn));
 
         log.AppendLine($"Gameplay scale: {pixelsPerUnit:0.#} pixels per world unit.");

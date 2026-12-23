@@ -31,10 +31,10 @@ namespace Squadra
         {
             if (halfSize <= 0f || color.w <= 0f) return;
 
-            vertices.Add(new Vector3(center.x - halfSize, center.y - halfSize, 0f));
-            vertices.Add(new Vector3(center.x - halfSize, center.y + halfSize, 0f));
-            vertices.Add(new Vector3(center.x + halfSize, center.y + halfSize, 0f));
-            vertices.Add(new Vector3(center.x + halfSize, center.y - halfSize, 0f));
+            vertices.Add(new Vector3(center.x - halfSize, center.y - halfSize, DartPlanes.EffectDepth));
+            vertices.Add(new Vector3(center.x - halfSize, center.y + halfSize, DartPlanes.EffectDepth));
+            vertices.Add(new Vector3(center.x + halfSize, center.y + halfSize, DartPlanes.EffectDepth));
+            vertices.Add(new Vector3(center.x + halfSize, center.y - halfSize, DartPlanes.EffectDepth));
             uvs.Add(new Vector2(0f, 0f));
             uvs.Add(new Vector2(0f, 1f));
             uvs.Add(new Vector2(1f, 1f));

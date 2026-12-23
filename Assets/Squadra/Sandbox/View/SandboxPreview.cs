@@ -75,6 +75,7 @@ namespace Squadra
         SandboxDarts darts;
         Material shownBackdrop;
         string reportedProblems;
+        string reportedDartProblem;
 
         public WorldLooks Looks => looks;
         public OrderPreviewStyle OrderPreviewStyle => orderPreviewStyle;
@@ -192,7 +193,7 @@ namespace Squadra
         /// </summary>
         public void Redraw()
         {
-            if (Application.isPlaying || worldsRoot == null || orderPreviewStyle == null || fleetStyle == null) return;
+            if (Application.isPlaying || worldsRoot == null || orderPreviewStyle == null) return;
 
             // A player build enables the scene's objects outside any open scene. There is nothing to show
             // then, and nothing drawn here may change what is built: a run lays its moment down itself.
@@ -215,10 +216,17 @@ namespace Squadra
             if (views.Count > 0 && rig != null) rig.Frame(Battlefield.Frame(views), Battlefield.HudBands);
             ShowBackdrop();
 
+            string problem = fleetStyle != null ? fleetStyle.DartProblem() : "The Sandbox has no fleet style.";
+            if (problem != reportedDartProblem)
+            {
+                reportedDartProblem = problem;
+                if (problem != null) Debug.LogError("Squadra: " + problem, this);
+                Clear();
+            }
             if (!SameShape()) Rebuild();
 
             orderPreview.Draw(IndexOf(worlds, orderFrom), IndexOf(worlds, orderTo));
-            DrawDarts(match);
+            if (problem == null) DrawDarts(match);
         }
 
         void DrawDarts(Match match)
@@ -232,7 +240,7 @@ namespace Squadra
             {
                 Fleet fleet = match.Fleets[slot];
                 darts.Transit(slot, views[fleet.SourceId], views[fleet.TargetId], states[fleet.TargetId],
-                    fleet.Faction, fleet.Darts, fleet.Progress, fleet.Duration, display, fleetStyle);
+                    fleet, display, fleetStyle);
             }
 
             darts.End();

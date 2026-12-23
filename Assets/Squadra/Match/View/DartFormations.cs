@@ -10,10 +10,9 @@ namespace Squadra
     /// </summary>
     static class DartFormations
     {
-        const float GoldenAngle = 2.39996323f;
-        const float WidestFront = 2.3f; // radians of a world's circumference a formation may cover
-        const float LaneSlowdown = 0.075f; // radians per second each orbit lane turns slower than the one inside it
-        const float QuarterTurn = Mathf.PI * 0.5f;
+        const float Circle = 2f * Mathf.PI;
+        const float OrbitPitch = 0.32f;
+        const float MaxArc = 2.66f;
 
         /// <summary>How many Darts are drawn for the fleet stationed at a world, or for either side of a battle there.</summary>
         public static int StationedDots(int darts, DartDisplay display)
@@ -27,64 +26,107 @@ namespace Squadra
             return DotCount(darts, display.OneDotPerDartUpTo, display.MostTravellingDots);
         }
 
-        /// <summary>
-        /// Radians per second at which Dart number <paramref name="index"/> turns on its orbit. The innermost
-        /// of the three lanes turns at <paramref name="orbitSpeed"/>, each outer one a little slower, so with
-        /// a slow enough orbit an outer lane turns the other way.
-        /// </summary>
-        public static float LaneSpeed(int index, float orbitSpeed)
+        // The small formation fills three lanes. A large one passes at two heights in
+        // each of two bands. Unequal populations keep the passes from synchronizing.
+        public static void OrbitPlace(WorldView world, int index, int count, float time, float rotation,
+            FleetStyle style, out float angle, out float radius, out bool low)
         {
-            return orbitSpeed - (index % 3) * LaneSlowdown;
-        }
+            low = false;
+            if (count > 32)
+            {
+                int inner = Mathf.RoundToInt(count * 0.44f);
+                int ring = index < inner ? 0 : 1;
+                int total = ring == 0 ? inner : count - inner;
+                int upper = total / 2 + 1;
+                int slot = ring == 0 ? index : index - inner;
+                low = slot >= upper;
+                if (low) slot -= upper;
+                int n = low ? total - upper : upper;
+                radius = Mathf.Max(world.OrbitRadius - 0.14f + ring * style.LaneSpacing,
+                    upper * OrbitPitch / Circle) + (low ? -0.039f : 0.039f);
+                angle = (slot + 0.4f * ring) * Circle / n + 0.21f;
+                if (low) angle -= 0.074f / radius;
+                angle += rotation * (low ? 0.5f : 1f);
+                radius += 0.012f * Mathf.Sin(3f * angle + ring);
+                return;
+            }
 
-        /// <summary>
-        /// The place of Dart number <paramref name="index"/> on its orbit at a moment, turning at its
-        /// <see cref="LaneSpeed"/>. <paramref name="orbitShift"/> turns every lane on by as many radians: it
-        /// keeps the Darts where they are when the orbit speed changes, instead of where the new speed would
-        /// have put them by now.
-        /// </summary>
-        public static void OrbitPlace(WorldView world, int index, float time, float orbitSpeed, float orbitShift,
-            FleetStyle style, out float angle, out float radius)
-        {
+            float gap = style.LaneSpacing * (0.285f / 0.33f);
+            float first = world.OrbitRadius - 0.15f;
             int lane = index % 3;
-            int slot = index / 3;
-            angle = slot * GoldenAngle + lane * 2.1f + time * LaneSpeed(index, orbitSpeed) + orbitShift;
-            radius = world.OrbitRadius + (lane - 1) * style.LaneSpacing + 0.018f * Mathf.Sin(time * 1.3f + index * 1.7f);
+            int column = index / 3;
+            int columns = (count + 2 - lane) / 3;
+            radius = Mathf.Max(first, ((count + 2) / 3) * OrbitPitch / Circle) + lane * gap;
+            float step = Circle / columns;
+            angle = step * (column + lane * 0.35f + 0.11f) + 0.29f;
+            angle += 0.32f * Mathf.Max(0f, step - OrbitPitch / radius) * Mathf.Sin(column * 2.4f + lane * 3);
+            angle += rotation - time * lane * 0.075f;
+            radius += 0.012f * Mathf.Sin(column * 1.7f + lane);
         }
 
-        /// <summary>
-        /// The place of Dart number <paramref name="index"/> of <paramref name="count"/> in a battle
-        /// formation: rows on an arc centered on the front. The stationed side stands on the orbit and
-        /// inside it, the arriving side outside it, across the style's front gap: two fronts facing each
-        /// other on one side of the world.
-        /// </summary>
-        public static void FormationPlace(WorldView world, int index, int count, float frontAngle, bool stationed,
-            FleetStyle style, out float angle, out float radius)
-        {
-            int rows = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(count / 5f)), 1, stationed ? 3 : 4);
-            int row = index % rows;
-            int column = index / rows;
-            int columns = (count - row + rows - 1) / rows;
-
-            radius = stationed
-                ? world.OrbitRadius - row * style.RowSpacing
-                : world.OrbitRadius + style.FrontGap + row * style.RowSpacing;
-            // A large fleet at a small world closes up rather than wrapping around it.
-            float spacing = Mathf.Min(style.FrontSpacing / Mathf.Max(0.3f, radius), WidestFront / Mathf.Max(1, columns));
-            angle = frontAngle + (column - (columns - 1) * 0.5f + (row % 2) * 0.5f) * spacing;
-        }
-
-        /// <summary>
-        /// Which way Dart number <paramref name="index"/>, at <paramref name="angle"/> around its world, faces,
-        /// in radians: a stationed one the way its own lane turns, turned toward the enemy outside as it is
-        /// <paramref name="formed"/> (0 in orbit, 1 in formation); an arriving one toward the world it attacks.
-        /// </summary>
-        public static float Heading(float angle, int index, bool stationed, float formed, float orbitSpeed)
+        public static float Heading(float angle, int index, int count, bool stationed, float formed, float orbitSpeed)
         {
             if (!stationed) return angle + Mathf.PI;
+            float speed = count > 32 ? orbitSpeed : orbitSpeed - index % 3 * 0.075f;
+            return angle + (speed < 0f ? -1f : 1f) * (1f - formed) * (Mathf.PI * 0.5f);
+        }
 
-            float along = angle + (LaneSpeed(index, orbitSpeed) < 0f ? -QuarterTurn : QuarterTurn);
-            return along + Mathf.DeltaAngle(along * Mathf.Rad2Deg, angle * Mathf.Rad2Deg) * Mathf.Deg2Rad * formed;
+        static int Lower(int count) => count > 32 ? Mathf.RoundToInt(count * 0.47f) : 0;
+
+        static int Rows(int upper, float first, FleetStyle style)
+        {
+            int rows = Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(upper / 6f)));
+            while (rows * (first + (rows - 1) * style.RowSpacing * 0.5f) * MaxArc < upper * style.FrontSpacing)
+                rows++;
+            return rows;
+        }
+
+        // Both ranks measure from the same defending front. Longer arcs take more ships.
+        public static void FormationPlace(WorldView world, int index, int count, int defenders, float axis,
+            bool stationed, FleetStyle style, out float angle, out float radius, out bool low)
+        {
+            float first = world.BodyRadius + (defenders > 32 ? 0.28f : 0.20f);
+            float step = style.RowSpacing;
+            int rows = Rows(defenders - Lower(defenders), first, style);
+            first = Mathf.Max(first, world.OrbitRadius - (rows - 1) * step);
+            int lower = Lower(count);
+            int upper = count - lower;
+            if (!stationed)
+            {
+                first += (rows - 1) * step + style.FrontGap;
+                rows = Rows(upper, first, style);
+            }
+
+            low = index >= upper;
+            int column = low ? ((index - upper + 1) * upper - 1) / lower : index;
+            int left = upper;
+            for (int row = 0; ; row++)
+            {
+                radius = first + step * row;
+                int remaining = rows - row;
+                int n = remaining == 1 ? left : Mathf.RoundToInt(left * radius /
+                    (remaining * (radius + 0.5f * (remaining - 1) * step)));
+                if (column < n)
+                {
+                    angle = axis + (column - (n - 1) * 0.5f) * style.FrontSpacing / radius;
+                    if (low)
+                    {
+                        float offset = 0.088f + 0.022f * Mathf.Cos(column * 1.52f + row);
+                        radius += stationed ? -offset : offset;
+                        float slip = 0.089f + 0.021f * Mathf.Sin(column * 1.5f + row);
+                        angle += (row % 2 == 0 ? slip : -slip) / radius;
+                    }
+                    return;
+                }
+                left -= n;
+                column -= n;
+            }
+        }
+
+        public static float Clearance(Vector2 offset, bool orbit)
+        {
+            if (orbit) return offset.magnitude + 0.48f;
+            return Mathf.Abs(offset.x) < 0.95f ? -offset.y + 0.48f : 0f;
         }
 
         public static Vector2 Polar(float angle, float radius)

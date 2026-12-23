@@ -146,7 +146,7 @@ namespace Squadra
             if (resultRoot != null && resultRoot.activeSelf)
             {
                 Vector2 center = view.center;
-                scrim.transform.position = new Vector3(center.x, center.y, 0f);
+                scrim.transform.position = new Vector3(center.x, center.y, DartPlanes.LabelDepth);
                 scrim.transform.localScale = new Vector3(view.width + 3f, view.height + 3f, 1f);
 
                 if (Application.isPlaying && ResultVisible) ApplyScrim();
@@ -173,7 +173,7 @@ namespace Squadra
         {
             if (text == null) return;
 
-            text.transform.position = new Vector3(x, y, 0f);
+            text.transform.position = new Vector3(x, y, DartPlanes.LabelDepth);
             text.transform.localScale = new Vector3(scale, scale, 1f);
         }
     }

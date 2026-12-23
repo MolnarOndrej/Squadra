@@ -8,7 +8,7 @@ namespace Squadra
     /// <summary>
     /// One whole look of a Dart, self-contained, so a faction can later get a look of its own that behaves the
     /// same: the close-up model (shown one or a few at a time, lit by the scene, with <see cref="DartCloseUp"/>
-    /// on it), a slot for the battlefield model (filled in stage 3), the materials, the hull's paint for each
+    /// on it), the batched battlefield relief, the materials, the hull's paint for each
     /// owner's color, the engine's four states,
     /// how far and how fast it banks, the guns' charge glow, how its positioning thrusters fire, how its engine's flame
     /// surges as it is opened up and the exhaust's particles. Every look provides the same named mount
@@ -71,9 +71,10 @@ namespace Squadra
             + "toward the camera.")]
         [SerializeField] GameObject closeUpModel;
 
-        [Tooltip("The battlefield model, at most 256 vertices, drawn in batches by the thousand. Empty until stage 3 "
-            + "of the Dart look fills it.")]
+        [Tooltip("The battlefield model, at most 256 vertices, drawn in batches by the thousand.")]
         [SerializeField] Mesh battlefieldModel;
+        [SerializeField] Material battlefieldHull;
+        [SerializeField] Material battlefieldDrive;
 
         [Header("Materials")]
         [Tooltip("The hull and its parts, reading the baked maps; the owner's paint is laid on where the base map's "
@@ -346,6 +347,8 @@ namespace Squadra
         public GameObject CloseUpModel => closeUpModel;
 
         public Mesh BattlefieldModel => battlefieldModel;
+        public Material BattlefieldHull => battlefieldHull;
+        public Material BattlefieldDrive => battlefieldDrive;
 
         public Material Hull => hull;
 

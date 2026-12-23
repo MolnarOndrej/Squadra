@@ -16,39 +16,7 @@ DartDriveBatch Drive(GameObject plane)
 var upper = Drive(group);
 var under = Drive(lower);
 var origin = new Vector2(3.35f, 1.1f);
-// The overhead FBX has no side walls. Keep a section through the body and wings
-// behind the panels for the two edge-on views. Dimensions follow A_BODY and A_OUTLINE.
-var points = shape.vertices.ToList();
-var normals = shape.normals.ToList();
-var codes = shape.uv.ToList();
-var triangles = shape.triangles.ToList();
-void Section(Vector3 offset, Vector3 axis, Vector3 normal, (float x, float depth)[] stations)
-{
-    int start = points.Count;
-    foreach (var station in stations)
-    {
-        int k = points.Count;
-        points.Add(offset + station.x * axis);
-        points.Add(offset + station.x * axis - station.depth * Vector3.forward);
-        normals.Add((normal + Vector3.forward * .9f).normalized);
-        normals.Add((normal - Vector3.forward * .9f).normalized);
-        codes.Add(new Vector2(1f, 1f));
-        codes.Add(new Vector2(1f, 1f));
-        if (k > start) triangles.AddRange(new[] {k-2, k-1, k, k, k-1, k+1});
-    }
-}
-Section(Vector3.zero, Vector3.left, new Vector3(0, 1, .2f).normalized, new[]
-{
-    (-.46f, .075f), (-.33f, .12f), (.06f, .12f), (.30f, .075f), (.46f, .013f)
-});
-Section(Vector3.right * .44f, Vector3.up, new Vector3(-1, 0, .2f).normalized, new[]
-{
-    (-.30f, .012f), (-.08f, .035f), (-.045f, .12f), (.045f, .12f), (.08f, .035f), (.30f, .012f)
-});
-shape.SetVertices(points);
-shape.SetNormals(normals);
-shape.SetUVs(0, codes);
-shape.SetTriangles(triangles, 0);
+Squadra.EditorTools.BattlefieldRelief.AddSections(shape);
 var flight = look.Flight;
 DartTrip Plan(int id) => new DartTrip(default, new FlightState(new Point(18, 0), 0), 7,
     flight, id, look.HeatSeconds);
@@ -58,8 +26,8 @@ var red = Palette.Red.linear;
 var neutral = Palette.Neutral.linear;
 void Begin()
 {
-    batch.Begin(style);
-    lowerBatch.Begin(style);
+    batch.Begin(shape, finish);
+    lowerBatch.Begin(shape, finish);
     upper.Begin();
     under.Begin();
 }
@@ -102,7 +70,7 @@ void Shot(string name, float height, int w, int h)
 try
 {
     if (!sandbox) return "Play Sandbox first.";
-    oldBodies.enabled = oldEffects.enabled = false;
+    foreach (var r in live) r.enabled = false;
     foreach (var t in labels) t.enabled = false;
     var fleet = match.Fleets.Single(f => f.Darts == 40);
     var label = labels.Single(t => t.text == "40" && t.name.StartsWith("Fleet Label"));
@@ -198,7 +166,7 @@ finally
     Frame(initial.Center, initial.Height);
     foreach (var entry in anchors) entry.Key.transform.position = entry.Value;
     foreach (var t in labels) t.enabled = true;
-    oldBodies.enabled = oldEffects.enabled = true;
+    foreach (var r in live) r.enabled = true;
     cam.targetTexture = target;
     cam.transform.position = pos;
     cam.orthographicSize = size;
@@ -210,7 +178,6 @@ finally
     under.Dispose();
     lowerBatch.Dispose();
     batch.Dispose();
-    fields.Dispose();
-    foreach (var obj in new Object[] {group, style, shape, baseline, tex, lower, lowerStyle, dim}) Object.Destroy(obj);
+    foreach (var obj in new Object[] {group, shape, baseline, tex, lower, dim}) Object.Destroy(obj);
 }
 return result;

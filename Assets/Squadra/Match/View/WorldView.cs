@@ -36,6 +36,7 @@ namespace Squadra
         [SerializeField] TextMeshPro countLabel;
 
         // Given by Setup: the mission's or the sandbox's, never kept with the scene.
+        float countClearance;
         float bodyRadius = 1f; // world units
         RingStyle owner;
         RingStyle capture;
@@ -156,8 +157,16 @@ namespace Squadra
                 aura.transform.localScale = new Vector3(side, side, 1f);
             }
 
-            float labelY = -(OrbitRadius + 0.62f);
-            if (countLabel != null) countLabel.transform.localPosition = new Vector3(0f, labelY, 0f);
+            PlaceCount(countClearance);
+        }
+
+        // Keep counts in front of both opaque flight planes and below the formation.
+        internal void PlaceCount(float clearance)
+        {
+            countClearance = clearance;
+            if (countLabel != null)
+                countLabel.transform.localPosition = new Vector3(0f, -Mathf.Max(OrbitRadius + 0.62f, clearance),
+                    DartPlanes.LabelDepth);
         }
 
         // ------------------------------------------------------------------ rendering

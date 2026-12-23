@@ -17,9 +17,7 @@ if (sandbox && !sandbox.Paused)
 var worlds = sandbox ? sandbox.Worlds : mission.Worlds;
 var match = sandbox ? sandbox.Session.Match : mission.Match;
 var layer = Object.FindAnyObjectByType<FleetLayer>();
-var oldBodies = layer.transform.Find("Dart Bodies").GetComponent<MeshRenderer>();
-var oldEffects = layer.GetComponent<MeshRenderer>();
-var dots = oldBodies.GetComponent<MeshFilter>().sharedMesh;
+var live = layer.GetComponentsInChildren<MeshRenderer>().Where(r => r.enabled && (r.name.StartsWith("Dart ") || r.transform == layer.transform)).ToArray();
 var labels = Object.FindObjectsByType<TMPro.TextMeshPro>().Where(t => t.enabled && t.name.StartsWith("Fleet")).ToArray();
 var anchors = Object.FindObjectsByType<TMPro.TextMeshPro>().ToDictionary(t => t, t => t.transform.position);
 var cam = Camera.main;
@@ -51,8 +49,6 @@ int Count(int n, bool moving = false) => (int)counts.GetMethod(moving ? "Travell
 // Insert lighting setup
 group.name = "Formation review";
 shape.uv = litCodes;
-fields.FindProperty("dartMaterial").objectReferenceValue = finish;
-fields.ApplyModifiedPropertiesWithoutUndo();
 batch = new DartBatch(filter, renderer);
 var active = RenderTexture.active;
 var target = cam.targetTexture;
@@ -65,16 +61,10 @@ var lower = new GameObject("Lower flight plane");
 lower.transform.position = group.transform.position + Vector3.forward * .15f;
 var lowerFilter = lower.AddComponent<MeshFilter>();
 var lowerBatch = new DartBatch(lowerFilter, lower.AddComponent<MeshRenderer>());
-var lowerStyle = Object.Instantiate(style);
 var dim = new Material(finish);
 dim.SetFloat("_PaintLight", .32f * finish.GetFloat("_PaintLight"));
 dim.SetFloat("_Polish", .38f * finish.GetFloat("_Polish"));
 dim.SetColor("_Eye", .5f * finish.GetColor("_Eye"));
-using (var edit = new SerializedObject(lowerStyle))
-{
-    edit.FindProperty("dartMaterial").objectReferenceValue = dim;
-    edit.ApplyModifiedPropertiesWithoutUndo();
-}
 string layout = "";
 bool layered = false;
 bool independent = false;
@@ -339,8 +329,8 @@ void Swarm(Fleet fleet, Vector2 center, TMPro.TextMeshPro label)
 
 void Upload()
 {
-    batch.Begin(style);
-    lowerBatch.Begin(layout == "layers" ? lowerStyle : style);
+    batch.Begin(shape, finish);
+    lowerBatch.Begin(shape, layout == "layers" ? dim : finish);
     for (int i = 0; i < poses.Count; i++)
     {
         var pose = poses[i];
@@ -354,7 +344,7 @@ void Upload()
 
 void Draw(string name)
 {
-    Upload();
+    if (name != "control") Upload();
     if (layered)
         System.IO.File.WriteAllLines(dir + name + "-low.csv", beneath.Select(i => i.ToString()));
     // Save the projected geometry and label bounds for the clearance check.
@@ -432,18 +422,24 @@ try
     // Show fully settled rings even if the opening was paused on its first frame.
     for (int i = 0; i < worlds.Count; i++)
         worlds[i].Refresh(match.Nodes[i], 3, false, false);
-    oldBodies.enabled = false;
-    // The dot mesh is a quad. Read the actual centres and courses of the paused scene.
-    var v = dots.vertices;
-    var c = dots.colors;
-    for (int i = 0; i < v.Length; i += 4)
+    // Use the live integration as the control. Its two hulls have the prepared relief.
+    int vertices = AssetDatabase.LoadAssetAtPath<DartLook>(root + "Models/Dart/DartLook.asset").BattlefieldModel.vertexCount;
+    int actual = live.Where(r => r.name == "Dart Bodies").Sum(r => r.GetComponent<MeshFilter>().sharedMesh.vertexCount / vertices);
+    // The first and last stations of the longitudinal section sit at +/-0.46 on the
+    // centre line. Read them back for the control CSV without drawing over the live scene.
+    foreach (var hull in live.Where(r => r.name == "Dart Bodies"))
     {
-        Vector2 axis = v[i + 3] - v[i];
-        var faction = c[i].b > 1 ? Faction.Blue : c[i].r > 1 ? Faction.Red : Faction.Green;
-        Add((v[i] + v[i + 2]) / 2, Mathf.Atan2(axis.y, axis.x), faction);
+        var points = hull.GetComponent<MeshFilter>().sharedMesh.vertices;
+        for (int end = vertices; end <= points.Length; end += vertices)
+        {
+            Vector2 tail = points[end - 22];
+            Vector2 nose = points[end - 14];
+            Vector2 axis = nose - tail;
+            poses.Add(((tail + nose) * .5f, Mathf.Atan2(axis.y, axis.x), Color.white));
+        }
     }
     Views("control");
-    oldEffects.enabled = false;
+    foreach (var r in live) r.enabled = false;
     foreach (var sample in sandbox ? new[] { "", "layers", "light", "free" } : new[] { "" })
     {
         layout = sample;
@@ -477,7 +473,7 @@ try
                 targetWorld.Position - direction * (targetWorld.OrbitRadius + standoff), fleet.Progress);
             Swarm(fleet, swarmCenter, label);
         }
-        if (poses.Count * 4 != v.Length) throw new Exception("Control count changed");
+        if (poses.Count != actual) throw new Exception("Control count changed");
         foreach (int units in layered ? new[] { 24 } : new[] { 21, 24, 28 })
         {
             length = units * .01f;
@@ -527,7 +523,7 @@ finally
         entry.Key.transform.position = entry.Value;
         if (labels.Contains(entry.Key)) entry.Key.enabled = true;
     }
-    oldBodies.enabled = oldEffects.enabled = true;
+    foreach (var r in live) r.enabled = true;
     cam.targetTexture = target;
     cam.transform.position = pos;
     cam.orthographicSize = size;
@@ -537,7 +533,6 @@ finally
     lower.SetActive(false);
     lowerBatch.Dispose();
     batch.Dispose();
-    fields.Dispose();
-    foreach (var obj in new Object[] {group, style, shape, baseline, tex, lower, lowerStyle, dim}) Object.Destroy(obj);
+    foreach (var obj in new Object[] {group, shape, baseline, tex, lower, dim}) Object.Destroy(obj);
 }
 return result;
