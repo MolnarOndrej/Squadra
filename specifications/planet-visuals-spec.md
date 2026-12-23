@@ -38,6 +38,8 @@ The names below describe the concepts. Choose display names and unique stable ID
 
 ### Rendering and integration
 
+> **Note.** [Equatorial orbits](equatorial-orbits-spec.md) hides the owner ring until it gets a new look. A stronger aura shows the owner's color meanwhile.
+
 - Use broad surface or cloud patterns for recognition, with finer details at close range. The visual work may use generated or hand-authored textures, new or customized shaders and materials, procedural effects, or dedicated geometry where they improve a look. Choose the rendering approach per look and keep the results coherent with Squadra's lighting and battlefield presentation.
 - Treat the two planetary rings as part of their planet looks. Show the far side passing behind the globe and the near side crossing in front, with the ownership, selection, and capture indicators readable wherever they overlap. Rotate the dust with the globe at a fixed ring tilt. Use the same light direction for the ring shadow and the globe shading. Tune ring extent, opacity, and orientation against the labels and routes. Keep the planetary rings cosmetic.
 - Use the profile comparison to guide texture sizes, shader cost, geometry, and ring effects across the full lineup. Choose techniques that deliver the intended detail at gameplay scale and in close views within the available frame-time headroom.

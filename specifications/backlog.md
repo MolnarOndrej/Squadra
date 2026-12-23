@@ -131,16 +131,11 @@ Why: while the Dart's paint and lighting were tuned (step 2 of the [Dart's clean
 
 Play direct-travel maps before deciding whether fleets should have a maximum range or spend fuel on each launch. A range limit could make staging worlds matter again. Consumable fuel would let players trade a long flank now against the ability to reinforce later.
 
-## Equatorial orbits
+## Owner ring look
 
-Let parked Darts orbit along their world's equator instead of circling it flat on the map: a flattened ellipse matching the world's tilt, like its rings (`_RingRoll`, `_RingOpening`), with Darts passing in front of the globe and hidden behind it.
+Give the ring that shows a world's owner a new look, or replace it with something else that does its job.
 
-Why: the author prefers it to today's flat circling. It came up while settling what holds a parked Dart in its orbit in [Dart flight](dart-flight-spec.md), which answers that with gravity and keeps orbits flat; it was kept out of that specification because it reaches well beyond flight. Open questions for its specification:
-
-- **Flight:** trips leave and join an orbit out of the map's plane, so Darts pitch and move up and down on the RCS clusters' up and down ports, which Dart flight adds but leaves unused. Whether a Dart may roll for it, which Dart flight rules out for turns; and departures from behind the globe.
-- **Formations:** `DartFormations.OrbitPlace` and its three lanes: whether outer lanes turn slower as under gravity, and the lane that turns the other way round. Where battle fronts form, and in which plane survivors return to orbit.
-- **Drawing:** the battlefield uses the 2D renderer and a camera looking straight down, so in front of and behind the globe has to be drawn by order, for example in two passes, for Darts, dots and effects; and whether a fleet still reads with half of it hidden.
-- **Everything that shows orbits:** the Sandbox's orbit speed, the main menu's scenery, stage 3 of the Dart look, `README.md` and the visual catalog.
+Why: [Equatorial orbits](equatorial-orbits-spec.md) tilts the Darts' orbits, so the round ring no longer frames them. The author plans new visuals for it, and it is hidden until then, with a stronger aura showing the owner's color. In a [prototype](../Art/Darts/renders/battlefield/orbits/ownership.webp), today's ring laid in the tilted orbit, passing behind the globe with the Darts, tied the owner, the orbit and the fleet together and stayed clear at whole-map zoom. Open questions for its specification: whether it lies in the orbit or stays round, how it goes with planetary rings and with the capture and selection rings, what a neutral world shows, and whether the aura goes back to its former strength.
 
 ## Saved campaign progress
 
