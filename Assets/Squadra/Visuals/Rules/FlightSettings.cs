@@ -17,6 +17,11 @@ namespace Squadra.Visuals
 
         public double ArrivalSeconds => FlipSeconds + SettleSeconds;
 
+        /// <summary>
+        /// How long before its end a trip that glides in has braked. It has turned nose first well before the end.
+        /// </summary>
+        public double GlideSeconds => 1.6 * FlipSeconds;
+
         public FlightSettings(double acceleration = 12, double thrusterAcceleration = 2, double burnSeconds = 0.48,
             double turnSeconds = 1.15, double flipSeconds = 1, double coastShare = 0.7,
             double settleSeconds = 0.25, double settleDistance = 0.035, double stagger = 0.12)
