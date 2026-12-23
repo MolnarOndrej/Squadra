@@ -1,12 +1,15 @@
+using Squadra.Visuals;
 using UnityEngine;
+using Point = System.Numerics.Vector2;
 
 namespace Squadra
 {
     /// <summary>
     /// Where the Darts of a fleet belong around a world: how many are drawn for it, each one's place on
     /// its orbit and in a battle formation, and which way it faces there. Places are an angle and a
-    /// distance from the world, spaced as the shared <see cref="FleetStyle"/> says. Pure geometry; it
-    /// keeps nothing and draws nothing.
+    /// distance from the world, spaced as the shared <see cref="FleetStyle"/> says, and lie in the plane of
+    /// the world's <see cref="WorldOrbit"/>, which says where they are seen. Pure geometry; it keeps nothing
+    /// and draws nothing.
     /// </summary>
     static class DartFormations
     {
@@ -123,10 +126,31 @@ namespace Squadra
             }
         }
 
-        public static float Clearance(Vector2 offset, bool orbit)
+        /// <summary>Room for the count below a Dart: clear of its whole orbit, or of its place in a formation.</summary>
+        public static float Clearance(in WorldOrbit orbit, Vector2 place, float laid, bool orbiting)
         {
-            if (orbit) return offset.magnitude + 0.48f;
-            return Mathf.Abs(offset.x) < 0.95f ? -offset.y + 0.48f : 0f;
+            if (orbiting) return orbit.LowestReach(place.magnitude, laid) + 0.48f;
+            return Mathf.Abs(place.x) < 0.95f ? -place.y + 0.48f : 0f;
+        }
+
+        /// <summary>Where a place is seen, as an offset from its world, <paramref name="laid"/> into its orbit.</summary>
+        public static Vector2 Seen(in WorldOrbit orbit, Vector2 place, float laid)
+        {
+            Point seen = orbit.Seen(new Point(place.x, place.y), laid);
+            return new Vector2(seen.X, seen.Y);
+        }
+
+        /// <summary>The place seen at an offset from the world, the other way round.</summary>
+        public static Vector2 PlaceAt(in WorldOrbit orbit, Vector2 seen, float laid)
+        {
+            Point place = orbit.PlaceAt(new Point(seen.x, seen.y), laid);
+            return new Vector2(place.X, place.Y);
+        }
+
+        public static Quaternion Pose(in WorldOrbit orbit, float heading, float laid)
+        {
+            System.Numerics.Quaternion pose = orbit.Pose(heading, laid);
+            return new Quaternion(pose.X, pose.Y, pose.Z, pose.W);
         }
 
         public static Vector2 Polar(float angle, float radius)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Squadra.Simulation;
+using Squadra.Visuals;
 using TMPro;
 using UnityEngine;
 
@@ -64,6 +65,9 @@ namespace Squadra
 
         /// <summary>Radius of the ring the stationed fleet orbits on.</summary>
         public float OrbitRadius => bodyRadius + (style != null ? style.OrbitGap : 0f);
+
+        /// <summary>The plane the stationed fleet orbits in.</summary>
+        internal WorldOrbit Orbit { get; private set; } = new WorldOrbit(1f, 0f);
 
         public float PickRadius => OrbitRadius + 0.3f;
         public Vector2 Position => transform.position;

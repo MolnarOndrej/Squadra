@@ -1,4 +1,5 @@
 using Squadra.Simulation;
+using Squadra.Visuals;
 using TMPro;
 using UnityEngine;
 
@@ -50,6 +51,8 @@ namespace Squadra
         {
             int defenders = DartFormations.StationedDots(state.Darts, display);
             float clearance = 0f;
+            WorldOrbit orbit = world.Orbit;
+            float laid = state.Fighting ? 0f : 1f;
             for (int side = 0; side < (state.Fighting ? 2 : 1); side++)
             {
                 bool stationed = side == 0;
@@ -64,11 +67,12 @@ namespace Squadra
                             out angle, out radius, out low);
                     else
                         DartFormations.OrbitPlace(world, i, count, 0f, 0f, style, out angle, out radius, out low);
-                    Vector2 offset = DartFormations.Polar(angle, radius);
-                    clearance = Mathf.Max(clearance, DartFormations.Clearance(offset, !state.Fighting));
-                    float heading = DartFormations.Heading(angle, i, count, stationed, state.Fighting ? 1f : 0f,
-                        display.OrbitSpeed);
-                    bodies.Add(world.Position + offset, heading, style.DartLength, paint, low);
+                    Vector2 place = DartFormations.Polar(angle, radius);
+                    clearance = Mathf.Max(clearance, DartFormations.Clearance(orbit, place, laid, !state.Fighting));
+                    float heading = orbit.Heading(DartFormations.Heading(angle, i, count, stationed,
+                        state.Fighting ? 1f : 0f, display.OrbitSpeed), laid);
+                    bodies.Add(world.Position + DartFormations.Seen(orbit, place, laid),
+                        DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low, default, 0f);
                 }
             }
             world.PlaceCount(clearance);

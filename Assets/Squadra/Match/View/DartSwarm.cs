@@ -15,6 +15,7 @@ namespace Squadra
             public float Angle;
             public float Radius;
             public float Speed;
+            public float Laid;
             public float Heading;
             public float Roll;
             public float Heat;
@@ -24,6 +25,7 @@ namespace Squadra
 
         readonly Departure[] departures;
         readonly Vector2 center;
+        readonly WorldOrbit orbit;
         readonly double gatherShare;
         readonly float gatherSeconds;
         readonly float cooling;
@@ -69,6 +71,7 @@ namespace Squadra
             if (launching)
             {
                 center = source.Position;
+                orbit = source.Orbit;
                 departures = new Departure[count];
                 cooling = style.Look.HeatSeconds;
             }
@@ -109,14 +112,16 @@ namespace Squadra
 
         public Vector2 Slot(int index) => origin + offsets[index] - center;
 
-        public void Depart(int i, Vector2 position, float speed, float heading, float roll, float heat, float size, bool low)
+        public void Depart(int i, Vector2 position, float laid, float speed, float heading, float roll, float heat,
+            float size, bool low)
         {
-            Vector2 offset = position - center;
+            Vector2 offset = DartFormations.PlaceAt(orbit, position - center, laid);
             departures[i] = new Departure
             {
                 Angle = Mathf.Atan2(offset.y, offset.x),
                 Radius = offset.magnitude,
                 Speed = speed,
+                Laid = laid,
                 Heading = heading,
                 Roll = roll,
                 Heat = heat,
@@ -215,7 +220,8 @@ namespace Squadra
                 float angle = from.Angle + from.Speed * carry + turn * Mathf.Deg2Rad * t;
                 // Clear the limb before moving out to the leading ranks.
                 float outward = Mathf.Lerp(t, t * t, Mathf.Abs(turn) / 180f);
-                return center + DartFormations.Polar(angle, Mathf.Lerp(from.Radius, slot.magnitude, outward));
+                Vector2 place = DartFormations.Polar(angle, Mathf.Lerp(from.Radius, slot.magnitude, outward));
+                return center + DartFormations.Seen(orbit, place, from.Laid * (1f - t));
             }
             Point p = samples[index].State.Position;
             return origin + offsets[index] + Direction * p.X;
@@ -241,7 +247,7 @@ namespace Squadra
                     Departure from = departures[i];
                     float t = Mathf.SmoothStep(0f, 1f, gathering);
                     float heading = Mathf.LerpAngle(from.Heading * Mathf.Rad2Deg, headingDegrees, t);
-                    Quaternion pose = Quaternion.AngleAxis(heading, Vector3.forward)
+                    Quaternion pose = DartFormations.Pose(orbit, heading * Mathf.Deg2Rad, from.Laid * (1f - t))
                         * Quaternion.AngleAxis(from.Roll * (1f - t), Vector3.right);
                     bodies.Add(Position(i), pose, style.DartLength * Mathf.Lerp(from.Size, 1f, t),
                         paint, t < 0.5f ? from.Low : Lower(i), default, Heat(i));
