@@ -355,6 +355,15 @@ The first play test found that parked Darts jumped along the orbit, some of them
 - `OrbitPace` takes a Dart to its place at between 0.4 and 1.15 times the orbit's speed. One that has just come in may hurry.
 - `DartDeparture` carries a Dart out of its orbit: it glides on along it, banks round to the course, and closes in on its place in the formation during the flight. Short trips keep the main drive by halving the time of their half-turns at most. A thruster hop is left for trips under about two seconds.
 
+The second play test found that fleets braked too late and then hung in front of the world while they turned round. The main drive used to stop a Dart 1.25 seconds before its arrival, at its last place in the formation. From there it was handed to its new place at rest, and rushed to it.
+
+- `DartTrip` can end in a glide. Fleets brake down to 0.8 of their mean speed 1.6 seconds before they arrive, later on short trips, and turn nose first during the first five eighths of that. Showcase still brakes to a stop.
+- `DartCarry` takes a Dart from one motion over to another. What it was off by, in place and speed, fades away along one smooth curve.
+- Against defenders, `DartSwarm` gives every Dart a place in the attackers' front when the glide begins. It slows down all the way there and stands in it, facing the enemy, as the battle starts.
+- Landing, a Dart keeps its speed. `FleetLayer` curves it into its lane with its nose along the curve, and it hurries round to its place only once it is in the lane.
+
+In the review runs, a fleet of 24 stood still for the last 1.2 seconds before a battle and then changed its speed by up to 113 units/s². Now it keeps moving until it is in its front, and no Dart changes speed by more than 3 units/s² on the way in. Around a landing the sharpest change fell from 39 to 14 units/s². Reinforcements still jostle the ranks they join.
+
 `DartNudge` is the push and catch of the thrusters, shared by the sidestep in battle and the small corrections in orbit.
 
 Darts beyond their world have their own pair of hull and drive batches at each height. The globe surfaces write no depth, so an invisible disc per globe (`GlobeMask`) hides those Darts up to the globe's edge while they still show over its rings. An asteroid has no round edge. Its surface is drawn after the far Darts instead, so its real outline hides them.
@@ -376,6 +385,6 @@ The checks ran in a headless editor on the same machine as the earlier packages,
 | Orbit | 1,000 | 0.51 / 0.56 | 0.82 / 0.94 |
 | Orbit | 2,000 | 0.97 / 1.09 | 1.58 / 1.73 |
 
-After the first play test, with places in the lanes and corrections, the same run gave 0.24 / 0.35 ms for 100 Darts in orbit, 0.96 / 1.20 for 500, 1.69 / 1.93 for 1,000 and 3.13 / 3.72 for 2,000. Managed bytes stayed at zero.
+After the first play test, with places in the lanes and corrections, the same run gave 0.24 / 0.35 ms for 100 Darts in orbit, 0.96 / 1.20 for 500, 1.69 / 1.93 for 1,000 and 3.13 / 3.72 for 2,000. Managed bytes stayed at zero. The changes after the second play test left these within 0.1 ms. The median for 2,000 Darts in flight rose from 2.57 to 3.26 ms.
 
 Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card took 2.29 ms before and 3.36 ms after with 2,000 Darts in orbit, and 1.52 and 2.04 ms with 1,000. Frame times in the Game view were not measured again.
