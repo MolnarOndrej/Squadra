@@ -34,6 +34,7 @@ A string returned by `script eval` goes to stdout. Keep stderr separate for CLI 
 
 `unity command console status --format json` includes both the captured counts and, once seeded, `groundTruth` from the Editor. The capture can retain entries that the visible Console has cleared. Use `console get --level warn` to inspect messages. See [Modal dialogs](#modal-dialogs) if a command reports a blocked editor.
 
+- **A completed profiling script can coincide with two Pipeline Console errors.** On Windows, a failed response to `GET /api/commands` was followed by “This operation cannot be performed after the response has been submitted” in `BasePipelineServer`. Check the stack and command result before repeating a long run. Both the script’s return value and the expected 720 timing rows were present during the Dart hull comparison. Seen 2026-12-23.
 - **A synchronous Edit Mode run can return before the Test Runner restores the scene.** Starting Play Mode immediately can interrupt `RestoreSceneSetupTask` with "This cannot be used during play mode" and leave an empty scene. Before starting Play Mode, check that `SceneManager.GetActiveScene().path` has returned to the original path and the expected root objects are present. If interrupted, stop Play Mode, reopen the original scene and rerun the tests.
   Intermittent. Seen 2026-12-22 on Windows after a full run.
 - **Only a `.cs` file is accepted.**

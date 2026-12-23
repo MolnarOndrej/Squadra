@@ -230,3 +230,61 @@ The 40-Dart travelling fleet uses the Package 03 positions with 20 visible Darts
 `FleetStyle` selects the shared Dart look. `BattlefieldRelief` prepares `Models/Dart/Battlefield.asset` from the read-only FBX using the same lighting normals and two sections as the review. To rebuild after changing the export, remove only the prepared mesh and run **Squadra > Rebuild Mission Scene**. The assigned materials are the reviewed `BattlefieldDart.mat` and `DartDrive.mat` in `Materials/Darts/Work`. Each height uses one opaque hull batch and one transparent drive batch across all owners. Shots and sparks stay on the fleet layer.
 
 Open Sandbox at 1920 × 1080. Run `unity command script eval -- --file Art/Darts/ReviewIntegration.cs` in Edit Mode for the preview and again in Play Mode. If it pauses the opening layout, run it again after a frame. Exit Play Mode, open Mission and run it just after starting play. The script renders the actual scene camera at map scale, 10 and 3.5 units high into `Temp/DartIntegration`. It checks the number of hull and drive meshes and their submeshes, and reports calling-thread managed bytes for 320 warmed paused fleet ticks. Planning, growth, camera rendering and capture are outside that measurement. The earlier formation comparison now takes the live scene as its control.
+
+### Package 08 · Battlefield stress tests
+
+At commit `0b97383`, two simultaneous battles held 500 visible Darts near 60 frames per second in the editor. At 1,000 they exceeded the 16.67 ms frame budget. At 2,000 the main thread spent most of the frame in `FleetLayer.Tick`. Rebuilding hulls was expensive even in orbit. Combat added two searches over pairs of Darts and, when the visible count changed, the cost of assigning new slots.
+
+#### Repeat the run
+
+Play the four-world Sandbox at 1920 × 1080. Run these commands in order in the same Play session, then exit play even if a check fails. The scripts take over the play copy, hide UI Toolkit, reposition the worlds, and replace the Sandbox update with a fixed 1/60 s step per rendered frame. The stress match has no sound layer or production. The display overrides affect just this run. Normal missions still draw at most 64 per side or travelling fleet.
+
+```powershell
+unity command script eval -- --file Art/Darts/ReviewStress.cs --timeout 200
+unity command script eval -- --file Art/Darts/ReviewCombatCosts.cs --timeout 120
+unity command script eval -- --file Art/Darts/CompareHulls.cs --timeout 120
+```
+
+[ReviewStress.cs](ReviewStress.cs) writes `system.txt`, `frames.csv` and game captures under `Recordings/DartStress/`. Each case warms for 48 frames and records 120. Four worlds share the orbit load. Two equal fleets fly opposite courses on separate routes. Two equal battles have four sides, each capped at a quarter of the target and starting with three times that many real Darts. Casualties, shots and sparks continue while the visible total stays fixed. The loss and repeat cases start one-to-one and fall to 60% of their starting size over two seconds. Only those cases hold the simulation clock during warm-up.
+
+#### Editor results
+
+Unity 7000.0.0b2 on an i5-14600KF and RTX 4080 SUPER, Direct3D 11, 8× AA, vSync 1, 60 fps target. Times in milliseconds. Main thread, GPU and frame columns use Unity frame timings. Tick measures just `FleetLayer.Tick` with a stopwatch. Columns overlap. Unity returns delayed frame timings, so compare distributions within each case. The GPU median excludes 98 zero readings across the 2,400 samples. The frame columns give the median and 95th percentile. These are editor measurements, sensitive to machine load. An earlier run of the 2,000-Dart battles took 53.75 ms per frame at the median.
+
+| Case | Visible | Main median | GPU median | Tick median | Frame median | Frame p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Orbit | 100 | 2.42 | 3.21 | 0.87 | 16.70 | 17.05 |
+| Orbit | 500 | 5.94 | 4.46 | 4.19 | 16.66 | 16.98 |
+| Orbit | 1,000 | 10.54 | 4.78 | 8.62 | 16.70 | 17.40 |
+| Orbit | 2,000 | 19.87 | 6.11 | 17.90 | 21.40 | 22.10 |
+| Flight | 100 | 2.73 | 4.89 | 1.18 | 16.67 | 17.08 |
+| Flight | 500 | 7.76 | 4.88 | 5.96 | 16.68 | 17.21 |
+| Flight | 1,000 | 13.89 | 4.98 | 11.89 | 16.77 | 17.66 |
+| Flight | 2,000 | 26.10 | 7.16 | 24.09 | 27.66 | 32.27 |
+| Two battles | 100 | 2.86 | 1.39 | 1.19 | 16.68 | 17.10 |
+| Two battles | 500 | 8.51 | 4.01 | 6.48 | 16.68 | 17.05 |
+| Two battles | 1,000 | 17.14 | 5.17 | 15.02 | 18.71 | 19.24 |
+| Two battles | 2,000 | 41.05 | 10.97 | 38.71 | 42.65 | 43.55 |
+| Losses | 100 → 60 | 2.60 | 1.30 | 1.01 | 16.66 | 17.25 |
+| Losses | 500 → 300 | 8.17 | 3.59 | 6.18 | 16.66 | 22.54 |
+| Losses | 1,000 → 600 | 24.04 | 5.99 | 21.75 | 26.61 | 33.66 |
+| Losses | 2,000 → 1,200 | 52.19 | 11.75 | 49.73 | 54.05 | 73.87 |
+
+Every sampled hull count matched, including the first 2,000-Dart loss step which immediately removed four Darts. Both meshes had the expected index counts and the framing checks found no clipped hull vertices. Ships can still occlude one another. The prepared relief uses 216 vertices and 474 indices. A single height accepted 2,427 complete hulls, 524,232 vertices and 1,150,398 indices with maximum index 524,231. With a 524,288 vertex cap, body 2,428 on that height would be refused along with its drive.
+
+Calling-thread managed allocations inside `Match.Advance` (including casualty callbacks) and `FleetLayer.Tick` were zero throughout orbit and fixed-count combat. At 500, 1,000 and 2,000 in flight, drive buffers grew by allocating 1,024,480, 1,228,992 and 2,457,792 bytes respectively across the measured windows. The biggest individual tick allocated 1,638,496 bytes at 8,000 drive quads. At 500 and 1,000 with visible losses, sparks and dot buffers grew by 108,664 and 217,208 bytes across both calls. Replaying flight and losses at retained capacity gave zero bytes, with matching drive quad counts and matching loss, shot and spark counts. Setup, planning, world refresh, rendering outside the tick, captures and the test harness are outside the allocation probes. To repeat the warm flight check after the hull comparison, run a scratch copy of `ReviewStress.cs` in the same session with the `!sandbox.enabled` guard omitted, only `"flight"` in the mode list and output under `Recordings/DartStress/Warm/`.
+
+#### Where the time goes
+
+[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of aiming and separation on all four sides. It replays the last side’s actual rank inputs and checks the same slot permutation. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
+
+| Visible | Aim, all | Separate, all | Assign, one side | Batch CPU | Instanced CPU | Whole GPU, batch / instanced |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.045 | 0.014 | 0.059 | 0.788 | 0.032 | 0.94 / 1.81 |
+| 500 | 0.749 | 0.313 | 1.397 | 4.058 | 0.095 | 3.37 / 4.07 |
+| 1,000 | 2.810 | 1.204 | 3.416 | 8.544 | 0.171 | 4.91 / 4.84 |
+| 2,000 | 11.130 | 4.845 | 7.658 | 17.153 | 0.323 | 1.74 / 2.45 |
+
+Both hull paths allocated zero bytes after warm-up. At 2,000 the paired 1080p captures differed at five pixels by at most one RGB level. GPU time varied between runs. The reliable advantage was CPU submission. This experiment covers fixed combat poses only. A production change would also need to preserve the mirrored underside through pitch, live effects, preview rendering and hardware fallback.
+
+Instancing alone would still leave substantial combat work. Doubling a side quadruples the pairs examined for aim and separation. Rank assignment checks at most 95 later slots per Dart for up to four passes, but one loss can trigger both sides. Prioritize narrowing candidate searches while retaining closest-forward selection, tie order and the order of separation pushes. Measure re-ranking on casualty frames separately. Keep the approved model, display counts and simulation intact.
