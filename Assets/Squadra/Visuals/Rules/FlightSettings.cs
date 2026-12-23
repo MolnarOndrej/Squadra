@@ -34,6 +34,14 @@ namespace Squadra.Visuals
             Stagger = stagger;
         }
 
+        /// <summary>The same flight with longer or shorter burns.</summary>
+        public FlightSettings WithBurn(double seconds) => new FlightSettings(Acceleration, ThrusterAcceleration, seconds,
+            TurnSeconds, FlipSeconds, CoastShare, SettleSeconds, SettleDistance, Stagger);
+
+        /// <summary>The same flight with quicker half-turns, at this share of their time.</summary>
+        public FlightSettings Hurried(double share) => new FlightSettings(Acceleration, ThrusterAcceleration, BurnSeconds,
+            TurnSeconds, share * FlipSeconds, CoastShare, share * SettleSeconds, SettleDistance, Stagger);
+
         static double Positive(double value)
         {
             if (!(value > 0 && value < double.PositiveInfinity)) throw new ArgumentOutOfRangeException(nameof(value));

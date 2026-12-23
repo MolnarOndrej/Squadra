@@ -208,5 +208,19 @@ namespace Squadra.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new WorldOrbit(opening, lean));
         }
+
+        // A hull's top is its -Z side, as the view looks along +Z.
+        [Test]
+        public void A_push_through_the_top_moves_a_Dart_up_the_map()
+        {
+            foreach (WorldOrbit orbit in Tilted)
+            {
+                Vector2 rise = orbit.Rise(1f);
+                Vector3 top = Vector3.Transform(-Vector3.UnitZ, orbit.Pose(orbit.Lean, 1f));
+                Assert.That(Vector2.Dot(Vector2.Normalize(rise), Vector2.Normalize(new Vector2(top.X, top.Y))), Is.EqualTo(1f).Within(Near));
+                Assert.That(orbit.Rise(0f).Length(), Is.Zero);
+            }
+            Assert.That(Aureole.Rise(1f).Length(), Is.EqualTo(MathF.Sqrt(1f - 0.4f * 0.4f)).Within(Near));
+        }
     }
 }

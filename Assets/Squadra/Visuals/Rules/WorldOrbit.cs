@@ -84,6 +84,16 @@ namespace Squadra.Visuals
                 * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, inHull);
         }
 
+        /// <summary>
+        /// How a move of length 1 straight out of the plane is seen on the map, for one to the side a hull's top
+        /// points to: away from the orbit's long axis, upwards.
+        /// </summary>
+        public Vector2 Rise(float laid)
+        {
+            float open = Opening(laid);
+            return new Vector2(-sin, cos) * MathF.Sqrt(MathF.Max(0f, 1f - open * open));
+        }
+
         /// <summary>How far below the world an orbit of a radius reaches on the map.</summary>
         public float LowestReach(float radius, float laid)
         {

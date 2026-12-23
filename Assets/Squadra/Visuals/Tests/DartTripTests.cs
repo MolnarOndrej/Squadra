@@ -240,5 +240,28 @@ namespace Squadra.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new FlightSettings(coastShare: value));
             Assert.Throws<ArgumentOutOfRangeException>(() => new FlightSettings(stagger: value));
         }
+
+        [Test]
+        public void Longer_burns_and_quicker_turns_change_nothing_else_about_the_flight()
+        {
+            var settings = new FlightSettings(9, 3, 0.5, 1.2, 1.1, 0.6, 0.3, 0.04, 0.2);
+            Same(new FlightSettings(9, 3, 1.4, 1.2, 1.1, 0.6, 0.3, 0.04, 0.2), settings.WithBurn(1.4));
+            Same(new FlightSettings(9, 3, 0.5, 1.2, 0.55, 0.6, 0.15, 0.04, 0.2), settings.Hurried(0.5));
+        }
+
+        static void Same(FlightSettings expected, FlightSettings actual)
+        {
+            foreach (System.Reflection.FieldInfo field in typeof(FlightSettings).GetFields())
+                Assert.AreEqual(field.GetValue(expected), field.GetValue(actual), field.Name);
+        }
+
+        [TestCase(3.6f, 1.8)]
+        [TestCase(4.6f, 2.2)]
+        public void Quicker_turns_leave_a_short_trip_time_for_the_main_drive(float distance, double seconds)
+        {
+            var end = new FlightState(new Vector2(distance, 0), 0);
+            Assert.IsTrue(new DartTrip(default, end, seconds, Settings).IsHop);
+            Assert.IsFalse(new DartTrip(default, end, seconds, Settings.Hurried(0.5)).IsHop);
+        }
     }
 }
