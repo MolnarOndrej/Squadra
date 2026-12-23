@@ -58,6 +58,7 @@ namespace Squadra
             public float RadiusSpeed;
             public float Heading;     // the way it faces, in radians
             public float HeadingSpeed;
+            public float Wanted;
             public float Shown;       // 1 is fully drawn; below zero it has yet to appear
             public float Phase;
             public float Restless;    // how much of the battle movement this dot takes part in
@@ -105,6 +106,7 @@ namespace Squadra
         readonly Stack<TextMeshPro> labelPool = new Stack<TextMeshPro>();
         readonly Stack<Dot> dotPool = new Stack<Dot>();
         readonly DartRanks ranks = new DartRanks();
+        readonly DartContacts contacts = new DartContacts();
         readonly DartEffects effects = new DartEffects();
 
         DotBatch batch;
@@ -160,6 +162,8 @@ namespace Squadra
             }
 
             reportedProblem = null;
+            ranks.Prepare();
+            contacts.Prepare();
             match = boundMatch;
             worlds = boundWorlds;
             display = dartDisplay ?? DartDisplay.Default;
@@ -265,6 +269,8 @@ namespace Squadra
 
         void OnDestroy()
         {
+            ranks.Dispose();
+            contacts.Dispose();
             batch?.Dispose();
             bodies?.Dispose();
         }
@@ -699,6 +705,8 @@ namespace Squadra
             float settle = settleSeconds;
             if (garrison.Formed)
                 settle *= enemies.Count == 0 ? 1.35f : 0.65f;
+            bool aim = deltaTime > 0f && enemies.Count > 0;
+            bool separate = deltaTime > 0f && (garrison.Formed || garrison.Returning > 0f);
             float decay = Mathf.Exp(-10f * deltaTime);
             for (int i = 0; i < dots.Count; i++)
             {
@@ -725,65 +733,45 @@ namespace Squadra
                     Sidestep(dot, center, time, stationed, garrison.Engaged);
                     dot.Separation *= decay;
                     dot.Position += dot.Separation;
-                    if (dot.InRank > 0f && enemies.Count > 0)
-                        heading = Aim(dot, enemies, heading);
-                    dot.Heading = Mathf.SmoothDampAngle(dot.Heading * Mathf.Rad2Deg, heading * Mathf.Rad2Deg,
-                        ref dot.HeadingSpeed, settle, Mathf.Infinity, deltaTime) * Mathf.Deg2Rad;
+                    dot.Wanted = heading;
+                    if (aim || separate)
+                    {
+                        Vector2 forward = aim && dot.InRank > 0f ? DartFormations.Polar(heading, 1f) : default;
+                        contacts.Set(i, dot.Position, dot.Separation, dot.Low, forward);
+                    }
                     dot.Shown = Mathf.MoveTowards(dot.Shown, 1f, deltaTime * 7f);
                 }
             }
 
-            if (deltaTime > 0f && (garrison.Formed || garrison.Returning > 0f))
-                Separate(dots, deltaTime);
-            foreach (Dot dot in dots)
+            // As before, defenders aim at the previous attackers, attackers at the updated
+            // defenders. No ship sees its own side's separation until it has aimed.
+            if (aim)
             {
+                for (int i = 0; i < enemies.Count; i++) contacts.Enemy(i, enemies[i].Position);
+                contacts.Aim(dots.Count, enemies.Count);
+            }
+            if (separate) contacts.Separate(dots.Count, style.DartLength, deltaTime);
+            for (int i = 0; i < dots.Count; i++)
+            {
+                Dot dot = dots[i];
+                if (deltaTime > 0f)
+                {
+                    float heading = dot.Wanted;
+                    if (aim && dot.InRank > 0f) heading = Aim(dot, contacts.Direction(i), heading);
+                    dot.Heading = Mathf.SmoothDampAngle(dot.Heading * Mathf.Rad2Deg, heading * Mathf.Rad2Deg,
+                        ref dot.HeadingSpeed, settle, Mathf.Infinity, deltaTime) * Mathf.Deg2Rad;
+                    if (separate) contacts.Read(i, out dot.Position, out dot.Separation);
+                }
                 garrison.Clearance = Mathf.Max(garrison.Clearance,
                     DartFormations.Clearance(dot.Position - center, gathered < 1f));
                 DrawBody(dot, deltaTime, color);
             }
         }
 
-        // A temporary lateral allowance while crossing ranks. Let two heights pass
-        // closer than two hulls on one plane. Keep the offset out of the slot planner.
-        void Separate(List<Dot> dots, float deltaTime)
+        // Stay nose-on during the lateral part of a dodge.
+        static float Aim(Dot dot, Vector2 aim, float heading)
         {
-            float share = 0.5f * (1f - Mathf.Exp(-60f * deltaTime));
-            for (int i = 0; i < dots.Count; i++)
-            {
-                Dot a = dots[i];
-                for (int j = 0; j < i; j++)
-                {
-                    Dot b = dots[j];
-                    Vector2 apart = a.Position - b.Position;
-                    float gap = style.DartLength * (a.Low == b.Low ? 0.90f : 0.51f);
-                    if (apart.sqrMagnitude >= gap * gap) continue;
-                    float distance = apart.magnitude;
-                    Vector2 axis = distance > 0.0001f ? apart / distance : Vector2.up;
-                    Vector2 shift = axis * ((gap - distance) * share);
-                    a.Position += shift;
-                    a.Separation += shift;
-                    b.Position -= shift;
-                    b.Separation -= shift;
-                }
-            }
-        }
-
-        // Follow the closest opposing ship without swinging round to chase a reinforcement
-        // passing behind the line. Stay nose-on during the lateral part of a dodge.
-        static float Aim(Dot dot, List<Dot> enemies, float heading)
-        {
-            float best = float.PositiveInfinity;
-            Vector2 aim = default;
-            Vector2 forward = DartFormations.Polar(heading, 1f);
-            for (int i = 0; i < enemies.Count; i++)
-            {
-                Vector2 delta = enemies[i].Position - dot.Position;
-                float distance = delta.sqrMagnitude;
-                if (distance >= best || Vector2.Dot(forward, delta) <= 0f) continue;
-                best = distance;
-                aim = delta;
-            }
-            if (float.IsPositiveInfinity(best)) return heading;
+            if (aim.x == 0f && aim.y == 0f) return heading;
             float turn = Mathf.DeltaAngle(heading * Mathf.Rad2Deg, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg);
             return heading + Mathf.Clamp(turn, -45f, 45f) * Mathf.Deg2Rad * dot.InRank;
         }

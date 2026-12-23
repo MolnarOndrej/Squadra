@@ -1,3 +1,6 @@
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace Squadra
@@ -19,9 +22,28 @@ namespace Squadra
             }
         }
 
-        readonly Place[] starts = new Place[DartDisplay.MostDotsAllowed];
-        readonly Place[] targets = new Place[DartDisplay.MostDotsAllowed];
-        readonly int[] slots = new int[DartDisplay.MostDotsAllowed];
+        NativeArray<Place> starts;
+        NativeArray<Place> targets;
+        NativeArray<int> slots;
+        NativeArray<float> costs;
+
+        public void Prepare()
+        {
+            if (slots.IsCreated) return;
+            starts = new NativeArray<Place>(DartDisplay.MostDotsAllowed, Allocator.Persistent);
+            targets = new NativeArray<Place>(DartDisplay.MostDotsAllowed, Allocator.Persistent);
+            slots = new NativeArray<int>(DartDisplay.MostDotsAllowed, Allocator.Persistent);
+            costs = new NativeArray<float>(DartDisplay.MostDotsAllowed, Allocator.Persistent);
+        }
+
+        public void Dispose()
+        {
+            if (!slots.IsCreated) return;
+            starts.Dispose();
+            targets.Dispose();
+            slots.Dispose();
+            costs.Dispose();
+        }
 
         public void Start(int i, float angle, float radius, bool low)
         {
@@ -40,25 +62,51 @@ namespace Squadra
         // change of layout, never in response to a sidestep. Bound work for Sandbox overrides.
         public void Assign(int count)
         {
-            int reach = Mathf.Min(count, 96);
-            for (int pass = 0; pass < 4; pass++)
+            new Exchanges { Starts = starts, Targets = targets, Slots = slots, Costs = costs, Count = count }.Run();
+        }
+
+        // Each swap changes just two costs. Keep their exact float values and the original
+        // traversal order so a tie never changes which ship takes the next place.
+        [BurstCompile(FloatMode = FloatMode.Strict)]
+        struct Exchanges : IJob
+        {
+            [ReadOnly] public NativeArray<Place> Starts;
+            [ReadOnly] public NativeArray<Place> Targets;
+            public NativeArray<int> Slots;
+            public NativeArray<float> Costs;
+            public int Count;
+
+            public void Execute()
             {
-                bool changed = false;
-                for (int i = 0; i < count; i++)
+                for (int i = 0; i < Count; i++) Costs[i] = Starts[i].Cost(Targets[Slots[i]]);
+                for (int pass = 0; pass < 4; pass++)
                 {
-                    int end = Mathf.Min(count, i + reach);
-                    float cost = starts[i].Cost(targets[slots[i]]);
-                    for (int j = i + 1; j < end; j++)
+                    bool changed = false;
+                    for (int i = 0; i < Count; i++)
                     {
-                        float next = starts[i].Cost(targets[slots[j]]);
-                        if (next + starts[j].Cost(targets[slots[i]]) >= cost + starts[j].Cost(targets[slots[j]]))
-                            continue;
-                        (slots[i], slots[j]) = (slots[j], slots[i]);
-                        cost = next;
-                        changed = true;
+                        int end = Mathf.Min(Count, i + 96);
+                        Place start = Starts[i];
+                        int slot = Slots[i];
+                        float cost = Costs[i];
+                        for (int j = i + 1; j < end; j++)
+                        {
+                            float limit = cost + Costs[j];
+                            int other = Slots[j];
+                            float next = start.Cost(Targets[other]);
+                            if (next >= limit) continue;
+                            float back = Starts[j].Cost(Targets[slot]);
+                            if (next + back >= limit) continue;
+                            Slots[j] = slot;
+                            Costs[j] = back;
+                            slot = other;
+                            cost = next;
+                            changed = true;
+                        }
+                        Slots[i] = slot;
+                        Costs[i] = cost;
                     }
+                    if (!changed) break;
                 }
-                if (!changed) break;
             }
         }
     }
