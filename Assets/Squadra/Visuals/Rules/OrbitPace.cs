@@ -12,10 +12,10 @@ namespace Squadra.Visuals
     {
         const float Settle = 0.8f;
         const float Faster = 0.15f;
-        const float HurryFaster = 0.95f;
+        const float HurryFaster = 0.65f;
         const float Slower = 0.6f; // as a share of the orbit's own speed
         const float Force = 0.5f;
-        const float HurryForce = 1.5f;
+        const float HurryForce = 0.9f;
         const float Still = 0.02f;
 
         /// <summary>How far ahead of its place it is; below zero it is behind.</summary>
