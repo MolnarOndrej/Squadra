@@ -345,9 +345,17 @@ The Mission and Sandbox reinforcement replays finished in 312 and 327 combat tic
 
 ### Package 10 · Equatorial orbits
 
-[Seven seconds of the finished orbits](renders/battlefield/orbits/live.webp): fleets circling, a launch from all around Aureole and Rime, a landing and a battle. The [specification](../../specifications/equatorial-orbits-spec.md) gives the reasons and the prototypes it chose from.
+[Seven seconds of the finished orbits](renders/battlefield/orbits/live.webp): fleets circling, a launch from all around Aureole and Rime, a fleet stringing out around Lune and a battle. The [specification](../../specifications/equatorial-orbits-spec.md) gives the reasons and the prototypes it chose from.
 
 A Dart keeps its place as an angle and a distance in the plane of its world's orbit. `WorldOrbit` tilts that plane into the view and says where the Dart is seen, how its hull leans and whether it is beyond the world. Leaving for a battle or another world, a Dart levels out of the plane as it goes, and changes sides only outside the world's outline.
+
+The first play test found that parked Darts jumped along the orbit, some of them backwards, each time a planet built one, and that a launch stopped them in a formation before it set off. Three rules replaced that:
+
+- `OrbitRing` shares out a lane. Everyone keeps their order in it, and one more Dart moves nobody by more than half a place.
+- `OrbitPace` takes a Dart to its place at between 0.4 and 1.15 times the orbit's speed. One that has just come in may hurry.
+- `DartDeparture` carries a Dart out of its orbit: it glides on along it, banks round to the course, and closes in on its place in the formation during the flight. Short trips keep the main drive by halving the time of their half-turns at most. A thruster hop is left for trips under about two seconds.
+
+`DartNudge` is the push and catch of the thrusters, shared by the sidestep in battle and the small corrections in orbit.
 
 Darts beyond their world have their own pair of hull and drive batches at each height. The globe surfaces write no depth, so an invisible disc per globe (`GlobeMask`) hides those Darts up to the globe's edge while they still show over its rings. An asteroid has no round edge. Its surface is drawn after the far Darts instead, so its real outline hides them.
 
@@ -367,5 +375,7 @@ The checks ran in a headless editor on the same machine as the earlier packages,
 | Orbit | 500 | 0.27 / 0.30 | 0.43 / 0.52 |
 | Orbit | 1,000 | 0.51 / 0.56 | 0.82 / 0.94 |
 | Orbit | 2,000 | 0.97 / 1.09 | 1.58 / 1.73 |
+
+After the first play test, with places in the lanes and corrections, the same run gave 0.24 / 0.35 ms for 100 Darts in orbit, 0.96 / 1.20 for 500, 1.69 / 1.93 for 1,000 and 3.13 / 3.72 for 2,000. Managed bytes stayed at zero.
 
 Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card took 2.29 ms before and 3.36 ms after with 2,000 Darts in orbit, and 1.52 and 2.04 ms with 1,000. Frame times in the Game view were not measured again.

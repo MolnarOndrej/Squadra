@@ -73,6 +73,8 @@ What the prototype showed about drawing this, for the implementation to weigh:
 
 ### Leaving, arriving and fighting
 
+> **Note:** changed after the first play test. Darts used to jump along the orbit whenever their number changed, and a launch stopped them in a formation before it set off. Now they keep their lane and order and move over slowly, never backwards. New Darts appear in the widest gaps, beyond the world where there is a choice. A launch has no gathering: each Dart glides on, banks round to its course within about a second and closes up with the others on the way. Arriving fleets string out along the orbit. Correcting puffs, out of scope below, are drawn in orbit too. Fleets fly at 1.6 units a second instead of 2.4.
+
 - **One rule for every change:** a Dart changes between in front of the globe and behind it only while it is outside the globe's outline. Its place, facing, lean and speed carry on from where they are.
 - **Launch.** A fleet leaves at the moment of the order, in the gathering time it has today, from where its Darts really are. One behind the globe comes out past the edge on its way to its place in the formation. Hulls level out as they gather. No launch waits for a Dart to come round.
 - **Arrival.** Darts ease from the travelling formation into their places in the orbit. One whose place is on the far side goes round the edge to reach it.
