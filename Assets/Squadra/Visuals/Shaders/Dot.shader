@@ -59,6 +59,13 @@ Shader "Squadra/Dot"
                 return output;
             }
 
+            // HDR falloff is still visible where the quad ends. Fade its outer rim
+            // to zero with a flat slope, keeping the bright centre intact.
+            float WeaponRim(float radiusSquared)
+            {
+                return 1.0 - smoothstep(0.5, 1.0, radiusSquared);
+            }
+
             half4 Frag(Varyings input) : SV_Target
             {
                 // Additive weapon light. Limit the fine detail as the map gets smaller.
@@ -73,22 +80,24 @@ Shader "Squadra/Dot"
                     {
                         float t = saturate(x - 2);
                         float beam = y / (.34 + .66 * t);
-                        float cap = max(t - .86, 0) * 7.15;
+                        float cap = max(t - .86, 0) / .14;
                         float core = exp2(-beam * beam * lerp(18, 56, detail) - cap * cap * 13);
                         float glow = exp2(-beam * beam * 7 - cap * cap * 6);
                         float tip = exp2(-160 * (t - .80) * (t - .80) - 12 * y * y);
                         light = tint * glow * t + float3(4, 3.4, 4) * (core * t * t + .75 * tip);
+                        light *= WeaponRim(beam * beam + cap * cap);
                     }
                     else if (x < 5.5)
                     {
                         float2 p = float2(2 * (x - 4.5), y);
                         float r2 = dot(p, p);
-                        light = tint * (exp2(-r2 * 6) + 1.6 * exp2(-r2 * 44));
+                        light = tint * (exp2(-r2 * 6) + 1.6 * exp2(-r2 * 44)) * WeaponRim(r2);
                     }
                     else
                     {
                         float2 p = float2(2 * (x - 6.5), y);
-                        light = tint * exp2(-dot(p, p) * 5) * lerp(.35, 1, detail);
+                        float r2 = dot(p, p);
+                        light = tint * exp2(-r2 * 5) * WeaponRim(r2) * lerp(.35, 1, detail);
                     }
                     return half4(light * input.color.a, 0);
                 }
