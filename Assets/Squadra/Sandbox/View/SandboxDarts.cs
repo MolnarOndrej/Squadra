@@ -61,17 +61,25 @@ namespace Squadra
                 int count = stationed ? defenders : DartFormations.StationedDots(state.ArrivingDarts, display);
                 for (int i = 0; i < count; i++)
                 {
-                    float angle, radius;
+                    float angle, radius, speed = 0f;
                     bool low;
                     if (state.Fighting)
                         DartFormations.FormationPlace(world, i, count, defenders, frontAngle, stationed, style,
                             out angle, out radius, out low);
                     else
-                        DartFormations.OrbitPlace(world, i, count, 0f, 0f, style, out angle, out radius, out low);
+                    {
+                        DartFormations.StartingPlace(i, count, out int number, out int spot);
+                        OrbitLane lane = DartFormations.Lane(world, number, count, 0f, 0f, display.OrbitSpeed, style);
+                        angle = DartFormations.StartingAngle(lane, number, spot, count, out float along, out float across)
+                            + lane.Spread * along;
+                        radius = DartFormations.LaneRadius(lane, number, count, angle, across);
+                        speed = lane.Speed;
+                        low = lane.Low;
+                    }
                     Vector2 place = DartFormations.Polar(angle, radius);
                     clearance = Mathf.Max(clearance, DartFormations.Clearance(orbit, place, laid, !state.Fighting));
-                    float heading = orbit.Heading(DartFormations.Heading(angle, i, count, stationed,
-                        state.Fighting ? 1f : 0f, display.OrbitSpeed), laid);
+                    float heading = orbit.Heading(DartFormations.Heading(angle, stationed,
+                        state.Fighting ? 1f : 0f, speed), laid);
                     bodies.Add(world.Position + DartFormations.Seen(orbit, place, laid),
                         DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low,
                         DartFormations.Behind(orbit, place, laid), default, 0f);

@@ -12,27 +12,32 @@ namespace Squadra
     {
         struct Departure
         {
-            public float Angle;
-            public float Radius;
-            public float Speed;
-            public float Laid;
-            public float Heading;
-            public float Roll;
+            public DartDeparture Way;
             public float Heat;
             public float Size;
             public bool Low;
         }
 
+        // A fleet with time to spare builds up its speed and sheds it again over this share of the free flight.
+        const double BurnShare = 0.3;
+        const double LongestBurn = 1.1;
+
+        // The share of a trip a ship may take to turn to its course, and the quickest its half-turns get.
+        const double TurnShare = 0.24;
+        const double QuickestFlip = 0.5;
+
         readonly Departure[] departures;
         readonly Vector2 center;
         readonly WorldOrbit orbit;
         readonly float clear; // from here on a hull no longer overlaps the world it leaves
-        readonly double gatherShare;
-        readonly float gatherSeconds;
+        readonly float turning;
         readonly float cooling;
-        float elapsed;
-        float gathering = 1f;
+        readonly double planned;
+        readonly float launchRoom;
+        readonly FlightSettings flight;
+        double elapsed;
         readonly DartTrip[] trips;
+        readonly double[] startsAt;
         readonly Vector2[] offsets;
         readonly FlightSample[] samples;
         readonly FlightPath path;
@@ -42,7 +47,6 @@ namespace Squadra
         readonly Quaternion course;
         readonly float distance;
         double duration;
-        double plannedAt;
         float standoff;
 
         public Vector2 Direction => path.Direction;
@@ -68,14 +72,14 @@ namespace Squadra
                 tail = Mathf.Max(tail, -along);
             }
             standoff = Standoff(fleet.Faction, targetState, style);
-            duration = fleet.Duration;
+            duration = planned = fleet.Duration;
+            cooling = style.Look.HeatSeconds;
             if (launching)
             {
                 center = source.Position;
                 orbit = source.Orbit;
                 clear = source.BodyRadius + 0.6f * style.DartLength;
                 departures = new Departure[count];
-                cooling = style.Look.HeatSeconds;
             }
 
             // Coincident worlds have no travel time. Fleet.Progress is already one,
@@ -88,48 +92,60 @@ namespace Squadra
             }
 
             float launch = Mathf.Min(tail, span * 0.3f);
-            origin = path.Start + Direction * launch;
-            distance = span - launch;
-            FlightSettings flight = style.Look.Flight;
+            flight = style.Look.Flight;
             if (launching)
             {
-                // Shorten the rendezvous first on tight routes. Allow enough time for
-                // the far side of the orbit to turn even when the trip becomes a hop.
-                double spare = duration - flight.FlipSeconds - flight.ArrivalSeconds - flight.BurnSeconds;
-                double gather = System.Math.Min(0.9, duration * 0.24);
-                gather = System.Math.Min(gather, System.Math.Max(0.35, spare * 0.8));
-                gatherSeconds = (float)gather;
-                gatherShare = gather / duration;
-                plannedAt = gather;
+                // On a short trip the half-turns are quicker, so that the main drive still has time to burn. Without it
+                // a ship hops on its thrusters, which stops it over the world it leaves and shows it edge-on.
+                double half = flight.FlipSeconds + flight.ArrivalSeconds;
+                double room = duration * (1 - TurnShare) - 1.5 * flight.BurnSeconds;
+                if (room < half) flight = flight.Hurried(System.Math.Max(QuickestFlip, room / half));
             }
+            double free = duration - flight.FlipSeconds - flight.ArrivalSeconds;
+            if (launching)
+            {
+                // Shorten the turn first on tight routes. Allow enough time for
+                // the far side of the orbit to turn even when the trip becomes a hop.
+                double turn = System.Math.Min(1.1, duration * TurnShare);
+                turn = System.Math.Min(turn, System.Math.Max(0.35, (free - flight.BurnSeconds) * 0.8));
+                turning = (float)turn;
+                free -= turn;
+                // Every Dart flies from where it is, so the formation starts out from around the world itself.
+                origin = center;
+                launchRoom = source.OrbitRadius + launch;
+                distance = span + source.OrbitRadius;
+            }
+            else
+            {
+                origin = path.Start + Direction * launch;
+                distance = span - launch;
+            }
+            flight = flight.WithBurn(System.Math.Min(LongestBurn, System.Math.Max(flight.BurnSeconds, free * BurnShare)));
 
             trips = new DartTrip[count];
-            for (int i = 0; i < count; i++)
-            {
-                trips[i] = new DartTrip(default, Destination(), duration - plannedAt, flight, i + 1, style.Look.HeatSeconds);
-            }
-
-            if (!launching) Place(fleet, targetState, style);
+            startsAt = new double[count];
+            if (launching) return;
+            for (int i = 0; i < count; i++) Plan(i);
+            Place(fleet, targetState, style);
         }
 
-        public Vector2 Slot(int index) => origin + offsets[index] - center;
-
-        public void Depart(int i, Vector2 position, float laid, float speed, float heading, float roll, float heat,
-            float size, bool low)
+        void Plan(int i)
         {
-            Vector2 offset = DartFormations.PlaceAt(orbit, position - center, laid);
-            departures[i] = new Departure
-            {
-                Angle = Mathf.Atan2(offset.y, offset.x),
-                Radius = offset.magnitude,
-                Speed = speed,
-                Laid = laid,
-                Heading = heading,
-                Roll = roll,
-                Heat = heat,
-                Size = Mathf.Clamp01(size),
-                Low = low
-            };
+            trips[i] = new DartTrip(default, Destination(), duration - startsAt[i], flight, i + 1, cooling);
+        }
+
+        /// <summary>A Dart's place in the formation, from its middle.</summary>
+        public Vector2 Slot(int index) => offsets[index];
+
+        /// <summary>Has a Dart parked at the world it leaves set out. Every Dart needs it before the first frame.</summary>
+        public void Depart(int i, in OrbitingDart from, float heat, float size, bool low)
+        {
+            var way = new DartDeparture(orbit, from, new Point(offsets[i].x, offsets[i].y),
+                new Point(Direction.x, Direction.y), Destination().Position.X, turning, clear);
+            departures[i] = new Departure { Way = way, Heat = heat, Size = Mathf.Clamp01(size), Low = low };
+            if (trips == null) return;
+            startsAt[i] = way.LeavesAfter;
+            Plan(i);
         }
 
         // Stagger adjacent files, then take slots from the centre of a tapered ellipse.
@@ -182,63 +198,55 @@ namespace Squadra
 
         public void Place(Fleet fleet, WorldState target, FleetStyle style)
         {
-            elapsed = (float)fleet.Elapsed;
-            double launch = gatherShare * fleet.Duration;
-            gathering = launch > 0 ? Mathf.Clamp01((float)(fleet.Elapsed / launch)) : 1f;
             float gap = Standoff(fleet.Faction, target, style);
             if ((duration != fleet.Duration || standoff != gap) && fleet.Remaining > 0)
             {
                 standoff = gap;
-                double now = System.Math.Max(0, fleet.Elapsed / fleet.Duration * duration - plannedAt);
-                plannedAt = System.Math.Max(fleet.Elapsed, launch);
+                double before = fleet.Elapsed / fleet.Duration * duration;
                 for (int i = 0; i < Count; i++)
-                    trips[i] = trips[i].Retime(now, fleet.Duration - plannedAt, Destination());
+                {
+                    double now = System.Math.Max(0, before - startsAt[i]);
+                    startsAt[i] = System.Math.Max(fleet.Elapsed, startsAt[i] / duration * fleet.Duration);
+                    trips[i] = trips[i].Retime(now, fleet.Duration - startsAt[i], Destination());
+                }
                 duration = fleet.Duration;
             }
 
-            float x = 0f;
+            // The way out of orbit keeps to its own clock when the rest of the flight is retimed.
+            elapsed = fleet.Duration > 0 ? fleet.Elapsed / fleet.Duration * planned : 0;
+            Vector2 middle = default;
             float top = float.NegativeInfinity;
             for (int i = 0; i < Count; i++)
             {
-                if (trips != null) samples[i] = trips[i].Sample(System.Math.Max(0, fleet.Elapsed - plannedAt));
-                // Reserve the count above the outgoing file. Following the highest ship
-                // around the far side would sweep the label across the world and HUD.
-                Vector2 point = gathering < 1f ? origin + offsets[i] : Position(i);
-                x += point.x;
+                if (trips != null) samples[i] = trips[i].Sample(System.Math.Max(0, fleet.Elapsed - startsAt[i]));
+                Vector2 point = InFormation(i);
+                middle += point;
                 top = Mathf.Max(top, point.y);
             }
-            LabelPosition = new Vector3(x / Count, top + style.LabelGap, DartPlanes.LabelDepth);
+            middle /= Count;
+            // The count waits above where the formation comes past, clear of the world and the HUD,
+            // instead of following the Darts around.
+            float flown = Vector2.Dot(middle - origin, Direction);
+            float wait = 0.5f * (launchRoom - flown + Mathf.Sqrt((launchRoom - flown) * (launchRoom - flown) + 0.2f));
+            Vector2 ahead = departures != null ? Direction * wait : default;
+            LabelPosition = new Vector3(middle.x + ahead.x, top + ahead.y + style.LabelGap, DartPlanes.LabelDepth);
         }
 
-        public Vector2 Position(int index) => Position(index, out _);
+        Vector2 InFormation(int index) => origin + offsets[index] + Direction * samples[index].State.Position.X;
+
+        public Vector2 Position(int index)
+        {
+            if (departures == null) return InFormation(index);
+            Point position = departures[index].Way.Position((float)elapsed, samples[index].State.Position.X);
+            return center + new Vector2(position.X, position.Y);
+        }
 
         // A ship leaving from behind its world has to clear the edge before it is drawn in front.
-        Vector2 Position(int index, out bool behind)
+        bool Behind(int index, Vector2 position)
         {
-            behind = false;
-            if (gathering < 1f)
-            {
-                Departure from = departures[index];
-                Vector2 slot = Slot(index);
-                float turn = Mathf.DeltaAngle(from.Angle * Mathf.Rad2Deg, Mathf.Atan2(slot.y, slot.x) * Mathf.Rad2Deg);
-                float t = Mathf.SmoothStep(0f, 1f, gathering);
-                float carry = gatherSeconds * gathering * (1f - gathering) * (1f - gathering);
-                float angle = from.Angle + from.Speed * carry + turn * Mathf.Deg2Rad * t;
-                // Clear the limb before moving out to the leading ranks.
-                float outward = Mathf.Lerp(t, t * t, Mathf.Abs(turn) / 180f);
-                float laid = from.Laid * (1f - t);
-                // On a short route the last ranks form up over the world. They come round its edge first.
-                if (from.Laid > 0f && slot.magnitude < clear)
-                {
-                    laid = from.Laid * (1f - Mathf.SmoothStep(0f, 1f, gathering / 0.6f));
-                    outward = Mathf.SmoothStep(0f, 1f, (gathering - 0.5f) / 0.5f);
-                }
-                Vector2 place = DartFormations.Polar(angle, Mathf.Lerp(from.Radius, slot.magnitude, outward));
-                behind = DartFormations.Behind(orbit, place, laid);
-                return center + DartFormations.Seen(orbit, place, laid);
-            }
-            Point p = samples[index].State.Position;
-            return origin + offsets[index] + Direction * p.X;
+            if (departures == null) return false;
+            position -= center;
+            return departures[index].Way.Behind((float)elapsed, new Point(position.x, position.y));
         }
 
         public bool Lower(int index) => index >= upper;
@@ -247,31 +255,32 @@ namespace Squadra
         {
             float heat = (float)samples[index].Heat;
             if (departures == null) return heat;
-            return Mathf.Max(heat, departures[index].Heat - elapsed / cooling);
+            return Mathf.Max(heat, departures[index].Heat - (float)elapsed / cooling);
         }
 
         public void Draw(DartPlanes bodies, Faction faction, FleetStyle style)
         {
             Color paint = Palette.Of(faction).linear;
-            float headingDegrees = Mathf.Atan2(Direction.y, Direction.x) * Mathf.Rad2Deg;
             for (int i = 0; i < Count; i++)
             {
-                if (gathering < 1f)
+                Vector2 position = Position(i);
+                System.Numerics.Quaternion q = samples[i].State.Rotation;
+                var flown = new Quaternion(q.X, q.Y, q.Z, q.W);
+                if (departures == null)
                 {
-                    Departure from = departures[i];
-                    float t = Mathf.SmoothStep(0f, 1f, gathering);
-                    float heading = Mathf.LerpAngle(from.Heading * Mathf.Rad2Deg, headingDegrees, t);
-                    Quaternion pose = DartFormations.Pose(orbit, heading * Mathf.Deg2Rad, from.Laid * (1f - t))
-                        * Quaternion.AngleAxis(from.Roll * (1f - t), Vector3.right);
-                    Vector2 position = Position(i, out bool behind);
-                    bodies.Add(position, pose, style.DartLength * Mathf.Lerp(from.Size, 1f, t),
-                        paint, t < 0.5f ? from.Low : Lower(i), behind, default, Heat(i));
+                    bodies.Add(position, course * flown, style.DartLength, paint, Lower(i), false, samples[i].Thrust, Heat(i));
                     continue;
                 }
 
-                var q = samples[i].State.Rotation;
-                bodies.Add(Position(i), course * new Quaternion(q.X, q.Y, q.Z, q.W), style.DartLength, paint,
-                    Lower(i), false, samples[i].Thrust, Heat(i));
+                ref readonly Departure from = ref departures[i];
+                float time = (float)elapsed;
+                float turned = from.Way.Turned(time);
+                float heading = from.Way.Heading(time, samples[i].State.Position.X);
+                Quaternion pose = DartFormations.Pose(orbit, heading, from.Way.Laid * (1f - turned))
+                    * Quaternion.AngleAxis(from.Way.Roll(time), Vector3.right) * flown;
+                bodies.Add(position, pose, style.DartLength * Mathf.Lerp(from.Size, 1f, turned), paint,
+                    turned < 0.5f ? from.Low : Lower(i), Behind(i, position), turned < 1f ? from.Way.Thrust(time) : samples[i].Thrust,
+                    Heat(i));
             }
         }
     }

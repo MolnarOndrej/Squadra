@@ -80,7 +80,8 @@ namespace Squadra
             new Targeting { Ships = ships, Enemies = enemies, Areas = areas, Count = count, Targets = targets }.Run();
         }
 
-        public void Separate(int count, float length, float deltaTime)
+        /// <param name="rate">How fast overlapping hulls give way, per second.</param>
+        public void Separate(int count, float length, float rate, float deltaTime)
         {
             new Spacing
             {
@@ -89,7 +90,7 @@ namespace Squadra
                 Count = count,
                 Same = length * 0.90f,
                 Cross = length * 0.51f,
-                Share = 0.5f * (1f - Mathf.Exp(-60f * deltaTime))
+                Share = 0.5f * (1f - Mathf.Exp(-rate * deltaTime))
             }.Run();
         }
 
