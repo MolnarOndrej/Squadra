@@ -53,6 +53,8 @@ The Dart this stage brings to the battlefield is the one agreed in [stage 1](dar
 
 ### What the new look replaces
 
+> **Note.** [Dart weapons and destruction](dart-weapons-spec.md) replaces this stage's round battle shots and explosions and brings charging, muzzle flashes and fire from the barrel tips forward from per-Dart battles. Landing and capture sparks stay as they are.
+
 - The plume replaces the trail dots of travelling Darts, so the trail settings leave `FleetStyle`.
 - The round dot material and mesh (`Materials/Darts/Dart.mat`, `Meshes/Dart.asset`) are removed. **Squadra > Rebuild Mission Scene** assigns the shipped Dart look to a style that has none, as it assigns surfaces today, and never recreates a dot. A Dart look cannot be rebuilt from code, so a missing one is an error, as for a world whose surface is missing: a mission does not start, and the Sandbox draws no Darts and logs the error once, saying what is missing.
 - Shots, explosions and sparks stay round dots until per-Dart battles give shots their own look. Shots keep starting where they do now; starting them at the muzzle points, charging the guns and muzzle flashes come with per-Dart battles.

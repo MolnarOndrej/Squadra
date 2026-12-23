@@ -84,6 +84,8 @@ Why: hits on the shield already differ by how hard the projectile strikes, and t
 
 ## Per-Dart battles
 
+[Dart weapons and destruction](dart-weapons-spec.md) specifies the battlefield effects ahead of the simulation. Per-Dart combat will decide hits, misses, successful dodges and losses. On a miss or successful dodge the bolt continues straight past the target and slowly fades. A hit stops it at the hull or shield.
+
 Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later. Shooting gets effects of its own: the guns charge before firing (the Dart look's charge glow), and a muzzle flash and the shot start at the gun's muzzle point. Particles for these must stay affordable with hundreds of Darts.
 
 Why: today's battle is decided by counts (one-for-one losses over one to five seconds) and the fight on screen only shows it. The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states, the separate parts, the fixed forward guns with their muzzle points and the charge glow are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.

@@ -83,6 +83,8 @@ Apply real paired casualties over approximately one to five seconds according to
 
 ### Formation and effects
 
+> **Note.** [Dart weapons and destruction](dart-weapons-spec.md) replaces the dot style for battle fire and losses. Shots remain visual and the paired casualty schedule stays in force.
+
 - Gather defenders in the direction of the approaching enemy during the final portion of travel. At arrival, defenders occupy a nearby inner orbital formation and attackers an adjacent outer formation, facing each other across a visible gap. Do not place them on opposite hemispheres of the object.
 - Preparation is presentation only: it does not pause production or capture, reserve defending Darts, disable otherwise valid orders, cause early casualties, or alter travel duration. If the destination changes before arrival, reconcile with its actual state and blend to the appropriate orbit or battle formation.
 - Preserve positional continuity from transit into battle and from battle back to orbit. Move existing dot representations or blend them continuously rather than removing the travelling swarm and spawning unrelated dots at a different position. Apply the same continuity to reinforcements.
