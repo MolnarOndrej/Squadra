@@ -1,6 +1,8 @@
 using System;
 using Squadra;
+using Squadra.Sandbox;
 using Squadra.Simulation;
+using UnityEditor.SceneManagement;
 using Obj = UnityEngine.Object;
 var sandbox = Obj.FindAnyObjectByType<SandboxRun>();
 var mission = Obj.FindAnyObjectByType<GameController>();
@@ -92,5 +94,32 @@ finally
     RenderTexture.active = active;
     RenderTexture.ReleaseTemporary(rt);
     Obj.DestroyImmediate(tex);
+}
+if (edit)
+{
+    // Exercise a zero-time route without moving a world in the author's open scene.
+    var copy = EditorSceneManager.OpenPreviewScene(preview.gameObject.scene.path);
+    try
+    {
+        var layout = copy.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<SandboxPreview>()).Single();
+        var worlds = new System.Collections.Generic.List<SandboxWorld>();
+        var fleet = new SandboxSession(layout.Setup(worlds)).Match.Fleets.First();
+        var targetWorld = worlds[fleet.TargetId].transform;
+        targetWorld.position = worlds[fleet.SourceId].transform.position;
+        layout.Redraw();
+        var arrival = new SandboxSession(layout.Setup(worlds)).Match.Fleets.First();
+        if (arrival.Duration != 0 || arrival.Progress != 1)
+            throw new Exception("Expected a fleet already at its destination.");
+        var label = copy.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<TMPro.TextMeshPro>())
+            .First(t => t.name.StartsWith("Fleet Label") && t.text == arrival.Darts.ToString());
+        Vector3 position = label.transform.position;
+        if (!float.IsFinite(position.sqrMagnitude) || position.x >= targetWorld.position.x)
+            throw new Exception("Expected the fleet at the incoming side of the target orbit.");
+        result += $" / coincident worlds: {label.text} at {position}";
+    }
+    finally
+    {
+        EditorSceneManager.ClosePreviewScene(copy);
+    }
 }
 return result;

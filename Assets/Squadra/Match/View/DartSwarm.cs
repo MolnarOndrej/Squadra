@@ -43,7 +43,7 @@ namespace Squadra
         float standoff;
 
         public Vector2 Direction => path.Direction;
-        public int Count => trips.Length;
+        public int Count => offsets.Length;
         public Vector3 LabelPosition { get; private set; }
 
         public DartSwarm(Fleet fleet, int count, WorldView source, WorldView target,
@@ -52,7 +52,6 @@ namespace Squadra
             path = new FlightPath(source, target);
             course = Quaternion.AngleAxis(Mathf.Atan2(Direction.y, Direction.x) * Mathf.Rad2Deg, Vector3.forward);
             float span = Mathf.Max(0f, Vector2.Dot(path.End - path.Start, Direction));
-            trips = new DartTrip[count];
             samples = new FlightSample[count];
             offsets = new Vector2[count];
             upper = count > 32 ? count - Mathf.RoundToInt(count * 0.41f) : count;
@@ -65,17 +64,30 @@ namespace Squadra
                 lead = Mathf.Max(lead, along);
                 tail = Mathf.Max(tail, -along);
             }
-            float launch = Mathf.Min(tail, span * 0.3f);
-            origin = path.Start + Direction * launch;
-            distance = span - launch;
             standoff = Standoff(fleet.Faction, targetState, style);
             duration = fleet.Duration;
-            FlightSettings flight = style.Look.Flight;
             if (launching)
             {
                 center = source.Position;
                 departures = new Departure[count];
                 cooling = style.Look.HeatSeconds;
+            }
+
+            // Coincident worlds have no travel time. Fleet.Progress is already one,
+            // so hold the formation at the target orbit until the match reports arrival.
+            if (duration <= 0)
+            {
+                origin = path.End - Direction * standoff;
+                Place(fleet, targetState, style);
+                return;
+            }
+
+            float launch = Mathf.Min(tail, span * 0.3f);
+            origin = path.Start + Direction * launch;
+            distance = span - launch;
+            FlightSettings flight = style.Look.Flight;
+            if (launching)
+            {
                 // Shorten the rendezvous first on tight routes. Allow enough time for
                 // the far side of the orbit to turn even when the trip becomes a hop.
                 double spare = duration - flight.FlipSeconds - flight.ArrivalSeconds - flight.BurnSeconds;
@@ -86,6 +98,7 @@ namespace Squadra
                 plannedAt = gather;
             }
 
+            trips = new DartTrip[count];
             for (int i = 0; i < count; i++)
             {
                 trips[i] = new DartTrip(default, Destination(), duration - plannedAt, flight, i + 1, style.Look.HeatSeconds);
@@ -180,7 +193,7 @@ namespace Squadra
             float top = float.NegativeInfinity;
             for (int i = 0; i < Count; i++)
             {
-                samples[i] = trips[i].Sample(System.Math.Max(0, fleet.Elapsed - plannedAt));
+                if (trips != null) samples[i] = trips[i].Sample(System.Math.Max(0, fleet.Elapsed - plannedAt));
                 // Reserve the count above the outgoing file. Following the highest ship
                 // around the far side would sweep the label across the world and HUD.
                 Vector2 point = gathering < 1f ? origin + offsets[i] : Position(i);
