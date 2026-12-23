@@ -24,6 +24,7 @@ namespace Squadra
         Vector3[] normals;
         Vector2[] uvs;
         Color[] colors;
+        Vector4[] weapons;
         int[] triangles;
 
         /// <summary>Draws into <paramref name="filter"/>'s mesh with <paramref name="target"/>.</summary>
@@ -84,7 +85,7 @@ namespace Squadra
             Add(center, Quaternion.AngleAxis(heading * Mathf.Rad2Deg, Vector3.forward), size, paint);
         }
 
-        public bool Add(Vector2 center, Quaternion rotation, float size, Color paint)
+        public bool Add(Vector2 center, Quaternion rotation, float size, Color paint, Vector4 weapon = default)
         {
             if (size <= 0f || paint.a <= 0f) return false;
             if (drawn >= limit)
@@ -98,7 +99,7 @@ namespace Squadra
             Matrix4x4 pose = Matrix4x4.Rotate(rotation);
             if (instanced)
             {
-                instances.Add(drawn++, center, rotation, size, pose.m22 < 0f, paint);
+                instances.Add(drawn++, center, rotation, size, pose.m22 < 0f, paint, weapon);
                 return true;
             }
             if (drawn == capacity) Reserve(drawn + 1);
@@ -109,6 +110,12 @@ namespace Squadra
                 vertices[first + i] = (Vector3)center + pose.MultiplyVector(shapeVertices[i]) * size;
                 normals[first + i] = pose.MultiplyVector(shapeNormals[i]);
                 colors[first + i] = paint;
+                // The shader sees world positions on this path. Select the charged side
+                // while the sign of the model's lateral coordinate is still available.
+                Vector4 light = weapon;
+                if (shapeVertices[i].y < 0f)
+                    light = new Vector4(-weapon.x, -weapon.y, -weapon.z, weapon.w);
+                weapons[first + i] = light;
             }
             return true;
         }
@@ -126,6 +133,7 @@ namespace Squadra
             mesh.SetVertices(vertices, 0, count);
             mesh.SetNormals(normals, 0, count);
             mesh.SetUVs(0, uvs, 0, count);
+            mesh.SetUVs(1, weapons, 0, count);
             mesh.SetColors(colors, 0, count);
             mesh.SetTriangles(triangles, 0, drawn * shapeTriangles.Length, 0, false);
             mesh.bounds = new Bounds(Vector3.zero, new Vector3(1000f, 1000f, 10f));
@@ -154,6 +162,7 @@ namespace Squadra
             System.Array.Resize(ref normals, count);
             uvs = new Vector2[count];
             System.Array.Resize(ref colors, count);
+            System.Array.Resize(ref weapons, count);
             triangles = new int[capacity * shapeTriangles.Length];
             for (int b = 0; b < capacity; b++)
             {
