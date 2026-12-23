@@ -22,6 +22,8 @@ This is the first of three stages. [Stage 2](dart-look-stage-2-close-up-model-sp
 
 ### The Dart, as agreed for all three stages
 
+> **Note.** [Dart weapons and destruction](dart-weapons-spec.md) brings the fixed guns' battlefield effects forward from per-Dart battles. The gun design stays the same.
+
 > **Note:** [Dart flight](dart-flight-spec.md) replaces the retro jets and banking below: the Dart brakes by flipping tail-first on its main engine, turns, flips and sidesteps on RCS clusters at the nose and the tail, and turns flat. The Dart also gets a fresh design around those thrusters, specified on its own.
 
 - **What it is:** an unmanned drone. No cockpit, canopy or pilot. Planets build one every second and fleets of hundreds are lost in battle, which suits a machine.

@@ -50,6 +50,8 @@ The Dart this stage builds is the one agreed in [stage 1](dart-look-stage-1-conc
 
 ### Guns
 
+> **Note.** [Dart weapons and destruction](dart-weapons-spec.md) uses the muzzle points and charge color on the battlefield before per-Dart battles. The Showcase keeps its manual charge control.
+
 - The guns are fixed and face forward, as agreed in stage 1; the Dart turns to aim.
 - Each gun has a named muzzle point at its barrel tip, with the direction it fires. The Dart look lists the muzzle points, so an effect asks the look where a gun fires from instead of guessing an offset per look.
 - Each gun's charge glow area is marked in the model and glows by one value from none to full, set at runtime without changing the shared material, like the paint. Its color is its own, not the owner's and not the sensor eye's cyan, so it can match the one shot look that per-Dart battles will give shots. At none the guns look like bare hardware.
