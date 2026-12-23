@@ -325,3 +325,20 @@ At 2,000 the median search times for aim and separation fell to 0.84 and 0.32 ms
 All 2,400 samples matched Package 08 by height, drive quad count, shots and sparks. The stress runs measured zero managed bytes inside `Match.Advance` and `FleetLayer.Tick`, including all 1,440 frames of the repeat without captures. One separate Sandbox replay measured 6,208 bytes during combat and its instrumented repeat measured zero. Mission and Sandbox ended at the prior 312 and 327 ticks with 38 and 36 survivors. The previous occasional close passes remain.
 
 The ordered scans in [ReviewCombatCosts.cs](ReviewCombatCosts.cs) check the optimized contact results. A separate 36-step comparison at 25, 64, 125, 250, 500 and 1,000 per side reproduced the original positions, headings, slots, shot and spark counts byte for byte. At 2,000 the paired hull screenshots differed at two pixels by one RGB level. Seven paired flight captures checked a 64-Dart flight from thrust through coast, pitch and braking. At most nine pixels differed in any pair at 1920 × 1080.
+
+### Package 09 · Battlefield weapons and destruction
+
+[Three seconds of Mission combat](renders/battlefield/weapons.webp) from the Unity camera at a view height of 3.5 units. The clip plays 90 lossless frames at 30 fps. The [specification](../../specifications/dart-weapons-spec.md) describes the difference between a hit, a visible loss and an aggregated loss.
+
+The gun bands use the relief's existing charge code. Each Dart charges one side at a time. The barrel positions come from the named points on the same look, transformed with the hull at release. A bolt follows the barrel direction. Contact uses the relative travel of the bolt and each opposing Dart over the step, with two tapered sections approximating the nose and wings. The two heights are for drawing. A miss keeps its heading while the core and tail fade over 0.36 game seconds. When drawing many losses at once, only twelve recent full flashes can light the surrounding hulls. The strongest nearby contribution wins.
+
+For a comparison with Package 08B, use the same four-world Sandbox run and [stress procedure](#repeat-the-run), with the play copy's target set to 60 fps. Use a fresh output directory to keep the earlier captures. The following editor times in milliseconds give the median and 95th percentile for 120 samples per case at 1920 × 1080 with 8× AA on the same machine.
+
+| Case | Visible | Main thread | GPU | Fleet tick | Frame |
+| --- | --- | --- | --- | --- | --- |
+| Two battles | 2,000 | 9.43 / 9.82 | 6.43 / 8.35 | 7.36 / 7.58 | 16.70 / 17.02 |
+| Losses | 2,000 → 1,200 | 10.75 / 14.66 | 6.28 / 8.06 | 8.80 / 12.60 | 16.61 / 17.38 |
+
+All 2,400 samples matched Package 08B for upper and lower hull counts, drive quads and fleet sparks. Projectile counts vary with actual contacts and the longer fade. The 1,440-sample repeat without captures averaged 16.67 ms between updates for two battles with 2,000 visible Darts. The longest interval was 29.04 ms in the 1,000-Dart loss case. Both runs measured zero managed bytes on the calling thread inside match advancement and fleet ticks. Standalone performance was not measured.
+
+The Mission and Sandbox reinforcement replays finished in 312 and 327 combat ticks with 38 and 36 survivors respectively. All 203 sampled launches matched the firing barrel's position and direction. Six paused redraws were pixel-identical. Switching to the mesh fallback changed at most eleven pixels in any of those six images.

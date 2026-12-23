@@ -14,12 +14,14 @@ namespace Squadra
         {
             public readonly Matrix4x4[] Poses = new Matrix4x4[ChunkSize];
             public readonly Vector4[] Paint = new Vector4[ChunkSize];
+            public readonly Vector4[] Weapon = new Vector4[ChunkSize];
             public readonly MaterialPropertyBlock Properties = new MaterialPropertyBlock();
         }
 
         readonly List<Chunk> chunks = new List<Chunk>();
         readonly MeshRenderer renderer;
         readonly int owner = Shader.PropertyToID("_Owner");
+        readonly int weapon = Shader.PropertyToID("_Weapon");
         readonly Quaternion level = Quaternion.AngleAxis(180f, Vector3.up);
         Matrix4x4 plane;
         Mesh shape;
@@ -44,7 +46,7 @@ namespace Squadra
             plane = renderer.localToWorldMatrix;
         }
 
-        public void Add(int index, Vector2 center, Quaternion rotation, float size, bool mirror, Color paint)
+        public void Add(int index, Vector2 center, Quaternion rotation, float size, bool mirror, Color paint, Vector4 lighting)
         {
             int group = index / ChunkSize;
             if (group == chunks.Count) chunks.Add(new Chunk());
@@ -53,13 +55,17 @@ namespace Squadra
             var scale = new Vector3(size, size, mirror ? -size : size);
             chunk.Poses[slot] = plane * Matrix4x4.TRS(center, rotation * level, scale);
             chunk.Paint[slot] = paint;
+            chunk.Weapon[slot] = lighting;
         }
 
         public void End(int drawn)
         {
             count = drawn;
             for (int i = 0; i * ChunkSize < count; i++)
+            {
                 chunks[i].Properties.SetVectorArray(owner, chunks[i].Paint);
+                chunks[i].Properties.SetVectorArray(weapon, chunks[i].Weapon);
+            }
         }
 
         void Draw(ScriptableRenderContext context, Camera camera)

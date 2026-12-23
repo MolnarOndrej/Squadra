@@ -55,6 +55,8 @@ namespace Squadra
             if (dartLook.CloseUpModel == null || !dartLook.CloseUpModel.TryGetComponent(out DartCloseUp model)
                 || model.MakeLayout() == null)
                 return dartLook.name + " needs its close-up model with three positioning nozzles.";
+            if (!dartLook.TryGetMuzzle(0, out _, out _) || !dartLook.TryGetMuzzle(1, out _, out _))
+                return dartLook.name + " needs both named gun muzzles.";
             return null;
         }
 

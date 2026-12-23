@@ -64,9 +64,9 @@ namespace Squadra
                 drives.Begin();
             }
 
-            public void Add(Vector2 point, Quaternion pose, float size, Color paint, DartThrust thrust, float heat)
+            public void Add(Vector2 point, Quaternion pose, float size, Color paint, DartThrust thrust, float heat, Vector4 weapon = default)
             {
-                if (hulls.Add(point, pose, size, paint))
+                if (hulls.Add(point, pose, size, paint, weapon))
                     drives.Add(point, pose, size, paint, thrust, heat);
             }
 
@@ -117,9 +117,9 @@ namespace Squadra
             Add(point, Quaternion.AngleAxis(heading * Mathf.Rad2Deg, Vector3.forward), size, paint, low, default, heat);
         }
 
-        public void Add(Vector2 point, Quaternion pose, float size, Color paint, bool low, DartThrust thrust, float heat)
+        public void Add(Vector2 point, Quaternion pose, float size, Color paint, bool low, DartThrust thrust, float heat, Vector4 weapon = default)
         {
-            (low ? lower : upper).Add(point, pose, size, paint, thrust, heat);
+            (low ? lower : upper).Add(point, pose, size, paint, thrust, heat, weapon);
         }
 
         public void End()
