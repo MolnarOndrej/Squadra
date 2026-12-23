@@ -4,7 +4,7 @@
 
 After the [waves](dodge-practice-waves-spec.md), Dodge Practice plays with a rhythm, but its world never changes: the same view and light round the Dart at Dodge level 1 and at level 20, so getting better is only a number on the card. Space is empty of anyone else. The shots come from nowhere, and a beginner faces all four lanes at once from the first launch, so the drill teaches no lane on its own. Reaching a new level passes with no moment of its own, and a hit is over as soon as its burst fades, leaving nothing on the Dart.
 
-Dodge Practice is the first of the training mini-games of [Dart progression](backlog.md), where getting better at dodging will later raise the Darts' dodge chance on the battlefield. The trainings are flown at one base of operations, the [single player hub](backlog.md), where the player will choose what to train. So the drill's world has to stay one place: a first try that jumped the Dart between eight sectors, a different planet each level, was dropped in favor of it.
+Dodge Practice is the first of the training mini-games of [Dart progression](backlog.md), where getting better at dodging will later raise the Darts' dodge chance on the battlefield. The trainings are flown at one base of operations, the [single player hub](base-of-operations-spec.md), where the player will choose what to train. So the drill's world has to stay one place: a first try that jumped the Dart between eight sectors, a different planet each level, was dropped in favor of it.
 
 ## Solution
 
@@ -200,7 +200,7 @@ Training drones fire the shots. Level 1 has one drone, straight ahead. Every few
 
 ## Out of Scope
 
-- **The base itself and choosing a training there:** the [single player hub](backlog.md).
+- **The base itself and choosing a training there:** the [single player hub](base-of-operations-spec.md).
 - **A real drone model:** the placeholder stands until it is made. [Training drone look](backlog.md)
 - **Drones that move along their lane, dodge or are shot down:** they only hold lanes and fire.
 - **Saving the progress, and with it the orbit point:** [Saved practice progress](backlog.md).
