@@ -856,7 +856,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.FleetLayer
   style: {fileID: 11400000, guid: d9e68d0a02e0baa4e8ed6eadb9d2a889, type: 2}
   fleetLabelTemplate: {fileID: 470960035}
-  gatherSeconds: 1.4
+  gatherSeconds: 2.6
   settleSeconds: 0.32
   maxShotsPerSecond: 24
   maxShotSounds: 8

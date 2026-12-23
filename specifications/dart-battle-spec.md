@@ -1,5 +1,7 @@
 # Darts and progressive fleet battles
 
+> Since the [battles in motion](../Art/Darts/README.md#battles-in-motion), Darts no longer hold a formation while they fight. They fly attack runs from it. The rules of a battle are the ones below.
+
 ## Problem Statement
 
 The basic space fighters are currently called ships, and hostile fleet arrivals resolve combat instantly. Travelling dots disappear and the outcome appears in orbit, followed by brief effects. Players cannot follow a battle, see the defenders prepare, or send reinforcements while fighting is underway.

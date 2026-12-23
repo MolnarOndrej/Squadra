@@ -5,15 +5,13 @@ using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>One side's nearest forward targets and the allowance for crossing ranks.
-    /// Both passes run synchronously, in fleet order, before the other side moves.</summary>
+    /// <summary>Keeps the Darts of one side from flying through each other. Runs synchronously, in fleet order.</summary>
     sealed class DartContacts
     {
         struct Ship
         {
             public Vector2 Position;
             public Vector2 Separation;
-            public Vector2 Direction;
             public bool Low;
         }
 
@@ -40,14 +38,12 @@ namespace Squadra
         }
 
         NativeArray<Ship> ships;
-        NativeArray<Vector2> enemies;
         NativeArray<Area> areas;
 
         public void Prepare()
         {
             if (ships.IsCreated) return;
             ships = new NativeArray<Ship>(DartDisplay.MostDotsAllowed, Allocator.Persistent);
-            enemies = new NativeArray<Vector2>(DartDisplay.MostDotsAllowed, Allocator.Persistent);
             areas = new NativeArray<Area>((DartDisplay.MostDotsAllowed + Group - 1) / Group, Allocator.Persistent);
         }
 
@@ -55,29 +51,19 @@ namespace Squadra
         {
             if (!ships.IsCreated) return;
             ships.Dispose();
-            enemies.Dispose();
             areas.Dispose();
         }
 
-        public void Set(int i, Vector2 position, Vector2 separation, bool low, Vector2 forward)
+        public void Set(int i, Vector2 position, Vector2 separation, bool low)
         {
-            ships[i] = new Ship { Position = position, Separation = separation, Low = low, Direction = forward };
+            ships[i] = new Ship { Position = position, Separation = separation, Low = low };
         }
-
-        public void Enemy(int i, Vector2 position) => enemies[i] = position;
-
-        public Vector2 Direction(int i) => ships[i].Direction;
 
         public void Read(int i, out Vector2 position, out Vector2 separation)
         {
             Ship ship = ships[i];
             position = ship.Position;
             separation = ship.Separation;
-        }
-
-        public void Aim(int count, int targets)
-        {
-            new Targeting { Ships = ships, Enemies = enemies, Areas = areas, Count = count, Targets = targets }.Run();
         }
 
         /// <param name="rate">How fast overlapping hulls give way, per second.</param>
@@ -92,50 +78,6 @@ namespace Squadra
                 Cross = length * 0.51f,
                 Share = 0.5f * (1f - Mathf.Exp(-rate * deltaTime))
             }.Run();
-        }
-
-        [BurstCompile(FloatMode = FloatMode.Strict)]
-        struct Targeting : IJob
-        {
-            public NativeArray<Ship> Ships;
-            [ReadOnly] public NativeArray<Vector2> Enemies;
-            public NativeArray<Area> Areas;
-            public int Count;
-            public int Targets;
-
-            public void Execute()
-            {
-                for (int first = 0; first < Targets; first += Group)
-                {
-                    var area = new Area { Min = Enemies[first], Max = Enemies[first] };
-                    int end = Mathf.Min(Targets, first + Group);
-                    for (int j = first + 1; j < end; j++) area.Include(Enemies[j]);
-                    Areas[first / Group] = area;
-                }
-
-                for (int i = 0; i < Count; i++)
-                {
-                    Ship ship = Ships[i];
-                    Vector2 forward = ship.Direction;
-                    if (forward.x == 0f && forward.y == 0f) continue;
-                    ship.Direction = default;
-                    float best = float.PositiveInfinity;
-                    for (int first = 0; first < Targets; first += Group)
-                    {
-                        if (Areas[first / Group].DistanceSquared(ship.Position) >= best) continue;
-                        int end = Mathf.Min(Targets, first + Group);
-                        for (int j = first; j < end; j++)
-                        {
-                            Vector2 delta = Enemies[j] - ship.Position;
-                            float distance = delta.sqrMagnitude;
-                            if (distance >= best || Vector2.Dot(forward, delta) <= 0f) continue;
-                            best = distance;
-                            ship.Direction = delta;
-                        }
-                    }
-                    Ships[i] = ship;
-                }
-            }
         }
 
         [BurstCompile(FloatMode = FloatMode.Strict)]

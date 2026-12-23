@@ -276,7 +276,7 @@ Calling-thread managed allocations inside `Match.Advance` (including casualty ca
 
 #### Where the time goes
 
-[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of aiming and separation on all four sides. It replays the last side’s actual rank inputs and checks the same slot permutation. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
+[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of separation on all four sides. (The figures below also time aiming, which battles no longer need.) It replays the last side’s actual rank inputs and checks the same slot permutation. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
 
 | Visible | Aim, all | Separate, all | Assign, one side | Batch CPU | Instanced CPU | Whole GPU, batch / instanced |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -359,12 +359,12 @@ The second play test found that fleets braked too late and then hung in front of
 
 - `DartTrip` can end in a glide. Fleets brake down to 0.8 of their mean speed 1.6 seconds before they arrive, later on short trips, and turn nose first during the first five eighths of that. Showcase still brakes to a stop.
 - `DartCarry` takes a Dart from one motion over to another. What it was off by, in place and speed, fades away along one smooth curve.
-- Against defenders, `DartSwarm` gives every Dart a place in the attackers' front when the glide begins. It slows down all the way there and stands in it, facing the enemy, as the battle starts.
+- Against defenders, `DartSwarm` gives every Dart a place in the attackers' front when the glide begins. It slows down on the way and comes into its place as the battle starts, facing the enemy and still moving at three quarters of its glide.
 - Landing, a Dart keeps its speed. `FleetLayer` curves it into its lane with its nose along the curve, and it hurries round to its place only once it is in the lane.
 
 In the review runs, a fleet of 24 stood still for the last 1.2 seconds before a battle and then changed its speed by up to 113 units/s². Now it keeps moving until it is in its front, and no Dart changes speed by more than 3 units/s² on the way in. Around a landing the sharpest change fell from 39 to 14 units/s². Reinforcements still jostle the ranks they join.
 
-`DartNudge` is the push and catch of the thrusters, shared by the sidestep in battle and the small corrections in orbit.
+`DartNudge` is the push and catch of the thrusters, used for the small corrections in orbit.
 
 Darts beyond their world have their own pair of hull and drive batches at each height. The globe surfaces write no depth, so an invisible disc per globe (`GlobeMask`) hides those Darts up to the globe's edge while they still show over its rings. An asteroid has no round edge. Its surface is drawn after the far Darts instead, so its real outline hides them.
 
@@ -388,3 +388,22 @@ The checks ran in a headless editor on the same machine as the earlier packages,
 After the first play test, with places in the lanes and corrections, the same run gave 0.24 / 0.35 ms for 100 Darts in orbit, 0.96 / 1.20 for 500, 1.69 / 1.93 for 1,000 and 3.13 / 3.72 for 2,000. Managed bytes stayed at zero. The changes after the second play test left these within 0.1 ms. The median for 2,000 Darts in flight rose from 2.57 to 3.26 ms.
 
 Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card took 2.29 ms before and 3.36 ms after with 2,000 Darts in orbit, and 1.52 and 2.04 ms with 1,000. Frame times in the Game view were not measured again.
+
+### Battles in motion
+
+[A battle of 24 against 24](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit to the survivors joining it, and [one of 200 against 200](renders/battlefield/battle/large.webp).
+
+Darts used to hold their ranks while they fought: they moved at 0.3 to 0.4 units a second, mostly sideways, and jerked whenever a loss moved the ranks up. Now every Dart in a battle, or getting ready for one, is flown by a [`DartPilot`](../../Assets/Squadra/Visuals/Rules/DartPilot.cs). It turns its nose where it is to go, the main drive pushes along the nose and the thrusters bend its way after it. All pushes have limits, so nothing it is told makes it jump. A [`DartSortie`](../../Assets/Squadra/Visuals/Rules/DartSortie.cs) tells it what to do:
+
+| Phase | What the Dart does |
+| --- | --- |
+| Circle | Flies on in its orbit until its turn to leave comes, so that defenders arrive at the front one after another |
+| Muster | Flies nose first to its post in the front, across its world if it has to, and faces the enemy |
+| Strike | Flies at an enemy at 2 units a second with its guns on it |
+| Break | Turns away hard, 0.45 to 0.75 units from the enemy |
+| Regroup | Flies back toward its post, and goes for an enemy that comes right ahead |
+| Home | The battle is over: it turns the way the orbit goes round, slows down and joins its lane |
+
+Darts fly in wings of up to four, fewer in small fleets. The leader decides, and the others keep their places beside it. If it falls, the next one takes over. Nobody goes further than 1.5 units from its post without turning back. Without that limit, large battles spread around the whole world and over its count.
+
+The match still decides how many fall and when. The drawing only picks who: one that a bolt has just struck, or else one that an enemy has its guns on.

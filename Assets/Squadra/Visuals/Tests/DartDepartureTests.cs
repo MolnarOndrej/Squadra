@@ -123,6 +123,37 @@ namespace Squadra.Tests
             Assert.That(behind, Is.False);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void One_that_flies_freely_carries_on_from_there(bool beyond)
+        {
+            // It crosses its world, as defenders do on their way to the front.
+            var from = new OrbitingDart
+            {
+                Free = true,
+                Position = new Vector2(-0.7f, 0.4f),
+                Velocity = new Vector2(1.9f, -0.3f),
+                Beyond = beyond,
+                Heading = -0.2f,
+                Laid = 0.3f,
+                Roll = -20f
+            };
+            var way = new DartDeparture(Orbit, from, Slot, Polar(2f, 1f), 8f, 1f, Body);
+            Vector2 last = way.Position(0f, 0f), speed = from.Velocity;
+            Assert.That(Vector2.Distance(last, from.Position), Is.LessThan(1e-4f));
+            Assert.That(way.Heading(0f, 0f), Is.EqualTo(from.Heading).Within(1e-4f));
+            for (float time = Step; time < 9f; time += Step)
+            {
+                Vector2 at = way.Position(time, Flown(way, time, 8f));
+                if (Flown(way, time, 8f) < 8f) Assert.That(((at - last) / Step - speed).Length() / Step, Is.LessThan(9f), "jerked at " + time);
+                speed = (at - last) / Step;
+                last = at;
+                if (at.Length() < Body) Assert.That(way.Behind(time, at), Is.EqualTo(beyond), "changed sides at " + time);
+                else Assert.That(way.Behind(time, at), Is.False);
+            }
+            Assert.That((last - Slot - Polar(2f, 8f)).Length(), Is.LessThan(1e-3f));
+        }
+
         [Test]
         public void The_less_a_Dart_has_to_turn_the_sooner_it_leaves()
         {

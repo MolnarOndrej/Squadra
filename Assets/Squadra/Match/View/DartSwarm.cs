@@ -23,6 +23,7 @@ namespace Squadra
         struct Bound
         {
             public Vector2 Place;
+            public Vector2 Pace; // how fast it goes on from there once the fleet has arrived
             public float From; // the headings it turns from and to
             public float To;
             public bool WasLow;
@@ -33,6 +34,9 @@ namespace Squadra
         // A fleet brakes down to this share of its mean speed, and glides in nose first.
         const float GlideShare = 0.8f;
         const float FastestGlide = 1.4f;
+
+        // Of its glide, what an attacker still has as it passes its rank, when the battle starts.
+        const float AttackShare = 0.75f;
 
         // How far from the orbit the foremost Dart still is when a fleet may land.
         const float Berth = 0.1f;
@@ -247,8 +251,8 @@ namespace Squadra
                 return style.FrontGap + 2f * style.RowSpacing + lead + 0.5f;
             if (!Meets(faction, state)) return lead + Berth;
 
-            // The glide carries a Dart to its rank with its speed falling all the way, for two thirds of what it
-            // would have flown without slowing down.
+            // The glide carries a Dart to its rank with its speed falling all the way. That takes it less far than
+            // the formation flies meanwhile.
             int defenders = DartFormations.StationedDots(state.Darts, display);
             if (measured != defenders)
             {
@@ -256,7 +260,7 @@ namespace Squadra
                 depth = 0f;
                 for (int i = 0; i < Count; i++) depth -= Vector2.Dot(Rank(i, defenders, style, out _, out _), Direction) / Count;
             }
-            return depth - target.OrbitRadius - glide * (float)window / 3f;
+            return depth - target.OrbitRadius - (1f - AttackShare) * glide * (float)window / 3f;
         }
 
         // A place among the attackers, from the target world.
@@ -318,9 +322,12 @@ namespace Squadra
                 startsAt[i] = System.Math.Max(fleet.Elapsed, startsAt[i] / duration * fleet.Duration);
                 trips[i] = trips[i].Retime(flown, fleet.Duration - startsAt[i], Destination());
             }
+            double left = duration - now;
             duration = fleet.Duration;
             double later = fleet.Elapsed - before;
             now += later;
+            // Those among the ranks are still where they were, with more time to get there, or less.
+            for (int i = 0; ranked && i < Count; i++) bounds[i].Place += bounds[i].Pace * (float)(duration - now - left);
             since += later;
             shifted += later;
         }
@@ -355,7 +362,8 @@ namespace Squadra
             for (int i = 0; i < Count; i++)
             {
                 Vector2 place = target.Position + Rank(ranks.Slot(i), measured, style, out float angle, out bool low);
-                Head(i, at, place, default, angle + Mathf.PI, low, seconds);
+                Vector2 pace = AttackShare * glide * DartFormations.Polar(angle, -1f);
+                Head(i, at, place, pace, angle + Mathf.PI, low, seconds, true);
             }
             ranked = carried = true;
             faced = measured;
@@ -368,21 +376,24 @@ namespace Squadra
             for (int i = 0; i < Count; i++)
             {
                 here[i] = At(i, at, out moving[i]);
-                Head(i, at, Flying(i, at, out Vector2 velocity), velocity, course, i >= upper, 1f);
+                Vector2 place = Flying(i, at, out Vector2 velocity);
+                Head(i, at, place, velocity, course, i >= upper, 1f, false);
             }
             ranked = false;
             carried = true;
             since = at;
         }
 
-        void Head(int i, double at, Vector2 place, Vector2 velocity, float heading, bool low, float seconds)
+        void Head(int i, double at, Vector2 place, Vector2 velocity, float heading, bool low, float seconds, bool arrives)
         {
             float from = Facing(i, at);
-            Vector2 offset = here[i] - place;
+            // The place among the ranks is where it is to be when the fleet arrives.
+            Vector2 offset = here[i] - (arrives ? place + velocity * (float)(at - duration) : place);
             Vector2 speed = moving[i] - velocity;
             bounds[i] = new Bound
             {
                 Place = place,
+                Pace = velocity,
                 From = from,
                 To = from + Mathf.DeltaAngle(from * Mathf.Rad2Deg, heading * Mathf.Rad2Deg) * Mathf.Deg2Rad,
                 WasLow = Lower(i),
@@ -394,8 +405,13 @@ namespace Squadra
         // Where a Dart is at a time, and how fast it moves.
         Vector2 At(int i, double time, out Vector2 velocity)
         {
-            velocity = default;
-            Vector2 position = ranked ? bounds[i].Place : Flying(i, time, out velocity);
+            Vector2 position;
+            if (ranked)
+            {
+                velocity = bounds[i].Pace;
+                position = InRank(i, time);
+            }
+            else position = Flying(i, time, out velocity);
             if (!carried) return position;
             var past = (float)(time - since);
             Point offset = bounds[i].Carry.Offset(past);
@@ -403,6 +419,8 @@ namespace Squadra
             velocity += new Vector2(speed.X, speed.Y);
             return position + new Vector2(offset.X, offset.Y);
         }
+
+        Vector2 InRank(int i, double time) => bounds[i].Place + bounds[i].Pace * (float)(time - duration);
 
         // The same for its place in the formation.
         Vector2 Flying(int i, double time, out Vector2 velocity)
@@ -432,7 +450,7 @@ namespace Squadra
 
         public Vector2 Position(int index)
         {
-            Vector2 position = ranked ? bounds[index].Place : InFormation(index, Flown(index), elapsed);
+            Vector2 position = ranked ? InRank(index, now) : InFormation(index, Flown(index), elapsed);
             if (!carried) return position;
             Point offset = bounds[index].Carry.Offset((float)(now - since));
             return position + new Vector2(offset.X, offset.Y);

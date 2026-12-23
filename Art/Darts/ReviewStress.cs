@@ -115,7 +115,7 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
     layer.Bind(match, worlds, null, display, new[] { 0f, Mathf.PI, 0f, 0f });
     match.BattleCasualties += layer.BattleCasualties;
     match.BattleEnded += layer.BattleEnded;
-    float half = fight ? 8.5f : flight ? 11f : 17f;
+    float half = fight ? 10f : flight ? 11f : 17f;
     camera.GetComponent<CameraRig>().Frame(new Rect(-10, -half, 20, 2 * half), Squadra.Viewpoint.CoveredEdges.None);
     var records = new (int frame, FrameTiming t, double wall, double advance, double tick,
         long advanceBytes, long tickBytes, int expected, int upper, int lower, int far, int quads, int shots, int sparks)[120];

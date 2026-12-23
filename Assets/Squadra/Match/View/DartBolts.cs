@@ -173,6 +173,20 @@ namespace Squadra
             }
         }
 
+        /// <summary>The hull of a side that was struck last, a moment ago, or 0.</summary>
+        public int LastStruck(Battle battle, bool stationed)
+        {
+            int struck = 0;
+            float least = 0.12f;
+            foreach (Shot shot in shots)
+            {
+                if (shot.Hit == 0 || shot.Age > least || shot.Battle != battle || shot.FromStationed == stationed) continue;
+                least = shot.Age;
+                struck = shot.Hit;
+            }
+            return struck;
+        }
+
         // A loss at the same instant takes the place of the small impact.
         public Vector2 LossDirection(int id, Vector2 fallback)
         {
