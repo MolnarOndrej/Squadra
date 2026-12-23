@@ -288,3 +288,40 @@ Calling-thread managed allocations inside `Match.Advance` (including casualty ca
 Both hull paths allocated zero bytes after warm-up. At 2,000 the paired 1080p captures differed at five pixels by at most one RGB level. GPU time varied between runs. The reliable advantage was CPU submission. This experiment covers fixed combat poses only. A production change would also need to preserve the mirrored underside through pitch, live effects, preview rendering and hardware fallback.
 
 Instancing alone would still leave substantial combat work. Doubling a side quadruples the pairs examined for aim and separation. Rank assignment checks at most 95 later slots per Dart for up to four passes, but one loss can trigger both sides. Prioritize narrowing candidate searches while retaining closest-forward selection, tie order and the order of separation pushes. Measure re-ranking on casualty frames separately. Keep the approved model, display counts and simulation intact.
+
+### Package 08B · Live fleet optimization
+
+Repeat the three Package 08 commands above in one Sandbox Play session. They now exercise the production paths and write under `Recordings/DartStress/Optimized/`. The original scripts and results description are at `55052c3`. The two paths use the same battlefield relief and material settings. A copy with instancing disabled forces the mesh fallback for comparison.
+
+- `DartBatch` owns the vertex budget and selects the path. On supported hardware in play, `DartInstances` keeps the latest transforms and paint per height and submits up to 250 hulls per call when a camera renders. Paused frames retain their poses. The negative local Z scale keeps the finished surface visible during a tail-first burn. The Sandbox edit preview and hardware without instancing use the combined mesh.
+- `FleetLayer` retains movement and the order in which the two sides see each other. `DartContacts` bounds consecutive groups of 16 ships, skipping groups that cannot improve aim or touch the current ship. It widens a bound immediately when an earlier neighbour moves. `DartRanks` updates only the two costs affected by a swap. All three Burst jobs run synchronously with strict floating point and the original visit order.
+- Hull and drive buffers reserve space when a match binds, the display changes or a fleet starts moving. Both heights allow for the two sides at each world plus current swarms, up to the per-height vertex budget. At 2,427 slots on each plane the drive lists alone reserve about 4.9 MB for all five possible quads per ship. This trades retained memory for smooth braking. Shots, sparks and the pool of returned ships start with space for bursts.
+
+Same editor, hardware, AA, display overrides and sampling interval as Package 08. Times in milliseconds. Each cell gives the median and 95th percentile for 120 samples. The GPU columns omit 84 unavailable readings across the 2,400 samples.
+
+| Case | Visible | Main thread | GPU | Fleet tick | Frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Orbit | 100 | 1.99 / 2.15 | 2.45 / 3.38 | 0.13 / 0.14 | 16.69 / 16.90 |
+| Orbit | 500 | 2.27 / 2.65 | 2.79 / 3.98 | 0.33 / 0.46 | 16.69 / 17.31 |
+| Orbit | 1,000 | 2.54 / 2.86 | 4.24 / 4.85 | 0.56 / 0.73 | 16.67 / 17.47 |
+| Orbit | 2,000 | 2.97 / 3.40 | 4.00 / 5.31 | 1.01 / 1.20 | 16.65 / 17.53 |
+| Flight | 100 | 2.32 / 2.75 | 4.16 / 5.59 | 0.45 / 0.64 | 16.65 / 17.26 |
+| Flight | 500 | 3.80 / 4.79 | 4.09 / 6.25 | 1.96 / 2.83 | 16.69 / 17.55 |
+| Flight | 1,000 | 5.72 / 7.50 | 4.90 / 5.75 | 3.76 / 5.48 | 16.66 / 17.86 |
+| Flight | 2,000 | 9.01 / 12.71 | 5.04 / 6.26 | 7.11 / 10.82 | 16.72 / 17.99 |
+| Two battles | 100 | 2.27 / 2.56 | 4.59 / 5.52 | 0.40 / 0.46 | 16.68 / 17.14 |
+| Two battles | 500 | 3.72 / 4.52 | 4.11 / 6.62 | 1.66 / 1.84 | 16.64 / 17.48 |
+| Two battles | 1,000 | 5.36 / 5.92 | 3.62 / 5.07 | 3.27 / 3.53 | 16.65 / 17.65 |
+| Two battles | 2,000 | 9.01 / 9.53 | 6.76 / 10.05 | 6.86 / 7.24 | 16.67 / 17.31 |
+| Losses | 100 → 60 | 1.86 / 2.29 | 4.24 / 9.02 | 0.32 / 0.42 | 16.66 / 17.20 |
+| Losses | 500 → 300 | 3.13 / 4.20 | 8.02 / 8.42 | 1.55 / 2.41 | 16.70 / 17.86 |
+| Losses | 1,000 → 600 | 5.78 / 7.39 | 7.44 / 7.98 | 4.01 / 5.60 | 16.62 / 18.91 |
+| Losses | 2,000 → 1,200 | 10.29 / 13.61 | 7.46 / 8.59 | 8.16 / 11.76 | 16.63 / 17.74 |
+
+Two outliers reached 230.37 ms in the 1,000-Dart battle and 176.92 ms in the 2,000-Dart loss run. No measured fleet tick in those cases exceeded 12.22 ms. The cause remains unconfirmed. A second run omitted the screenshot call and repeated the battle and loss cases three times each at 1,000 and 2,000. Across 360 samples per case, both fixed-count battles averaged 16.67 ms between updates with a maximum of 17.06 ms. With losses, three update intervals exceeded 20 ms and the longest was 22.20 ms. These are short editor runs with a 60 fps target. Standalone performance remains unmeasured.
+
+At 2,000 the median search times for aim and separation fell to 0.84 and 0.32 ms, with 0.62 ms for assigning one side. The probes now time the jobs alone, excluding packing and heading smoothing. The full fleet tick includes both. Preparing two heights of fixed combat poses took 0.40 ms versus 17.38 ms for rebuilding the meshes. Camera submission for instances occurs later and is included in whole-frame measurements.
+
+All 2,400 samples matched Package 08 by height, drive quad count, shots and sparks. The stress runs measured zero managed bytes inside `Match.Advance` and `FleetLayer.Tick`, including all 1,440 frames of the repeat without captures. One separate Sandbox replay measured 6,208 bytes during combat and its instrumented repeat measured zero. Mission and Sandbox ended at the prior 312 and 327 ticks with 38 and 36 survivors. The previous occasional close passes remain.
+
+The ordered scans in [ReviewCombatCosts.cs](ReviewCombatCosts.cs) check the optimized contact results. A separate 36-step comparison at 25, 64, 125, 250, 500 and 1,000 per side reproduced the original positions, headings, slots, shot and spark counts byte for byte. At 2,000 the paired hull screenshots differed at two pixels by one RGB level. Seven paired flight captures checked a 64-Dart flight from thrust through coast, pitch and braking. At most nine pixels differed in any pair at 1920 × 1080.
