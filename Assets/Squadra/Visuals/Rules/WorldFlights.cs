@@ -345,7 +345,7 @@ namespace Squadra.Visuals
         public static bool Parked(DartFlight flight)
         {
             if (flight.Task == FlightTask.Orbit) return flight.Plan.Route.EndsInOrbit;
-            return flight.Task == FlightTask.Home && flight.Along >= flight.Plan.Route.Length + flight.Plan.Stops - 0.25f;
+            return flight.Back;
         }
 
         // What is left of a flight goes on with the next one ahead of it or behind it.

@@ -48,6 +48,9 @@ namespace Squadra.Visuals
         /// <summary>True while it circles its world, before it sets out or once it is back.</summary>
         public bool Circles => plan.Route.Orbits(Along) && !Left;
 
+        /// <summary>True once all of it is back in the orbit, and has slowed down to its pace.</summary>
+        internal bool Back { get; private set; }
+
         /// <summary>How hard the main drives burn to keep it going: on the straights of a battle, less in its bends.</summary>
         internal float Drive
         {
@@ -84,7 +87,7 @@ namespace Squadra.Visuals
         internal void Begin(in FlightRoute taken, float speed, bool mirror)
         {
             darts.Clear();
-            Left = Lands = false;
+            Left = Lands = Back = false;
             Row = 0;
             Arrives = 0f;
             plan = new FlightPlan { Route = taken, Cruise = speed };
@@ -109,7 +112,7 @@ namespace Squadra.Visuals
             Vector2 goes = (next.Route.At(Step).Position - next.Route.At(-Step).Position) / (2f * Step);
             plan = next;
             begun = Flown;
-            Left = false;
+            Left = Back = false;
             shift = new DartCarry(here.Position - next.Route.At(0f).Position, going - goes, fades);
             laid = (int)MathF.Floor(Flown / Step);
             Lay();
@@ -175,6 +178,14 @@ namespace Squadra.Visuals
             for (int i = 0; i < darts.Count; i++) darts[i].Seat = i;
         }
 
+        // How far behind the leader the last one is.
+        float Rear()
+        {
+            float rear = 0f;
+            foreach (FlownDart dart in darts) rear = MathF.Max(rear, dart.Back);
+            return rear;
+        }
+
         // Flies on, as fast as its plan has it where it can.
         internal void Fly(in FlightSpace space, float now, float seconds)
         {
@@ -186,6 +197,7 @@ namespace Squadra.Visuals
             Lay();
             Look();
             foreach (FlownDart dart in darts) dart.Fly(this, mirrored, space.Clear, seconds);
+            Back = plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f && Along - Rear() >= plan.Route.Length;
         }
 
         /// <summary>Where a Dart is to be that sits some way back and to the left, and how it is to move there.</summary>

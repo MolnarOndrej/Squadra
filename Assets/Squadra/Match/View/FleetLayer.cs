@@ -1116,7 +1116,7 @@ namespace Squadra
             Vector2 place = ToVector(pilot.Position);
             dot.Previous = dot.Position;
             // Only the hull leans as it does in the orbit.
-            Lay(dot, dot.Flown.Flight.Circles ? 1f : 0f, 1.5f * settleSeconds, deltaTime);
+            Lay(dot, dot.Flown.Flight.Circles ? 1f : 0f, settleSeconds, deltaTime);
             dot.Position = world.Position + place;
             dot.Behind = dot.Flown.Beyond;
             dot.Velocity = ToVector(pilot.Velocity);
