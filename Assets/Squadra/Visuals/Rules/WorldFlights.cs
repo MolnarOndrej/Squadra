@@ -788,15 +788,24 @@ namespace Squadra.Visuals
                 {
                     if (other == flight || other.Count == 0 || other.Task != flight.Task || other.Count + flight.Count > FlightSeats.Most || other.Circles) continue;
                     float apart = Vector2.Distance(other.Position, flight.Position);
-                    if (apart >= least || MathF.Cos(other.Heading - flight.Heading) < SameWay) continue;
-                    other.Find(flight.Position, out _, out float aside);
-                    if (MathF.Abs(aside) > FromBeside) continue;
+                    if (apart >= least || MathF.Cos(other.Heading - flight.Heading) < SameWay || !Trails(flight, other)) continue;
                     least = apart;
                     nearest = other;
                 }
                 if (nearest == null) continue;
                 while (flight.Count > 0) nearest.Join(flight.Darts[0]);
             }
+        }
+
+        // Whether all of a flight are close to the way another one has just come.
+        static bool Trails(DartFlight flight, DartFlight other)
+        {
+            foreach (FlownDart dart in flight.Darts)
+            {
+                other.Find(dart.Pilot.Position, out float back, out float aside);
+                if (back > Joinable || MathF.Abs(aside) > FromBeside) return false;
+            }
+            return true;
         }
 
         /// <summary>Whether the battle is flown on one oval only.</summary>
