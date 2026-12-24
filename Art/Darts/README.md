@@ -363,7 +363,7 @@ The second play test found that fleets braked too late and then hung in front of
 
 In the review runs, a fleet of 24 stood still for the last 1.2 seconds before a battle and then changed its speed by up to 113 units/s². Now it keeps moving. Around a landing the sharpest change fell from 39 to 14 units/s².
 
-The fourth play test found that a landing fleet joined the orbit from one side only: all of it swerved the way the orbit goes round. Now it [parts in front of the world](renders/battlefield/battle/landing.webp). The orbit still goes round one way. Places up to 160 degrees ahead go to the Darts on that flank, which curve in as before. Places from 45 to 200 degrees back go to those on the other flank. They fly round against the orbit, close to the globe and outside its edge (`SortiePhase.Pass`), until their place is near, swing round and join it. Where the orbit is seen in front of the globe they swing inward, across it, and elsewhere outward. In the review runs, landings from the left, above and below and at an asteroid change no Dart's speed by more than 15 units/s². From the right, one reaches 21 in the moment the fleet arrives, as before.
+The fourth play test found that a landing fleet joined the orbit from one side only: all of it swerved the way the orbit goes round. Now it [parts in front of the world](renders/battlefield/battle/landing.webp), and some of it passes the far side. The orbit itself still goes round one way. The fifth play test found the flying itself chaotic, so a landing fleet now flies in flights as well, as described below.
 
 `DartNudge` is the push and catch of the thrusters, used for the small corrections in orbit.
 
@@ -394,37 +394,47 @@ Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card t
 
 [A battle of 24 against 34](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit into the thick of the fight, and [one of 150 against 210](renders/battlefield/battle/large.webp).
 
-Darts used to hold their ranks while they fought: they moved at 0.3 to 0.4 units a second, mostly sideways, and jerked whenever a loss moved the ranks up. Now every Dart in a battle, or getting ready for one, is flown by a [`DartPilot`](../../Assets/Squadra/Visuals/Rules/DartPilot.cs). It turns its nose where it is to go, the main drive pushes along the nose and the thrusters bend its way after it. All pushes have limits, so nothing it is told makes it jump. A [`DartSortie`](../../Assets/Squadra/Visuals/Rules/DartSortie.cs) tells it what to do:
+Darts used to hold their ranks while they fought: they moved at 0.3 to 0.4 units a second, mostly sideways. The first answer let every Dart pick its own enemy and fly attack runs on its own. In the play test that looked chaotic, even random. Measured, it was: Darts that belonged together flew apart, turned all the time and crossed each other's way, much like random walkers. So now nobody decides alone. Darts fly in flights, and a flight flies a course that is planned before it is flown.
 
-| Phase | What the Dart does |
-| --- | --- |
-| Circle | Flies on in its orbit until its turn to leave comes, so that it gets to its post about when the enemy is there |
-| Muster | Flies nose first through its post in front of its world and on toward the enemy, without stopping |
-| Strike | Flies at an enemy at 2 units a second with its guns on it |
-| Break | Turns away hard, 0.45 to 0.75 units from the enemy |
-| Regroup | Flies back toward its post, and goes for an enemy that comes right ahead |
-| Home | The battle is over: it turns the way the orbit goes round, slows down and joins its lane |
-| Pass | It lands against the way of the orbit: it flies round the world and swings in at its place |
+- **A flight** (`DartFlight`, `FlightSeats`) is three to six Darts, fewer in small fleets. Its leader is a point that flies along a course. The Darts sit behind it and beside each other, on the way it has flown, so they turn where it turned, one after another. When one falls, the others close up.
+- **A Dart** (`FlownDart`, `DartPilot`) follows its seat within what its engines can do. The main drive pushes along the nose, the thrusters bend its way, and all pushes have limits, so nothing it is told makes it jump.
+- **A battle** (`BattleOval`) is an oval that both sides fly in opposite directions. They charge at each other on one straight, wheel to the same flank and meet again on the other straight. The attackers' way lies a little further out, so they pass beside each other. Whoever charges flies faster than whoever wheels. From four flights on one side there are two ovals next to each other, a main fight and a smaller, quicker one, out of step. Both turn away from the counts below the world. When a battle outgrows its ovals, or another fleet joins, it is laid out anew and the flights fly over to their new places.
+- **The way there and back** (`FlightPlanner`, `FlightRoute`, `FlightTraffic`) is made of straights and bends no tighter than a flight can fly. Among the ways it could take, a flight picks a short one that keeps clear of the globe, the counts and the other flights.
+- **A landing** gives each flight its own stretch of the orbit. Some join it on the near side. The others pass the far side in a line, break out of it one flight at a time and turn in, slowing down to the pace of the orbit.
 
-Darts fly in wings of up to four, fewer in small fleets. The leader decides, and the others keep their places beside it. If it falls, the next one takes over. Nobody goes further than 1.5 units from its post without turning back. Without that limit, large battles spread around the whole world and over its count.
+Chance has no part in it. Flights differ by a few hundredths of a unit in the line they keep, and Darts by a small sway in their seats.
 
-The match still decides how many fall and when. The drawing only picks who: one that a bolt has just struck, or else one that an enemy has its guns on, or else one with an enemy near.
+The match still decides how many fall and when. The drawing picks who, and has it shot down:
 
-At first both sides formed their fronts, stood in them and only then began to shoot. The fourth play test found that odd: Darts sat next to enemies and waited. Now nobody forms a front. Attackers keep their travelling formation, which ends its trip with its first Darts 1.25 units from the defenders' foremost row, still gliding. Defenders time their way so that they come through their posts about when the battle starts. Whoever is near its post when it starts goes for an enemy within a quarter of a second, and the rest as they get there.
+- `BattleHulls` takes the ships of a side from the number at the start of a battle to the number at its end in proportion to the losses. Before, most ships of a large fleet vanished in the last moments.
+- `BattleLosses` knows the next loss a third of a second ahead. It picks a Dart together with an enemy that has it before its nose, and that enemy fires so that the bolt arrives as the other falls. The ship may fall about half a second early or a third of a second late, so that a shot can be found, but only one ship ahead of the count, or a few in a large battle. It takes the smallest flight first, so that few are left alone. When only one or two of a flight are left, they join another.
+- `BattleGuns` has the others fire, a flight at a time, and only at an enemy in front of them. Those bolts pass just beside it.
 
-In six battles, from 5 against 5 to 200 against 200, no Dart changes speed by more than 15 units/s² or spins faster than 275 degrees a second. Over three busy matches of 45 seconds no Dart jumped, and all 3,342 changes of side happened at least 0.1 units outside the world's edge.
+A bolt hits 307 of the 319 ships that fall in seven battles, from 5 against 5 to 150 against 210. The other 12 fall in the moment the battle ends, when nobody is left to get a shot in.
 
-[ReviewStress.cs](ReviewStress.cs) gave these times for `FleetLayer.Tick`, median and 95th percentile in milliseconds, measured as for Package 10. "Before" is Package 10, with its fronts. Managed bytes stayed at zero.
+To see whether this looks less random, every Dart's path was recorded before and after, and beside them the paths of Darts that wander at random:
+
+| | 24 against 34: at random | Before | Now | 150 against 210: at random | Before | Now |
+| --- | --- | --- | --- | --- | --- | --- |
+| Time with a mate alongside, flying the same way | 40 % | 44 % | 96 % | 51 % | 59 % | 94 % |
+| Neighbours turn together (1 as one, 0 unrelated) | 0.05 | 0.30 | 0.97 | 0.06 | 0.23 | 0.94 |
+| Steep crossings of fresh trails, per Dart and second | 2.5 | 3.1 | 0.5 | 5.4 | 9.3 | 1.0 |
+| Time flying straight | 13 % | 7 % | 28 % | 11 % | 6 % | 44 % |
+| Time in turns tighter than two hulls | 34 % | 36 % | 14 % | 35 % | 32 % | 9 % |
+
+In seven battles and six landings no Dart changes speed by more than 11 units/s² or turns faster than 252 degrees a second. Over three busy matches of 45 seconds no Dart jumped, and all 2,538 changes of side happened at least 0.1 units outside the world's edge. A landing takes longer than it did: nine of ten Darts are in their places after 6 to 7.5 seconds instead of 4.
+
+[ReviewStress.cs](ReviewStress.cs) gave these times for `FleetLayer.Tick`, median and 95th percentile in milliseconds, measured as for Package 10. "Before" is Package 10, with its fronts. The median frame allocates nothing. Up to ten frames of a run allocate at most 1 KB, as lists grow.
 
 | Case | Visible | Before | After |
 | --- | --- | --- | --- |
-| Battle | 100 | 0.44 / 0.58 | 0.54 / 0.62 |
-| Battle | 500 | 1.79 / 2.13 | 2.47 / 2.70 |
-| Battle | 1,000 | 3.59 / 4.14 | 4.88 / 5.31 |
-| Battle | 2,000 | 7.50 / 8.14 | 9.93 / 10.33 |
-| Losses | 100 | 0.40 / 0.52 | 0.48 / 0.63 |
-| Losses | 500 | 1.89 / 3.04 | 2.13 / 2.54 |
-| Losses | 1,000 | 5.26 / 7.00 | 4.19 / 4.93 |
-| Losses | 2,000 | 11.09 / 14.99 | 8.32 / 9.91 |
+| Battle | 100 | 0.44 / 0.58 | 0.46 / 0.74 |
+| Battle | 500 | 1.79 / 2.13 | 2.16 / 2.94 |
+| Battle | 1,000 | 3.59 / 4.14 | 4.20 / 5.58 |
+| Battle | 2,000 | 7.50 / 8.14 | 7.78 / 10.02 |
+| Losses | 100 | 0.40 / 0.52 | 0.51 / 0.73 |
+| Losses | 500 | 1.89 / 3.04 | 2.23 / 3.15 |
+| Losses | 1,000 | 5.26 / 7.00 | 4.59 / 6.11 |
+| Losses | 2,000 | 11.09 / 14.99 | 9.14 / 11.10 |
 
-A fleet under way costs what it did. For the few seconds it takes to land, half of its Darts fly on their own, and it costs nearly as much as a battle. The medians are 0.48 ms for 100 Darts, as before, 2.3 instead of 1.5 for 500, 4.6 instead of 2.6 for 1,000 and 9.1 instead of 4.2 for 2,000.
+For the few seconds a fleet takes to land, the medians are 0.34 ms for 100 Darts, 1.5 for 500, 3.0 for 1,000 and 6.0 for 2,000.
