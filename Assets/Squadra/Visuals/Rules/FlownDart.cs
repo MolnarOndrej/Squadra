@@ -58,9 +58,6 @@ namespace Squadra.Visuals
         /// <summary>It is over the world, but on the wrong side of it. That is to pass before it takes a place in the orbit.</summary>
         internal bool Astray { get; private set; }
 
-        /// <summary>True while it is where it belongs.</summary>
-        public bool Settled { get; private set; }
-
         /// <summary>It keeps to its way so closely that it can be told where it is going to be.</summary>
         internal bool Steady => off.LengthSquared() < Loose * Loose;
 
@@ -82,7 +79,6 @@ namespace Squadra.Visuals
         {
             Flight = null;
             Push = default;
-            Settled = false;
             off = default;
         }
 
@@ -104,7 +100,6 @@ namespace Squadra.Visuals
             off = Pilot.Position - place;
             if (Pilot.Position.LengthSquared() > clear * clear) Beyond = beyond;
             Astray = Beyond != beyond;
-            Settled = Vector2.DistanceSquared(Pilot.Position, place) < 0.01f && MathF.Abs(seat.X - Back) < 0.1f;
         }
 
         // Where it is going to be on the way to its seat. It doesn't go past it.

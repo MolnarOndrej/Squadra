@@ -114,17 +114,6 @@ namespace Squadra.Visuals
         /// <summary>How far below the world the ovals of a battle reach, not looking further aside than this.</summary>
         public float ReachBelow(float aside) => ovals.ReachBelow(aside);
 
-        /// <summary>Takes everyone out of their flights.</summary>
-        public void Clear()
-        {
-            Drop(defending);
-            Drop(attacking);
-            Losses.Clear();
-            Guns.Clear();
-            ovals.Clear();
-            orders.Clear();
-        }
-
         /// <summary>Has Darts parked in orbit set out for the battle, each flight made of neighbours.</summary>
         public void Scramble(List<FlownDart> darts)
         {
@@ -323,16 +312,6 @@ namespace Squadra.Visuals
             flight.Line = ovals.Count == 1 ? 0f : Lines[made++ % Lines.Length];
             side.Add(flight);
             return flight;
-        }
-
-        void Drop(List<DartFlight> side)
-        {
-            foreach (DartFlight flight in side)
-            {
-                flight.Clear();
-                spare.Push(flight);
-            }
-            side.Clear();
         }
 
         void Room(int count)

@@ -41,9 +41,6 @@ namespace Squadra.Visuals
         float shows;       // up to here it is still beyond the world, and from there on it is again
         float hides;
 
-        /// <summary>For how long it stays where it is before it takes its course.</summary>
-        public readonly float Stays => stays;
-
         /// <summary>How far it is to where it goes on for good.</summary>
         public readonly float Length => length;
 

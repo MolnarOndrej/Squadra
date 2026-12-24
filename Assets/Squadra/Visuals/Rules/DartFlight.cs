@@ -144,12 +144,6 @@ namespace Squadra.Visuals
             Lay();
         }
 
-        internal void Clear()
-        {
-            foreach (FlownDart dart in darts) dart.Clear();
-            darts.Clear();
-        }
-
         // Takes in a Dart where it is and however it flies. It is given the last seat.
         internal void Join(FlownDart dart)
         {

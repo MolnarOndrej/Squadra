@@ -52,14 +52,6 @@ namespace Squadra.Visuals
         /// <summary>When the battle ends.</summary>
         internal float Ends { get; private set; } = float.PositiveInfinity;
 
-        /// <summary>There is no battle any more.</summary>
-        internal void Clear()
-        {
-            begun = false;
-            Ends = float.PositiveInfinity;
-            survive[0] = survive[1] = 0;
-        }
-
         /// <summary>Tells how a battle is going to end, so that those who are too many for it can leave it early.</summary>
         /// <param name="lasts">Seconds until it ends.</param>
         /// <param name="defenders">How many of the defenders are left then, and below, how many of the attackers.</param>

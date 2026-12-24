@@ -93,9 +93,6 @@ namespace Squadra.Visuals
             return front + MathF.IEEERemainder(from - front, 2f * MathF.PI) * more / (more + attackers);
         }
 
-        /// <summary>There is no battle any more.</summary>
-        internal void Clear() => Count = 0;
-
         /// <summary>Lays out a battle, in front of the side of the world that faces the attackers.</summary>
         /// <param name="axis">The way they come from, seen from the world.</param>
         /// <param name="defending">How many flights the defenders have, and below, how many the attackers have.</param>

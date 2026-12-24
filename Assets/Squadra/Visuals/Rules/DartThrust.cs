@@ -20,8 +20,8 @@ namespace Squadra.Visuals
 
         static double Limit(double value)
         {
-            if (!double.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
-            return Math.Clamp(value, -1, 1);
+            if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            return Math.Max(-1, Math.Min(1, value));
         }
     }
 }
