@@ -31,7 +31,7 @@ namespace Squadra.Visuals
         public bool Here;
 
         /// <summary>What its drive and its thrusters do.</summary>
-        public DartThrust Thrust => new DartThrust(Pilot.Thrust.Lift, Pilot.Thrust.Roll, 0f, MathF.Max(drive, Pilot.Burn));
+        public DartThrust Thrust => Pilot.Thrusting(MathF.Max(drive, Pilot.Burn));
 
         /// <summary>A push away from others too close to it.</summary>
         public Vector2 Push;

@@ -54,7 +54,10 @@ namespace Squadra.Visuals
         public readonly Vector2 Nose => new Vector2(MathF.Cos(Heading), MathF.Sin(Heading));
 
         /// <summary>What its drive and its thrusters do.</summary>
-        public readonly DartThrust Thrust => new DartThrust(lift, rolling, 0f, Burn);
+        public readonly DartThrust Thrust => Thrusting(Burn);
+
+        /// <summary>The same, with the main drive showing as much as told.</summary>
+        internal readonly DartThrust Thrusting(float main) => new DartThrust(lift, rolling, 0f, main);
 
         /// <summary>Flies on for a moment.</summary>
         /// <param name="place">Where it is to be at the end of it.</param>
