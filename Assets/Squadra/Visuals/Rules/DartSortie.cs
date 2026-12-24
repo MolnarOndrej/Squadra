@@ -7,7 +7,8 @@ namespace Squadra.Visuals
     /// How one Dart fights: from its post it flies at an enemy with its guns on it, breaks away hard before they
     /// meet, swings back round to its post and comes in again. It decides where to go and what to face, and a
     /// <see cref="DartPilot"/> flies it there. Positions are offsets from the world the battle is fought at, which
-    /// it flies around. Only what is shown: the match decides who falls.
+    /// it flies around. Only what is shown: the match decides who falls. It also takes a Dart into its orbit, after a
+    /// fight or when it lands.
     /// </summary>
     public struct DartSortie
     {

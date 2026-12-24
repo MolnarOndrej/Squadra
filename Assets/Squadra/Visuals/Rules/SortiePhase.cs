@@ -1,6 +1,6 @@
 namespace Squadra.Visuals
 {
-    /// <summary>What a Dart is doing in a battle, one after another. See <see cref="DartSortie"/>.</summary>
+    /// <summary>What a Dart that flies on its own is doing, in a battle or on its way into an orbit. See <see cref="DartSortie"/>.</summary>
     public enum SortiePhase
     {
         /// <summary>It still circles its world, waiting for its turn to leave.</summary>
