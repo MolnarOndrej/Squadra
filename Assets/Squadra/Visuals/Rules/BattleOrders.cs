@@ -22,8 +22,9 @@ namespace Squadra.Visuals
         const int MostOnOval = BattleOvals.ForFlights - 1;
         const int MoreThanFoes = 1;
 
-        // Nobody joins a battle that is over so soon.
+        // Nobody joins a battle that is over so soon. Nor does anybody set out from the orbit by a way that turns by more than half round.
         const float WorthIt = 1.2f;
+        const float TurnsAtMost = 3.2f;
 
         // Those who are too many look for a way to the other oval or home after so long, and then this often. What a good
         // way may cost at most, and by how much they lower their sights for every second they have looked.
@@ -173,6 +174,8 @@ namespace Squadra.Visuals
                 if (plan.Cost < best.Cost) best = plan;
             }
             if (!best.Found) return;
+            // Whoever waits in the orbit goes from the end of it that is near the battle. Until it is there it circles on.
+            if (flight.Circles && begun && best.Turning > TurnsAtMost) return;
             flight.Take(best, best.Task == FlightTask.Joins ? 0.6f : best.Entry, flights.Space.Clear);
         }
 

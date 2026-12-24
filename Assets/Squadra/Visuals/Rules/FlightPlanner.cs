@@ -216,7 +216,8 @@ namespace Squadra.Visuals
                             Task = FlightTask.Joins,
                             Oval = number,
                             Middle = middle,
-                            Due = middle + runs
+                            Due = middle + runs,
+                            Turning = turned + course.Turning
                         };
                         plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                         if (plan.Cost < best.Cost) best = plan;

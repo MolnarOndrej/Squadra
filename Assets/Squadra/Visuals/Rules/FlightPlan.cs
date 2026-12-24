@@ -19,6 +19,9 @@ namespace Squadra.Visuals
         /// <summary>What speaks against it.</summary>
         public float Cost;
 
+        /// <summary>How far it turns on the way to a battle, in radians.</summary>
+        public float Turning;
+
         /// <summary>When it is at the end of its route.</summary>
         public float Due;
 
