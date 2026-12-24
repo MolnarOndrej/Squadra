@@ -52,6 +52,10 @@ namespace Squadra.Visuals
         internal float BackSpeed;
         internal float AsideSpeed;
 
+        // When it is settled that it falls, and when it fires at somebody who is to fall. Infinity if neither is.
+        internal float Falls = float.PositiveInfinity;
+        internal float Fires = float.PositiveInfinity;
+
         float drive;
         Vector2 off;       // how far it is from where it is to be
 
