@@ -68,12 +68,18 @@ namespace Squadra.Visuals
             Ends = flights.Clock + lasts;
             survive[0] = defenders;
             survive[1] = attackers;
+            // Another fleet may have changed who wins. Then those who have left already are needed again.
+            if (Gone(true) > defenders) CallBack(true);
+            if (Gone(false) > attackers) CallBack(false);
         }
 
         // How many flights of each side the ovals are for, before both sides are here.
         internal void Foresee(int defending, int attacking)
         {
             begun = false;
+            // Nobody has left this one yet.
+            CallBack(true);
+            CallBack(false);
             for (int side = 0; side < 2; side++)
             {
                 int flights = side == 0 ? defending : attacking;
@@ -110,10 +116,21 @@ namespace Squadra.Visuals
         // Whether a flight can leave the battle: those who are out of it must be among those who are left in the end.
         bool MayLeave(DartFlight flight)
         {
-            int darts = flight.Count;
-            foreach (DartFlight other in flights.Side(flight.Defends))
-                if (other != flight && other.Done) darts += other.Count;
-            return darts <= survive[flight.Defends ? 0 : 1];
+            return Gone(flight.Defends) + (flight.Done ? 0 : flight.Count) <= survive[flight.Defends ? 0 : 1];
+        }
+
+        // How many Darts of a side have left the battle early.
+        int Gone(bool defends)
+        {
+            int darts = 0;
+            foreach (DartFlight flight in flights.Side(defends))
+                if (flight.Done) darts += flight.Count;
+            return darts;
+        }
+
+        void CallBack(bool defends)
+        {
+            foreach (DartFlight flight in flights.Side(defends)) flight.Done = false;
         }
 
         /// <summary>Has every flight of a side that has nothing to do there yet take part in the battle.</summary>
@@ -121,7 +138,9 @@ namespace Squadra.Visuals
         internal void Engage(bool defends, bool again = false)
         {
             List<DartFlight> side = flights.Side(defends);
-            begun = begun && !again || flights.Attacking.Count > 0 && flights.Defending.Count > 0;
+            // The defenders come first. As long as nobody of the enemy knows where to fight, they go by how many are to.
+            begun = begun && !again || flights.Attacking.Count > 0 && flights.Defending.Count > 0
+                && (!defends || Flying(false, 0) + Flying(false, 1) > 0);
             for (int i = 0; i < side.Count; i++)
                 if (again || side[i].Task is FlightTask.Orbit or FlightTask.Home && !side[i].Done) Engage(side[i]);
         }
@@ -189,7 +208,7 @@ namespace Squadra.Visuals
             {
                 DartFlight flight = side[i];
                 if (flight.Count == 0) continue;
-                if (flight.Task == FlightTask.Orbit)
+                if (flight.Task == FlightTask.Orbit || flight.Task == FlightTask.Home && !flight.Done)
                 {
                     if (flight.Circles && flights.Clock >= flight.Asks)
                     {

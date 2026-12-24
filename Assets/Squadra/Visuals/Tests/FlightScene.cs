@@ -83,6 +83,17 @@ namespace Squadra.Tests
             Flights.Engage(false);
         }
 
+        /// <summary>Has more attackers come, who are to be here 1.6 seconds from now.</summary>
+        public List<FlownDart> Reinforce(int others, float from)
+        {
+            int before = Others.Count;
+            Come(others, from, 4.25f);
+            List<FlownDart> fresh = Others.GetRange(before, others);
+            foreach (FlownDart dart in fresh) dart.Here = false;
+            Flights.Enter(fresh, false, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.6f, 1.6f);
+            return fresh;
+        }
+
         /// <summary>Who falls next on a side if there is no time to wait for a shot.</summary>
         public FlownDart Falls(bool defends, int struck = 0) => Flights.Losses.Fallen(defends, 1, struck, 0f, false);
 

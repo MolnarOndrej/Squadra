@@ -146,6 +146,60 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Whoever_has_left_early_fights_again_once_everyone_is_needed([Values(0f, 1.9f, -2.4f)] float from)
+        {
+            FlightScene scene = SomeHaveLeftEarly(from);
+            scene.Reinforce(40, from);
+            // The defenders are going to lose now.
+            scene.Flights.Expect(6.6f, 0, 12);
+            scene.Flights.Engage(false);
+            for (int i = 0; i < 8; i++)
+            {
+                scene.Flights.Engage(true);
+                scene.Fly(0.25f);
+            }
+            Assert.That(scene.Flights.Defending.Count(f => f.Task == FlightTask.Home), Is.Zero, "some circle on while the others fight");
+        }
+
+        [Test]
+        public void Nobody_sits_out_the_next_battle_because_he_left_the_last_one_early([Values(0f, 1.9f, -2.4f)] float from)
+        {
+            FlightScene scene = SomeHaveLeftEarly(from);
+            foreach (FlownDart dart in scene.Others.ToArray()) scene.Remove(dart);
+            // As many as have left are going to be left of the next battle as well, but not they alone.
+            scene.Flights.Prepare(from, FlightScene.Body, scene.Home.Count, 30, 1.6f, 5f);
+            scene.Flights.Expect(6.6f, 28, 0);
+            scene.Reinforce(30, from);
+            scene.Flights.Engage(true, true);
+            scene.Flights.Engage(false, true);
+            // Four on each oval, as there are two.
+            Assert.That(scene.Flights.Defending.Count(f => f.Task is FlightTask.Fights or FlightTask.Joins), Is.EqualTo(Math.Min(8, scene.Flights.Defending.Count)));
+        }
+
+        [Test]
+        public void A_small_battle_that_grows_is_laid_out_for_as_many([Values(0f, 1.9f)] float from, [Values(12, 20)] int more)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(12, 12, from);
+            scene.Fly(2f);
+            Assert.That(scene.Flights.HasOvalsFor(12, 12));
+            Assert.That(scene.Flights.HasOvalsFor(12, 12 + more), Is.False);
+            scene.Reinforce(more, from);
+            scene.Flights.Prepare(from, FlightScene.Body, 12, 12 + more, 0f, 4f);
+            Assert.That(scene.Flights.HasOvalsFor(12, 12 + more));
+            scene.Flights.Engage(true, true);
+            scene.Flights.Engage(false, true);
+            scene.Fly(1.6f);
+            int close = 0, all = 0;
+            scene.Fly(3f, () =>
+            {
+                all += scene.Others.Count;
+                close += scene.Others.Count(d => scene.Others.Any(o => o.Flight != d.Flight && Vector2.Distance(o.Pilot.Position, d.Pilot.Position) < 0.14f));
+            });
+            Assert.That(close, Is.LessThan(all / 7), "flights fly through each other");
+        }
+
+        [Test]
         public void What_is_left_of_a_flight_joins_another_one([Values(0.4f, 2.2f, -1.9f)] float from)
         {
             var scene = new FlightScene(FlightScene.Room());
@@ -381,6 +435,20 @@ namespace Squadra.Tests
                 foreach (DartFlight flight in scene.Flights.Defending) Assert.That(flight.Speed, Is.LessThan(1.65f));
                 LetThemPark(scene);
             });
+        }
+
+        // A battle that is nearly won, so that some of the defenders are on their way home.
+        static FlightScene SomeHaveLeftEarly(float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(40, 12, from);
+            scene.Flights.Expect(6.6f, 28, 0);
+            scene.Fly(2.4f);
+            DartFlight last = scene.Flights.Attacking[0];
+            foreach (FlownDart dart in scene.Others.Where(d => d.Flight != last).ToArray()) scene.Remove(dart);
+            scene.Fly(1.4f);
+            Assert.That(scene.Flights.Defending.Count(f => f.Task == FlightTask.Home), Is.GreaterThan(0));
+            return scene;
         }
 
         static void LetThemPark(FlightScene scene)

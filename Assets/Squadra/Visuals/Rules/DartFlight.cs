@@ -106,7 +106,7 @@ namespace Squadra.Visuals
         internal float Asks;         // when it may look for another oval again
         internal float Alone;        // since when it has had no enemy on its own
         internal float Line;         // how far beside its way it keeps in a battle
-        internal bool Done;          // it has left the battle for good
+        internal bool Done;          // it has left the battle early
 
         // Starts on a route as if it had always been on it.
         internal void Begin(in FlightRoute taken, float speed, bool mirror)
