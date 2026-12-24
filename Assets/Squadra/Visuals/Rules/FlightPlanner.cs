@@ -33,11 +33,14 @@ namespace Squadra.Visuals
 
         // How far from the world's edge a flight passes it, and how far before or behind its middle it is beside it.
         const float Berth = 0.2f;
-        const float Gates = 0.8f;
+        const float Gates = 1.2f;
 
         // The places it tries around the orbit, and how slanted one may be seen where a flight joins it.
         const int Around = 36;
         const float SeenAtLeast = 0.55f;
+
+        // Coming round the far side a flight may have to join where the orbit is seen more slanted than that.
+        const float PerSlant = 12f;
 
         // A flight that comes home slows down over this much of the orbit.
         const float SlowsPast = 0.6f;
@@ -174,12 +177,13 @@ namespace Squadra.Visuals
                 {
                     float angle = 2f * MathF.PI * k / Around;
                     OnOrbit(space, angle, out Vector2 to, out float arriving, out bool beyond, out float seen);
-                    if (seen < SeenAtLeast || beyond && to.LengthSquared() < space.Clear * space.Clear) continue;
+                    if (beyond && to.LengthSquared() < space.Clear * space.Clear) continue;
                     // All its bends go toward the world.
                     if (!FlightCourse.TryPlan(gate, heading, to, arriving, TightBend, space.Way < 0f, space.Way < 0f, out FlightCourse back)) continue;
                     float takes = (past.Length + back.Length) / speed;
                     float cost = PerSecond * takes + PerTurn * (past.Turning + back.Turning)
-                        + PerTurnTooMuch * MathF.Max(0f, back.Turning - MostTurning - 0.6f);
+                        + PerTurnTooMuch * MathF.Max(0f, back.Turning - MostTurning)
+                        + PerSlant * MathF.Max(0f, SeenAtLeast - seen);
                     if (cost >= best.Cost) continue;
                     cost += Passing(space, back, beyond, 0);
                     if (cost >= best.Cost) continue;

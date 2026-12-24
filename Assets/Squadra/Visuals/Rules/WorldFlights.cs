@@ -32,6 +32,13 @@ namespace Squadra.Visuals
         // How far behind each other flights keep in the orbit.
         const float Following = 0.75f;
 
+        // How fast the first of a fleet comes in. Those with the longer way hurry.
+        const float NearSpeed = 1.8f;
+        const float FarSpeed = 2.1f;
+
+        // How much slower each further one comes in than the one ahead of it, so that they draw apart.
+        const float LaterSlower = 0.18f;
+
         const int Around = 24;
         const float LongestStep = 0.05f;
 
@@ -175,6 +182,7 @@ namespace Squadra.Visuals
                 DartFlight flight = Rent(defends ? defending : attacking, defends);
                 flight.Begin(FlightRoute.Straight(lead, MathF.Atan2(way.Y, way.X)), speed, (f & 1) != 0);
                 flight.Row = f;
+                flight.Behind = flights - 1 - f;
                 flight.Arrives = arrives;
                 for (int i = start; i < end; i++) flight.Join(sorted[i]);
                 flight.Seat();
@@ -256,7 +264,10 @@ namespace Squadra.Visuals
                     else against++;
                 }
                 flight.Lands = true;
-                GoHome(flight, side, 1.6f - 0.09f * flight.Row, with > against || with == against && with > 0 && aside < 0f ? -1 : 1);
+                bool far = with > against || with == against && with > 0 && aside < 0f;
+                GoHome(flight, side, (far ? FarSpeed : NearSpeed) - LaterSlower * flight.Row, far ? -1 : 1);
+                // The first of a column flies on further, so that the others need not look for a way round it.
+                flight.Plan.Stops += Following * flight.Behind;
             }
             foreach (DartFlight flight in side) flight.Lands = false;
             MakeRoom(side);
@@ -299,6 +310,7 @@ namespace Squadra.Visuals
                 foreach (DartFlight other in side)
                 {
                     if (other.Task != FlightTask.Home || other.Plan.Due <= flight.Plan.Due) continue;
+                    if (flight.Behind > 0 && other.Row > 0) continue; // they keep apart as they are
                     float ahead = space.Ring * MathF.IEEERemainder(space.Way * (flight.Plan.Entry - other.Plan.Entry), 2f * MathF.PI);
                     if (ahead > -0.6f && ahead < 1.2f) flight.Plan.Stops += Following;
                 }

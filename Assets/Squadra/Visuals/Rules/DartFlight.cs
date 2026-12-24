@@ -80,7 +80,8 @@ namespace Squadra.Visuals
         internal bool Left;          // it has set out from its orbit
         internal bool Lands;
         internal float Arrives;      // when it is really here
-        internal int Row;            // how many have come in ahead of it
+        internal int Row;            // how many have come in ahead of it, one behind the other
+        internal int Behind;         // and how many come in behind it
         internal float Line;         // how far beside its way it keeps in a battle
 
         // Starts on a route as if it had always been on it.
@@ -88,7 +89,7 @@ namespace Squadra.Visuals
         {
             darts.Clear();
             Left = Lands = Back = false;
-            Row = 0;
+            Row = Behind = 0;
             Arrives = 0f;
             plan = new FlightPlan { Route = taken, Cruise = speed };
             shift = default;

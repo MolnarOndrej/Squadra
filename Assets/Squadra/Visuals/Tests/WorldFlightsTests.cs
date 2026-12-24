@@ -232,22 +232,24 @@ namespace Squadra.Tests
             foreach (FlownDart dart in scene.Others) dart.Here = false;
             scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
             scene.Flights.Land(true);
-            var swept = scene.Others.ToDictionary(d => d.Id, _ => 0f);
-            var last = scene.Others.ToDictionary(d => d.Id, d => d.Pilot.Position);
+            // How far to the left and to the right of the way they came each one gets before the first are in orbit.
+            var left = new Vector2(MathF.Sin(from), -MathF.Cos(from));
+            var toLeft = scene.Others.ToDictionary(d => d.Id, _ => 0f);
+            var toRight = scene.Others.ToDictionary(d => d.Id, _ => 0f);
             scene.Fly(9f, () =>
             {
                 foreach (FlownDart dart in scene.Others)
                 {
-                    if (dart.Flight == null) continue;
-                    Vector2 a = last[dart.Id], b = dart.Pilot.Position;
-                    if (scene.Flights.Clock < 3.8f) swept[dart.Id] += MathF.Atan2(a.X * b.Y - a.Y * b.X, Vector2.Dot(a, b));
-                    last[dart.Id] = b;
+                    if (dart.Flight == null || scene.Flights.Clock > 3f) continue;
+                    float aside = Vector2.Dot(dart.Pilot.Position, left);
+                    toLeft[dart.Id] = MathF.Max(toLeft[dart.Id], aside);
+                    toRight[dart.Id] = MathF.Max(toRight[dart.Id], -aside);
                 }
                 LetThePark(scene.Flights);
             });
             Assert.That(scene.Others.All(d => d.Flight == null), "everyone is in orbit");
-            // Those who come in on the other side may be in orbit before they have come far round.
-            Assert.That(swept.Values.Count(s => s > 0.4f), Is.InRange(0.2f * count, 0.8f * count), "some pass the far side first");
+            Assert.That(toLeft.Values.Count(a => a > 0.4f), Is.GreaterThan(0.2f * count), "some come round the one side");
+            Assert.That(toRight.Values.Count(a => a > 0.4f), Is.GreaterThan(0.2f * count), "and some round the other");
         }
 
         [Test]
