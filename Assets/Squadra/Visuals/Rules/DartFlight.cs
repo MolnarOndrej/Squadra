@@ -215,10 +215,11 @@ namespace Squadra.Visuals
             FlightPoint point = At(at);
             place = point.Position + aside * point.Side;
             beyond = point.Beyond;
-            Vector2 before = Way(at - 0.5f * Step, aside);
-            Vector2 way = Way(at + 0.5f * Step, aside);
-            Vector2 later = Way(at + Lead, aside);
-            Vector2 on = Way(at + Lead + Step, aside);
+            Vector2 before = (place - Beside(at - Step, aside)) / Step;
+            Vector2 way = (Beside(at + Step, aside) - place) / Step;
+            Vector2 bend = Beside(at + Lead + 0.5f * Step, aside);
+            Vector2 later = (bend - Beside(at + Lead - 0.5f * Step, aside)) / Step;
+            Vector2 on = (Beside(at + Lead + 1.5f * Step, aside) - bend) / Step;
             Vector2 mean = 0.5f * (before + way);
             float pace = Speed - backSpeed;
             float side = point.Side.Length();
@@ -230,8 +231,13 @@ namespace Squadra.Visuals
         // The way at a distance flown, per unit flown, for one beside the leader.
         Vector2 Way(float at, float aside)
         {
-            FlightPoint a = At(at - 0.5f * Step), b = At(at + 0.5f * Step);
-            return (b.Position + aside * b.Side - a.Position - aside * a.Side) / Step;
+            return (Beside(at + 0.5f * Step, aside) - Beside(at - 0.5f * Step, aside)) / Step;
+        }
+
+        Vector2 Beside(float at, float aside)
+        {
+            FlightPoint point = At(at);
+            return point.Position + aside * point.Side;
         }
 
         static float Turned(Vector2 from, Vector2 to)
