@@ -628,15 +628,16 @@ namespace Squadra
                 Clear = world.BodyRadius + 0.8f * style.DartLength,
                 Way = pace > 0f ? 1f : -1f,
                 Pace = Mathf.Abs(pace / count) * ring / count,
-                Inhabited = Circle(garrison.Stationed)
+                Residents = Circling(garrison.Stationed)
             });
         }
 
-        static bool Circle(List<Dot> dots)
+        static int Circling(List<Dot> dots)
         {
+            int circling = 0;
             foreach (Dot dot in dots)
-                if (!dot.Flying && dot.Lane >= 0) return true;
-            return false;
+                if (!dot.Flying && dot.Lane >= 0) circling++;
+            return circling;
         }
 
         // Has a dot go on from a place in the plane of the orbit, by angle and distance.

@@ -506,7 +506,7 @@ namespace Squadra.Tests
             scene.Fly(2.4f);
             DartFlight last = scene.Flights.Attacking[0];
             foreach (FlownDart dart in scene.Others.Where(d => d.Flight != last).ToArray()) scene.Remove(dart);
-            scene.Fly(1.4f);
+            for (int i = 0; i < 30 && scene.Flights.Defending.All(f => f.Task != FlightTask.Home); i++) scene.Fly(0.1f);
             Assert.That(scene.Flights.Defending.Count(f => f.Task == FlightTask.Home), Is.GreaterThan(0));
             return scene;
         }
@@ -601,10 +601,47 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Flights_join_those_who_live_there_where_these_are_not_in_a_crowd()
+        {
+            FlightSpace room = FlightScene.Room();
+            room.Residents = 32;
+            int crowded = 0, all = 0;
+            for (float from = -3f; from < 3f; from += 0.5f)
+            {
+                var scene = new FlightScene(room);
+                scene.Come(10, from, 3.9f);
+                foreach (FlownDart dart in scene.Others) dart.Here = false;
+                scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+                scene.Flights.Land(true);
+                var since = new Dictionary<DartFlight, float>();
+                scene.Fly(8f, () =>
+                {
+                    foreach (DartFlight flight in scene.Flights.Defending)
+                    {
+                        if (!flight.Circles) continue;
+                        since.TryAdd(flight, scene.Flights.Clock);
+                        if (scene.Flights.Clock > since[flight] + 2f) continue;
+                        all++;
+                        if (Enumerable.Range(0, room.Residents).Count(i => Vector2.Distance(Resident(room, i, scene.Flights.Clock), flight.Position) < 0.5f) > 6) crowded++;
+                    }
+                });
+            }
+            Assert.That((float)crowded / all, Is.LessThan(0.06f));
+        }
+
+        // Where one of those is who circle a world in no flight.
+        static Vector2 Resident(in FlightSpace room, int number, float clock)
+        {
+            float angle = 2f * MathF.PI * number / room.Residents + room.Way * room.Pace / room.Ring * clock;
+            float radius = room.Ring + 0.15f * (number % 3 - 1);
+            return room.Orbit.Seen(radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle)), 1f);
+        }
+
+        [Test]
         public void Those_who_land_pass_the_ones_who_live_there_on_the_outside_and_join_them_out_of_sight([Values(0f, 0.8f, 2.2f, 2.9f, -1.6f, -2.4f)] float from)
         {
             FlightSpace room = FlightScene.Room();
-            room.Inhabited = true;
+            room.Residents = 24;
             var scene = new FlightScene(room);
             scene.Come(10, from, 3.9f);
             foreach (FlownDart dart in scene.Others) dart.Here = false;
@@ -613,7 +650,7 @@ namespace Squadra.Tests
             // All of a flight have come into the orbit a moment after its leader.
             const float Moment = 0.8f;
             var since = new Dictionary<DartFlight, float>();
-            scene.Fly(7f, () =>
+            scene.Fly(9f, () =>
             {
                 foreach (FlownDart dart in scene.Others)
                 {

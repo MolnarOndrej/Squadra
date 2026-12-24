@@ -73,6 +73,14 @@ namespace Squadra.Visuals
         const float PerCrowdLanding = 3f;
         const float PerCrowdNear = 4f;
 
+        // No more than so many others are to be this near to a flight for so long after it has joined the orbit. What each one
+        // more costs.
+        const float MostInHeap = 4f;
+        const float Heap = 0.5f;
+        const float HeapsFor = 2f;
+        const float HeapStep = 0.5f;
+        const float PerHull = 4f;
+
         /// <summary>How far apart flights are to be in the orbit, from leader to leader.</summary>
         public const float Room = 1.1f;
 
@@ -273,7 +281,7 @@ namespace Squadra.Visuals
                         Stops = SlowsPast,
                         Slowing = slowing
                     };
-                    cost += PerCrowdLanding * Crowding(space, side, flight, plan, now, Room);
+                    cost += PerCrowdLanding * Crowding(space, side, flight, plan, now, Room) + Heaping(space, side, flight, plan, now);
                     if (cost >= best.Cost) continue;
                     plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                     if (plan.Cost < best.Cost) best = plan;
@@ -359,7 +367,7 @@ namespace Squadra.Visuals
                             Stops = SlowsPast,
                             Slowing = slowing
                         };
-                        cost += (fights ? PerCrowd : PerCrowdNear) * Crowding(space, side, flight, plan, now, Room);
+                        cost += (fights ? PerCrowd : PerCrowdNear) * Crowding(space, side, flight, plan, now, Room) + Heaping(space, side, flight, plan, now);
                         if (cost >= best.Cost) continue;
                         plan.Cost = cost + share * traffic.Cost(plan, (best.Cost - cost) / share);
                         if (plan.Cost < best.Cost) best = plan;
@@ -367,6 +375,29 @@ namespace Squadra.Visuals
                 }
             }
             return best;
+        }
+
+        // What it costs to join those who circle here in a crowd, or to slow down in one just after. They are spread round the
+        // orbit, so it is thickest where that is seen at a slant. Those who wait here to set out count as well.
+        static float Heaping(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now)
+        {
+            float angle = plan.Entry, speed = plan.Cruise, worst = 0f;
+            for (float after = 0f; after <= HeapsFor; after += HeapStep)
+            {
+                OnOrbit(space, angle, out Vector2 at, out _, out _, out float seen);
+                float near = space.Residents * 2f * Heap / (2f * MathF.PI * space.Ring * MathF.Max(0.2f, seen));
+                foreach (DartFlight other in side)
+                {
+                    if (other == self || other.Task == FlightTask.Home || !other.Circles) continue;
+                    float then = other.Plan.Route.AngleAt(other.Along + space.Pace * (plan.Due - now + after));
+                    OnOrbit(space, then, out Vector2 waits, out _, out _, out _);
+                    if (Vector2.DistanceSquared(waits, at) < 4f * Heap * Heap) near += other.Count;
+                }
+                worst = MathF.Max(worst, near);
+                angle += space.Way * speed * HeapStep / space.Ring;
+                speed = MathF.Max(space.Pace, speed - plan.Slowing * HeapStep);
+            }
+            return PerHull * MathF.Max(0f, worst - MostInHeap);
         }
 
         // What it costs to swing far out from the world.

@@ -17,7 +17,10 @@ namespace Squadra.Visuals
         /// <summary>How fast they do, in units per second along the middle lane.</summary>
         public float Pace;
 
-        /// <summary>Whether Darts circle here that are in no flight. Those who land pass them on the outside.</summary>
-        public bool Inhabited;
+        /// <summary>
+        /// How many Darts circle here that are in no flight, spread round the orbit. Those who land pass them on the outside,
+        /// and join them where there is room.
+        /// </summary>
+        public int Residents;
     }
 }

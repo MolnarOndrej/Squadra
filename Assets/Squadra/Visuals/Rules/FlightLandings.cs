@@ -109,7 +109,7 @@ namespace Squadra.Visuals
 
         void GoHome(DartFlight flight, List<DartFlight> side, float speed, float slowing, int round)
         {
-            flight.Outside = flights.Space.Inhabited ? -flights.Space.Way * Passes : 0f;
+            flight.Outside = flights.Space.Residents > 0 ? -flights.Space.Way * Passes : 0f;
             FlightPlan plan;
             if (flight.Plan.Route.Orbits(flight.Along))
             {
