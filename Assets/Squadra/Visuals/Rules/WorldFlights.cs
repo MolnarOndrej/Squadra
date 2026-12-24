@@ -94,8 +94,10 @@ namespace Squadra.Visuals
         const float GoodWay = 2.8f;
         const float Settles = 1.5f;
 
-        // How many seconds it gains in one by flying a little faster.
+        // How many seconds a flight that moves up gains in one by flying a little faster, and how often it looks whether
+        // there is room.
         const float MovesUp = 0.16f;
+        const float MovesEvery = 0.1f;
 
         // How much rather a Dart falls where many of its side fight, for each of them. So neither oval runs out of enemies
         // long before the other.
@@ -128,6 +130,7 @@ namespace Squadra.Visuals
         FlightSpace space;
         int ovalCount;
         float opens;
+        float moves;
 
         public float Clock { get; private set; }
 
@@ -509,8 +512,12 @@ namespace Squadra.Visuals
                 Clock += seconds / steps;
                 GoOver(defending, attacking);
                 GoOver(attacking, defending);
-                MoveUp(defending, seconds / steps);
-                MoveUp(attacking, seconds / steps);
+                if (Clock >= moves + MovesEvery)
+                {
+                    MoveUp(defending, Clock - moves);
+                    MoveUp(attacking, Clock - moves);
+                    moves = Clock;
+                }
                 Fly(defending, seconds / steps);
                 Fly(attacking, seconds / steps);
             }
@@ -620,34 +627,49 @@ namespace Squadra.Visuals
         {
             List<DartFlight> side = defends ? defending : attacking;
             List<DartFlight> foes = defends ? attacking : defending;
-            FlownDart best = null;
-            float least = float.PositiveInfinity;
             foreach (DartFlight flight in side)
             {
-                float crowd = ovalCount < 2 ? 0f : ThinsOut * On(side, flight.Plan.Oval) / Share(flight.Plan.Oval);
                 foreach (FlownDart dart in flight.Darts)
+                    if (dart.Here && dart.Id == struck) return dart;
+            }
+
+            FlownDart best = null;
+            float least = float.PositiveInfinity;
+            float first = Crowd(side, 0), second = Crowd(side, 1);
+            // Most often it is one of the smallest flights, so that the others need no closer look.
+            for (int size = 1; size <= FlightSeats.Most; size++)
+            {
+                foreach (DartFlight flight in side)
                 {
-                    if (!dart.Here) continue;
-                    if (dart.Id == struck) return dart;
-                    // However near an enemy is, another one is the better choice.
-                    if (Finishes * flight.Count - crowd >= least) continue;
-                    float apart = Threatened(foes, dart.Pilot.Position);
-                    float cost = apart - crowd + (apart > InReach ? 10f : Finishes * flight.Count);
+                    if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
+                    float cost = Finishes * flight.Count - (flight.Plan.Oval == 0 ? first : second);
                     if (cost >= least) continue;
-                    least = cost;
-                    best = dart;
+                    foreach (FlownDart dart in flight.Darts)
+                    {
+                        if (!dart.Here) continue;
+                        float apart = Threatened(foes, dart.Pilot.Position, least - cost);
+                        float all = cost + apart + (apart > InReach ? 10f : 0f);
+                        if (all >= least) continue;
+                        least = all;
+                        best = dart;
+                    }
                 }
             }
             return best;
         }
 
-        // How near the nearest enemy is. One that has it before its nose counts as this much nearer than the others.
-        static float Threatened(List<DartFlight> foes, Vector2 at)
+        // How much rather a Dart falls on an oval because of how many of its side fight there.
+        float Crowd(List<DartFlight> side, int oval) => ovalCount < 2 ? 0f : ThinsOut * On(side, oval) / Share(oval);
+
+        // How near the nearest enemy is, if any is as near as that. One that has it before its nose counts as this much
+        // nearer than the others.
+        static float Threatened(List<DartFlight> foes, Vector2 at, float within)
         {
-            float least = 1e3f;
+            float least = MathF.Min(1e3f, within);
             foreach (DartFlight flight in foes)
             {
-                if (Vector2.DistanceSquared(flight.Position, at) > (least + Trails) * (least + Trails)) continue;
+                float reach = least + Trails;
+                if (Vector2.DistanceSquared(flight.Position, at) > reach * reach) continue;
                 foreach (FlownDart dart in flight.Darts)
                 {
                     Vector2 off = at - dart.Pilot.Position;
