@@ -86,6 +86,9 @@ namespace Squadra.Visuals
             off = default;
         }
 
+        // One that begins to fly here may have shown another one before. Those who only change flights keep their engines running.
+        internal void Starts() => drive = 0f;
+
         // Closes up to its seat and flies on with the flight.
         internal void Fly(DartFlight flight, float clear, float seconds)
         {

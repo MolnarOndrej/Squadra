@@ -137,6 +137,7 @@ namespace Squadra.Visuals
                 Vector2 place = space.Orbit.PlaceAt(dart.Pilot.Position, 1f);
                 keys[i] = Round(space.Way * (exit - MathF.Atan2(place.Y, place.X)));
                 sorted[i] = dart;
+                dart.Starts();
             }
             Array.Sort(keys, sorted, 0, darts.Count);
             int flights = FlightSeats.Flights(darts.Count);
@@ -185,6 +186,7 @@ namespace Squadra.Visuals
             for (int i = 0; i < count; i++)
             {
                 sorted[i] = darts[i];
+                sorted[i].Starts();
                 keys[i] = Vector2.Dot(darts[i].Pilot.Position, left);
             }
             Array.Sort(keys, sorted, 0, count);

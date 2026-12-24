@@ -200,6 +200,24 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void One_who_sets_out_again_has_not_got_its_engine_running_yet()
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(12, 12, 0.3f);
+            scene.Fly(3f);
+            FlownDart dart = scene.Home[0];
+            Assert.That(dart.Thrust.Main, Is.GreaterThan(0.3));
+            scene.Remove(dart);
+            // It shows another one now, that has been circling somewhere else.
+            dart.Pilot = new DartPilot { Position = new Vector2(1.6f, 0f), Velocity = new Vector2(0f, -0.5f), Heading = -0.5f * MathF.PI };
+            var next = new WorldFlights();
+            next.Set(scene.Space);
+            next.Prepare(0.3f, FlightScene.Body, 1, 1, 2.6f, 5f);
+            next.Scramble(new List<FlownDart> { dart });
+            Assert.That(dart.Thrust.Main, Is.LessThan(0.1));
+        }
+
+        [Test]
         public void Only_a_larger_fleet_turns_a_battle_part_of_the_way_to_itself()
         {
             Assert.That(BattleOvals.Front(1f, 20, 2f, 20), Is.EqualTo(1f));
