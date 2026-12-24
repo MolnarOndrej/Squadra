@@ -12,7 +12,7 @@ namespace Squadra.Visuals
     public sealed class BattleLosses
     {
         /// <summary>For how long ahead the losses of the battle have to be known.</summary>
-        public const float Foresees = Settles + Soon;
+        public const float Foresees = Settles + SoonAtLast;
 
         // How long before somebody falls it is settled who.
         const float Settles = 0.36f;
@@ -56,9 +56,11 @@ namespace Squadra.Visuals
         // How much sooner or later than its Dart in the battle a hull may fall, so that it falls to a shot, in the order in
         // which that is tried, and what speaks against each of them.
         const float Soon = 0.54f;
+        const float SoonAtLast = 0.72f;
+        const float AtLast = 0.6f;
         const float Late = 0.36f;
         const float Slack = 0.02f;
-        static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f, -0.36f, 0.36f, -0.45f, -0.54f };
+        static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f, -0.36f, 0.36f, -0.45f, -0.54f, -0.63f, -0.72f };
         const float PerSecondOff = 1.5f;
 
         // How often it is tried to find somebody who can be shot down.
@@ -264,12 +266,15 @@ namespace Squadra.Visuals
         {
             if (mark.Gun == null || !Shoots(mark.Gun, !defends) || !mark.Gun.Steady || !mark.Target.Steady) return false;
             float left = mark.Falls - flights.Clock;
-            if (left <= 0f || mark.Falls < mark.Due - Soon - Slack || mark.Falls > mark.Due + Late + Slack) return false;
+            if (left <= 0f || mark.Falls < mark.Due - MaySoon(mark) - Slack || mark.Falls > mark.Due + Late + Slack) return false;
             mark.Target.Soon(left, out Vector2 there, out _);
             if (float.IsPositiveInfinity(Shot(mark.Gun, mark.Target, there, left, true, out float fires))) return false;
             mark.Fires = flights.Clock + fires;
             return true;
         }
+
+        // The last ones of a battle may fall sooner still, for there is no later for them.
+        float MaySoon(in Mark mark) => mark.Due - flights.Clock > flights.Lasts - AtLast ? SoonAtLast : Soon;
 
         // Finds who falls together with who can hit it, so that nobody falls whom nobody can hit. Rather a little sooner or
         // later than that.
@@ -279,7 +284,7 @@ namespace Squadra.Visuals
             foreach (float off in Off)
             {
                 float falls = mark.Due + off, left = falls - flights.Clock, against = PerSecondOff * MathF.Abs(off);
-                if (left < 0.05f || left > Settles) continue;
+                if (left < 0.05f || left > Settles || -off > MaySoon(mark)) continue;
                 if (against >= least) break;
                 Choose(defends, falls, against, ref least, ref mark);
             }

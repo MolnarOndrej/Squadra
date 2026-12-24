@@ -40,7 +40,7 @@ namespace Squadra.Tests
                         scene.Remove(fallen);
                     }
                     int gone = fell[side] + (defends ? 0 : taken);
-                    Assert.That(gone, Is.InRange(Fallen(time - 0.4f), Fallen(time + 0.58f)), "about as many are gone as have fallen");
+                    Assert.That(gone, Is.InRange(Fallen(time - 0.4f), Fallen(time + 0.76f)), "about as many are gone as have fallen");
                 }
                 scene.Fly(FlightScene.Step);
                 int before = scene.Others.Count;

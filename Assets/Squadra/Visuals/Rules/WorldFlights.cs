@@ -808,6 +808,9 @@ namespace Squadra.Visuals
             return true;
         }
 
+        /// <summary>How many seconds are left of the battle.</summary>
+        internal float Lasts => ends - Clock;
+
         /// <summary>Whether the battle is flown on one oval only.</summary>
         internal bool Small => ovalCount == 1;
 
