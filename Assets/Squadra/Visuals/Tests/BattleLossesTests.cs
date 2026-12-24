@@ -82,6 +82,23 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Few_are_left_alone_or_in_pairs()
+        {
+            int few = 0, all = 0;
+            foreach (float from in new[] { 0f, 0.8f, 1.6f, 2.4f, 3.1f, -0.8f, -1.6f, -2.4f })
+                Fight(24, 34, from, null, (scene, time) =>
+                {
+                    if (time < 4.2f) return;
+                    foreach (DartFlight flight in scene.Flights.Defending.Concat(scene.Flights.Attacking))
+                    {
+                        all += flight.Count;
+                        if (flight.Count < 3) few += flight.Count;
+                    }
+                });
+            Assert.That((float)few / all, Is.LessThan(0.195f), "the smallest flight falls first, and what is left of one joins another");
+        }
+
+        [Test]
         public void A_shot_that_kills_leaves_near_the_nose_and_as_fast_as_any_other()
         {
             Fight(24, 34, 0.4f, shot =>
