@@ -90,7 +90,7 @@ namespace Squadra.Visuals
 
         // How often a flight without an enemy looks for a way to the other oval, what a good one may cost at most, and by
         // how much it lowers its sights for every second it has looked.
-        const float AsksEvery = 0.12f;
+        const float AsksEvery = 0.2f;
         const float GoodWay = 2.8f;
         const float Settles = 1.5f;
 

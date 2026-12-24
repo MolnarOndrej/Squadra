@@ -22,7 +22,7 @@ namespace Squadra.Visuals
         public const float Near = 0.24f;
 
         // So far into the bends they draw near and apart again.
-        const float Eases = 0.7f;
+        const float Eases = 0.65f;
 
         // Wheeling, a side has to cross the lane on which the other one comes. It is through after this much to the side.
         const float Crossing = 0.45f;
@@ -110,9 +110,9 @@ namespace Squadra.Visuals
             float ease = Half + Eases, aside = 0.5f * Apart, leans = 0f;
             if (MathF.Abs(off) < ease)
             {
-                float share = MathF.PI * off / ease;
-                aside -= 0.25f * (Apart - Near) * (1f + MathF.Cos(share));
-                leans = 0.25f * (Apart - Near) * MathF.PI / ease * MathF.Sin(share);
+                float share = off / ease, rest = 1f - share * share;
+                aside -= 0.5f * (Apart - Near) * rest * rest;
+                leans = 2f * (Apart - Near) / ease * share * rest;
             }
             float to = defends ? -1f : 1f;
             position = Middle + x * forward + (y + to * aside) * flank;
