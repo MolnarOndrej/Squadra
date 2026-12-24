@@ -10,10 +10,6 @@ namespace Squadra.Visuals
         const float Closing = 0.8f;
         const float ClosingPush = 3f;
 
-        // One that has fallen behind a fast flight flies no faster than this, and catches up when the flight slows down.
-        const float Fastest = 2.7f;
-        const float SlowestClosing = 0.35f;
-
         // It moves over at a slight angle, so no faster than this share of its speed, but never slower than that.
         const float Slant = 0.32f;
         const float SlowestAside = 0.25f;
@@ -90,8 +86,7 @@ namespace Squadra.Visuals
         {
             Vector2 seat = flight.Place(this);
             float time = flight.Clock + 1.7f * Id;
-            Ease(ref Back, ref BackSpeed, seat.X + Drift * MathF.Sin(2.1f * time),
-                Math.Clamp(Fastest - flight.Speed, SlowestClosing, Closing), seconds);
+            Ease(ref Back, ref BackSpeed, seat.X + Drift * MathF.Sin(2.1f * time), Closing, seconds);
             Ease(ref Aside, ref AsideSpeed, seat.Y + Drift * MathF.Sin(1.6f * time + 1f),
                 MathF.Max(SlowestAside, Slant * flight.Speed), seconds);
             flight.Slot(Back, Aside, BackSpeed, AsideSpeed, out Vector2 place, out Vector2 velocity, out float turn, out float soon, out bool beyond);
