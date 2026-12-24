@@ -204,7 +204,7 @@ namespace Squadra.Tests
         public void In_a_small_battle_two_flights_meet_when_somebody_falls([Values(3, 5, 6, 9)] int losses)
         {
             int flights = FlightSeats.Flights(losses);
-            float lap = WorldFlights.LoneLap(5f, losses, flights, flights);
+            float lap = BattleOvals.LoneLap(5f, losses, flights, flights);
             Assert.That(lap, Is.InRange(2.9f, 4.2f));
             float worst = 0f;
             for (int k = 1; k <= losses; k++)
