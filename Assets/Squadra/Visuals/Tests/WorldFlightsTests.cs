@@ -146,6 +146,22 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Nobody_leaves_early_who_has_yet_to_fall([Values(0f, 1.9f, -2.4f)] float from)
+        {
+            const int Left = 7;
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(40, 12, from);
+            scene.Flights.Expect(6.6f, Left, 0);
+            scene.Fly(2.4f);
+            // Hardly anybody has an enemy any more.
+            DartFlight last = scene.Flights.Attacking[0];
+            foreach (FlownDart dart in scene.Others.Where(d => d.Flight != last).ToArray()) scene.Remove(dart);
+            int most = 0;
+            scene.Fly(2.5f, () => most = Math.Max(most, scene.Flights.Defending.Where(f => f.Task == FlightTask.Home).Sum(f => f.Count)));
+            Assert.That(most, Is.InRange(1, Left));
+        }
+
+        [Test]
         public void Whoever_has_left_early_fights_again_once_everyone_is_needed([Values(0f, 1.9f, -2.4f)] float from)
         {
             FlightScene scene = SomeHaveLeftEarly(from);
@@ -497,6 +513,35 @@ namespace Squadra.Tests
             });
         }
 
+        [Test]
+        public void Some_of_a_fleet_come_round_the_world_against_the_way_the_orbit_runs([Values(9, 18, 30)] int count, [Values(0f, 0.7f, 1.3f, 2.2f, 2.9f, -0.6f, -1.2f, -1.9f, -2.6f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Come(count, from, 3.9f);
+            foreach (FlownDart dart in scene.Others) dart.Here = false;
+            scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+            scene.Flights.Land(true);
+            var last = new Dictionary<DartFlight, Vector2>();
+            var round = new Dictionary<DartFlight, float>();
+            var against = new HashSet<DartFlight>();
+            scene.Fly(8f, () =>
+            {
+                foreach (DartFlight flight in scene.Flights.Defending)
+                {
+                    if (flight.Circles) continue;
+                    if (last.TryGetValue(flight, out Vector2 before))
+                    {
+                        Vector2 now = flight.Position;
+                        round.TryGetValue(flight, out float so);
+                        round[flight] = so + scene.Space.Way * MathF.Atan2(before.X * now.Y - before.Y * now.X, Vector2.Dot(before, now));
+                        if (round[flight] < -0.7f) against.Add(flight);
+                    }
+                    last[flight] = flight.Position;
+                }
+            });
+            Assert.That(against.Count, Is.InRange(1, scene.Flights.Defending.Count - 1), "all of them come round the same side");
+        }
+
         // A battle that is nearly won, so that some of the defenders are on their way home.
         static FlightScene SomeHaveLeftEarly(float from)
         {
@@ -647,6 +692,7 @@ namespace Squadra.Tests
             foreach (FlownDart dart in scene.Others) dart.Here = false;
             scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
             scene.Flights.Land(true);
+            Assert.That(scene.Flights.Defending.All(f => f.Outside * room.Way < -0.1f), "they are to pass on the outside");
             // All of a flight have come into the orbit a moment after its leader.
             const float Moment = 0.8f;
             var since = new Dictionary<DartFlight, float>();
@@ -682,6 +728,29 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void A_flight_goes_over_to_a_new_way_without_a_jump([Values(0f, 1.9f, -2.4f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(24, 34, from);
+            var last = new Dictionary<DartFlight, Vector2>();
+            int turns = 0;
+            void Look()
+            {
+                foreach (DartFlight flight in scene.Flights.Defending.Concat(scene.Flights.Attacking))
+                {
+                    if (last.TryGetValue(flight, out Vector2 before))
+                        Assert.That(Vector2.Distance(before, flight.Position), Is.LessThan(flight.Speed * FlightScene.Step + 0.03f));
+                    else turns++;
+                    last[flight] = flight.Position;
+                }
+            }
+            scene.Fly(4f, Look);
+            scene.Flights.GoHome(true);
+            scene.Fly(3f, Look);
+            Assert.That(turns, Is.GreaterThan(3));
+        }
+
+        [Test]
         public void Reinforcements_do_not_fight_before_they_are_here()
         {
             var scene = new FlightScene(FlightScene.Room());
@@ -701,6 +770,24 @@ namespace Squadra.Tests
             scene.Fly(4f);
             Assert.That(fresh.All(d => d.Flight.Task == FlightTask.Fights));
             Assert.That(scene.Flights.Clock, Is.EqualTo(now + 5.6f).Within(0.05f));
+        }
+
+        [Test]
+        public void Whoever_comes_later_begins_to_fight_later([Values(0.3f, -1.4f, 2.6f)] float from)
+        {
+            const float Later = 3.2f;
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(12, 12, from);
+            scene.Fly(1.6f);
+            var way = new Vector2(MathF.Cos(from), MathF.Sin(from));
+            var fresh = new List<FlownDart>();
+            for (int i = 0; i < 6; i++)
+                fresh.Add(new FlownDart { Id = 900 + i, Pilot = new DartPilot { Position = -(3f + 0.2f * i) * way, Velocity = 1.3f * way } });
+            scene.Home.AddRange(fresh);
+            scene.Flights.Enter(fresh, true, way, 1.3f, Later);
+            scene.Flights.Engage(true);
+            scene.Fly(Later - 0.05f, () => Assert.That(scene.Others.All(o => fresh.All(d => Vector2.Distance(o.Pilot.Position, d.Pilot.Position) > 0.8f)),
+                "it is not here yet"));
         }
 
         [TestCase(0.02f, 0f, 1f)]

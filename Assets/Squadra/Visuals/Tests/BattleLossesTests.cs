@@ -91,6 +91,7 @@ namespace Squadra.Tests
                 Assert.That(shot.Target.Flight.Defends, Is.Not.EqualTo(shot.Defends));
                 Vector2 way = shot.Aim - shot.Gun.Pilot.Position;
                 Assert.That(way.Length() / shot.Takes, Is.InRange(3.3f, 8f));
+                Assert.That(way.Length(), Is.LessThan(2.1f), "nobody hits from so far");
                 Assert.That(Vector2.Dot(way, shot.Gun.Pilot.Nose) / way.Length(), Is.GreaterThan(0.85f));
             });
         }
