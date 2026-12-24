@@ -68,9 +68,6 @@ namespace Squadra.Visuals
         public IReadOnlyList<DartFlight> Defending => defending;
         public IReadOnlyList<DartFlight> Attacking => attacking;
 
-        /// <summary>How many ovals a battle here is laid out on, or 0.</summary>
-        public int Ovals => ovalCount;
-
         public void Set(in FlightSpace room) => space = room;
 
         /// <summary>Takes everyone out of their flights.</summary>
