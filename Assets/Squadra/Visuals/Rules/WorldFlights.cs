@@ -61,6 +61,12 @@ namespace Squadra.Visuals
         const float LaterSlower = 0.14f;
         const float LaterBreaks = 0.05f;
 
+        // How quickly it slows down: so gently that it is still well above the pace of the orbit as it breaks out of its
+        // line, and has that pace at the end of the bend. Whoever comes from a battle is in more of a hurry.
+        const float LandsGently = 0.65f;
+        const float FromBattle = 1f;
+        const float FromBattleSpeed = 1.75f;
+
         const int Around = 24;
         const float LongestStep = 0.05f;
 
@@ -327,7 +333,7 @@ namespace Squadra.Visuals
         {
             List<DartFlight> side = defends ? defending : attacking;
             for (int i = 0; i < side.Count; i++)
-                if (side[i].Task is FlightTask.Joins or FlightTask.Fights) GoHome(side[i], side, 1.7f, 0);
+                if (side[i].Task is FlightTask.Joins or FlightTask.Fights) GoHome(side[i], side, FromBattleSpeed, FromBattle, 0);
             MakeRoom(side);
         }
 
@@ -350,7 +356,7 @@ namespace Squadra.Visuals
                 }
                 flight.Lands = true;
                 bool far = with > against || with == against && with > 0 && aside < 0f;
-                GoHome(flight, side, ComesIn - (far ? LaterBreaks : LaterSlower) * flight.Row, far ? -1 : 1);
+                GoHome(flight, side, ComesIn - (far ? LaterBreaks : LaterSlower) * flight.Row, LandsGently, far ? -1 : 1);
                 // The first of a column flies on further, so that the others need not look for a way round it. Those who
                 // break out of their line one by one have a stretch of their own each.
                 if (!far) flight.Plan.Stops += Following * flight.Behind;
@@ -367,7 +373,7 @@ namespace Squadra.Visuals
             return -space.Way * (MathF.Cos(flight.Heading) * flight.Position.Y - MathF.Sin(flight.Heading) * flight.Position.X);
         }
 
-        void GoHome(DartFlight flight, List<DartFlight> side, float speed, int round)
+        void GoHome(DartFlight flight, List<DartFlight> side, float speed, float slowing, int round)
         {
             FlightPlan plan;
             if (flight.Plan.Route.Orbits(flight.Along))
@@ -380,13 +386,14 @@ namespace Squadra.Visuals
                     Task = FlightTask.Home,
                     Entry = at,
                     Due = Clock,
-                    Cruise = speed
+                    Cruise = speed,
+                    Slowing = slowing
                 };
                 flight.Take(plan, 0.6f, space.Clear);
                 return;
             }
-            plan = round < 0 ? planner.RoundTheFarSide(space, flight, side, Clock, speed) : planner.ToOrbit(space, flight, side, Clock, speed, round);
-            if (!plan.Found) plan = planner.ToOrbit(space, flight, side, Clock, speed, 0);
+            plan = round < 0 ? planner.RoundTheFarSide(space, flight, side, Clock, speed, slowing) : planner.ToOrbit(space, flight, side, Clock, speed, slowing, round);
+            if (!plan.Found) plan = planner.ToOrbit(space, flight, side, Clock, speed, slowing, 0);
             if (plan.Found) flight.Take(plan, 0.6f, space.Clear);
         }
 

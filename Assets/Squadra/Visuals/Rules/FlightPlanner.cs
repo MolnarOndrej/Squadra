@@ -203,7 +203,7 @@ namespace Squadra.Visuals
         /// The best way into the orbit for a flight that is to pass the world where it circles against its own way: past
         /// the world, clear of its edge, and back with the others in one bend.
         /// </summary>
-        public FlightPlan RoundTheFarSide(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed)
+        public FlightPlan RoundTheFarSide(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, float slowing)
         {
             FlightPlan best = FlightPlan.None;
             traffic.Look(space, side, flight, now);
@@ -249,7 +249,8 @@ namespace Squadra.Visuals
                         Entry = angle,
                         Due = now + takes,
                         Cruise = speed,
-                        Stops = SlowsPast
+                        Stops = SlowsPast,
+                        Slowing = slowing
                     };
                     plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                     if (plan.Cost < best.Cost) best = plan;
@@ -279,7 +280,7 @@ namespace Squadra.Visuals
 
         /// <summary>The best way into the orbit.</summary>
         /// <param name="round">1 to pass the world the way the Darts circle, 0 for either side.</param>
-        public FlightPlan ToOrbit(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, int round)
+        public FlightPlan ToOrbit(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, float slowing, int round)
         {
             FlightPlan best = FlightPlan.None;
             traffic.Look(space, side, flight, now);
@@ -329,7 +330,8 @@ namespace Squadra.Visuals
                             Entry = angle,
                             Due = now + takes,
                             Cruise = speed,
-                            Stops = SlowsPast
+                            Stops = SlowsPast,
+                            Slowing = slowing
                         };
                         plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                         if (plan.Cost < best.Cost) best = plan;

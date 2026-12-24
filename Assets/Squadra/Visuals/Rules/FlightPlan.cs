@@ -13,10 +13,6 @@ namespace Squadra.Visuals
         const float Slowest = 1.2f;
         const float Fastest = 2.4f;
 
-        // How quickly one that comes home slows down to the pace of the orbit: so gently that it is still well above it
-        // as it breaks out of its line, and has it at the end of the bend.
-        const float Slowing = 0.5f;
-
         public FlightRoute Route;
         public FlightTask Task;
 
@@ -34,6 +30,9 @@ namespace Squadra.Visuals
         public float Entry;
         public float Cruise;
         public float Stops;
+
+        /// <summary>How quickly it slows down to the pace of the orbit.</summary>
+        public float Slowing;
 
         public static FlightPlan None => new FlightPlan { Cost = float.PositiveInfinity };
 
