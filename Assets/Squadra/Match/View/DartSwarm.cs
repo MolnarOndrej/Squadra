@@ -33,6 +33,9 @@ namespace Squadra
         const double BurnShare = 0.4;
         const double LongestBurn = 1.1;
 
+        // How long before it arrives a fleet with time to spare flies level, nose first, so that its flights can form.
+        const double LongestLevel = 1.6;
+
         // The share of a trip a ship may take to turn to its course, and the quickest its half-turns get.
         const double TurnShare = 0.24;
         const double QuickestFlip = 0.43;
@@ -71,8 +74,8 @@ namespace Squadra
 
         public Vector2 Direction => path.Direction;
 
-        /// <summary>How far into its flight the fleet was last placed.</summary>
-        public double Placed => now;
+        /// <summary>How long before the fleet arrives everyone has turned nose first again, to fly on level.</summary>
+        public double LevelSeconds { get; }
 
         public int Count => offsets.Length;
         public Vector3 LabelPosition { get; private set; }
@@ -125,7 +128,9 @@ namespace Squadra
                 double half = flight.FlipSeconds + flight.GlideSeconds;
                 double spare = duration * (1 - TurnShare) - 1.5 * flight.BurnSeconds;
                 if (spare < half) flight = flight.Hurried(System.Math.Max(QuickestFlip, spare / half));
+                else flight = flight.Gliding(System.Math.Min(LongestLevel, flight.LevelSeconds + spare - half));
             }
+            else flight = flight.Gliding(System.Math.Min(LongestLevel, System.Math.Max(flight.LevelSeconds, 0.2 * duration)));
             double free = duration - flight.FlipSeconds - flight.GlideSeconds;
             if (launching)
             {
@@ -149,6 +154,7 @@ namespace Squadra
 
             glide = Mathf.Min(FastestGlide, GlideShare * distance / (float)duration);
             window = System.Math.Min(flight.GlideSeconds, 0.5 * duration);
+            LevelSeconds = System.Math.Max(0, window - flight.FlipSeconds);
             standoff = room = Stop(fleet.Faction, targetState, display, style);
 
             trips = new DartTrip[count];

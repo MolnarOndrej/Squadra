@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Squadra.Visuals
+{
+    /// <summary>
+    /// A few Darts that fly together. Only the flight has a course: an invisible leader flies it and leaves a trail,
+    /// and every Dart keeps its seat some way back along that trail and beside it, so that all of them bend where the
+    /// leader did. Places are seen from the middle of the world it is at.
+    /// </summary>
+    public sealed class DartFlight
+    {
+        // The trail is laid point by point, a little ahead of the leader.
+        const float Step = 0.05f;
+        const int Kept = 128;
+        const int Ahead = 7;
+        const float Longest = (Kept - Ahead - 3) * Step;
+
+        // The hardest a flight speeds up and slows down.
+        const float SpeedingUp = 4f;
+        const float SlowingDown = 3f;
+
+        // How far ahead a Dart looks to begin its bank before the bend.
+        const float Lead = 0.16f;
+
+        readonly FlightPoint[] trail = new FlightPoint[Kept];
+        readonly List<FlownDart> darts = new List<FlownDart>(FlightSeats.Most + 2);
+        FlightPlan plan;
+        DartCarry shift;
+        float begun;       // how far it had flown when it took its route
+        int laid;
+        bool mirrored;
+
+        public IReadOnlyList<FlownDart> Darts => darts;
+
+        public int Count => darts.Count;
+
+        /// <summary>How far the leader has flown.</summary>
+        public float Flown { get; private set; }
+
+        /// <summary>How fast it flies along its way. Seen at a slant, as on an orbit, that is less on the map.</summary>
+        public float Speed { get; private set; }
+
+        /// <summary>How sharply the leader's way bends, to the left.</summary>
+        public float Bend { get; private set; }
+
+        /// <summary>True while it circles its world, before it sets out or once it is back.</summary>
+        public bool Circles => plan.Route.Orbits(Along) && !Left;
+
+        /// <summary>How hard the main drives burn to keep it going: on the straights of a battle, less in its bends.</summary>
+        internal float Drive
+        {
+            get
+            {
+                if (plan.Task == FlightTask.Home) return 0.3f * Math.Clamp(Speed - 0.6f, 0f, 1f);
+                if (plan.Task == FlightTask.Orbit || Circles) return 0f;
+                return 0.75f - 0.45f * Math.Clamp(MathF.Abs(Bend), 0f, 1f);
+            }
+        }
+
+        /// <summary>For how long it has flown.</summary>
+        public float Clock { get; private set; }
+
+        /// <summary>How far it has come on its route.</summary>
+        public float Along => Flown - begun;
+
+        /// <summary>What it is up to.</summary>
+        public FlightTask Task => plan.Task;
+
+        internal ref FlightPlan Plan => ref plan;
+
+        public Vector2 Position { get; private set; }
+        public float Heading { get; private set; }
+
+        internal bool Defends;
+        internal bool Left;          // it has set out from its orbit
+        internal bool Lands;
+        internal float Arrives;      // when it is really here
+        internal int Row;            // how many have come in ahead of it
+        internal float Line;         // how far beside its way it keeps in a battle
+
+        // Starts on a route as if it had always been on it.
+        internal void Begin(in FlightRoute taken, float speed, bool mirror)
+        {
+            darts.Clear();
+            Left = Lands = false;
+            Row = 0;
+            Arrives = 0f;
+            plan = new FlightPlan { Route = taken, Cruise = speed };
+            shift = default;
+            Flown = begun = 0f;
+            Clock = 0f;
+            mirrored = mirror;
+            for (int i = Ahead - Kept + 1; i <= Ahead; i++) trail[Index(i)] = plan.Route.At(i * Step);
+            laid = Ahead;
+            Look();
+            Speed = speed;
+        }
+
+        // Sets how fast it goes round its world.
+        internal void Set(float pace) => Speed = pace;
+
+        // Turns onto another route from where it is. What is left between the two fades out over a distance.
+        internal void Take(in FlightPlan next, float fades)
+        {
+            FlightPoint here = At(Flown);
+            Vector2 going = (At(Flown + Step).Position - At(Flown - Step).Position) / (2f * Step);
+            Vector2 goes = (next.Route.At(Step).Position - next.Route.At(-Step).Position) / (2f * Step);
+            plan = next;
+            begun = Flown;
+            Left = false;
+            shift = new DartCarry(here.Position - next.Route.At(0f).Position, going - goes, fades);
+            laid = (int)MathF.Floor(Flown / Step);
+            Lay();
+        }
+
+        internal void Clear()
+        {
+            foreach (FlownDart dart in darts) dart.Clear();
+            darts.Clear();
+        }
+
+        // Takes in a Dart where it is and however it flies. It is given the last seat.
+        internal void Join(FlownDart dart)
+        {
+            dart.Flight?.Leave(dart);
+            Vector2 at = dart.Pilot.Position;
+            float least = float.PositiveInfinity;
+            float back = 0f;
+            for (int i = laid; i > laid - Kept + 3; i--)
+            {
+                // Where the trail comes past twice, the later time counts.
+                float apart = Vector2.DistanceSquared(trail[Index(i)].Position, at) + 0.02f * (laid - i) * Step;
+                if (apart >= least) continue;
+                least = apart;
+                back = Flown - i * Step;
+            }
+            Locate(at, ref back, out float aside);
+            dart.Flight = this;
+            dart.Seat = darts.Count;
+            dart.Back = back;
+            dart.Aside = aside;
+            Slot(back, aside, 0f, 0f, out _, out Vector2 velocity, out _, out _, out _);
+            float speed = velocity.Length();
+            Vector2 way = speed > 1e-3f ? velocity / speed : dart.Pilot.Nose;
+            float forward = Vector2.Dot(dart.Pilot.Velocity, way);
+            dart.BackSpeed = Math.Clamp(speed - forward, -1.5f, 1.5f);
+            dart.AsideSpeed = Math.Clamp(way.X * dart.Pilot.Velocity.Y - way.Y * dart.Pilot.Velocity.X, -1.5f, 1.5f);
+            darts.Add(dart);
+        }
+
+        // The rest close up when one is gone.
+        internal void Leave(FlownDart dart)
+        {
+            int seat = darts.IndexOf(dart);
+            if (seat < 0) return;
+            darts.RemoveAt(seat);
+            for (int i = seat; i < darts.Count; i++) darts[i].Seat = i;
+            dart.Clear();
+        }
+
+        // Seats those in front in front.
+        internal void Seat()
+        {
+            for (int i = 1; i < darts.Count; i++)
+            {
+                FlownDart dart = darts[i];
+                int j = i;
+                for (; j > 0 && darts[j - 1].Back > dart.Back; j--) darts[j] = darts[j - 1];
+                darts[j] = dart;
+            }
+            // Of two side by side, each keeps to its own side.
+            if (darts.Count > 2 && (darts[1].Aside < darts[2].Aside) != mirrored) (darts[1], darts[2]) = (darts[2], darts[1]);
+            for (int i = 0; i < darts.Count; i++) darts[i].Seat = i;
+        }
+
+        // Flies on, as fast as its plan has it where it can.
+        internal void Fly(in FlightSpace space, float now, float seconds)
+        {
+            Clock += seconds;
+            float wanted = plan.Speed(Along, now, space.Pace, ref Left);
+            if (plan.Task == FlightTask.Joins && Along >= plan.Route.Length) plan.Task = FlightTask.Fights;
+            Speed += Math.Clamp(wanted - Speed, -SlowingDown * seconds, SpeedingUp * seconds);
+            Flown += Speed * seconds;
+            Lay();
+            Look();
+            foreach (FlownDart dart in darts) dart.Fly(this, mirrored, space.Clear, seconds);
+        }
+
+        /// <summary>Where a Dart is to be that sits some way back and to the left, and how it is to move there.</summary>
+        internal void Slot(float back, float aside, float backSpeed, float asideSpeed, out Vector2 place, out Vector2 velocity,
+            out float turn, out float soon, out bool beyond)
+        {
+            float at = Flown - Math.Clamp(back, -(Ahead - 5) * Step, Longest);
+            FlightPoint point = At(at);
+            place = point.Position + aside * point.Side;
+            beyond = point.Beyond;
+            Vector2 before = Way(at - 0.5f * Step, aside);
+            Vector2 way = Way(at + 0.5f * Step, aside);
+            Vector2 later = Way(at + Lead, aside);
+            Vector2 on = Way(at + Lead + Step, aside);
+            Vector2 mean = 0.5f * (before + way);
+            float pace = Speed - backSpeed;
+            float side = point.Side.Length();
+            velocity = mean * pace + (side > 1e-3f ? point.Side * asideSpeed : default);
+            turn = Turned(before, way) / Step * pace;
+            soon = Turned(later, on) / Step * pace;
+        }
+
+        // The way at a distance flown, per unit flown, for one beside the leader.
+        Vector2 Way(float at, float aside)
+        {
+            FlightPoint a = At(at - 0.5f * Step), b = At(at + 0.5f * Step);
+            return (b.Position + aside * b.Side - a.Position - aside * a.Side) / Step;
+        }
+
+        static float Turned(Vector2 from, Vector2 to)
+        {
+            return MathF.Atan2(from.X * to.Y - from.Y * to.X, Vector2.Dot(from, to));
+        }
+
+        void Look()
+        {
+            Position = At(Flown).Position;
+            Vector2 before = Way(Flown - 0.5f * Step, 0f), after = Way(Flown + 0.5f * Step, 0f);
+            Vector2 way = 0.5f * (before + after);
+            Heading = MathF.Atan2(way.Y, way.X);
+            Bend = Turned(before, after) / Step;
+        }
+
+        FlightPoint At(float flown)
+        {
+            float at = flown / Step;
+            int i = (int)MathF.Floor(at);
+            FlightPoint a = trail[Index(i)], b = trail[Index(i + 1)];
+            float share = at - i;
+            return new FlightPoint
+            {
+                Position = Vector2.Lerp(a.Position, b.Position, share),
+                Side = Vector2.Lerp(a.Side, b.Side, share),
+                Beyond = share < 0.5f ? a.Beyond : b.Beyond
+            };
+        }
+
+        void Lay()
+        {
+            int to = (int)MathF.Floor(Flown / Step) + Ahead;
+            while (laid < to)
+            {
+                laid++;
+                float along = laid * Step - begun;
+                FlightPoint point = plan.Route.At(along);
+                point.Position += shift.Offset(along);
+                trail[Index(laid)] = point;
+            }
+        }
+
+        // How far back and to the side a place is, near where it is said to be.
+        void Locate(Vector2 at, ref float back, out float aside)
+        {
+            aside = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                back = Math.Clamp(back, -(Ahead - 5) * Step, Longest);
+                FlightPoint point = At(Flown - back);
+                Vector2 way = Way(Flown - back, 0f);
+                Vector2 off = at - point.Position;
+                // Seen at a slant the two directions are not at right angles.
+                float cross = way.X * point.Side.Y - way.Y * point.Side.X;
+                if (MathF.Abs(cross) < 1e-3f) return;
+                float along = (off.X * point.Side.Y - off.Y * point.Side.X) / cross;
+                aside = (way.X * off.Y - way.Y * off.X) / cross;
+                back -= Math.Clamp(along, -0.3f, 0.3f);
+            }
+        }
+
+        static int Index(int i) => i & (Kept - 1);
+    }
+}

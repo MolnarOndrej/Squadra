@@ -17,8 +17,9 @@ namespace Squadra
     ///
     /// This component keeps the dots of every world and of every fleet in transit, hands them from
     /// one to the other and decides when a battle fires and sounds. Where a dot belongs in an orbit
-    /// or a front is worked out by <see cref="DartFormations"/>. In a battle, and on the way into one or out
-    /// of it, a <see cref="DartSortie"/> decides where each dot flies and a <see cref="DartPilot"/> flies it. A
+    /// or a front is worked out by <see cref="DartFormations"/>. In a battle, and on the way into one, out of it
+    /// or into an orbit, dots fly in flights: the <see cref="WorldFlights"/> of a world decide where each flight
+    /// goes and who flies in it, and fly them there. A dot is in a lane of the orbit or in a flight, never in both. A
     /// fleet in transit is drawn as a <see cref="DartSwarm"/>, which the sandbox draws its samples with too;
     /// shots, explosions and sparks live in <see cref="DartEffects"/>. Garrisons and transits stay together
     /// here because a dot passes between them without leaving the screen.
@@ -55,10 +56,9 @@ namespace Squadra
 
         const float MostBank = 32f;
 
-        // A fleet that lands parts in front of the world. The places from here on back round the orbit, up to the
-        // other limit, are for those who fly round the other side. In degrees.
-        const float Parting = -45f;
-        const float FurthestBack = 200f;
+        // How far a gun reaches, and how far off its nose an enemy may be, as the cosine of the angle.
+        const float GunRange = 2.4f;
+        const float Aimed = 0.975f;
 
         /// <summary>One Dart drawn at a world, placed by angle and distance around it in the plane of its orbit.</summary>
         sealed class Dot
@@ -110,33 +110,27 @@ namespace Squadra
 
             public DartThrust Thrust;
 
-            public bool Flying;       // off to a battle or in one, on its own way instead of in a lane
-            public bool Posted;
-            public float Late;        // the part of this frame it still flew with its fleet
-            public float Eager;       // how long into a battle it holds back at first
-            public DartPilot Pilot;
-            public DartSortie Sortie;
-            public Vector2 Push;      // away from those too close
-            public Dot Foe;
-            public int FoeId;
-            public int Wing;          // those who fly together share it
-            public int Seat;          // its place in the wing
-            public bool Leads;
-            public Dot Leader;
-            public int LeaderId;
+            /// <summary>In a flight, on its own way over the map instead of in a lane.</summary>
+            public bool Flying => Flown.Flight != null;
+            public readonly FlownDart Flown = new FlownDart();
+            public bool Joins;        // has just been given a place in a lane, and curves in from where it is
+            public int Fleet;         // the fleet it still belongs to, if that has yet to arrive
             public Color Tint;      // kept by a dot that is fading out
         }
 
         /// <summary>The dots at one world: its stationed fleet and, during a battle, the force that arrived.</summary>
         sealed class Garrison
         {
+            public readonly WorldFlights Flights = new WorldFlights();
+
+            /// <summary>Those whose fleets are about to arrive, and fly in flights already.</summary>
+            public readonly List<Dot> Coming = new List<Dot>();
             public List<Dot> Stationed = new List<Dot>();
             public List<Dot> Arriving = new List<Dot>();
             public readonly List<Dot> Leaving = new List<Dot>();
             public Faction ArrivingFaction;
             public int Defenders;
             public float Clearance;
-            public float Fought;          // for how long there has been a battle
             public float FrontAngle;      // where the two fronts meet, seen from the world
             public float Returning;
             public float Apart;           // how firmly Darts coming in keep clear of each other; eased
@@ -146,8 +140,12 @@ namespace Squadra
             public float CountBelow;      // how far below the world its count is shown; eased
             public float ApproachIn;      // seconds until a hostile fleet is here that the defenders gather for
             public float ApproachAngle;
+            public int Attackers;         // how many dots that fleet has
+            public float LaidOutFor;      // the front angle the flights fight at
+            public bool LaidOut;
             public Dot Charging;
             public bool FromStationed;
+            public DartFlight Firing;     // the flight that fired last
 
             public void CancelCharge()
             {
@@ -167,6 +165,9 @@ namespace Squadra
             public Fleet Fleet;
             public DartSwarm Swarm;
             public TextMeshPro Label;
+
+            /// <summary>Its dots are at the world already, in flights, and only its count is still drawn from here.</summary>
+            public bool Handed;
         }
 
         readonly Dictionary<int, Transit> transits = new Dictionary<int, Transit>();
@@ -178,6 +179,7 @@ namespace Squadra
         readonly OrbitLane[] lanes = new OrbitLane[DartFormations.MostLanes];
         readonly int[] room = new int[DartFormations.MostLanes];
         readonly DartEffects effects = new DartEffects();
+        readonly List<FlownDart> crew = new List<FlownDart>(DartDisplay.MostDotsAllowed);
 
         DotBatch batch;
         DartPlanes bodies;
@@ -351,6 +353,7 @@ namespace Squadra
                 {
                     foreach (Dot dot in garrison.Stationed) Return(dot);
                     foreach (Dot dot in garrison.Arriving) Return(dot);
+                    foreach (Dot dot in garrison.Coming) Return(dot);
                     foreach (Dot dot in garrison.Leaving) Return(dot);
                 }
             }
@@ -475,9 +478,9 @@ namespace Squadra
                 Heading = dot.Heading,
                 Roll = dot.Roll,
                 Sway = new Point(dot.Sway.x, dot.Sway.y),
-                Free = dot.Flying && dot.Sortie.Phase != SortiePhase.Circle,
-                Position = dot.Pilot.Position,
-                Velocity = dot.Pilot.Velocity,
+                Free = dot.Flying && !dot.Flown.Flight.Circles,
+                Position = dot.Flown.Pilot.Position,
+                Velocity = dot.Flown.Pilot.Velocity,
                 Beyond = dot.Behind
             };
         }
@@ -509,23 +512,15 @@ namespace Squadra
                 side = garrison.Arriving;
             }
 
-            // This frame still has them fly the rest of the way.
-            float late = Mathf.Clamp((float)(transit.Fleet.Duration - transit.Swarm.Placed), 0f, 0.1f);
-            transit.Swarm.Place(transit.Fleet, WorldState.Of(match.Nodes[report.NodeId]), display, style);
-            for (int i = 0; i < transit.Swarm.Count; i++)
+            if (!transit.Handed) HandOver(transit);
+            for (int i = garrison.Coming.Count - 1; i >= 0; i--)
             {
-                Vector2 position = transit.Swarm.Position(i);
-                Dot dot = RentDot();
-                dot.Velocity = transit.Swarm.Velocity(i);
-                Follow(dot, position - world.Position, dot.Velocity);
-                dot.Carried = -late;
-                dot.Late = late;
-                dot.Heading = transit.Swarm.Heading(i);
-                dot.Low = transit.Swarm.Lower(i);
-                dot.Heat = transit.Swarm.Heat(i);
-                dot.Shown = 1f;
-                dot.Position = position;
+                Dot dot = garrison.Coming[i];
+                if (dot.Fleet != report.FleetId) continue;
+                dot.Fleet = 0;
+                dot.Flown.Here = true;
                 side.Add(dot);
+                garrison.Coming.RemoveAt(i);
             }
 
             garrison.Rerank = true;
@@ -538,6 +533,71 @@ namespace Squadra
 
             transit.Label.gameObject.SetActive(false);
             labelPool.Push(transit.Label);
+        }
+
+        // Takes the dots of a fleet out of its formation, from where they were last drawn and as fast as they are, and
+        // has them fly in flights from now on.
+        void HandOver(Transit transit)
+        {
+            transit.Handed = true;
+            DartSwarm swarm = transit.Swarm;
+            Fleet fleet = transit.Fleet;
+            WorldView world = worlds[fleet.TargetId];
+            Garrison garrison = garrisons[fleet.TargetId];
+            Color tint = Palette.Of(fleet.Faction).linear;
+            crew.Clear();
+            Vector2 velocity = default;
+            for (int i = 0; i < swarm.Count; i++)
+            {
+                Dot dot = RentDot();
+                dot.Position = swarm.Position(i);
+                dot.Velocity = swarm.Velocity(i);
+                dot.Heading = swarm.Heading(i);
+                dot.Low = swarm.Lower(i);
+                dot.Heat = swarm.Heat(i);
+                dot.Shown = 1f;
+                dot.Tint = tint;
+                dot.Fleet = fleet.Id;
+                TakeOff(dot, world);
+                velocity += dot.Velocity / swarm.Count;
+                garrison.Coming.Add(dot);
+                crew.Add(dot.Flown);
+            }
+            SetSpace(garrison, world, Mathf.Max(garrison.Stationed.Count, swarm.Count));
+            Vector2 way = swarm.Direction;
+            garrison.Flights.Enter(crew, Defends(fleet.Faction, match.Nodes[fleet.TargetId]), ToPoint(way),
+                Mathf.Max(0.3f, Vector2.Dot(velocity, way)), Mathf.Max(0f, (float)fleet.Remaining));
+            garrison.Rerank = true;
+        }
+
+        // Whether a fleet belongs to a world, or will once it has arrived, or comes to fight for it.
+        static bool Defends(Faction faction, Node node)
+        {
+            if (node.Battle != null) return faction != node.Battle.Arriving;
+            return node.Darts <= 0 || node.Occupant == faction;
+        }
+
+        // Tells the flights of a world how much room they have.
+        void SetSpace(Garrison garrison, WorldView world, int dots)
+        {
+            float ring = 0f, pace = 0f;
+            int used = DartFormations.Lanes(dots), count = 0;
+            for (int l = 0; l < used; l++)
+            {
+                OrbitLane lane = LaneOf(world, l, dots, elapsed);
+                ring += lane.Count * lane.Radius;
+                pace += lane.Count * lane.Speed;
+                count += lane.Count;
+            }
+            if (count == 0) return;
+            garrison.Flights.Set(new FlightSpace
+            {
+                Orbit = world.Orbit,
+                Ring = ring / count,
+                Clear = world.BodyRadius + 0.8f * style.DartLength,
+                Way = pace > 0f ? 1f : -1f,
+                Pace = Mathf.Abs(pace / count) * ring / count
+            });
         }
 
         // Has a dot go on from a place in the plane of the orbit, by angle and distance.
@@ -624,7 +684,7 @@ namespace Squadra
             {
                 while (dots.Count > target)
                 {
-                    int index = Fallen(dots, stationed ? garrison.Arriving : garrison.Stationed, battle, stationed);
+                    int index = Fallen(garrison, dots, battle, stationed);
                     Dot dot = dots[index];
                     if (dot == garrison.Charging) garrison.CancelCharge();
                     Vector2 direction = effects.Bolts.LossDirection(dot.Id, DartFormations.Polar(dot.Angle, incoming));
@@ -648,35 +708,16 @@ namespace Squadra
             }
         }
 
-        // The match only says how many fall. Rather one that a bolt has just struck, or that has an enemy right on it,
-        // and never one of those at the back while others fight.
-        int Fallen(List<Dot> dots, List<Dot> foes, Battle battle, bool stationed)
+        // The match only says how many fall, and the flights who does.
+        int Fallen(Garrison garrison, List<Dot> dots, Battle battle, bool stationed)
         {
-            int struck = effects.Bolts.LastStruck(battle, stationed);
-            for (int k = 0; struck == 0 && k < 6 && foes.Count > 0; k++)
+            FlownDart fallen = garrison.Flights.Fallen(stationed, effects.Bolts.LastStruck(battle, stationed));
+            for (int i = 0; fallen != null && i < dots.Count; i++)
             {
-                Dot foe = foes[Any(foes)];
-                if (foe.Sortie.Bears && foe.Foe != null && foe.Foe.Id == foe.FoeId) struck = foe.FoeId;
+                if (dots[i].Flown == fallen) return i;
             }
-            for (int i = 0; struck != 0 && i < dots.Count; i++)
-            {
-                if (dots[i].Id == struck) return i;
-            }
-
-            int nearest = Any(dots);
-            float least = float.PositiveInfinity;
-            for (int k = 0; k < 16 && foes.Count > 0; k++)
-            {
-                int index = Any(dots);
-                float apart = (foes[Any(foes)].Position - dots[index].Position).sqrMagnitude;
-                if (apart >= least) continue;
-                least = apart;
-                nearest = index;
-            }
-            return nearest;
+            return dots.Count - 1;
         }
-
-        int Any(List<Dot> dots) => Mathf.Min(dots.Count - 1, (int)(Next() * dots.Count));
 
         void BlastSound(Garrison garrison, Vector2 position)
         {
@@ -686,17 +727,37 @@ namespace Squadra
             garrison.BlastSoundIn = Random.Range(0.8f, 1.3f) / Mathf.Max(0.5f, maxBlastSounds);
         }
 
+        // Whoever has an enemy right ahead. Rather one of the flight that has just fired, so that a flight fires together.
         static Dot ChooseGun(Garrison garrison, out bool stationed)
         {
             stationed = Random.Range(0, garrison.Stationed.Count + garrison.Arriving.Count) < garrison.Stationed.Count;
             List<Dot> side = stationed ? garrison.Stationed : garrison.Arriving;
+            List<Dot> foes = stationed ? garrison.Arriving : garrison.Stationed;
             int index = Random.Range(0, side.Count);
+            Dot other = null;
             for (int i = 0; i < side.Count; i++)
             {
                 Dot dot = side[(index + i) % side.Count];
-                if (dot.Shown > 0f && dot.Sortie.Bears && !dot.Behind) return dot;
+                bool mate = garrison.Firing != null && dot.Flown.Flight == garrison.Firing;
+                if (!mate && other != null || !Bears(dot, foes)) continue;
+                if (mate) return dot;
+                other = dot;
             }
-            return null;
+            garrison.Firing = other?.Flown.Flight;
+            return other;
+        }
+
+        static bool Bears(Dot dot, List<Dot> foes)
+        {
+            if (dot.Shown <= 0f || dot.Behind || !dot.Flying || dot.Flown.Flight.Circles) return false;
+            Vector2 nose = DartFormations.Polar(dot.Heading, 1f);
+            foreach (Dot foe in foes)
+            {
+                Vector2 way = foe.Position - dot.Position;
+                float ahead = Vector2.Dot(way, nose);
+                if (ahead > 0.3f && ahead < GunRange && ahead * ahead > Aimed * Aimed * way.sqrMagnitude && !foe.Behind) return true;
+            }
+            return false;
         }
 
         // Shots go both ways across the gap while both sides have dots to fire and to be fired at. They
@@ -732,7 +793,8 @@ namespace Squadra
                 garrison.Charging = ChooseGun(garrison, out garrison.FromStationed);
                 List<Dot> targets = stationedGun ? garrison.Arriving : garrison.Stationed;
                 Vector2 sample = targets[Random.Range(0, targets.Count)].Position + Random.insideUnitCircle * 0.06f;
-                if (shooter == null) continue;
+                // It may have turned away in the meantime.
+                if (shooter == null || !Bears(shooter, targets)) continue;
                 Vector2 from = shooter.Position;
                 // The old random aim point now varies the distance a miss stays bright.
                 // It can never turn the bolt or make it fade within the opposing ranks.
@@ -783,6 +845,7 @@ namespace Squadra
             bodies.Begin(style);
             effects.Begin(deltaTime);
             FindApproaches();
+            if (deltaTime > 0f) HandOverFleets();
             for (int n = 0; n < garrisons.Length; n++)
                 DrawGarrison(n, elapsed, deltaTime, playing);
             DrawTransits();
@@ -820,7 +883,23 @@ namespace Squadra
                 if (left > gatherSeconds || left >= garrison.ApproachIn) continue;
 
                 garrison.ApproachIn = left;
+                garrison.Attackers = transit.Swarm.Count;
                 garrison.ApproachAngle = Mathf.Atan2(-transit.Swarm.Direction.y, -transit.Swarm.Direction.x);
+            }
+        }
+
+        // A fleet about to arrive forms its flights once it flies level, so that they come in lined up.
+        void HandOverFleets()
+        {
+            foreach (Transit transit in transits.Values)
+            {
+                if (transit.Handed || transit.Fleet.Remaining > transit.Swarm.LevelSeconds) continue;
+                // Only the first of several hostile fleets knows whom it meets.
+                Garrison garrison = garrisons[transit.Fleet.TargetId];
+                Node node = match.Nodes[transit.Fleet.TargetId];
+                if (!Defends(transit.Fleet.Faction, node) && node.Battle == null
+                    && garrison.ApproachIn != (float)transit.Fleet.Remaining) continue;
+                HandOver(transit);
             }
         }
 
@@ -857,10 +936,16 @@ namespace Squadra
             Resize(garrison, garrison.Stationed, stationedDots, stationedColor, world, formed, true, frozen);
             Resize(garrison, garrison.Arriving, arrivingDots, arrivingColor, world, true, false, frozen);
 
-            garrison.Fought = fighting ? garrison.Fought + deltaTime : 0f;
-            if (formed) FlySide(garrison, garrison.Stationed, world, deltaTime, true, battle);
+            if (garrison.Rerank) GiveOrders(garrison, node, world, formed);
+            garrison.Flights.Fly(deltaTime);
+            if (formed)
+            {
+                FlySide(garrison.Stationed, world, deltaTime, true, battle);
+                garrison.Clearance = Mathf.Max(garrison.Clearance, garrison.Flights.ReachBelow(0.95f) + 0.48f);
+            }
             else OrbitSide(garrison, garrison.Stationed, world, time, deltaTime);
-            FlySide(garrison, garrison.Arriving, world, deltaTime, false, battle);
+            FlySide(garrison.Arriving, world, deltaTime, false, battle);
+            FlySide(garrison.Coming, world, deltaTime, false, null);
             garrison.Rerank = false;
             // The count gives way to a formation smoothly, and stands still over a fleet that comes and goes.
             garrison.CountBelow = frozen || garrison.CountBelow == 0f ? garrison.Clearance
@@ -872,6 +957,7 @@ namespace Squadra
             if (world.GlobeRadius > 0f) bodies.HideBehind(world.Position, world.GlobeRadius);
             DrawSide(garrison.Stationed, world.Orbit, deltaTime, stationedColor.linear);
             DrawSide(garrison.Arriving, world.Orbit, deltaTime, arrivingColor.linear);
+            for (int i = 0; i < garrison.Coming.Count; i++) DrawBody(garrison.Coming[i], world.Orbit, deltaTime, garrison.Coming[i].Tint);
             DrawLeaving(garrison, world.Orbit, deltaTime);
         }
 
@@ -916,7 +1002,7 @@ namespace Squadra
                 dots.RemoveAt(dots.Count - 1);
                 if (dot == garrison.Charging) garrison.CancelCharge();
                 dot.Tint = tint;
-                dot.Leads = false;
+                dot.Flown.Leave();
                 dot.Thrust = default;
                 dot.Shown = Mathf.Min(dot.Shown, 1f) + 0.03f * faded;
                 garrison.Leaving.Add(dot);
@@ -945,6 +1031,7 @@ namespace Squadra
             }
             garrison.Clearance = Mathf.Max(garrison.Clearance,
                 DartFormations.Clearance(orbit, new Vector2(outermost, 0f), 1f, true));
+            garrison.Rerank |= Park(dots);
             if (garrison.Rerank) ShareLanes(garrison, dots, world, deltaTime);
             if (deltaTime <= 0f) return;
 
@@ -954,8 +1041,9 @@ namespace Squadra
             for (int i = 0; i < dots.Count; i++)
             {
                 Dot dot = dots[i];
-                if (dot.Flying && !HeadHome(dot, dots.Count, world, deltaTime))
+                if (dot.Flying)
                 {
+                    Copy(dot, world, deltaTime);
                     if (separate) contacts.Set(i, center + DartFormations.PlaceAt(orbit, dot.Position - center, dot.Laid), default, dot.Low);
                     continue;
                 }
@@ -995,10 +1083,10 @@ namespace Squadra
                 Dot dot = dots[i];
                 if (dot.Flying)
                 {
-                    dot.Push = default;
+                    dot.Flown.Push = default;
                     if (!separate) continue;
                     contacts.Read(i, out _, out Vector2 shift);
-                    dot.Push = Pushed(shift / (1f - Mathf.Exp(-firmness * deltaTime)));
+                    dot.Flown.Push = Pushed(shift / (1f - Mathf.Exp(-firmness * deltaTime)));
                     continue;
                 }
                 dot.Heading = Mathf.SmoothDampAngle(dot.Heading * Mathf.Rad2Deg, dot.Wanted * Mathf.Rad2Deg,
@@ -1016,78 +1104,46 @@ namespace Squadra
             }
         }
 
-        // How far ahead of its place, in radians, one that comes from there begins to swing round.
-        const float NearPlace = 0.4f;
+        // How hard those too close push a dot, from how far it would have to move to be clear of them. Its flight keeps
+        // it clear of the others, so this is only for those who cross.
+        static Point Pushed(Vector2 apart) => ToPoint(Vector2.ClampMagnitude(apart * 30f, 2f));
 
-        // How hard those too close push a dot, from how far it would have to move to be clear of them.
-        static Vector2 Pushed(Vector2 apart) => Vector2.ClampMagnitude(apart * 60f, 5f);
-
-        // Flies a dot that fought, or came in against the others, on by itself until it goes round with them, and then
-        // has it join its lane. True once it has.
-        bool HeadHome(Dot dot, int count, WorldView world, float deltaTime)
+        // Shows a dot as it flies in its flight, on the map instead of in the plane of the orbit.
+        void Copy(Dot dot, WorldView world, float deltaTime)
         {
-            OrbitLane lane = lanes[dot.Lane];
-            float way = lane.Speed < 0f ? -1f : 1f;
-            // Its place goes on round meanwhile.
-            float turn = lane.Turn - lane.Speed * deltaTime;
-            float ahead = dot.Pace.Ahead + Turn(dot.Pace.Ahead, way * (dot.Angle - turn - dot.Home));
-            dot.Pace = new OrbitPace { Joining = true, Ahead = ahead };
-            float clear = world.BodyRadius + 0.8f * style.DartLength;
             WorldOrbit orbit = world.Orbit;
-            if (dot.Sortie.Ready)
-            {
-                // One that would vanish behind the world from in front of it flies on past the edge first.
-                Vector2 at = dot.Position - world.Position;
-                if (dot.Behind || at.sqrMagnitude > clear * clear
-                    || !DartFormations.Behind(orbit, DartFormations.PlaceAt(orbit, at, dot.Laid), 1f))
-                {
-                    Curve(dot, lane, count, world);
-                    return true;
-                }
-                dot.Sortie.Begin(SortiePhase.Home);
-            }
-            if (dot.Sortie.Phase == SortiePhase.Pass)
-            {
-                // Seen in front of the world, its lane is nearer to the middle than it flies. Otherwise it is beyond.
-                Vector2 place = DartFormations.Polar(dot.Home + turn, lane.Radius);
-                bool inward = !DartFormations.Behind(orbit, place, 1f)
-                    && DartFormations.Seen(orbit, place, 1f).magnitude < dot.Pilot.Position.Length() - 0.4f;
-                dot.Sortie.PassBy(dot.Pilot, clear + 0.1f + 0.12f * dot.Lane, way, ahead < NearPlace, inward, deltaTime);
-            }
-            else dot.Sortie.ComeHome(dot.Pilot, clear, lane.Radius, way, deltaTime);
-            FlyFree(dot, world, clear, deltaTime);
+            ref DartPilot pilot = ref dot.Flown.Pilot;
+            Vector2 place = ToVector(pilot.Position);
+            dot.Previous = dot.Position;
+            // Only the hull leans as it does in the orbit.
+            Lay(dot, dot.Flown.Flight.Circles ? 1f : 0f, 1.5f * settleSeconds, deltaTime);
+            dot.Position = world.Position + place;
+            dot.Behind = dot.Flown.Beyond;
+            dot.Velocity = ToVector(pilot.Velocity);
+            Follow(dot, DartFormations.PlaceAt(orbit, place, dot.Laid), DartFormations.PlaceAt(orbit, dot.Velocity, dot.Laid));
+            dot.Heading = pilot.Heading;
+            dot.HeadingSpeed = pilot.Turn * Mathf.Rad2Deg;
+            dot.Roll = pilot.Roll;
+            dot.Thrust = dot.Flown.Thrust;
+            dot.Heat = Mathf.Max(dot.Heat, (float)dot.Thrust.Main);
             dot.Shown = Mathf.MoveTowards(dot.Shown, 1f, deltaTime * 7f);
-            return false;
         }
 
-        // Flies a dot the way it has decided to go, on the map instead of in the plane of the orbit.
-        void FlyFree(Dot dot, WorldView world, float clear, float deltaTime)
+        // Has the flights that circle their world with the rest break up, to take places in its lanes.
+        static bool Park(List<Dot> dots)
         {
-            WorldOrbit orbit = world.Orbit;
-            dot.Pilot.Fly(dot.Sortie.Wanted, dot.Sortie.Face, ToPoint(dot.Push), deltaTime - dot.Late);
-            dot.Late = 0f;
-            dot.Previous = dot.Position;
-            Vector2 place = ToVector(dot.Pilot.Position);
-            if (dot.Sortie.Phase == SortiePhase.Circle)
+            bool parks = false;
+            foreach (Dot dot in dots)
             {
-                Show(dot, world, place, deltaTime);
-                Follow(dot, place, ToVector(dot.Pilot.Velocity));
-                dot.Heading = orbit.Heading(dot.Pilot.Heading, dot.Laid);
+                if (!dot.Flying || !WorldFlights.Parked(dot.Flown.Flight)) continue;
+                dot.Joins = parks = true;
             }
-            else
+            if (!parks) return false;
+            foreach (Dot dot in dots)
             {
-                // Only the hull still leans as it did in orbit. One from beyond the world comes out past its edge.
-                Lay(dot, 0f, 1.5f * settleSeconds, deltaTime);
-                dot.Position = world.Position + place;
-                dot.Behind &= place.sqrMagnitude < clear * clear;
-                dot.Velocity = ToVector(dot.Pilot.Velocity);
-                Follow(dot, DartFormations.PlaceAt(orbit, place, dot.Laid), DartFormations.PlaceAt(orbit, dot.Velocity, dot.Laid));
-                dot.Heading = dot.Pilot.Heading;
+                if (dot.Joins) dot.Flown.Leave();
             }
-            dot.HeadingSpeed = dot.Pilot.Turn * Mathf.Rad2Deg;
-            dot.Roll = dot.Pilot.Roll;
-            dot.Thrust = dot.Pilot.Thrust;
-            dot.Heat = Mathf.Max(dot.Heat, dot.Pilot.Burn);
+            return true;
         }
 
         // Puts a dot where its place in the plane of the orbit is seen.
@@ -1099,267 +1155,119 @@ namespace Squadra
             dot.Velocity = Vector2.ClampMagnitude((dot.Position - dot.Previous) / deltaTime, 6f);
         }
 
-        // Flies a side of a battle, or a fleet that gets ready for one, every Dart on its own way.
-        void FlySide(Garrison garrison, List<Dot> dots, WorldView world, float deltaTime, bool stationed, Battle battle)
+        // Shows a side of a battle, or a fleet that gets ready for one or is about to land, as its flights fly.
+        void FlySide(List<Dot> dots, WorldView world, float deltaTime, bool stationed, Battle battle)
         {
-            if (garrison.Rerank) Post(garrison, dots, world, stationed, battle != null);
-            List<Dot> foes = stationed ? garrison.Arriving : garrison.Stationed;
-            Vector2 center = world.Position;
-            WorldOrbit orbit = world.Orbit;
-            float clear = world.BodyRadius + 0.8f * style.DartLength;
-            Vector2 front = DartFormations.Polar(garrison.FrontAngle, stationed ? 1f : -1f);
+            if (deltaTime <= 0f) return;
             for (int i = 0; i < dots.Count; i++)
             {
                 Dot dot = dots[i];
-                garrison.Clearance = Mathf.Max(garrison.Clearance, DartFormations.Clearance(orbit,
-                    new Vector2(dot.Sortie.Post.X, dot.Sortie.Post.Y), 0f, false));
-                if (deltaTime <= 0f) continue;
-
-                Dot leader = battle != null ? LeaderOf(dot, dots) : dot;
-                if (leader != dot && leader.Sortie.Phase > SortiePhase.Muster)
-                {
-                    if (dot.Sortie.Phase == SortiePhase.Circle) Unfold(dot, orbit);
-                    dot.Sortie.Keep(dot.Pilot, leader.Pilot, leader.Sortie, ToPoint(Seats[dot.Seat]), clear);
-                    dot.Foe = leader.Foe;
-                    dot.FoeId = leader.FoeId;
-                }
-                else
-                {
-                    Dot next = battle != null && leader == dot && foes.Count > 0 ? NextFoe(garrison, dot, foes, center) : null;
-                    if (next != null)
-                    {
-                        dot.Foe = next;
-                        dot.FoeId = dot.Foe.Id;
-                        dot.Sortie.Side = Next() < 0.5f ? -1f : 1f;
-                        dot.Sortie.Begin(SortiePhase.Strike);
-                    }
-                    bool hasFoe = battle != null && dot.Foe != null && dot.Foe.Id == dot.FoeId;
-                    Vector2 foe = hasFoe ? dot.Foe.Position - center : default;
-                    Vector2 pace = hasFoe ? dot.Foe.Velocity : default;
-                    bool circles = dot.Sortie.Phase == SortiePhase.Circle;
-                    dot.Sortie.Decide(dot.Pilot, clear, ToPoint(front), hasFoe, ToPoint(foe), ToPoint(pace), deltaTime);
-                    if (circles && dot.Sortie.Phase != SortiePhase.Circle) Unfold(dot, orbit);
-                }
-                FlyFree(dot, world, clear, deltaTime);
+                if (dot.Flying) Copy(dot, world, deltaTime);
                 contacts.Set(i, dot.Position, default, dot.Low);
-                dot.Shown = Mathf.MoveTowards(dot.Shown, 1f, deltaTime * 7f);
             }
-            if (deltaTime <= 0f) return;
 
             // They push each other aside instead of being moved apart, so that nobody jolts.
-            contacts.Separate(dots.Count, style.DartLength * 1.3f, float.PositiveInfinity, deltaTime);
+            contacts.Separate(dots.Count, style.DartLength * 0.8f, float.PositiveInfinity, deltaTime);
             bool trace = battle != null && ShotsInFlight > 0;
             for (int i = 0; i < dots.Count; i++)
             {
                 Dot dot = dots[i];
                 contacts.Read(i, out _, out Vector2 apart);
-                dot.Push = Pushed(apart);
+                dot.Flown.Push = Pushed(apart);
                 if (trace) effects.Bolts.Track(i, dot.Id, dot.Previous, dot.Position, dot.Heading, dot.Roll, Size(dot));
             }
             if (trace) effects.Bolts.Trace(battle, stationed, dots.Count, deltaTime);
         }
 
-        bool Ready(Garrison garrison, Dot dot)
+        // Tells the flights at a world what to do, after a fleet has come in sight, arrived or left or a battle has
+        // begun or ended. Whoever is on the way there already flies on.
+        void GiveOrders(Garrison garrison, Node node, WorldView world, bool formed)
         {
-            return garrison.Fought >= dot.Eager && dot.Sortie.Ready;
+            WorldFlights flights = garrison.Flights;
+            SetSpace(garrison, world, Mathf.Max(garrison.Stationed.Count, garrison.Coming.Count));
+            foreach (Dot dot in garrison.Stationed) flights.Side(dot.Flown, true);
+            foreach (Dot dot in garrison.Arriving) flights.Side(dot.Flown, false);
+            foreach (Dot dot in garrison.Coming) flights.Side(dot.Flown, Defends(transits[dot.Fleet].Fleet.Faction, node));
+            if (!formed)
+            {
+                garrison.LaidOut = false;
+                flights.GoHome(true);
+                flights.Land(true);
+                return;
+            }
+
+            bool again = false;
+            if (!garrison.LaidOut || Mathf.Abs(Turn(garrison.LaidOutFor, garrison.FrontAngle)) > 0.3f)
+            {
+                again = garrison.LaidOut;
+                garrison.LaidOut = true;
+                garrison.LaidOutFor = garrison.FrontAngle;
+                int attackers = Mathf.Max(garrison.Arriving.Count, garrison.Coming.Count, garrison.Attackers);
+                flights.Prepare(garrison.FrontAngle, world.BodyRadius, garrison.Stationed.Count, attackers,
+                    node.Battle != null ? 0f : garrison.ApproachIn);
+            }
+
+            // Those in orbit set out from it. New ones have been stood in front of the enemy.
+            crew.Clear();
+            foreach (Dot dot in garrison.Stationed)
+            {
+                if (dot.Flying || dot.Lane < 0 && !dot.Joins) continue;
+                TakeOff(dot, world);
+                crew.Add(dot.Flown);
+            }
+            flights.Scramble(crew);
+            Muster(garrison, garrison.Stationed, world, true);
+            Muster(garrison, garrison.Arriving, world, false);
+            flights.Engage(true, again);
+            flights.Engage(false, again);
         }
 
-        // Whom a dot is to fly at from now on, if it is time for another enemy.
-        Dot NextFoe(Garrison garrison, Dot dot, List<Dot> foes, Vector2 center)
+        // Has those who stand in a formation fly from there.
+        void Muster(Garrison garrison, List<Dot> dots, WorldView world, bool stationed)
         {
-            if (Ready(garrison, dot)) return ChooseFoe(dot, foes, center);
-            if (dot.Sortie.Phase < SortiePhase.Break) return null;
-            Dot foe = foes[Any(foes)];
-            return dot.Sortie.Tempts(dot.Pilot, ToPoint(foe.Position - center)) ? foe : null;
+            crew.Clear();
+            Vector2 way = DartFormations.Polar(garrison.FrontAngle, stationed ? 1f : -1f);
+            foreach (Dot dot in dots)
+            {
+                if (dot.Flying) continue;
+                dot.Velocity = 1.5f * way;
+                dot.Heading = Mathf.Atan2(way.y, way.x);
+                TakeOff(dot, world);
+                crew.Add(dot.Flown);
+            }
+            garrison.Flights.Enter(crew, stationed, ToPoint(way), 1.5f);
         }
 
-        // One of a few it comes across: rather near, but with room to fly at it, and rather ahead.
-        Dot ChooseFoe(Dot dot, List<Dot> foes, Vector2 center)
+        // Has a dot fly freely over the map from now on, from where it is and as fast as it is.
+        static void TakeOff(Dot dot, WorldView world)
         {
-            Dot best = null;
-            float least = float.PositiveInfinity;
-            Vector2 forward = DartFormations.Polar(dot.Heading, 1f);
-            for (int k = Mathf.Min(foes.Count, 7); k > 0; k--)
+            FlownDart flown = dot.Flown;
+            flown.Id = dot.Id;
+            flown.Here = dot.Fleet == 0;
+            flown.Beyond = dot.Behind;
+            flown.Pilot = new DartPilot
             {
-                Dot foe = foes[Any(foes)];
-                Vector2 way = foe.Position - dot.Position;
-                float distance = way.magnitude;
-                float cost = Mathf.Abs(distance - 1.3f) + Vector2.Distance(foe.Position - center, ToVector(dot.Sortie.Post))
-                    - 0.5f * Vector2.Dot(way, forward) / Mathf.Max(distance, 1e-3f);
-                if (foe.Id == dot.FoeId) cost += 0.5f;
-                if (cost >= least) continue;
-                least = cost;
-                best = foe;
-            }
-            return best;
-        }
-
-        // The battle's own chance, which leaves the draws for sounds alone.
-        float Next()
-        {
-            chance ^= chance << 13;
-            chance ^= chance >> 17;
-            chance ^= chance << 5;
-            return (chance >> 8) / 16777216f;
-        }
-
-        uint chance = 2463534242;
-
-        // Gives everyone on a side a post to fight from. Defenders share out places in front of their world, and
-        // set out so that they come through there, one after another, about when the enemy does. Whoever comes in
-        // shares out the places opposite.
-        void Post(Garrison garrison, List<Dot> dots, WorldView world, bool stationed, bool fighting)
-        {
-            int others = 0;
-            Vector2 middle = default;
-            for (int i = 0; i < dots.Count; i++)
-            {
-                Dot dot = dots[i];
-                if (!dot.Flying || dot.Lane >= 0) TakeOff(dot, world);
-                if (fighting && dot.Sortie.Phase == SortiePhase.Circle) dot.Sortie.Begin(SortiePhase.Circle);
-                if (fighting && dot.Posted) continue;
-                Vector2 seen = dot.Position - world.Position;
-                middle += seen;
-                ranks.Start(others++, Mathf.Atan2(seen.y, seen.x), seen.magnitude, dot.Low);
-            }
-            float axis = stationed ? garrison.FrontAngle : Mathf.Atan2(middle.y, middle.x);
-            for (int i = 0; i < others; i++)
-            {
-                DartFormations.FormationPlace(world, i, others, garrison.Defenders, axis, stationed, style,
-                    out float angle, out float radius, out bool low);
-                ranks.Target(i, angle, radius, low);
-            }
-            ranks.Assign(others);
-            int next = 0;
-            for (int i = 0; i < dots.Count; i++)
-            {
-                Dot dot = dots[i];
-                if (fighting && dot.Posted) continue;
-                DartFormations.FormationPlace(world, ranks.Slot(next++), others, garrison.Defenders, axis, stationed, style,
-                    out float angle, out float radius, out bool low);
-                if (stationed) dot.Low = low;
-                Vector2 post = DartFormations.Polar(angle, radius);
-                dot.Sortie.Post = ToPoint(post);
-                dot.Sortie.Due = fighting ? 0f : garrison.ApproachIn;
-                dot.Posted = true;
-                dot.Eager = 0.25f * Next();
-                dot.Sortie.Nerve = 0.45f + 0.3f * Next();
-                if (fighting || dot.Sortie.Phase != SortiePhase.Circle || dot.Sortie.Time != 0f) continue;
-                // One with time to spare flies on in its orbit for a while.
-                Vector2 from = dot.Position - world.Position;
-                float way = Mathf.Abs(Turn(Mathf.Atan2(from.y, from.x), Mathf.Atan2(post.y, post.x))) * post.magnitude;
-                way += Mathf.Max(0f, post.magnitude - from.magnitude);
-                float spare = garrison.ApproachIn - way / DartSortie.MusterSpeed - 0.75f + 0.6f * Next();
-                dot.Sortie.Begin(SortiePhase.Circle, Mathf.Max(0f, spare));
-            }
-            if (fighting) FormWings(dots);
-        }
-
-        // Has a dot fly on its own from where it is and however it flies.
-        void TakeOff(Dot dot, WorldView world)
-        {
-            WorldOrbit orbit = world.Orbit;
-            bool parked = dot.Lane >= 0 && !dot.Flying;
-            if (!dot.Flying)
-            {
-                Vector2 place = DartFormations.PlaceAt(orbit, dot.Position - world.Position, dot.Laid);
-                // Small corrections aside, it goes round its world.
-                Vector2 velocity = parked && !dot.Carrying
-                    ? DartFormations.Polar(dot.Angle, dot.RadiusSpeed) + DartFormations.Polar(dot.Angle + 0.5f * Mathf.PI, dot.AngleSpeed * dot.Radius)
-                    : DartFormations.PlaceAt(orbit, dot.Velocity, dot.Laid);
-                dot.Pilot = new DartPilot
-                {
-                    Position = ToPoint(place),
-                    Velocity = ToPoint(velocity),
-                    Heading = orbit.Direction(dot.Heading, dot.Laid),
-                    Turn = parked ? dot.AngleSpeed : 0f,
-                    Roll = dot.Roll
-                };
-                Follow(dot, place, velocity);
-                if (!parked) Unfold(dot, orbit);
-            }
-            dot.Flying = true;
-            dot.Carried = 0f;
-            dot.Posted = false;
-            dot.Carrying = false;
+                Position = ToPoint(dot.Position - world.Position),
+                Velocity = ToPoint(dot.Velocity),
+                Heading = dot.Heading,
+                Turn = dot.HeadingSpeed * Mathf.Deg2Rad,
+                Roll = dot.Roll
+            };
             dot.Lane = -1;
+            dot.Joins = dot.Fresh = false;
+            dot.Carrying = false;
+            dot.Carried = 0f;
             dot.LaidSpeed = 0f;
-            dot.Separation = dot.Giving = dot.Sway = dot.Push = default;
-            dot.Foe = null;
-            dot.Wing = 0;
-            dot.Seat = 0;
-            dot.Leads = false;
-            dot.Leader = null;
-            dot.Sortie = default;
-            dot.Sortie.Begin(parked ? SortiePhase.Circle : SortiePhase.Muster);
-            dot.Sortie.Round = dot.AngleSpeed;
-        }
-
-        // From the plane of the orbit onto the map, just as it is seen.
-        static void Unfold(Dot dot, in WorldOrbit orbit)
-        {
-            dot.Pilot.Heading = orbit.Heading(dot.Pilot.Heading, dot.Laid);
-            dot.Pilot.Position = orbit.Seen(dot.Pilot.Position, dot.Laid);
-            dot.Pilot.Velocity = orbit.Seen(dot.Pilot.Velocity, dot.Laid);
-        }
-
-        // A wing flies abreast, the outer ones a little behind.
-        static readonly Vector2[] Seats = { default, new Vector2(-0.17f, 0.25f), new Vector2(-0.17f, -0.25f), new Vector2(-0.34f, 0.5f) };
-
-        // Whoever a dot flies with. When the leader falls, the next one takes over what it was doing.
-        static Dot LeaderOf(Dot dot, List<Dot> dots)
-        {
-            if (dot.Leads) return dot;
-            if (dot.Leader != null && dot.Leader.Id == dot.LeaderId && dot.Leader.Leads) return dot.Leader;
-            foreach (Dot other in dots)
-            {
-                if (!other.Leads || other.Wing != dot.Wing) continue;
-                dot.Leader = other;
-                dot.LeaderId = other.Id;
-                return other;
-            }
-            dot.Leads = true;
-            return dot;
-        }
-
-        // Has those who have no wing yet form some, each with the nearest around it.
-        void FormWings(List<Dot> dots)
-        {
-            int size = dots.Count > 40 ? 4 : dots.Count > 16 ? 3 : dots.Count > 6 ? 2 : 1;
-            for (int i = 0; i < dots.Count; i++)
-            {
-                Dot leader = dots[i];
-                if (leader.Wing != 0) continue;
-                leader.Wing = leader.Id;
-                leader.Leads = true;
-                for (int seat = 1; seat < size; seat++)
-                {
-                    Dot nearest = null;
-                    float least = 1f;
-                    for (int j = i + 1; j < dots.Count; j++)
-                    {
-                        if (dots[j].Wing != 0) continue;
-                        float apart = Point.DistanceSquared(dots[j].Sortie.Post, leader.Sortie.Post) + (dots[j].Low == leader.Low ? 0f : 0.2f);
-                        if (apart >= least) continue;
-                        least = apart;
-                        nearest = dots[j];
-                    }
-                    if (nearest == null) break;
-                    nearest.Wing = leader.Wing;
-                    nearest.Seat = seat;
-                    nearest.Leads = false;
-                    nearest.Leader = leader;
-                    nearest.LeaderId = leader.Id;
-                }
-            }
+            dot.Separation = dot.Giving = dot.Sway = default;
         }
 
         static Point ToPoint(Vector2 v) => new Point(v.x, v.y);
         static Vector2 ToVector(Point p) => new Vector2(p.X, p.Y);
 
         // Gives everyone stationed here a place in orbit, after the fleet has grown, shrunk or come together. Those in
-        // orbit already keep their lane and their order in it, and move over. New Darts appear in the gaps, where
-        // there is a choice beyond the world. A fleet that has just come in strings out along the free places.
+        // orbit already keep their lane and their order in it, and move over. So do those who have just flown in, from
+        // where they are: nobody passes anybody. New Darts appear in the gaps, where there is a choice beyond the
+        // world. Places are kept free for those who are still on their way.
         void ShareLanes(Garrison garrison, List<Dot> dots, WorldView world, float deltaTime)
         {
             int count = dots.Count;
@@ -1368,20 +1276,12 @@ namespace Squadra
             garrison.Lanes = used;
             for (int l = 0; l < used; l++) room[l] = lanes[l].Count;
             const int Displaced = DartFormations.MostLanes;
-            Vector2 entry = default;
-            bool fought = false;
-            bool lands = false;
             for (int i = 0; i < count; i++)
             {
                 Dot dot = dots[i];
-                if (dot.Lane < 0)
-                {
-                    if (!dot.Fresh) entry += DartFormations.Polar(dot.Angle, 1f);
-                    fought |= dot.Flying && dot.Sortie.Phase != SortiePhase.Circle;
-                    lands |= !dot.Flying && !dot.Fresh;
-                    continue;
-                }
-                if (relaid || room[dot.Lane] == 0) dot.Lane = Displaced;
+                if (dot.Joins) dot.Lane = Displaced;
+                if (dot.Lane < 0) continue;
+                if (relaid || dot.Lane == Displaced || room[dot.Lane] == 0) dot.Lane = Displaced;
                 else room[dot.Lane]--;
             }
             for (int i = 0; i < count; i++)
@@ -1394,9 +1294,6 @@ namespace Squadra
             }
 
             float beyond = world.Orbit.Lean + 0.5f * Mathf.PI;
-            float entered = Mathf.Atan2(entry.y, entry.x);
-            // Whoever fought flies on a while before it joins, and passes the places near it.
-            float wait = fought ? -30f : lands ? FurthestBack : 60f;
             for (int l = 0; l < used; l++)
             {
                 OrbitLane lane = lanes[l];
@@ -1407,18 +1304,22 @@ namespace Squadra
                 ring.Clear();
                 for (int i = 0; i < count; i++)
                 {
-                    if (dots[i].Lane != l) continue;
-                    // One that comes in the other way round is still far from its place.
-                    bool passes = dots[i].Flying && dots[i].Sortie.Phase == SortiePhase.Pass;
-                    ring.Keep(i, (passes ? dots[i].Home : dots[i].Angle - turn) - lane.Spread * dots[i].Along);
+                    if (dots[i].Lane == l) ring.Keep(i, dots[i].Angle - turn - lane.Spread * dots[i].Along);
                 }
                 while (ring.Count < lane.Count) ring.Open(rather - turn);
                 ring.Space();
                 for (int p = 0; p < ring.Count; p++)
                 {
-                    if (ring.Dart(p) != OrbitRing.Nobody) Rehome(dots[ring.Dart(p)], lane, turn, ring.Home(p));
+                    if (ring.Dart(p) == OrbitRing.Nobody) continue;
+                    Dot dot = dots[ring.Dart(p)];
+                    if (dot.Joins) dot.Pace = new OrbitPace { Joining = true };
+                    Rehome(dot, lane, turn, ring.Home(p));
+                    if (!dot.Joins) continue;
+                    dot.Joins = false;
+                    dot.Low = lane.Low;
+                    Curve(dot, lane, count, world);
                 }
-                Admit(dots, l, turn, entered, wait, lands && !fought, world);
+                Admit(dots, l, turn, world);
             }
         }
 
@@ -1452,77 +1353,26 @@ namespace Squadra
             return nearest;
         }
 
-        // Fills the places just opened in a lane. The foremost of the Darts coming in goes the furthest round. A fleet
-        // that lands does so both ways, so that it closes round its world from either side.
-        void Admit(List<Dot> dots, int number, float turn, float entered, float wait, bool parts, WorldView world)
+        // Has new Darts appear in the places just opened in a lane.
+        void Admit(List<Dot> dots, int number, float turn, WorldView world)
         {
             OrbitLane lane = lanes[number];
             float way = lane.Speed < 0f ? -1f : 1f;
-            while (true)
+            int next = 0;
+            for (int p = 0; p < ring.Count; p++)
             {
-                int place = -1;
-                float furthest = float.NegativeInfinity;
-                float round = 0f;
-                for (int p = 0; p < ring.Count; p++)
-                {
-                    if (ring.Dart(p) != OrbitRing.Nobody) continue;
-                    float ahead = RoundFrom(entered, ring.Home(p) + turn, way, wait);
-                    if (Mathf.Abs(ahead) <= furthest) continue;
-                    furthest = Mathf.Abs(ahead);
-                    round = ahead;
-                    place = p;
-                }
-                if (place < 0) return;
-                bool against = parts && round < Parting * Mathf.Deg2Rad;
-                float side = against ? -way : way;
-
-                Dot taker = null;
-                float lead = float.NegativeInfinity;
-                for (int i = 0; i < dots.Count; i++)
-                {
-                    Dot dot = dots[i];
-                    if (dot.Lane >= 0) continue;
-                    // Those that only appear take what is left. Those further out get there later.
-                    float at = dot.Fresh ? -10f
-                        : side * Turn(entered, dot.Angle) - Mathf.Max(0f, dot.Radius - lane.Radius) / lane.Radius;
-                    if (at <= lead) continue;
-                    lead = at;
-                    taker = dot;
-                }
-
-                ring.Give(place, 0);
-                against &= !taker.Fresh && !taker.Flying;
-                if (against) TakeOff(taker, world);
+                if (ring.Dart(p) != OrbitRing.Nobody) continue;
+                while (next < dots.Count && !(dots[next].Fresh && dots[next].Lane < 0)) next++;
+                if (next == dots.Count) return;
+                Dot taker = dots[next];
+                ring.Give(p, next);
                 taker.Lane = number;
-                taker.Home = ring.Home(place) + lane.Spread * taker.Along;
-                if (taker.Fresh)
-                {
-                    taker.Fresh = false;
-                    taker.Pace = new OrbitPace { Ahead = way * (ring.Angle(place) - taker.Home) };
-                    taker.Angle = ring.Angle(place) + turn;
-                    Park(taker, lane, dots.Count);
-                    Settle(taker, world, true, false);
-                    continue;
-                }
-                taker.Pace = new OrbitPace
-                {
-                    Joining = true,
-                    Ahead = way * Turn(entered, taker.Angle) - RoundFrom(entered, taker.Home + turn, way, wait)
-                };
-                if (against)
-                {
-                    taker.Low = lane.Low;
-                    taker.Sortie.Begin(SortiePhase.Pass);
-                    continue;
-                }
-                taker.Angle = taker.Home + turn + way * taker.Pace.Ahead;
-                // One that fights is too fast, and flies the wrong way, to curve in right away.
-                if (!taker.Flying || taker.Sortie.Phase == SortiePhase.Circle) Curve(taker, lane, dots.Count, world);
-                else
-                {
-                    taker.Low = lane.Low;
-                    taker.Sortie.Begin(SortiePhase.Home, 0.3f * Next());
-                }
+                taker.Fresh = false;
+                taker.Home = ring.Home(p) + lane.Spread * taker.Along;
+                taker.Pace = new OrbitPace { Ahead = way * (ring.Angle(p) - taker.Home) };
+                taker.Angle = ring.Angle(p) + turn;
+                Park(taker, lane, dots.Count);
+                Settle(taker, world, true, false);
             }
         }
 
@@ -1548,7 +1398,6 @@ namespace Squadra
             dot.LaidSpeed = 0f;
             dot.Bank = dot.Roll;
             dot.Wanted = dot.Heading;
-            dot.Flying = false;
         }
 
         // A dot's way beside its lane while it joins it, and the way it faces: along the curve it flies.
@@ -1580,13 +1429,6 @@ namespace Squadra
                 dot.LaidSpeed = 0f;
             }
             return new Vector2(offset.X, offset.Y);
-        }
-
-        // How far along its way round a Dart coming in finds a place. It lets one catch up that is behind it by no
-        // more than the degrees it may wait for.
-        static float RoundFrom(float entered, float angle, float way, float wait)
-        {
-            return (Mathf.Repeat(way * (angle - entered) * Mathf.Rad2Deg + wait, 360f) - wait) * Mathf.Deg2Rad;
         }
 
         // Ease into the plane of the orbit or out of it, along with the way to the new place.
@@ -1658,7 +1500,7 @@ namespace Squadra
             // One that is still coming in may be more than half way round behind its place.
             dot.Pace.Ahead += Turn(dot.Pace.Ahead, way * (dot.Angle - turn - dot.Home));
             // One that still curves in has yet to get up to the pace it has.
-            if (!dot.Carrying && !dot.Flying) dot.Pace.Speed = way * dot.AngleSpeed - Mathf.Abs(lane.Speed);
+            if (!dot.Carrying && !dot.Joins) dot.Pace.Speed = way * dot.AngleSpeed - Mathf.Abs(lane.Speed);
             dot.Angle = dot.Home + turn + way * dot.Pace.Ahead;
         }
 
@@ -1712,18 +1554,18 @@ namespace Squadra
                 Fleet fleet = transit.Fleet;
                 DartSwarm swarm = transit.Swarm;
                 swarm.Place(fleet, WorldState.Of(match.Nodes[fleet.TargetId]), display, style);
-                swarm.Draw(bodies, fleet.Faction, style);
+                if (!transit.Handed) swarm.Draw(bodies, fleet.Faction, style);
                 transit.Label.transform.position = swarm.LabelPosition;
             }
         }
 
         // ------------------------------------------------------------------ helpers
 
-        // Nobody flies at a dot any more once it is gone.
+        // Nobody flies with a dot any more once it is gone.
         void Return(Dot dot)
         {
             dot.Id = 0;
-            dot.Foe = dot.Leader = null;
+            dot.Flown.Leave();
             dotPool.Push(dot);
         }
 
@@ -1735,7 +1577,6 @@ namespace Squadra
             dot.Heat = 0f;
             dot.Separation = default;
             dot.Giving = default;
-            dot.Push = default;
             dot.Roll = 0f;
             dot.Thrust = default;
             dot.AngleSpeed = 0f;
@@ -1745,12 +1586,8 @@ namespace Squadra
             dot.LaidSpeed = 0f;
             dot.Carrying = false;
             dot.Carried = 0f;
-            dot.Late = 0f;
-            dot.Flying = false;
-            dot.Posted = false;
-            dot.Foe = null;
-            dot.Sortie = default;
-            dot.Pilot = default;
+            dot.Joins = false;
+            dot.Fleet = 0;
             dot.Velocity = default;
             dot.Behind = false;
             dot.Lane = -1;

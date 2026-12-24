@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Squadra.Visuals
+{
+    /// <summary>
+    /// Finds the plainest way for a flight: from its orbit, or wherever it is, onto the oval of a battle, and into the
+    /// orbit of its world. It tries the ways with two bends there are and takes the one that turns least, takes
+    /// least time and keeps out of the way of the flights that are planned already.
+    /// </summary>
+    sealed class FlightPlanner
+    {
+        // What a flight reckons with: its speed on the way to a battle, and the time it takes to get up to it.
+        const float Hurry = 2.05f;
+        const float SpeedingUp = 0.35f;
+
+        // What speaks against a way: a second, a radian of turning, and one beyond the most that still looks sound.
+        const float PerSecond = 1f;
+        const float PerTurn = 0.45f;
+        const float MostTurning = 3.4f;
+        const float PerTurnTooMuch = 4f;
+
+        // What a unit across the world costs: at its edge, and how much more in its middle.
+        const float OverTheEdge = 1f;
+        const float OverTheMiddle = 7f;
+
+        const float TightBend = 0.52f;
+        const float WideBend = 0.66f;
+
+        // Moving over to one side, a flight takes the widest bends there is room for.
+        static readonly float[] Bends = { 1.6f, 1.1f, 0.75f, 0.5f };
+
+        // How far from the world's edge a flight passes it, and how far before or behind its middle it is beside it.
+        const float Berth = 0.2f;
+        const float Gates = 0.8f;
+
+        // The places it tries around the orbit, and how slanted one may be seen where a flight joins it.
+        const int Around = 36;
+        const float SeenAtLeast = 0.55f;
+
+        // A flight that comes home slows down over this much of the orbit.
+        const float SlowsPast = 0.6f;
+
+        readonly FlightTraffic traffic = new FlightTraffic();
+
+        // Where on the run in to its first charge a flight may come onto an oval, from the beginning of the straight.
+        static readonly float[] Entries = { -0.9f, -0.45f, 0f, 0.38f, 0.76f };
+
+        /// <summary>The ways one side takes its turns on one oval, by when each flight passes the middle.</summary>
+        public static float Turn(List<DartFlight> flights, DartFlight self, in BattleOval way, int oval, float from)
+        {
+            float lap = way.LapSeconds;
+            int others = 0;
+            foreach (DartFlight flight in flights)
+                if (flight != self && flight.Plan.Oval == oval && flight.Task is FlightTask.Joins or FlightTask.Fights) others++;
+            float gap = MathF.Min(0.52f, 0.92f * lap / (others + 1));
+            float at = from;
+            bool moved = true;
+            for (int guard = 0; moved && guard < 24; guard++)
+            {
+                moved = false;
+                foreach (DartFlight flight in flights)
+                {
+                    if (flight == self || flight.Plan.Oval != oval || !(flight.Task is FlightTask.Joins or FlightTask.Fights)) continue;
+                    float after = at - flight.Plan.Middle;
+                    after -= lap * MathF.Floor(after / lap);
+                    if (after < gap - 1e-3f) at += gap - after;
+                    else if (after > lap - gap + 1e-3f) at += lap - after + gap;
+                    else continue;
+                    moved = true;
+                }
+            }
+            return moved ? Between(flights, self, lap, oval, from) : at;
+        }
+
+        // There is no room left for another one: rather in the middle between two that are far apart.
+        static float Between(List<DartFlight> flights, DartFlight self, float lap, int oval, float from)
+        {
+            float best = from, widest = 0f;
+            foreach (DartFlight flight in flights)
+            {
+                if (flight == self || flight.Plan.Oval != oval || !(flight.Task is FlightTask.Joins or FlightTask.Fights)) continue;
+                float room = lap;
+                foreach (DartFlight other in flights)
+                {
+                    if (other == self || other == flight || other.Plan.Oval != oval || !(other.Task is FlightTask.Joins or FlightTask.Fights)) continue;
+                    float behind = other.Plan.Middle - flight.Plan.Middle;
+                    room = MathF.Min(room, behind - lap * MathF.Floor(behind / lap));
+                }
+                if (room <= widest) continue;
+                widest = room;
+                float after = flight.Plan.Middle + 0.5f * room - from;
+                best = from + after - lap * MathF.Floor(after / lap);
+            }
+            return best;
+        }
+
+        /// <summary>The best way onto an oval, there not before a time.</summary>
+        public FlightPlan ToOval(in FlightSpace space, DartFlight flight, List<DartFlight> side, in BattleOval oval, int number,
+            float now, float notBefore)
+        {
+            FlightPlan best = FlightPlan.None;
+            traffic.Look(space, side, flight, now);
+            FlightRoute route = flight.Plan.Route;
+            float along = flight.Along;
+            bool orbits = route.Orbits(along);
+            int stays = orbits ? Around : 1;
+            float step = 2f * MathF.PI * space.Ring / Around;
+            float turned = 0f, last = 0f;
+            for (int i = 0; i < stays; i++)
+            {
+                float leaves = i * step;
+                Vector2 from = flight.Position;
+                float heading = flight.Heading;
+                if (orbits)
+                {
+                    float angle = route.AngleAt(along + leaves);
+                    OnOrbit(space, angle, out from, out heading, out bool beyond, out float seen);
+                    if (i > 0) turned += MathF.Abs(MathF.IEEERemainder(heading - last, 2f * MathF.PI));
+                    last = heading;
+                    if (seen < 0.6f || beyond && from.LengthSquared() < space.Clear * space.Clear) continue;
+                }
+                float before = leaves / Hurry;
+                if (before * PerSecond >= best.Cost) break;
+                foreach (float after in Entries)
+                {
+                    float entry = after - oval.Half;
+                    oval.At(entry, flight.Defends, out Vector2 to, out Vector2 way);
+                    float arriving = MathF.Atan2(way.Y, way.X);
+                    for (int sense = 0; sense < 4; sense++)
+                    {
+                        if (!FlightCourse.TryPlan(from, heading, to, arriving, TightBend, (sense & 1) != 0, (sense & 2) != 0, out FlightCourse course))
+                            continue;
+                        float takes = before + course.Length / Hurry + SpeedingUp;
+                        float cost = PerTurn * (turned + course.Turning) + PerTurnTooMuch * MathF.Max(0f, course.Turning - MostTurning);
+                        float runs = oval.After(entry);
+                        float middle = MathF.Max(notBefore, now + takes - runs);
+                        if (cost + PerSecond * (middle - now) >= best.Cost) continue;
+                        middle = Turn(side, flight, oval, number, middle);
+                        cost += PerSecond * (middle - now);
+                        if (cost >= best.Cost) continue;
+                        var plan = new FlightPlan
+                        {
+                            Route = route.ToOval(along, leaves, course, oval, flight.Defends, entry), Task = FlightTask.Joins,
+                            Oval = number, Middle = middle, Due = middle + runs
+                        };
+                        plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
+                        if (plan.Cost < best.Cost) best = plan;
+                    }
+                }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The best way into the orbit for a flight that is to pass the world where it circles against its own way: past
+        /// the world, clear of its edge, and back with the others in one bend.
+        /// </summary>
+        public FlightPlan RoundTheFarSide(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed)
+        {
+            FlightPlan best = FlightPlan.None;
+            traffic.Look(space, side, flight, now);
+            Vector2 from = flight.Position;
+            float heading = flight.Heading;
+            var way = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
+            Vector2 aside = space.Way * new Vector2(-way.Y, way.X);
+            float beside = MathF.Max(space.Clear + Berth, Vector2.Dot(from, aside));
+            for (float before = Gates; before >= -Gates; before -= 0.5f * Gates)
+            {
+                Vector2 gate = beside * aside - before * way;
+                if (Vector2.Dot(gate - from, way) < 0.3f || !Over(from, heading, gate, out FlightCourse past)) continue;
+                for (int k = 0; k < Around; k++)
+                {
+                    float angle = 2f * MathF.PI * k / Around;
+                    OnOrbit(space, angle, out Vector2 to, out float arriving, out bool beyond, out float seen);
+                    if (seen < SeenAtLeast || beyond && to.LengthSquared() < space.Clear * space.Clear) continue;
+                    // All its bends go toward the world.
+                    if (!FlightCourse.TryPlan(gate, heading, to, arriving, TightBend, space.Way < 0f, space.Way < 0f, out FlightCourse back)) continue;
+                    float takes = (past.Length + back.Length) / speed;
+                    float cost = PerSecond * takes + PerTurn * (past.Turning + back.Turning)
+                        + PerTurnTooMuch * MathF.Max(0f, back.Turning - MostTurning - 0.6f);
+                    if (cost >= best.Cost) continue;
+                    cost += Passing(space, back, beyond, 0);
+                    if (cost >= best.Cost) continue;
+                    var plan = new FlightPlan
+                    {
+                        Route = flight.Plan.Route.ToOrbit(flight.Along, 0f, past, space.Orbit, space.Ring, space.Way, angle).Then(back),
+                        Task = FlightTask.Home, Entry = angle, Due = now + takes, Cruise = speed, Stops = SlowsPast
+                    };
+                    plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
+                    if (plan.Cost < best.Cost) best = plan;
+                }
+            }
+            return best;
+        }
+
+        // The easiest way over to a place further on, to fly there the same way as before.
+        static bool Over(Vector2 from, float heading, Vector2 to, out FlightCourse best)
+        {
+            best = default;
+            float least = 2.2f;
+            foreach (float radius in Bends)
+            {
+                for (int sense = 0; sense < 2; sense++)
+                {
+                    if (!FlightCourse.TryPlan(from, heading, to, heading, radius, sense != 0, sense == 0, out FlightCourse course)) continue;
+                    if (course.Turning >= least) continue;
+                    least = course.Turning;
+                    best = course;
+                }
+                if (least < 2.2f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The best way into the orbit.</summary>
+        /// <param name="round">1 to pass the world the way the Darts circle, 0 for either side.</param>
+        public FlightPlan ToOrbit(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, int round)
+        {
+            FlightPlan best = FlightPlan.None;
+            traffic.Look(space, side, flight, now);
+            FlightRoute route = flight.Plan.Route;
+            float along = flight.Along;
+            bool fights = along >= route.Length && !route.EndsInOrbit && flight.Task == FlightTask.Fights;
+            for (int i = 0; i < (fights ? 11 : 1); i++)
+            {
+                float leaves = 0.3f * i;
+                Vector2 from = flight.Position;
+                float heading = flight.Heading;
+                if (fights)
+                {
+                    FlightPoint point = route.At(along + leaves);
+                    from = point.Position;
+                    heading = MathF.Atan2(-point.Side.X, point.Side.Y);
+                }
+                for (int k = 0; k < Around; k++)
+                {
+                    float angle = 2f * MathF.PI * k / Around;
+                    OnOrbit(space, angle, out Vector2 to, out float arriving, out bool beyond, out float seen);
+                    if (seen < SeenAtLeast || beyond && to.LengthSquared() < space.Clear * space.Clear) continue;
+                    for (int sense = 0; sense < 4; sense++)
+                    {
+                        if (!FlightCourse.TryPlan(from, heading, to, arriving, WideBend, (sense & 1) != 0, (sense & 2) != 0,
+                            out FlightCourse course)) continue;
+                        float takes = (leaves + course.Length) / speed;
+                        float cost = PerSecond * takes + PerTurn * course.Turning + PerTurnTooMuch * MathF.Max(0f, course.Turning - MostTurning);
+                        if (cost >= best.Cost) continue;
+                        cost += Passing(space, course, beyond, round);
+                        if (cost >= best.Cost) continue;
+                        var plan = new FlightPlan
+                        {
+                            Route = route.ToOrbit(along, leaves, course, space.Orbit, space.Ring, space.Way, angle), Task = FlightTask.Home,
+                            Entry = angle, Due = now + takes, Cruise = speed, Stops = SlowsPast
+                        };
+                        plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
+                        if (plan.Cost < best.Cost) best = plan;
+                    }
+                }
+            }
+            return best;
+        }
+
+        // What it costs to come across the world, or round its wrong side.
+        static float Passing(in FlightSpace space, in FlightCourse course, bool beyond, int round)
+        {
+            float cost = 0f, swept = 0f;
+            course.At(0f, out Vector2 last, out _);
+            bool inside = last.LengthSquared() < space.Clear * space.Clear;
+            const float Step = 0.12f;
+            for (float s = Step; s < course.Length + Step; s += Step)
+            {
+                course.At(MathF.Min(s, course.Length), out Vector2 at, out _);
+                swept += MathF.Atan2(last.X * at.Y - last.Y * at.X, Vector2.Dot(last, at));
+                last = at;
+                bool over = at.LengthSquared() < space.Clear * space.Clear;
+                // One that starts over the world may fly out from there.
+                inside &= over;
+                if (!over || inside) continue;
+                if (beyond) return float.PositiveInfinity;
+                cost += Step * (OverTheEdge + OverTheMiddle * (1f - at.Length() / space.Clear));
+            }
+            swept *= space.Way;
+            return round > 0 && swept < -0.5f ? float.PositiveInfinity : cost;
+        }
+
+        /// <summary>A place in the orbit, the way it is flown, and how much slower it looks there than it is.</summary>
+        public static void OnOrbit(in FlightSpace space, float angle, out Vector2 position, out float heading, out bool beyond, out float seen)
+        {
+            var out1 = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            position = space.Orbit.Seen(space.Ring * out1, 1f);
+            beyond = space.Orbit.Behind(out1, 1f);
+            Vector2 way = space.Orbit.Seen(space.Way * new Vector2(-out1.Y, out1.X), 1f);
+            seen = way.Length();
+            heading = MathF.Atan2(way.Y, way.X);
+        }
+    }
+}
