@@ -87,6 +87,15 @@ namespace Squadra.Visuals
             orders.Foresee(defending, attacking);
         }
 
+        /// <summary>
+        /// Whether there are enough ovals for a battle of so many Darts. Where a small battle has grown, it has to be laid out
+        /// anew. One that has shrunk stays as it is.
+        /// </summary>
+        public bool HasOvalsFor(int defenders, int attackers)
+        {
+            return ovals.Count >= BattleOvals.For(FlightSeats.Flights(defenders), FlightSeats.Flights(attackers));
+        }
+
         /// <summary>Tells how a battle is going to end, so that those who are too many for it can leave it early.</summary>
         /// <param name="lasts">Seconds until it ends.</param>
         /// <param name="defenders">How many of the defenders are left then, and below, how many of the attackers.</param>

@@ -152,6 +152,7 @@ namespace Squadra
             public float ThinsIn;
             public float LaidOutFor;      // the front angle the flights fight at
             public bool LaidOut;
+            public bool Decided;          // the battle they were laid out for is over
             public FlownDart Charging;    // who fires next
 
             public float ShotIn;
@@ -707,7 +708,7 @@ namespace Squadra
                 Fall(garrison, garrison.Arriving, garrison.Battle, false, garrison.Hulls.Arriving(arriving), 0f, false);
             }
             Cease(garrison);
-            garrison.Rerank = true;
+            garrison.Rerank = garrison.Decided = true;
             garrison.Battle = null;
             garrison.Hulls = default;
             if (report.Winner == report.Arriving && report.Winner != Faction.Neutral)
@@ -1280,22 +1281,33 @@ namespace Squadra
             foreach (Dot dot in garrison.Coming) flights.Side(dot.Flown, Defends(transits[dot.Fleet].Fleet.Faction, node));
             if (!formed)
             {
-                garrison.LaidOut = false;
+                garrison.LaidOut = garrison.Decided = false;
                 flights.GoHome(true);
                 flights.Land(true);
                 return;
             }
 
+            int defenders = garrison.Stationed.Count, attackers = garrison.Arriving.Count;
+            foreach (Dot dot in garrison.Coming)
+            {
+                if (dot.Flown.Flight.Defends) defenders++;
+                else attackers++;
+            }
+            if (node.Battle == null) attackers = Mathf.Max(attackers, garrison.Attackers);
+
+            // The next battle gets a place of its own, also at the same front, and so does one that has grown too large
+            // for the place it has.
             bool again = false;
-            if (!garrison.LaidOut || Mathf.Abs(Turn(garrison.LaidOutFor, garrison.FrontAngle)) > 0.3f)
+            if (!garrison.LaidOut || garrison.Decided || Mathf.Abs(Turn(garrison.LaidOutFor, garrison.FrontAngle)) > 0.3f
+                || !flights.HasOvalsFor(defenders, attackers))
             {
                 again = garrison.LaidOut;
                 garrison.LaidOut = true;
+                garrison.Decided = false;
                 garrison.LaidOutFor = garrison.FrontAngle;
-                int attackers = Mathf.Max(garrison.Arriving.Count, garrison.Coming.Count, garrison.Attackers);
                 double lasts = node.Battle != null ? node.Battle.Remaining
                     : match.BattleTiming.Duration(node.Darts, garrison.AttackingDarts);
-                flights.Prepare(garrison.FrontAngle, world.BodyRadius, garrison.Stationed.Count, attackers,
+                flights.Prepare(garrison.FrontAngle, world.BodyRadius, defenders, attackers,
                     node.Battle != null ? 0f : garrison.ApproachIn, (float)lasts);
             }
 

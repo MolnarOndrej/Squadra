@@ -76,6 +76,9 @@ namespace Squadra.Visuals
 
         internal BattleOval this[int number] => ovals[number];
 
+        /// <summary>How many a battle of so many flights needs.</summary>
+        internal static int For(int defending, int attacking) => Math.Max(defending, attacking) >= ForTwoOvals ? 2 : 1;
+
         /// <summary>There is no battle any more.</summary>
         internal void Clear() => Count = 0;
 
@@ -87,7 +90,7 @@ namespace Squadra.Visuals
         /// <param name="lasts">Seconds from its beginning to its end.</param>
         internal void Lay(in FlightSpace space, float axis, float body, int defending, int attacking, int losses, float opens, float lasts)
         {
-            Count = Math.Max(defending, attacking) >= ForTwoOvals ? 2 : 1;
+            Count = For(defending, attacking);
             float lap = Count > 1 ? 0f : LoneLap(lasts, losses, defending, attacking);
             int turns = Count > 1 ? ForFlights : 2 * Turns(defending, attacking);
             Opens = opens;
