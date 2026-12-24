@@ -42,6 +42,9 @@ namespace Squadra.Visuals
         const int Around = 24;
         const float LongestStep = 0.05f;
 
+        // How many seconds more a flight takes to get to another oval for each Dart of its side on the nearer one.
+        const float Spreading = 0.3f;
+
         // A flight this near an enemy is in the fight.
         const float InReach = 1.4f;
 
@@ -209,10 +212,21 @@ namespace Squadra.Visuals
             {
                 FlightPlan plan = flight.Plan.Route.Orbits(flight.Along) ? FlightPlan.None : RunsIn(flight, side, i, begins);
                 if (!plan.Found) plan = planner.ToOval(space, flight, side, ovals[i], i, Clock, begins);
+                // Both sides spread over the ovals, or each would end up alone on one.
+                plan.Cost += Spreading * On(side, i, flight);
                 if (plan.Cost < best.Cost) best = plan;
             }
             if (!best.Found) return;
             flight.Take(best, best.Task == FlightTask.Joins ? 0.6f : best.Entry);
+        }
+
+        // How many Darts of a side fight or are about to on an oval, but for one flight.
+        static int On(List<DartFlight> side, int oval, DartFlight but = null)
+        {
+            int darts = 0;
+            foreach (DartFlight flight in side)
+                if (flight != but && flight.Plan.Oval == oval && flight.Task is FlightTask.Joins or FlightTask.Fights) darts += flight.Count;
+            return darts;
         }
 
         // One that flies the way of the first charge already only has to move over to it.
@@ -396,7 +410,7 @@ namespace Squadra.Visuals
 
         /// <summary>
         /// Who falls next on a side: the one just struck, or one near an enemy, from the smallest flight there is in
-        /// the fight, so that one flight is finished before the next.
+        /// the fight, so that one flight is finished before the next. Of two ovals, on the one with more of the side.
         /// </summary>
         public FlownDart Fallen(bool defends, int struck)
         {
@@ -404,14 +418,16 @@ namespace Squadra.Visuals
             List<DartFlight> foes = defends ? attacking : defending;
             FlownDart best = null;
             float least = float.PositiveInfinity;
+            int fuller = ovalCount == 2 && On(side, 1) > On(side, 0) ? 1 : 0;
             foreach (DartFlight flight in side)
             {
+                float thins = ovalCount == 2 && flight.Plan.Oval != fuller ? FlightSeats.Most : 0f;
                 foreach (FlownDart dart in flight.Darts)
                 {
                     if (!dart.Here) continue;
                     if (dart.Id == struck) return dart;
                     float apart = Nearest(foes, dart.Pilot.Position);
-                    float cost = apart + (apart > InReach ? 10f : flight.Count);
+                    float cost = apart + (apart > InReach ? 10f : flight.Count) + thins;
                     if (cost >= least) continue;
                     least = cost;
                     best = dart;
