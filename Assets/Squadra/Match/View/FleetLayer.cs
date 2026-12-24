@@ -1025,6 +1025,7 @@ namespace Squadra
             garrison.Clearance = 0f;
 
             if (garrison.Rerank) GiveOrders(garrison, node, world, formed);
+            if (formed) garrison.Flights.Residents = Circling(garrison.Stationed);
             garrison.Flights.Fly(deltaTime);
             if (formed)
             {

@@ -286,7 +286,7 @@ namespace Squadra.Visuals
                         Stops = SlowsPast,
                         Slowing = slowing
                     };
-                    cost += PerCrowdLanding * Crowding(space, side, flight, plan, now, Room) + Heaping(space, side, flight, plan, now);
+                    cost += PerCrowdLanding * Crowding(space, side, flight, plan, now, Room) + Heaping(space, plan);
                     if (cost >= best.Cost) continue;
                     plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                     if (plan.Cost < best.Cost) best = plan;
@@ -372,7 +372,7 @@ namespace Squadra.Visuals
                             Stops = SlowsPast,
                             Slowing = slowing
                         };
-                        cost += (fights ? PerCrowd : PerCrowdNear) * Crowding(space, side, flight, plan, now, Room) + Heaping(space, side, flight, plan, now);
+                        cost += (fights ? PerCrowd : PerCrowdNear) * Crowding(space, side, flight, plan, now, Room) + Heaping(space, plan);
                         if (cost >= best.Cost) continue;
                         plan.Cost = cost + share * traffic.Cost(plan, (best.Cost - cost) / share);
                         if (plan.Cost < best.Cost) best = plan;
@@ -398,24 +398,14 @@ namespace Squadra.Visuals
             }
         }
 
-        // What it costs to join those who circle here in a crowd, or to slow down in one just after. Those who wait here to
-        // set out count as well.
-        float Heaping(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now)
+        // What it costs to join those who circle here in no flight where they are in a crowd, or to slow down in one just after.
+        float Heaping(in FlightSpace space, in FlightPlan plan)
         {
             float angle = plan.Entry, speed = plan.Cruise, worst = 0f;
             for (float after = 0f; after <= HeapsFor; after += HeapStep)
             {
-                OnOrbit(space, angle, out Vector2 at, out _, out _, out _);
                 float turns = angle / (2f * MathF.PI);
-                float near = space.Residents * shares[(int)((turns - MathF.Floor(turns)) * Around) % Around];
-                foreach (DartFlight other in side)
-                {
-                    if (other == self || other.Task == FlightTask.Home || !other.Circles) continue;
-                    float then = other.Plan.Route.AngleAt(other.Along + space.Pace * (plan.Due - now + after));
-                    OnOrbit(space, then, out Vector2 waits, out _, out _, out _);
-                    if (Vector2.DistanceSquared(waits, at) < 4f * Heap * Heap) near += other.Count;
-                }
-                worst = MathF.Max(worst, near);
+                worst = MathF.Max(worst, space.Residents * shares[(int)((turns - MathF.Floor(turns)) * Around) % Around]);
                 angle += space.Way * speed * HeapStep / space.Ring;
                 speed = MathF.Max(space.Pace, speed - plan.Slowing * HeapStep);
             }
@@ -435,15 +425,17 @@ namespace Squadra.Visuals
             return cost;
         }
 
-        // What it costs to end up in the orbit right where another flight does.
+        // What it costs to end up in the orbit right where another flight does, or where one waits to set out.
         static float Crowding(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now, float room)
         {
             float cost = 0f;
             float place = plan.Place(space, 0f, now);
             foreach (DartFlight other in side)
             {
-                if (other == self || other.Task != FlightTask.Home) continue;
-                float apart = MathF.Abs(MathF.IEEERemainder(other.Plan.Place(space, other.Along, now) - place, 2f * MathF.PI * space.Ring));
+                if (other == self || other.Task != FlightTask.Home && !other.Circles) continue;
+                float ends = other.Task == FlightTask.Home ? other.Plan.Place(space, other.Along, now)
+                    : space.Way * space.Ring * other.Plan.Route.AngleAt(other.Along) - space.Pace * now;
+                float apart = MathF.Abs(MathF.IEEERemainder(ends - place, 2f * MathF.PI * space.Ring));
                 cost += MathF.Max(0f, 1f - apart / room);
             }
             return cost;

@@ -74,6 +74,9 @@ namespace Squadra.Visuals
         /// <summary>The room there is round the world.</summary>
         internal ref readonly FlightSpace Space => ref space;
 
+        /// <summary>How many Darts circle here in no flight. That changes as they set out and come back.</summary>
+        public int Residents { set => space.Residents = value; }
+
         public void Set(in FlightSpace room)
         {
             space = room;
