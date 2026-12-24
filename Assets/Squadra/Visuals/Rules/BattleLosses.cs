@@ -243,6 +243,13 @@ namespace Squadra.Visuals
                 && !flight.Circles;
         }
 
+        // One that is only just coming, or already on its way home, still fires at an enemy ahead of it.
+        static bool Shoots(FlownDart dart, bool defends)
+        {
+            DartFlight flight = dart.Flight;
+            return flight != null && flight.Defends == defends && dart.Here && !dart.Beyond && !flight.Circles;
+        }
+
         bool Marked(FlownDart dart)
         {
             foreach (Mark mark in defending)
@@ -255,7 +262,7 @@ namespace Squadra.Visuals
         // Whether the one who is to fire can still do so. Either flight may have turned off in the meantime.
         bool StillGood(ref Mark mark, bool defends)
         {
-            if (mark.Gun == null || !Fights(mark.Gun, !defends) || !mark.Gun.Steady || !mark.Target.Steady) return false;
+            if (mark.Gun == null || !Shoots(mark.Gun, !defends) || !mark.Gun.Steady || !mark.Target.Steady) return false;
             float left = mark.Falls - flights.Clock;
             if (left <= 0f || mark.Falls < mark.Due - Soon - Slack || mark.Falls > mark.Due + Late + Slack) return false;
             mark.Target.Soon(left, out Vector2 there, out _);
@@ -320,7 +327,7 @@ namespace Squadra.Visuals
                 if (Vector2.DistanceSquared(flight.Position, there) > reach * reach) continue;
                 foreach (FlownDart gun in flight.Darts)
                 {
-                    if (!Fights(gun, flight.Defends) || !gun.Steady) continue;
+                    if (!Shoots(gun, flight.Defends) || !gun.Steady) continue;
                     float against = Shot(gun, target, there, left, any, out float after);
                     if (against >= cost || !float.IsPositiveInfinity(FiresIn(gun)) || FallsWithin(gun, after)) continue;
                     cost = against;
