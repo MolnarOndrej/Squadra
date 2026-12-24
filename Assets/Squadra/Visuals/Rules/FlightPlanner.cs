@@ -65,7 +65,7 @@ namespace Squadra.Visuals
 
         // It would rather pass close to the others than fly round them.
         const float MindsLess = 0.4f;
-        const float PerUnitAway = 5f;
+        const float PerUnitAway = 12f;
 
         // Two that come into the orbit in one place at one time cost this much; with so much room between them, nothing.
         const float PerCrowd = 1.5f;
@@ -304,16 +304,18 @@ namespace Squadra.Visuals
             traffic.Look(space, side, flight, now);
             FlightRoute route = flight.Plan.Route;
             float along = flight.Along;
-            bool fights = along >= route.Length && !route.EndsInOrbit && flight.Task == FlightTask.Fights;
+            // One that was only just coming onto an oval has a battle behind it as well, but can't stay on its way there.
+            bool fights = flight.Task is FlightTask.Fights or FlightTask.Joins;
+            bool stays = fights && along >= route.Length && !route.EndsInOrbit;
             float turned = 0f, last = flight.Heading;
             float share = fights ? MindsLess : 1f;
             const int Exits = 8;
-            for (int i = 0; i < (fights ? Exits : 1); i++)
+            for (int i = 0; i < (stays ? Exits : 1); i++)
             {
                 float leaves = LeavesAfter / (Exits - 1) * i;
                 Vector2 from = flight.Position;
                 float heading = flight.Heading;
-                if (fights)
+                if (stays)
                 {
                     FlightPoint point = route.At(along + leaves);
                     from = point.Position;

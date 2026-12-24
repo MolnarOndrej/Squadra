@@ -350,6 +350,32 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Winners_who_are_just_changing_over_turn_for_home_as_well([Values(0f, 1.2f, 2.8f, -0.7f, -2.2f)] float from)
+        {
+            var scene = new Scene(Room());
+            scene.Battle(34, 24, from);
+            scene.Fly(2.4f);
+            var left = new Vector2(MathF.Sin(from), -MathF.Cos(from));
+            foreach (FlownDart dart in scene.Others.Where(d => Vector2.Dot(d.Pilot.Position, left) < 0f).ToArray())
+            {
+                dart.Leave();
+                scene.Others.Remove(dart);
+            }
+            for (int i = 0; i < 60 && !scene.Flights.Defending.Any(f => f.Task == FlightTask.Joins); i++) scene.Fly(0.05f);
+            DartFlight[] over = scene.Flights.Defending.Where(f => f.Task == FlightTask.Joins).ToArray();
+            Assert.That(over, Is.Not.Empty);
+            foreach (FlownDart dart in scene.Others) dart.Leave();
+            scene.Others.Clear();
+            float[] furthest = over.Select(f => f.Position.Length()).ToArray();
+            scene.Flights.GoHome(true);
+            scene.Fly(2.5f, () =>
+            {
+                for (int i = 0; i < over.Length; i++)
+                    Assert.That(over[i].Position.Length(), Is.LessThan(MathF.Max(2f, furthest[i] + 1f)), "it flies away from the world");
+            });
+        }
+
+        [Test]
         public void A_fleet_lands_no_faster_than_it_came([Values(9, 18, 30)] int count, [Values(0f, 1.3f, 2.9f, -1.2f)] float from)
         {
             var scene = new Scene(Room());

@@ -58,7 +58,7 @@ namespace Squadra.Visuals
         // battle. How much of the orbit may be filled with flights that make room for each other, and how near to each other
         // two count as in the same place.
         const float FurthestOn = 4f;
-        const float HomeAfter = 1.2f;
+        const float HomeAfter = 0.8f;
         const float Filled = 0.9f;
         const float Same = 0.3f;
 
@@ -75,6 +75,8 @@ namespace Squadra.Visuals
         const float LandsGently = 0.65f;
         const float FromBattle = 1f;
         const float FromBattleSpeed = 1.75f;
+        const float Dear = 12f;
+        const float Waits = 1.3f;
 
         const int Around = 24;
         const float LongestStep = 0.05f;
@@ -437,6 +439,12 @@ namespace Squadra.Visuals
             }
             plan = round < 0 ? planner.RoundTheFarSide(space, flight, side, Clock, speed, slowing) : planner.ToOrbit(space, flight, side, Clock, speed, slowing, round);
             if (!plan.Found) plan = planner.ToOrbit(space, flight, side, Clock, speed, slowing, 0);
+            if (round == 0 && plan.Found && plan.Cost > Dear)
+            {
+                // The others are in its way: rather than flying round them it takes its time.
+                FlightPlan slower = planner.ToOrbit(space, flight, side, Clock, Waits, slowing, round);
+                if (slower.Cost < plan.Cost) plan = slower;
+            }
             if (plan.Found) flight.Take(plan, 0.6f, space.Clear);
         }
 
