@@ -947,9 +947,11 @@ namespace Squadra
             foreach (Transit transit in transits.Values)
             {
                 if (transit.Handed || transit.Fleet.Remaining > transit.Swarm.LevelSeconds) continue;
-                // Only the first of several hostile fleets knows whom it meets.
                 Garrison garrison = garrisons[transit.Fleet.TargetId];
                 Node node = match.Nodes[transit.Fleet.TargetId];
+                // One that has no part in the battle there waits outside until it is over.
+                if (node.Battle != null && !node.Battle.Involves(transit.Fleet.Faction)) continue;
+                // Only the first of several hostile fleets knows whom it meets.
                 if (!Defends(transit.Fleet.Faction, node) && node.Battle == null
                     && garrison.ApproachIn != (float)transit.Fleet.Remaining) continue;
                 HandOver(transit);
