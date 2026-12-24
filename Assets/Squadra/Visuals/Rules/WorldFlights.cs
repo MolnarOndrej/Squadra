@@ -176,6 +176,14 @@ namespace Squadra.Visuals
 
         internal List<DartFlight> Side(bool defends) => defends ? defending : attacking;
 
+        /// <summary>How many Darts of a side fly here.</summary>
+        internal int Darts(bool defends)
+        {
+            int darts = 0;
+            foreach (DartFlight flight in Side(defends)) darts += flight.Count;
+            return darts;
+        }
+
         public void Set(in FlightSpace room) => space = room;
 
         /// <summary>Takes everyone out of their flights.</summary>
