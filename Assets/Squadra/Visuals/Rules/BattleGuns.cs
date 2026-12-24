@@ -13,10 +13,10 @@ namespace Squadra.Visuals
         // How near and how far off an enemy may be, in the first charge and later, and how far off the nose a bolt may leave,
         // as the cosine of the angle.
         const float Nearest = 0.4f;
-        const float Reach = 1.6f;
-        const float FirstReach = 2f;
+        const float Reach = 2.4f;
+        const float FirstReach = 2.4f;
         const float First = 0.8f;
-        const float Swivels = 0.966f;
+        const float Swivels = 0.94f;
 
         // How far beside the enemy the bolt goes.
         const float Past = 0.17f;

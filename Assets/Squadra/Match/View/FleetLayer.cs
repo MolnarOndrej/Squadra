@@ -539,15 +539,10 @@ namespace Squadra
 
             garrison.Rerank = true;
             if (!report.EnteredBattle) garrison.Returning = JoiningSeconds;
+            // In a battle too: nobody may vanish there without a shot, and from here on they go in proportion to the losses.
+            Retire(garrison, side, Mathf.Min(2 * display.MostStationedDots, DartDisplay.MostDotsAllowed), Palette.Of(report.Arriving));
             Node node = match.Nodes[report.NodeId];
-            if (node.Battle != null)
-            {
-                // All who are here fight, and from here on they go in proportion to the losses.
-                Retire(garrison, garrison.Stationed, display.MostStationedDots, Palette.Of(node.Battle.Stationed));
-                Retire(garrison, garrison.Arriving, display.MostStationedDots, Palette.Of(node.Battle.Arriving));
-                Reckon(garrison, node.Battle, 0, true);
-            }
-            else Retire(garrison, side, Mathf.Min(2 * display.MostStationedDots, DartDisplay.MostDotsAllowed), Palette.Of(report.Arriving));
+            if (node.Battle != null) Reckon(garrison, node.Battle, 0, true);
 
             transit.Label.gameObject.SetActive(false);
             labelPool.Push(transit.Label);
@@ -844,8 +839,8 @@ namespace Squadra
             garrison.ShotIn -= deltaTime;
             while (losses.Fires(0.5f * deltaTime, out BattleShot kill))
             {
-                // The others hold their fire for it.
-                garrison.ShotIn += Random.Range(0.5f, 1.5f) / rate;
+                // The others hold their fire for it a little.
+                garrison.ShotIn += Random.Range(0.25f, 0.75f) / rate;
                 Shoot(garrison, battle, orbit, kill);
             }
             BattleGuns guns = garrison.Flights.Guns;

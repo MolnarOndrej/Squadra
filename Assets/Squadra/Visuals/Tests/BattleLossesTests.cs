@@ -421,8 +421,8 @@ namespace Squadra.Tests
                 if (gun == null) continue;
                 Assert.That(guns.Bears(gun, 1f, 5.5f, out BattleShot shot));
                 Vector2 way = shot.Target.Pilot.Position - gun.Pilot.Position;
-                Assert.That(way.Length(), Is.LessThan(2f));
-                Assert.That(Vector2.Dot(way, gun.Pilot.Nose) / way.Length(), Is.GreaterThan(0.95f));
+                Assert.That(way.Length(), Is.LessThan(2.5f));
+                Assert.That(Vector2.Dot(way, gun.Pilot.Nose) / way.Length(), Is.GreaterThan(0.93f));
                 Assert.That(shot.Kills, Is.False);
                 Assert.That(shot.Target.Flight.Defends, Is.Not.EqualTo(gun.Flight.Defends));
                 shots++;
