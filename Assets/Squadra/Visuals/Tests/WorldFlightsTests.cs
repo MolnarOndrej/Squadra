@@ -74,7 +74,7 @@ namespace Squadra.Tests
             {
                 Park(home);
                 Come(others, from, 4.4f);
-                Flights.Prepare(from, Space.Clear - 0.19f, home, others, 1.6f);
+                Flights.Prepare(from, Space.Clear - 0.19f, home, others, 1.6f, 0.4f);
                 Flights.Scramble(Home);
                 Flights.Enter(Others, false, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
                 Flights.Engage(false);
@@ -110,7 +110,7 @@ namespace Squadra.Tests
             var scene = new Scene(Room());
             scene.Park(count);
             Vector2[] before = scene.Home.Select(d => d.Pilot.Position).ToArray();
-            scene.Flights.Prepare(0.5f, Body, count, count, 2.6f);
+            scene.Flights.Prepare(0.5f, Body, count, count, 2.6f, 0.4f);
             scene.Flights.Scramble(scene.Home);
             Assert.That(scene.Home.Select(d => d.Pilot.Position), Is.EqualTo(before));
             Assert.That(scene.Home.All(d => d.Flight != null));
@@ -140,6 +140,71 @@ namespace Squadra.Tests
             Assert.That(aimed / seen, Is.GreaterThan(0.15f), "enough of them have an enemy ahead");
         }
 
+        [TestCase(5, 5, 0.1f)]
+        [TestCase(12, 9, 2.4f)]
+        [TestCase(34, 24, 2.8f)]
+        [TestCase(12, 36, 0.3f)]
+        [TestCase(58, 52, -0.2f)]
+        public void The_first_charge_comes_with_the_battle_and_not_before_it(int home, int others, float from)
+        {
+            var scene = new Scene(Room());
+            scene.Battle(home, others, from);
+            float Between() => scene.Home.Min(h => scene.Others.Min(o => Vector2.Distance(h.Pilot.Position, o.Pilot.Position)));
+            scene.Fly(1.3f);
+            Assert.That(Between(), Is.GreaterThan(0.6f), "nobody meets in silence");
+            float least = 9f;
+            scene.Fly(0.7f, () => least = MathF.Min(least, Between()));
+            Assert.That(least, Is.LessThan(0.5f), "they meet when the guns begin");
+        }
+
+        [Test]
+        public void A_fleet_parts_without_crossing_itself([Values(18, 24, 40)] int others, [Values(0f, 0.7f, 2.8f, -1.9f)] float from)
+        {
+            var scene = new Scene(Room());
+            scene.Battle(34, others, from);
+            var left = new Vector2(MathF.Sin(from), -MathF.Cos(from));
+            DartFlight[] sides = scene.Flights.Attacking.OrderByDescending(f => Vector2.Dot(f.Position, left)).ToArray();
+            scene.Fly(1.5f, () =>
+            {
+                foreach (DartFlight one in sides)
+                {
+                    foreach (DartFlight other in sides)
+                    {
+                        if (Array.IndexOf(sides, one) > Array.IndexOf(sides, other)) continue;
+                        if (Vector2.Distance(one.Position, other.Position) > 0.5f) continue;
+                        Assert.That(Vector2.Dot(one.Position - other.Position, left), Is.GreaterThan(-0.3f));
+                    }
+                }
+            });
+        }
+
+        [Test]
+        public void A_flight_without_an_enemy_goes_over_to_the_others()
+        {
+            var scene = new Scene(Room());
+            scene.Battle(34, 24, 2.8f);
+            scene.Fly(2.4f);
+            // One side of the battle is won: only those who came in on the left are left there.
+            var left = new Vector2(MathF.Sin(2.8f), -MathF.Cos(2.8f));
+            foreach (FlownDart dart in scene.Others.Where(d => Vector2.Dot(d.Pilot.Position, left) < 0f).ToArray())
+            {
+                dart.Leave();
+                scene.Others.Remove(dart);
+            }
+            Assert.That(scene.Others, Is.Not.Empty);
+            scene.Fly(4f);
+            Assert.That(scene.Flights.Defending.Min(f => Vector2.Dot(f.Position, left)), Is.GreaterThan(-0.4f), "nobody flies round an empty place");
+        }
+
+        [Test]
+        public void The_next_charge_comes_when_somebody_falls([Values(0.05f, 0.2f, 0.45f, 0.7f, 1f, 1.4f, 2.5f, 5f)] float every)
+        {
+            float charges = WorldFlights.Charges(every);
+            Assert.That(charges, Is.InRange(1f, 1.7f));
+            float share = charges > every ? charges / every : every / charges;
+            Assert.That(share, Is.EqualTo(MathF.Round(share)).Within(0.01f), "one of them comes at every turn of the other");
+        }
+
         [TestCase(5, 5)]
         [TestCase(24, 34)]
         [TestCase(50, 50)]
@@ -152,7 +217,7 @@ namespace Squadra.Tests
             {
                 foreach (FlownDart dart in scene.All)
                 {
-                    Assert.That(dart.Pilot.Position.Length(), Is.LessThan(4.3f));
+                    Assert.That(dart.Pilot.Position.Length(), Is.LessThan(4.4f));
                     if (dart.Flight.Task == FlightTask.Fights) Assert.That(dart.Pilot.Velocity.Length(), Is.GreaterThan(0.4f));
                 }
             });
@@ -221,6 +286,43 @@ namespace Squadra.Tests
             Assert.That(scene.Home.All(d => d.Flight == null), "everyone is back in orbit");
         }
 
+        [TestCase(10, 2.8f, 1.7f)]
+        [TestCase(10, 0.3f, 3.1f)]
+        [TestCase(39, 0f, 2.2f)]
+        [TestCase(39, -0.9f, 2.9f)]
+        public void The_winners_turn_for_home_at_once(int count, float from, float after)
+        {
+            var scene = new Scene(Room());
+            scene.Battle(count, count, from);
+            scene.Fly(1.6f + after);
+            foreach (FlownDart dart in scene.Others) dart.Leave();
+            scene.Others.Clear();
+            scene.Flights.GoHome(true);
+            float furthest = scene.Home.Max(d => d.Pilot.Position.Length());
+            scene.Fly(1.8f, () =>
+            {
+                foreach (FlownDart dart in scene.Home)
+                    Assert.That(dart.Pilot.Position.Length(), Is.LessThan(MathF.Max(3.6f, furthest + 0.5f)), "it flies away from the world");
+            });
+            Assert.That(scene.Home.All(d => d.Flight == null || d.Flight.Task == FlightTask.Home));
+            scene.Fly(3.2f, () => LetThemPark(scene));
+            Assert.That(scene.Home.Count(d => d.Flight == null), Is.GreaterThan(0.6f * count), "most are back");
+        }
+
+        [Test]
+        public void A_fleet_lands_no_faster_than_it_came([Values(9, 18, 30)] int count, [Values(0f, 1.3f, 2.9f, -1.2f)] float from)
+        {
+            var scene = new Scene(Room());
+            scene.Come(count, from, 3.9f);
+            scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+            scene.Flights.Land(true);
+            scene.Fly(6f, () =>
+            {
+                foreach (DartFlight flight in scene.Flights.Defending) Assert.That(flight.Speed, Is.LessThan(1.65f));
+                LetThemPark(scene);
+            });
+        }
+
         static void LetThemPark(Scene scene)
         {
             foreach (DartFlight flight in scene.Flights.Defending.Where(WorldFlights.Parked).ToArray())
@@ -275,7 +377,7 @@ namespace Squadra.Tests
             DartFlight flight = scene.Others[0].Flight;
             foreach (FlownDart dart in scene.Others) scene.Flights.Side(dart, false);
             Assert.That(scene.Flights.Defending, Is.Empty);
-            scene.Flights.Prepare(0.2f, Body, 10, 12, 0.8f);
+            scene.Flights.Prepare(0.2f, Body, 10, 12, 0.8f, 0.4f);
             scene.Flights.Engage(false);
             scene.Fly(5f);
             Assert.That(scene.Others[0].Flight, Is.SameAs(flight));
@@ -353,9 +455,9 @@ namespace Squadra.Tests
             var flights = new WorldFlights();
             flights.Set(Room());
             Assert.That(flights.ReachBelow(0.95f), Is.Zero);
-            flights.Prepare(-0.5f * MathF.PI, Body, 20, 20, 0f);
+            flights.Prepare(-0.5f * MathF.PI, Body, 20, 20, 0f, 0.4f);
             Assert.That(flights.ReachBelow(0.95f), Is.InRange(2.5f, 3.7f));
-            flights.Prepare(0.5f * MathF.PI, Body, 20, 20, 0f);
+            flights.Prepare(0.5f * MathF.PI, Body, 20, 20, 0f, 0.4f);
             Assert.That(flights.ReachBelow(0.95f), Is.Zero);
         }
     }

@@ -11,35 +11,66 @@ namespace Squadra.Visuals
     /// </summary>
     public readonly struct BattleOval
     {
-        /// <summary>The radius of its bends.</summary>
-        public const float Radius = 0.66f;
-
-        /// <summary>The mean speed, and how much faster than that they charge and slower they wheel.</summary>
-        public const float Speed = 1.95f;
+        /// <summary>How much faster than the mean speed they charge, and slower they wheel.</summary>
         public const float Rush = 0.2f;
 
-        /// <summary>How far the two sides pass beside each other.</summary>
-        public const float Apart = 0.3f;
+        /// <summary>
+        /// How far beside each other the two sides fly in the bends, and how near they come where they charge: there each
+        /// has its nose on the other.
+        /// </summary>
+        public const float Apart = 0.46f;
+        public const float Near = 0.24f;
 
-        readonly Vector2 middle;
+        // So far into the bends they draw near and apart again.
+        const float Eases = 0.7f;
+
+        // Wheeling, a side has to cross the lane on which the other one comes. It is through after this much to the side.
+        const float Crossing = 0.45f;
+
         readonly Vector2 outward;
         readonly Vector2 flank;
 
+        /// <summary>The middle of the first charge.</summary>
+        public Vector2 Middle { get; }
+
         /// <summary>Half the length of its straights.</summary>
         public float Half { get; }
+
+        /// <summary>The radius of its bends.</summary>
+        public float Radius { get; }
+
+        /// <summary>The mean speed.</summary>
+        public float Speed { get; }
 
         public float Lap => 4f * Half + 2f * MathF.PI * Radius;
 
         public float LapSeconds => Lap / Speed;
 
+        /// <summary>
+        /// How long after a flight the next one is to follow. Those who follow each other like that wheel through the
+        /// gaps between the enemies who still come at them: they cross their lane just between two of them.
+        /// </summary>
+        public float Follows
+        {
+            get
+            {
+                float turned = MathF.Acos(MathF.Max(-1f, 1f - Crossing / Radius));
+                return (After(Half + Radius * turned) + After(Half + Radius * MathF.Sin(turned))) / 2.5f;
+            }
+        }
+
         /// <param name="middle">The middle of the first charge.</param>
         /// <param name="outward">The way the defenders charge, of length 1.</param>
         /// <param name="half">Half the length of its straights.</param>
+        /// <param name="radius">The radius of its bends.</param>
+        /// <param name="speed">The mean speed.</param>
         /// <param name="toLeft">Whether the defenders wheel to their left. The others wheel to the same flank.</param>
-        public BattleOval(Vector2 middle, Vector2 outward, float half, bool toLeft)
+        public BattleOval(Vector2 middle, Vector2 outward, float half, float radius, float speed, bool toLeft)
         {
+            Middle = middle;
             Half = half;
-            this.middle = middle;
+            Radius = radius;
+            Speed = speed;
             this.outward = outward;
             flank = toLeft ? new Vector2(-outward.Y, outward.X) : new Vector2(outward.Y, -outward.X);
         }
@@ -78,9 +109,18 @@ namespace Squadra.Visuals
                 x = -Half + Radius * across;
                 y = Radius * (1f - along);
             }
-            y += defends ? -0.5f * Apart : 0.5f * Apart;
-            position = middle + x * forward + y * flank;
-            ahead = along * forward + across * flank;
+            // How far it is from the middle of the nearer straight.
+            float off = round > 0.75f * Lap ? round - Lap : round > 0.25f * Lap ? round - 0.5f * Lap : round;
+            float ease = Half + Eases, aside = 0.5f * Apart, leans = 0f;
+            if (MathF.Abs(off) < ease)
+            {
+                float share = MathF.PI * off / ease;
+                aside -= 0.25f * (Apart - Near) * (1f + MathF.Cos(share));
+                leans = 0.25f * (Apart - Near) * MathF.PI / ease * MathF.Sin(share);
+            }
+            float to = defends ? -1f : 1f;
+            position = Middle + x * forward + (y + to * aside) * flank;
+            ahead = Vector2.Normalize(along * forward + (across + to * leans) * flank);
         }
 
         /// <summary>How far along it a flight is some time after the middle of its first charge.</summary>

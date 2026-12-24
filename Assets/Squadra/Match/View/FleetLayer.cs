@@ -141,6 +141,8 @@ namespace Squadra
             public float ApproachIn;      // seconds until a hostile fleet is here that the defenders gather for
             public float ApproachAngle;
             public int Attackers;         // how many dots that fleet has
+            public int AttackingDarts;    // and how many Darts
+            public BattleHulls Hulls;     // how many dots each side keeps during a battle
             public float LaidOutFor;      // the front angle the flights fight at
             public bool LaidOut;
             public Dot Charging;
@@ -530,6 +532,8 @@ namespace Squadra
             Node node = match.Nodes[report.NodeId];
             int total = side == garrison.Arriving ? node.Battle.ArrivingDarts : node.Darts;
             Retire(garrison, side, DartFormations.StationedDots(total, display), Palette.Of(report.Arriving));
+            // From here on they go in proportion to the losses.
+            if (node.Battle != null) Reckon(garrison, node.Battle.StationedDarts, node.Battle.ArrivingDarts, true);
 
             transit.Label.gameObject.SetActive(false);
             labelPool.Push(transit.Label);
@@ -655,10 +659,23 @@ namespace Squadra
             if (match == null || pairs <= 0) return;
 
             Garrison garrison = garrisons[battle.NodeId];
-            LoseDots(garrison, garrison.Stationed, DartFormations.StationedDots(battle.StationedDarts, display),
+            if (!garrison.Hulls.Holds(battle.StationedDarts, battle.ArrivingDarts))
+                Reckon(garrison, battle.StationedDarts + pairs, battle.ArrivingDarts + pairs, true);
+            LoseDots(garrison, garrison.Stationed, garrison.Hulls.Stationed(battle.StationedDarts),
                 battle, true, ref garrison.StationedFlashIn);
-            LoseDots(garrison, garrison.Arriving, DartFormations.StationedDots(battle.ArrivingDarts, display),
+            LoseDots(garrison, garrison.Arriving, garrison.Hulls.Arriving(battle.ArrivingDarts),
                 battle, false, ref garrison.ArrivingFlashIn);
+        }
+
+        // Settles how many dots each side is to lose, and when.
+        void Reckon(Garrison garrison, int stationed, int arriving, bool asTheyAre)
+        {
+            int stationedDots = DartFormations.StationedDots(stationed, display);
+            int arrivingDots = DartFormations.StationedDots(arriving, display);
+            if (asTheyAre && garrison.Stationed.Count > 0) stationedDots = Mathf.Min(stationedDots, garrison.Stationed.Count);
+            if (asTheyAre && garrison.Arriving.Count > 0) arrivingDots = Mathf.Min(arrivingDots, garrison.Arriving.Count);
+            garrison.Hulls = new BattleHulls(stationed, stationedDots, arriving, arrivingDots,
+                DartFormations.StationedDots(Mathf.Abs(stationed - arriving), display));
         }
 
         /// <summary>
@@ -671,6 +688,7 @@ namespace Squadra
             Garrison garrison = garrisons[report.NodeId];
             garrison.CancelCharge();
             garrison.Rerank = true;
+            garrison.Hulls = default;
             if (report.Winner == report.Arriving && report.Winner != Faction.Neutral)
             {
                 Retire(garrison, garrison.Stationed, 0, Palette.Of(report.Stationed));
@@ -891,6 +909,7 @@ namespace Squadra
 
                 garrison.ApproachIn = left;
                 garrison.Attackers = transit.Swarm.Count;
+                garrison.AttackingDarts = fleet.Darts;
                 garrison.ApproachAngle = Mathf.Atan2(-transit.Swarm.Direction.y, -transit.Swarm.Direction.x);
             }
         }
@@ -929,8 +948,11 @@ namespace Squadra
             if (fighting) garrison.ArrivingFaction = battle.Arriving;
             Color stationedColor = Palette.Of(node.Occupant);
             Color arrivingColor = Palette.Of(garrison.ArrivingFaction);
-            int stationedDots = DartFormations.StationedDots(node.Darts, display);
-            int arrivingDots = fighting ? DartFormations.StationedDots(battle.ArrivingDarts, display) : 0;
+            // The Sandbox can also change how many there are.
+            if (fighting && !garrison.Hulls.Holds(battle.StationedDarts, battle.ArrivingDarts))
+                Reckon(garrison, battle.StationedDarts, battle.ArrivingDarts, false);
+            int stationedDots = fighting ? garrison.Hulls.Stationed(battle.StationedDarts) : DartFormations.StationedDots(node.Darts, display);
+            int arrivingDots = fighting ? garrison.Hulls.Arriving(battle.ArrivingDarts) : 0;
             garrison.Rerank |= formed != garrison.Formed || stationedDots != garrison.Stationed.Count
                 || arrivingDots != garrison.Arriving.Count;
             if (garrison.Formed && !formed) garrison.Returning = JoiningSeconds;
@@ -1210,8 +1232,11 @@ namespace Squadra
                 garrison.LaidOut = true;
                 garrison.LaidOutFor = garrison.FrontAngle;
                 int attackers = Mathf.Max(garrison.Arriving.Count, garrison.Coming.Count, garrison.Attackers);
+                double lasts = node.Battle != null ? node.Battle.Remaining
+                    : match.BattleTiming.Duration(node.Darts, garrison.AttackingDarts);
+                int fall = Mathf.Max(1, Mathf.Min(garrison.Stationed.Count, attackers));
                 flights.Prepare(garrison.FrontAngle, world.BodyRadius, garrison.Stationed.Count, attackers,
-                    node.Battle != null ? 0f : garrison.ApproachIn);
+                    node.Battle != null ? 0f : garrison.ApproachIn, (float)lasts / fall);
             }
 
             // Those in orbit set out from it. New ones have been stood in front of the enemy.

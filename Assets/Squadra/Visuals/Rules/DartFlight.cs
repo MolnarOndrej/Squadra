@@ -82,6 +82,9 @@ namespace Squadra.Visuals
         internal float Arrives;      // when it is really here
         internal int Row;            // how many have come in ahead of it, one behind the other
         internal int Behind;         // and how many come in behind it
+        internal int Flank;          // the side of its fleet it came in on: 1 left, -1 right, 0 not with one
+        internal float Asks;         // when it may look for another oval again
+        internal float Alone;        // since when it has had no enemy on its own
         internal float Line;         // how far beside its way it keeps in a battle
 
         // Starts on a route as if it had always been on it.
@@ -89,8 +92,8 @@ namespace Squadra.Visuals
         {
             darts.Clear();
             Left = Lands = Back = false;
-            Row = Behind = 0;
-            Arrives = 0f;
+            Row = Behind = Flank = 0;
+            Arrives = Asks = Alone = 0f;
             plan = new FlightPlan { Route = taken, Cruise = speed };
             shift = default;
             Flown = begun = 0f;

@@ -5,14 +5,17 @@ namespace Squadra.Visuals
     /// <summary>What a flight is to do: the way it takes, what for, and when it is to be where.</summary>
     struct FlightPlan
     {
-        // From this speed on a flight in its orbit waits no longer to set out.
+        // A flight that comes out of the orbit takes its time until it has to be this fast to get there when it is
+        // expected: it circles on, and then flies out at an easy speed. So those who are too early don't get there too early.
         const float SetsOut = 1.6f;
+        const float Easy = 0.85f;
 
         const float Slowest = 1.2f;
         const float Fastest = 2.4f;
 
-        // How quickly one that comes home slows down to the pace of the orbit.
-        const float Slowing = 0.95f;
+        // How quickly one that comes home slows down to the pace of the orbit: so gently that it is still well above it
+        // as it breaks out of its line, and has it at the end of the bend.
+        const float Slowing = 0.5f;
 
         public FlightRoute Route;
         public FlightTask Task;
@@ -38,14 +41,14 @@ namespace Squadra.Visuals
 
         /// <summary>How fast a flight is to be that has come so far.</summary>
         /// <param name="pace">How fast Darts circle the world.</param>
-        /// <param name="left">Whether it has set out from the orbit. One with time to spare stays there for a while.</param>
+        /// <param name="left">Whether it is off to the battle. One with time to spare is not yet.</param>
         public readonly float Speed(float along, float clock, float pace, ref bool left)
         {
             switch (Task)
             {
                 case FlightTask.Joins when along < Route.Length:
                     float needed = (Route.Length - along) / MathF.Max(0.05f, Due - clock);
-                    if (!left && needed < SetsOut && Route.Orbits(along)) return pace;
+                    if (!left && needed < SetsOut && Route.LeavesOrbit) return Route.Orbits(along) ? pace : MathF.Max(Easy, pace);
                     left = true;
                     return Math.Clamp(needed, Slowest, Fastest);
                 case FlightTask.Joins:

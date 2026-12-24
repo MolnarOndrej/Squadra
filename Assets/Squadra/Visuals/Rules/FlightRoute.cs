@@ -52,6 +52,9 @@ namespace Squadra.Visuals
 
         public readonly bool EndsInOrbit => after == Track.Orbit;
 
+        /// <summary>It sets out from the orbit.</summary>
+        public readonly bool LeavesOrbit => before == Track.Orbit && after != Track.Orbit;
+
         /// <summary>The course has been flown, or never led away, and it circles the world.</summary>
         public readonly bool Orbits(float distance) => distance >= length ? after == Track.Orbit : distance < stays && before == Track.Orbit;
 
