@@ -43,7 +43,7 @@ namespace Squadra.Visuals
 
         // Each Dart more in its flight speaks this much against one, so that rather one flight is finished than two are worn
         // down. In a small battle it is the other way round: the flights keep meeting by turns until the end.
-        const float Finishes = 0.2f;
+        const float Finishes = 0.28f;
         const float EvensOut = 0.5f;
 
         // A flight this near an enemy is in the fight. One that has it before its nose counts as this much nearer.
@@ -55,10 +55,10 @@ namespace Squadra.Visuals
 
         // How much sooner or later than its Dart in the battle a hull may fall, so that it falls to a shot, in the order in
         // which that is tried, and what speaks against each of them.
-        const float Soon = 0.36f;
+        const float Soon = 0.54f;
         const float Late = 0.36f;
         const float Slack = 0.02f;
-        static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f, -0.36f, 0.36f };
+        static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f, -0.36f, 0.36f, -0.45f, -0.54f };
         const float PerSecondOff = 1.5f;
 
         // How often it is tried to find somebody who can be shot down.

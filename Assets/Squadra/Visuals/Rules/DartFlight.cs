@@ -23,6 +23,9 @@ namespace Squadra.Visuals
         const float SpeedingUp = 4f;
         const float SlowingDown = 3f;
 
+        // One that closes up faster than this is not to take a place in the orbit yet.
+        const float Hurries = 0.4f;
+
         // How far ahead a Dart looks to begin its bank before the bend.
         const float Lead = 0.16f;
 
@@ -216,7 +219,7 @@ namespace Squadra.Visuals
             foreach (FlownDart dart in darts)
             {
                 dart.Fly(this, space.Clear, seconds);
-                astray |= dart.Astray;
+                astray |= dart.Astray || MathF.Abs(dart.BackSpeed) > Hurries;
             }
             Back = !astray && plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f && Along - Rear() >= plan.Route.Length;
         }
