@@ -126,6 +126,16 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void One_who_has_fallen_too_soon_counts_even_if_nobody_else_is_to_fall_yet()
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(24, 24, 0.4f);
+            scene.Fly(1.9f);
+            Assert.DoesNotThrow(() => scene.Flights.Losses.Expect(true, -1, new List<float>()));
+            Assert.That(scene.Flights.Losses.Fallen(true, -1, 0, 0f, true), Is.Null);
+        }
+
+        [Test]
         public void Nobody_waits_for_a_shot_longer_than_a_moment()
         {
             var scene = new FlightScene(FlightScene.Room());

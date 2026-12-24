@@ -109,7 +109,8 @@ namespace Squadra.Visuals
         public void Expect(bool defends, int owed, List<float> falls)
         {
             List<Mark> marks = Marks(defends);
-            int count = owed + falls.Count;
+            // Whoever has fallen too soon may be the only one for now.
+            int count = Math.Max(0, owed + falls.Count);
             if (marks.Count > count) marks.RemoveRange(count, marks.Count - count);
             // Where nobody could be found for one, nobody is looked for a moment later for another that leaves no more time.
             float from = float.PositiveInfinity, to = float.NegativeInfinity;
