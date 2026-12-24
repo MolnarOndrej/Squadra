@@ -36,15 +36,16 @@ namespace Squadra.Visuals
         // How fast they fly there on average.
         const float Pace = 1.95f;
 
-        // An oval that is flown alone is flown faster, and is as long as the time between two losses asks for, within these limits. Half
-        // a lap lies between two charges.
+        // An oval that is flown alone is flown faster, and is as long as the time between two losses asks for, within
+        // these limits. Half a lap lies between two charges.
         const float ShortestCharge = 1f;
         const float LongestCharge = 1.7f;
         const float SmallestRadius = 0.48f;
         const float LonePace = 2.25f;
 
         // The first charge passes a third of a second after the battle has begun, and a loss comes only after its full
-        // time. So the charges come this much sooner after each other than the losses, and meet them halfway through the battle.
+        // time. So the charges come this much sooner after each other than the losses, and have caught up with them when
+        // the last one falls.
         const float CatchesUp = 0.08f;
 
         // How long after a battle has begun the first flights are to meet. That goes for later charges and the moments
@@ -75,6 +76,9 @@ namespace Squadra.Visuals
         const float LandsGently = 0.65f;
         const float FromBattle = 1f;
         const float FromBattleSpeed = 1.75f;
+
+        // Where a way home that is clear of the others costs more than this, a flight flies this slowly and lets them go
+        // first.
         const float Dear = 12f;
         const float Waits = 1.3f;
 
