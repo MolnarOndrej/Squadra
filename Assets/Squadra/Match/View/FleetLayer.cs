@@ -538,7 +538,7 @@ namespace Squadra
                 Retire(garrison, garrison.Arriving, display.MostStationedDots, Palette.Of(node.Battle.Arriving));
                 Reckon(garrison, node.Battle.StationedDarts, node.Battle.ArrivingDarts, true);
             }
-            else Retire(garrison, side, 2 * display.MostStationedDots, Palette.Of(report.Arriving));
+            else Retire(garrison, side, Mathf.Min(2 * display.MostStationedDots, DartDisplay.MostDotsAllowed), Palette.Of(report.Arriving));
 
             transit.Label.gameObject.SetActive(false);
             labelPool.Push(transit.Label);
@@ -951,6 +951,8 @@ namespace Squadra
                 Node node = match.Nodes[transit.Fleet.TargetId];
                 // One that has no part in the battle there waits outside until it is over.
                 if (node.Battle != null && !node.Battle.Involves(transit.Fleet.Faction)) continue;
+                // No more fly in at once than there is room for. The others follow as they arrive.
+                if (garrison.Coming.Count + transit.Swarm.Count > DartDisplay.MostDotsAllowed) continue;
                 // Only the first of several hostile fleets knows whom it meets.
                 if (!Defends(transit.Fleet.Faction, node) && node.Battle == null
                     && garrison.ApproachIn != (float)transit.Fleet.Remaining) continue;
