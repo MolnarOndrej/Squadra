@@ -78,7 +78,9 @@ namespace Squadra.Visuals
         public Vector2 Position { get; private set; }
         public float Heading { get; private set; }
 
-        internal bool Defends;
+        /// <summary>Whether it fights for the world it is at, or comes to take it.</summary>
+        public bool Defends { get; internal set; }
+
         internal bool Left;          // it has set out from its orbit
         internal bool Lands;
         internal float Arrives;      // when it is really here
