@@ -217,7 +217,7 @@ namespace Squadra.Visuals
                 if (plan.Cost < best.Cost) best = plan;
             }
             if (!best.Found) return;
-            flight.Take(best, best.Task == FlightTask.Joins ? 0.6f : best.Entry);
+            flight.Take(best, best.Task == FlightTask.Joins ? 0.6f : best.Entry, space.Clear);
         }
 
         // How many Darts of a side fight or are about to on an oval, but for one flight.
@@ -307,12 +307,12 @@ namespace Squadra.Visuals
                     Route = FlightRoute.Round(space.Orbit, space.Ring, space.Way, at), Task = FlightTask.Home,
                     Entry = at, Due = Clock, Cruise = speed
                 };
-                flight.Take(plan, 0.6f);
+                flight.Take(plan, 0.6f, space.Clear);
                 return;
             }
             plan = round < 0 ? planner.RoundTheFarSide(space, flight, side, Clock, speed) : planner.ToOrbit(space, flight, side, Clock, speed, round);
             if (!plan.Found) plan = planner.ToOrbit(space, flight, side, Clock, speed, 0);
-            if (plan.Found) flight.Take(plan, 0.6f);
+            if (plan.Found) flight.Take(plan, 0.6f, space.Clear);
         }
 
         // The first to come in fly on a little further, to leave room for those behind them.

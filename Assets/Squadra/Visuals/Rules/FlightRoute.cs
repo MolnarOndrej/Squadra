@@ -18,6 +18,10 @@ namespace Squadra.Visuals
 
         const float Narrowest = 0.75f;
 
+        // How closely it looks for a place to change over, and how far outside the outline is far enough.
+        const float Look = 0.1f;
+        const float Well = 0.35f;
+
         Track before;
         Track after;
         WorldOrbit orbit;
@@ -34,6 +38,8 @@ namespace Squadra.Visuals
         FlightCourse second;
         float turns;       // from here on it takes the second one
         float length;
+        float shows;       // up to here it is still beyond the world, and from there on it is again
+        float hides;
 
         /// <summary>For how long it stays where it is before it takes its course.</summary>
         public readonly float Stays => stays;
@@ -52,7 +58,8 @@ namespace Squadra.Visuals
         /// <summary>Flies straight on from a place.</summary>
         public static FlightRoute Straight(Vector2 start, float heading) => new FlightRoute
         {
-            course = new FlightCourse(start, heading), turns = float.PositiveInfinity
+            course = new FlightCourse(start, heading), turns = float.PositiveInfinity,
+            shows = float.NegativeInfinity, hides = float.PositiveInfinity
         };
 
         /// <summary>Circles the world from an angle in the plane of the orbit on.</summary>
@@ -105,6 +112,8 @@ namespace Squadra.Visuals
         readonly FlightRoute Leaving(float distance, float leaves, in FlightCourse course)
         {
             var next = new FlightRoute { course = course, stays = leaves, length = leaves + course.Length, defends = defends, turns = float.PositiveInfinity };
+            next.shows = float.NegativeInfinity;
+            next.hides = float.PositiveInfinity;
             if (leaves <= 0f) return next;
             next.orbit = orbit;
             next.ring = ring;
@@ -115,6 +124,35 @@ namespace Squadra.Visuals
             if (next.before == Track.Orbit) next.angle = (distance >= length ? entry : angle) + way * along / ring;
             else next.from = (distance >= length ? entry : from) + along;
             return next;
+        }
+
+        /// <summary>
+        /// The same way, changing over between before the world and beyond it well outside the world's outline, so that
+        /// all of a flight can do so there and not only the leader.
+        /// </summary>
+        /// <param name="clear">How far from the middle of the world nothing of a hull is over it any more.</param>
+        public readonly FlightRoute Passing(float clear)
+        {
+            FlightRoute route = this;
+            if (before == Track.Orbit && stays > 0f && Sharp(stays - Look).Beyond) route.shows = Outside(stays, Look, clear);
+            if (after == Track.Orbit && length > stays && Sharp(length).Beyond) route.hides = Outside(length, -Look, clear);
+            return route;
+        }
+
+        // The first place well outside the outline from one on, or else the one furthest outside before it is over the world.
+        readonly float Outside(float at, float step, float clear)
+        {
+            float best = at, furthest = 0f;
+            for (; at >= stays && at <= length; at += step)
+            {
+                float apart = Sharp(at).Position.Length();
+                if (apart < clear && furthest > 0f) break;
+                if (apart <= furthest) continue;
+                furthest = apart;
+                best = at;
+                if (apart > clear + Well) break;
+            }
+            return best;
         }
 
         /// <summary>How far along its oval it is.</summary>
@@ -160,7 +198,11 @@ namespace Squadra.Visuals
             float direction;
             if (distance < turns) course.At(distance - stays, out position, out direction);
             else second.At(distance - turns, out position, out direction);
-            return new FlightPoint { Position = position, Side = new Vector2(-MathF.Sin(direction), MathF.Cos(direction)) };
+            return new FlightPoint
+            {
+                Position = position, Side = new Vector2(-MathF.Sin(direction), MathF.Cos(direction)),
+                Beyond = distance < shows || distance >= hides
+            };
         }
 
         readonly FlightPoint OnOrbit(float at)

@@ -50,6 +50,9 @@ namespace Squadra.Visuals
 
         float drive;
 
+        /// <summary>It is over the world, but on the wrong side of it. That is to pass before it takes a place in the orbit.</summary>
+        internal bool Astray { get; private set; }
+
         /// <summary>True while it is where it belongs.</summary>
         public bool Settled { get; private set; }
 
@@ -78,6 +81,7 @@ namespace Squadra.Visuals
             drive += (flight.Drive - drive) * (1f - MathF.Exp(-7f * seconds));
             Pilot.Follow(place, velocity, turn, soon, Push, seconds);
             if (Pilot.Position.LengthSquared() > clear * clear) Beyond = beyond;
+            Astray = Beyond != beyond;
             Settled = Vector2.DistanceSquared(Pilot.Position, place) < 0.01f && MathF.Abs(seat.X - Back) < 0.1f;
         }
 

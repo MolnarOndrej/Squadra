@@ -211,21 +211,27 @@ namespace Squadra.Tests
             foreach (FlownDart dart in scene.Others) dart.Leave();
             scene.Others.Clear();
             scene.Flights.GoHome(true);
-            scene.Fly(8f, () => LetThePark(scene.Flights));
+            scene.Fly(8f, () => LetThemPark(scene));
             Assert.That(scene.Home.All(d => d.Flight == null), "everyone is back in orbit");
         }
 
-        static void LetThePark(WorldFlights flights)
+        static void LetThemPark(Scene scene)
         {
-            foreach (DartFlight flight in flights.Defending.Where(WorldFlights.Parked).ToArray())
+            foreach (DartFlight flight in scene.Flights.Defending.Where(WorldFlights.Parked).ToArray())
             {
                 Assert.That(flight.Speed, Is.LessThan(0.95f), "it has slowed down to the pace of the orbit");
+                foreach (FlownDart dart in flight.Darts)
+                {
+                    if (dart.Pilot.Position.Length() > scene.Space.Clear) continue;
+                    Assert.That(dart.Beyond, Is.EqualTo(scene.Space.Orbit.Behind(scene.Space.Orbit.PlaceAt(dart.Pilot.Position, 1f), 1f)),
+                        "it is on the side of the world where the orbit is");
+                }
                 while (flight.Count > 0) flight.Darts[0].Leave();
             }
         }
 
         [Test]
-        public void A_fleet_lands_round_both_sides([Values(9, 18, 30)] int count, [Values(0f, 1.3f, 2.9f, -1.9f)] float from)
+        public void A_fleet_lands_round_both_sides([Values(9, 18, 30)] int count, [Values(0f, 0.7f, 1.3f, 2.2f, 2.9f, -0.6f, -1.2f, -1.9f, -2.6f)] float from)
         {
             var scene = new Scene(Room());
             scene.Come(count, from, 3.9f);
@@ -245,7 +251,7 @@ namespace Squadra.Tests
                     toLeft[dart.Id] = MathF.Max(toLeft[dart.Id], aside);
                     toRight[dart.Id] = MathF.Max(toRight[dart.Id], -aside);
                 }
-                LetThePark(scene.Flights);
+                LetThemPark(scene);
             });
             Assert.That(scene.Others.All(d => d.Flight == null), "everyone is in orbit");
             Assert.That(toLeft.Values.Count(a => a > 0.4f), Is.GreaterThan(0.2f * count), "some come round the one side");

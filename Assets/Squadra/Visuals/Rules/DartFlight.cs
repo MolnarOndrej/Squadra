@@ -106,12 +106,13 @@ namespace Squadra.Visuals
         internal void Set(float pace) => Speed = pace;
 
         // Turns onto another route from where it is. What is left between the two fades out over a distance.
-        internal void Take(in FlightPlan next, float fades)
+        internal void Take(in FlightPlan next, float fades, float clear)
         {
             FlightPoint here = At(Flown);
             Vector2 going = (At(Flown + Step).Position - At(Flown - Step).Position) / (2f * Step);
             Vector2 goes = (next.Route.At(Step).Position - next.Route.At(-Step).Position) / (2f * Step);
             plan = next;
+            plan.Route = next.Route.Passing(clear);
             begun = Flown;
             Left = Back = false;
             shift = new DartCarry(here.Position - next.Route.At(0f).Position, going - goes, fades);
@@ -197,8 +198,13 @@ namespace Squadra.Visuals
             Flown += Speed * seconds;
             Lay();
             Look();
-            foreach (FlownDart dart in darts) dart.Fly(this, mirrored, space.Clear, seconds);
-            Back = plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f && Along - Rear() >= plan.Route.Length;
+            bool astray = false;
+            foreach (FlownDart dart in darts)
+            {
+                dart.Fly(this, mirrored, space.Clear, seconds);
+                astray |= dart.Astray;
+            }
+            Back = !astray && plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f && Along - Rear() >= plan.Route.Length;
         }
 
         /// <summary>Where a Dart is to be that sits some way back and to the left, and how it is to move there.</summary>
