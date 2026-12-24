@@ -105,6 +105,9 @@ namespace Squadra.Visuals
         const float InReach = 1.4f;
         const float Unaimed = 0.8f;
 
+        // None of its Darts is further than this from the leader.
+        const float Trails = 1.5f;
+
         // And each Dart more in its flight as this much further, so that rather one flight is finished than two are worn down.
         const float Finishes = 0.35f;
 
@@ -626,6 +629,8 @@ namespace Squadra.Visuals
                 {
                     if (!dart.Here) continue;
                     if (dart.Id == struck) return dart;
+                    // However near an enemy is, another one is the better choice.
+                    if (Finishes * flight.Count - crowd >= least) continue;
                     float apart = Threatened(foes, dart.Pilot.Position);
                     float cost = apart - crowd + (apart > InReach ? 10f : Finishes * flight.Count);
                     if (cost >= least) continue;
@@ -642,11 +647,13 @@ namespace Squadra.Visuals
             float least = 1e3f;
             foreach (DartFlight flight in foes)
             {
-                if (least < 1e3f && Vector2.DistanceSquared(flight.Position, at) > (InReach + 1.5f) * (InReach + 1.5f)) continue;
+                if (Vector2.DistanceSquared(flight.Position, at) > (least + Trails) * (least + Trails)) continue;
                 foreach (FlownDart dart in flight.Darts)
                 {
                     Vector2 off = at - dart.Pilot.Position;
-                    float apart = off.Length();
+                    float apart = off.LengthSquared();
+                    if (apart >= least * least) continue;
+                    apart = MathF.Sqrt(apart);
                     if (Vector2.Dot(off, dart.Pilot.Nose) < 0.95f * apart) apart += Unaimed;
                     least = MathF.Min(least, apart);
                 }

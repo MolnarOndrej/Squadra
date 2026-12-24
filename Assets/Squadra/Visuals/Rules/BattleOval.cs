@@ -50,14 +50,7 @@ namespace Squadra.Visuals
         /// How long after a flight the next one is to follow. Those who follow each other like that wheel through the
         /// gaps between the enemies who still come at them: they cross their lane just between two of them.
         /// </summary>
-        public float Follows
-        {
-            get
-            {
-                float turned = MathF.Acos(MathF.Max(-1f, 1f - Crossing / Radius));
-                return (After(Half + Radius * turned) + After(Half + Radius * MathF.Sin(turned))) / 2.5f;
-            }
-        }
+        public float Follows { get; }
 
         /// <param name="middle">The middle of the first charge.</param>
         /// <param name="outward">The way the defenders charge, of length 1.</param>
@@ -73,6 +66,9 @@ namespace Squadra.Visuals
             Speed = speed;
             this.outward = outward;
             flank = toLeft ? new Vector2(-outward.Y, outward.X) : new Vector2(outward.Y, -outward.X);
+            Follows = 0f;
+            float turned = MathF.Acos(MathF.Max(-1f, 1f - Crossing / radius));
+            Follows = (After(half + radius * turned) + After(half + radius * MathF.Sin(turned))) / 2.5f;
         }
 
         /// <summary>Where a side is on the oval, and the way it flies there.</summary>
