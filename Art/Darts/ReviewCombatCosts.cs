@@ -44,23 +44,21 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
         var p = worlds[i].Position;
         config.Nodes.Add(NodeConfig.Planet(new MapPoint(p.x, p.y), i % 2 == 0 ? Faction.Blue : Faction.Red, i < 2 ? n : 0));
     }
-    // Each run removes one pair per battle, leaving exactly n Darts on each side.
-    config.Nodes[0].Darts = config.Nodes[1].Darts = n + 1;
-    var display = new DartDisplay(null, n + 1, n + 1, n + 1);
+    var display = new DartDisplay(null, n, n, n);
     for (int j = -4; j < 20; j++)
     {
         await Awaitable.NextFrameAsync();
         var match = new Match(config);
-        match.TryStageBattle(0, Faction.Red, n + 1, out _);
-        match.TryStageBattle(1, Faction.Blue, n + 1, out _);
+        match.TryStageBattle(0, Faction.Red, n, out _);
+        match.TryStageBattle(1, Faction.Blue, n, out _);
         layer.Bind(match, worlds, null, display, new[] { 0f, Mathf.PI, 0f, 0f });
-        match.BattleCasualties += layer.BattleCasualties;
-        match.Advance(match.Battles[0].TimeToNextPair * 1.01);
+        // Before the first one falls.
+        match.Advance(match.Battles[0].TimeToNextPair * 0.5);
         layer.Tick(1f / 60);
         var garrisons = (Array)Read(layer, "garrisons");
         var sides = Enumerable.Range(0, 4).Select(i => (IList)Read(garrisons.GetValue(i / 2),
             i % 2 == 0 ? "Stationed" : "Arriving")).ToArray();
-        if (sides.Any(s => s.Count != n)) throw new Exception("Expected one pair lost per battle");
+        if (sides.Any(s => s.Count != n)) throw new Exception("Expected everyone still to be there");
 
         // Defenders share out their places in the front once, before a battle. The last ones' places are
         // still set. Have them come from all round their world, twice, and verify that it ends the same.

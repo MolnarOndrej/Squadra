@@ -1,5 +1,6 @@
 // Start in fresh Sandbox play. Run the cost and hull checks before exiting play.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
@@ -133,7 +134,7 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
         }
         return Math.Min(target, hulls);
     }
-    var earlier = new Queue<int>();
+    var earlier = new Queue<int>(new[] { target });
     long previous = 0;
     for (int i = -48; i < 120; i++)
     {
