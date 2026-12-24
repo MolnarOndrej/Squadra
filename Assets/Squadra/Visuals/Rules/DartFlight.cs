@@ -104,6 +104,7 @@ namespace Squadra.Visuals
         internal int Behind;         // and how many come in behind it
         internal int Flank;          // the side of its fleet it came in on: 1 left, -1 right, 0 not with one
         internal float Asks;         // when it may look for another oval again
+        internal DartFlight Joins;   // the one it is about to become part of, as few as there are left of it
         internal float Alone;        // since when it has had no enemy on its own
         internal float Line;         // how far beside its way it keeps in a battle
         internal bool Done;          // it has left the battle early
@@ -115,6 +116,7 @@ namespace Squadra.Visuals
             Left = Lands = Back = Done = false;
             Row = Behind = Flank = 0;
             Arrives = Asks = Alone = Outside = 0f;
+            Joins = null;
             plan = new FlightPlan { Route = taken, Cruise = speed };
             shift = default;
             Flown = begun = 0f;

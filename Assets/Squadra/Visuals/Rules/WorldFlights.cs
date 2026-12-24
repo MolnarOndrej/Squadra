@@ -16,7 +16,7 @@ namespace Squadra.Visuals
 
         // So few are the rest of a flight. They join another one that is no further off, nor further to the side, as they
         // would have to fly too fast round its bends, and that flies about the same way, as the cosine of the angle.
-        const int Scraps = 2;
+        internal const int Scraps = 2;
         const float Joinable = 1.3f;
         const float FromBeside = 0.45f;
         const float SameWay = 0.6f;
@@ -262,7 +262,8 @@ namespace Squadra.Visuals
             return flight.Back;
         }
 
-        // What is left of a flight takes the empty seats of the nearest one that flies the same way.
+        // What is left of a flight takes the empty seats of the nearest one ahead that flies the same way, or has the nearest
+        // one behind close up to it.
         void CloseUp(List<DartFlight> side)
         {
             if (ovals.Count == 1) return;
@@ -271,17 +272,22 @@ namespace Squadra.Visuals
                 DartFlight flight = side[i];
                 if (flight.Count == 0 || flight.Count > Scraps || !(flight.Task is FlightTask.Fights or FlightTask.Home) || flight.Circles) continue;
                 DartFlight nearest = null;
+                bool follows = false;
                 float least = Joinable;
                 foreach (DartFlight other in side)
                 {
                     if (other == flight || other.Count == 0 || other.Task != flight.Task || other.Count + flight.Count > FlightSeats.Most || other.Circles) continue;
                     float apart = Vector2.Distance(other.Position, flight.Position);
-                    if (apart >= least || MathF.Cos(other.Heading - flight.Heading) < SameWay || !Trails(flight, other)) continue;
+                    if (apart >= least || MathF.Cos(other.Heading - flight.Heading) < SameWay) continue;
+                    bool ahead = Trails(flight, other);
+                    if (!ahead && !Trails(other, flight)) continue;
                     least = apart;
                     nearest = other;
+                    follows = ahead;
                 }
                 if (nearest == null) continue;
-                while (flight.Count > 0) nearest.Join(flight.Members[0]);
+                DartFlight from = follows ? flight : nearest, to = follows ? nearest : flight;
+                while (from.Count > 0) to.Join(from.Members[0]);
             }
         }
 

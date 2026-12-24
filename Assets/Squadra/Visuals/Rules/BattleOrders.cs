@@ -33,6 +33,13 @@ namespace Squadra.Visuals
         const float GoodWayHome = 4f;
         const float Settles = 1.5f;
 
+        // What is left of a flight joins another one if it is there within so many seconds, this far behind it. How long it
+        // takes to make up for a second by flying faster, and by flying slower.
+        const float Detour = 4f;
+        const float Close = 0.3f;
+        const float PerSecondSooner = 4f;
+        const float PerSecondLater = 2f;
+
         // How much rather a Dart falls where many of its side fight, for each of them. So neither oval runs out of enemies
         // long before the other.
         const float ThinsOut = 0.04f;
@@ -209,7 +216,7 @@ namespace Squadra.Visuals
                     }
                     continue;
                 }
-                if (flight.Task != FlightTask.Fights) continue;
+                if (flight.Task != FlightTask.Fights || flight.Count <= WorldFlights.Scraps && Joins(flight, side)) continue;
                 int oval = flight.Plan.Oval, other = 1 - oval;
                 if (Flying(flight.Defends, oval) <= Room(flight.Defends, oval))
                 {
@@ -227,6 +234,34 @@ namespace Squadra.Visuals
                 }
                 else if (MayLeave(flight)) flights.Landings.Leave(flight, side, GoodWayHome + Settles * looks);
             }
+        }
+
+        // What is left of a flight makes for the one on its oval that it gets to soonest, and takes the turn right behind it:
+        // it lets it come past, or hurries after it. Once it is there it takes the seats that are free.
+        bool Joins(DartFlight flight, List<DartFlight> side)
+        {
+            if (flight.Joins != null && Takes(flight.Joins, flight)) return true;
+            flight.Joins = null;
+            float lap = ovals[flight.Plan.Oval].LapSeconds, least = Detour, by = 0f;
+            foreach (DartFlight other in side)
+            {
+                if (other == flight || !Takes(other, flight)) continue;
+                float later = MathF.IEEERemainder(other.Plan.Middle + Close - flight.Plan.Middle, lap);
+                float takes = later > 0f ? PerSecondLater * later : -PerSecondSooner * later;
+                if (takes >= least) continue;
+                least = takes;
+                by = later;
+                flight.Joins = other;
+            }
+            flight.Plan.Middle += by;
+            return flight.Joins != null;
+        }
+
+        // Whether a flight on the same oval has seats for what is left of another one.
+        static bool Takes(DartFlight flight, DartFlight rest)
+        {
+            return flight.Count > 0 && flight.Count + rest.Count <= FlightSeats.Most && flight.Plan.Oval == rest.Plan.Oval
+                && flight.Task is FlightTask.Fights or FlightTask.Joins && !flight.Circles;
         }
 
         // How many Darts of a side fight or are about to on an oval, but for one flight.

@@ -258,6 +258,24 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void What_is_left_of_a_flight_makes_for_the_next_one_on_its_oval([Values(0.4f, 2.2f, -1.9f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(34, 34, from);
+            scene.Fly(2.4f);
+            // Of those who fight on one side of the battle, two are left, too far apart to close up as they fly.
+            Vector2 beside = (from > 0f && from < 1f ? -1f : 1f) * new Vector2(MathF.Sin(from), -MathF.Cos(from));
+            DartFlight[] there = scene.Flights.Attacking.Where(f => Vector2.Dot(f.Position, beside) > 0.3f).ToArray();
+            DartFlight rest = there[0], other = there.OrderBy(f => Vector2.Distance(f.Position, rest.Position)).Last();
+            foreach (FlownDart dart in scene.Others.Where(d => d.Flight != rest && d.Flight != other).ToArray()) scene.Remove(dart);
+            foreach (FlownDart dart in rest.Darts.Skip(2).Concat(other.Darts.Skip(4)).ToArray()) scene.Remove(dart);
+            Assert.That(Vector2.Distance(rest.Position, other.Position), Is.GreaterThan(1.6f));
+            scene.Fly(4f);
+            Assert.That(scene.Flights.Attacking.Count, Is.EqualTo(1));
+            Assert.That(scene.Others.Count, Is.EqualTo(6));
+        }
+
+        [Test]
         public void Neither_part_of_a_battle_is_over_long_before_the_other()
         {
             var scene = new FlightScene(FlightScene.Room());
