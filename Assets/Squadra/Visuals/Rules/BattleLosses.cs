@@ -111,9 +111,9 @@ namespace Squadra.Visuals
             List<Mark> marks = Marks(defends);
             int count = owed + falls.Count;
             if (marks.Count > count) marks.RemoveRange(count, marks.Count - count);
-            // Where nobody could be found for one, nobody can for another that leaves no more time.
+            // Where nobody could be found for one, nobody is looked for a moment later for another that leaves no more time.
             float from = float.PositiveInfinity, to = float.NegativeInfinity;
-            parts = 1 + (flights.Darts(defends) - 1) / Many;
+            parts = 1 + 2 * ((flights.Darts(defends) - 1) / Many);
             for (int i = 0; i < count; i++)
             {
                 if (i == marks.Count) marks.Add(new Mark { Due = i < owed ? flights.Clock : flights.Clock + falls[i - owed] });
@@ -129,7 +129,7 @@ namespace Squadra.Visuals
                     {
                         mark.Asks = flights.Clock + AsksEvery;
                         float earliest = MathF.Max(flights.Clock, due - MaySoon(mark)), latest = MathF.Min(flights.Clock + Settles, due + Late);
-                        if (parts > 1 || earliest < from || latest > to) Choose(defends, ref mark);
+                        if (earliest < from || latest > to) Choose(defends, ref mark);
                         if (mark.Target == null)
                         {
                             from = MathF.Min(from, earliest);
