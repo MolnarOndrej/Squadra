@@ -19,7 +19,7 @@ namespace Squadra.Tests
             var scene = new FlightScene(FlightScene.Room());
             scene.Park(count);
             Vector2[] before = scene.Home.Select(d => d.Pilot.Position).ToArray();
-            scene.Flights.Prepare(0.5f, FlightScene.Body, count, count, 2.6f, 5f);
+            scene.Flights.Prepare(0.5f, FlightScene.Body, count, count, 2.6f);
             scene.Flights.Scramble(scene.Home);
             Assert.That(scene.Home.Select(d => d.Pilot.Position), Is.EqualTo(before));
             Assert.That(scene.Home.All(d => d.Flight != null));
@@ -112,7 +112,7 @@ namespace Squadra.Tests
         public void No_side_crowds_an_oval_and_the_reserve_comes_in_as_there_is_room([Values(0f, 1.9f, -2.4f)] float from)
         {
             var scene = new FlightScene(FlightScene.Room());
-            scene.Battle(60, 60, from, 5f);
+            scene.Battle(60, 60, from);
             scene.Flights.Expect(6.6f, 0, 0);
             scene.Fly(2.4f);
             int Fighting(bool defends) => (defends ? scene.Flights.Defending : scene.Flights.Attacking).Count(f => f.Task != FlightTask.Orbit);
@@ -183,7 +183,7 @@ namespace Squadra.Tests
             FlightScene scene = SomeHaveLeftEarly(from);
             foreach (FlownDart dart in scene.Others.ToArray()) scene.Remove(dart);
             // As many as have left are going to be left of the next battle as well, but not they alone.
-            scene.Flights.Prepare(from, FlightScene.Body, scene.Home.Count, 30, 1.6f, 5f);
+            scene.Flights.Prepare(from, FlightScene.Body, scene.Home.Count, 30, 1.6f);
             scene.Flights.Expect(6.6f, 28, 0);
             scene.Reinforce(30, from);
             scene.Flights.Engage(true, true);
@@ -201,7 +201,7 @@ namespace Squadra.Tests
             Assert.That(scene.Flights.HasOvalsFor(12, 12));
             Assert.That(scene.Flights.HasOvalsFor(12, 12 + more), Is.False);
             scene.Reinforce(more, from);
-            scene.Flights.Prepare(from, FlightScene.Body, 12, 12 + more, 0f, 4f);
+            scene.Flights.Prepare(from, FlightScene.Body, 12, 12 + more, 0f);
             Assert.That(scene.Flights.HasOvalsFor(12, 12 + more));
             scene.Flights.Engage(true, true);
             scene.Flights.Engage(false, true);
@@ -228,7 +228,7 @@ namespace Squadra.Tests
             dart.Pilot = new DartPilot { Position = new Vector2(1.6f, 0f), Velocity = new Vector2(0f, -0.5f), Heading = -0.5f * MathF.PI };
             var next = new WorldFlights();
             next.Set(scene.Space);
-            next.Prepare(0.3f, FlightScene.Body, 1, 1, 2.6f, 5f);
+            next.Prepare(0.3f, FlightScene.Body, 1, 1, 2.6f);
             next.Scramble(new List<FlownDart> { dart });
             Assert.That(dart.Thrust.Main, Is.LessThan(0.1));
         }
@@ -249,7 +249,7 @@ namespace Squadra.Tests
             scene.Battle(40, 16, from);
             scene.Fly(2.2f);
             float front = BattleOvals.Front(from, 16, from + turn, 50);
-            scene.Flights.Prepare(front, FlightScene.Body, 40, 66, 0f, 4f);
+            scene.Flights.Prepare(front, FlightScene.Body, 40, 66, 0f);
             List<FlownDart> fresh = scene.Reinforce(50, from + turn);
             scene.Flights.Engage(true, true);
             scene.Flights.Engage(false, true);
@@ -331,43 +331,27 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void In_a_small_battle_two_flights_meet_when_somebody_falls([Values(3, 5, 6, 9)] int losses)
-        {
-            int flights = FlightSeats.Flights(losses);
-            float lap = BattleOvals.LoneLap(5f, losses, flights, flights);
-            Assert.That(lap, Is.InRange(2.9f, 4.2f));
-            float worst = 0f;
-            for (int k = 1; k <= losses; k++)
-            {
-                float least = 9f;
-                for (int turn = 0; turn < 2 * flights - 1; turn++)
-                    least = MathF.Min(least, MathF.Abs(MathF.IEEERemainder(5f * k / losses - turn * 0.25f * lap / Math.Max(2, flights), 0.5f * lap)));
-                worst = MathF.Max(worst, least);
-            }
-            Assert.That(worst, Is.LessThan(0.2f));
-        }
-
-        [Test]
-        public void The_last_two_come_at_each_other_as_the_battle_ends([Values(0f, 0.8f, 2.4f, -1.2f, -2.9f)] float from)
+        public void The_last_two_come_at_each_other_as_the_battle_ends([Values(0f, 0.8f, 2.4f, -1.2f, -2.9f)] float from,
+            [Values(7.1f, 8f, 11.3f, 20f)] float lasts, [Values(1, 5, 9)] int count)
         {
             var scene = new FlightScene(FlightScene.Room());
-            scene.Battle(5, 5, from, 5f);
+            scene.Battle(count, count, from);
             scene.Fly(1.6f);
-            for (int k = 1; k <= 5; k++)
+            scene.Flights.Expect(lasts, 0, 0);
+            // They fall sooner and sooner after one another the further off the end is, and the last two after everyone else.
+            float over = 0f;
+            for (int k = 1; k < count; k++)
             {
-                scene.Fly(0.98f);
-                if (k == 5) break;
-                foreach (bool defends in new[] { true, false })
-                {
-                    FlownDart fallen = scene.Falls(defends);
-                    scene.Remove(fallen);
-                }
-                scene.Fly(0.02f);
+                float next = lasts * (1f - MathF.Sqrt(1f - (float)k / count));
+                scene.Fly(next - over);
+                over = next;
+                foreach (bool defends in new[] { true, false }) scene.Remove(scene.Falls(defends));
             }
+            scene.Fly(lasts - 0.3f - over);
             FlownDart one = scene.Home.Single(), other = scene.Others.Single();
             Assert.That(Vector2.Distance(one.Pilot.Position, other.Pilot.Position), Is.InRange(0.2f, 1.8f));
-            Assert.That(Bearing(one.Pilot, other.Pilot.Position), Is.LessThan(0.7f));
-            Assert.That(Bearing(other.Pilot, one.Pilot.Position), Is.LessThan(0.7f));
+            Assert.That(Bearing(one.Pilot, other.Pilot.Position), Is.LessThan(0.5f));
+            Assert.That(Bearing(other.Pilot, one.Pilot.Position), Is.LessThan(0.5f));
         }
 
         [TestCase(5, 5)]
@@ -720,7 +704,7 @@ namespace Squadra.Tests
             DartFlight flight = scene.Others[0].Flight;
             foreach (FlownDart dart in scene.Others) scene.Flights.Side(dart, false);
             Assert.That(scene.Flights.Defending, Is.Empty);
-            scene.Flights.Prepare(0.2f, FlightScene.Body, 10, 12, 0.8f, 5f);
+            scene.Flights.Prepare(0.2f, FlightScene.Body, 10, 12, 0.8f);
             scene.Flights.Engage(false);
             scene.Fly(5f);
             Assert.That(scene.Others[0].Flight, Is.SameAs(flight));
@@ -839,9 +823,9 @@ namespace Squadra.Tests
             var flights = new WorldFlights();
             flights.Set(FlightScene.Room());
             Assert.That(flights.ReachBelow(0.95f), Is.Zero);
-            flights.Prepare(-0.5f * MathF.PI, FlightScene.Body, 20, 20, 0f, 5f);
+            flights.Prepare(-0.5f * MathF.PI, FlightScene.Body, 20, 20, 0f);
             Assert.That(flights.ReachBelow(0.95f), Is.InRange(2.5f, 3.7f));
-            flights.Prepare(0.5f * MathF.PI, FlightScene.Body, 20, 20, 0f, 5f);
+            flights.Prepare(0.5f * MathF.PI, FlightScene.Body, 20, 20, 0f);
             Assert.That(flights.ReachBelow(0.95f), Is.Zero);
         }
     }

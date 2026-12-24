@@ -54,6 +54,10 @@ namespace Squadra.Visuals
         const float InTime = 0.03f;
         const float Quickest = 0.05f;
 
+        // The last one of a side that is to fall is worth waiting for until then, if somebody is going to have it well before its
+        // guns. In what steps it is tried when.
+        const float Waits = 0.06f;
+
         // Then even those are fired at who look out from behind the world, up to this share of the way to its outline.
         const float Rim = 0.78f;
 
@@ -98,6 +102,8 @@ namespace Squadra.Visuals
         readonly List<Mark> attacking = new List<Mark>();
         readonly List<float> marked = new List<float>();     // when those fall who are marked already, in order
         readonly int[] most = new int[2];                    // how many a side has had in this battle
+        readonly bool[] comes = new bool[2];                 // whether a fair shot at the last one of a side is still to come
+        readonly float[] looked = new float[2];              // and when that was found out
         int parts = 1, part;
 
         internal BattleLosses(WorldFlights flights) => this.flights = flights;
@@ -110,6 +116,8 @@ namespace Squadra.Visuals
             defending.Clear();
             attacking.Clear();
             most[0] = most[1] = 0;
+            comes[0] = comes[1] = false;
+            looked[0] = looked[1] = 0f;
         }
 
         /// <summary>
@@ -135,6 +143,12 @@ namespace Squadra.Visuals
             parts = 1 + 2 * ((darts - 1) / Many);
             most[side] = Math.Max(most[side], darts);
             int ahead = Ahead + most[side] / OneMoreFor;
+            if (flights.Lasts > Presses) comes[side] = false;
+            else if (MathF.Abs(flights.Clock - looked[side]) >= AsksEvery)
+            {
+                looked[side] = flights.Clock;
+                comes[side] = Unshot(defends, true) == 1 && Comes(defends);
+            }
             bool counted = false;
             int looks = 0;
             for (int i = 0; i < count; i++)
@@ -431,7 +445,7 @@ namespace Squadra.Visuals
             float left = mark.Falls - flights.Clock;
             if (left <= 0f || mark.Falls < mark.Due - MaySoon(mark) - Close) return false;
             mark.Target.Soon(left, out Vector2 there, out _);
-            if (float.IsPositiveInfinity(BattleAim.Shot(mark.Gun, mark.Target, there, left, MathF.Max(BattleAim.Fair, Pressing(mark)), out float fires))) return false;
+            if (float.IsPositiveInfinity(BattleAim.Shot(mark.Gun, mark.Target, there, left, MathF.Max(BattleAim.Fair, Pressing(mark, defends)), out float fires))) return false;
             mark.Fires = flights.Clock + fires;
             return !IsLastGun(defends, mark.Falls, mark.Target) || Unshot(!defends, false) == 0;
         }
@@ -442,11 +456,46 @@ namespace Squadra.Visuals
         // When a hull is to fall: as its Dart does, but at the end of a battle sooner.
         float Wanted(in Mark mark) => mark.Due - MathF.Max(0f, Early - (flights.Clock + flights.Lasts - mark.Due));
 
-        // How pressing it is that somebody falls: as long as it is not due it isn't, and at the very end it is more than ever.
-        float Pressing(in Mark mark)
+        // How pressing it is that somebody falls: as long as it is not due it isn't, and at the very end it is more than ever,
+        // unless a fair shot is still to come.
+        float Pressing(in Mark mark, bool defends)
         {
             float late = Math.Clamp((flights.Clock + Settles - Wanted(mark)) / Settles, 0f, 2f);
+            if (comes[defends ? 0 : 1]) return MathF.Min(late, BattleAim.Fair);
             return MathF.Max(late, BattleAim.AtMost * Math.Clamp((Presses - flights.Lasts) / (Presses - PressesHard), 0f, 1f));
+        }
+
+        // Whether somebody is going to have a fair shot at one of a side before the battle ends, as they fly now.
+        bool Comes(bool defends)
+        {
+            foreach (DartFlight flight in flights.Side(defends))
+            {
+                foreach (FlownDart dart in flight.Members)
+                {
+                    if (!CanBeHit(dart, defends) || !dart.Steady || IsShot(dart)) continue;
+                    for (float left = Waits; left <= flights.Lasts - InTime; left += Waits)
+                    {
+                        dart.Soon(left, out Vector2 there, out _);
+                        foreach (DartFlight foes in flights.Side(!defends))
+                        {
+                            foreach (FlownDart gun in foes.Members)
+                            {
+                                if (!CanFire(gun, !defends) || !gun.Steady) continue;
+                                if (!float.IsPositiveInfinity(BattleAim.Shot(gun, dart, there, left, BattleAim.Fair, out _))) return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Whether somebody has been fired at who hasn't fallen yet.
+        bool IsShot(FlownDart dart)
+        {
+            foreach (Mark mark in Marks(dart.Flight.Defends))
+                if (mark.Target == dart && mark.Fired) return true;
+            return false;
         }
 
         void Count(List<Mark> marks)
@@ -507,7 +556,7 @@ namespace Squadra.Visuals
                     if (answer < 0) return;
                 }
             }
-            float pressing = Pressing(mark);
+            float pressing = Pressing(mark, defends);
             List<DartFlight> side = flights.Side(defends);
             for (int size = 1; size <= FlightSeats.Most; size++)
             {
@@ -544,7 +593,7 @@ namespace Squadra.Visuals
         bool Answers(FlownDart last, float left, FlownDart by, float hit, float pressing, List<Mark> marks, int index)
         {
             Mark mark = marks[index];
-            pressing = MathF.Max(pressing, Pressing(mark));
+            pressing = MathF.Max(pressing, Pressing(mark, !last.Flight.Defends));
             float least = float.PositiveInfinity;
             bool defends = !last.Flight.Defends;
             float latest = MathF.Min(left + LaterAtMost, flights.Lasts - InTime);

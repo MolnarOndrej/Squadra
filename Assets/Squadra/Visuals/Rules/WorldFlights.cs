@@ -86,11 +86,10 @@ namespace Squadra.Visuals
         /// <summary>Lays out a battle, in front of the side of the world that faces the attackers.</summary>
         /// <param name="axis">The way they come from, seen from the world.</param>
         /// <param name="beginsIn">Seconds until it begins, below zero once it has.</param>
-        /// <param name="lasts">Seconds from its beginning to its end.</param>
-        public void Prepare(float axis, float body, int defenders, int attackers, float beginsIn, float lasts)
+        public void Prepare(float axis, float body, int defenders, int attackers, float beginsIn)
         {
             int defending = FlightSeats.Flights(defenders), attacking = FlightSeats.Flights(attackers);
-            ovals.Lay(space, axis, body, defending, attacking, Math.Min(defenders, attackers), Clock + beginsIn, lasts);
+            ovals.Lay(space, axis, body, defending, attacking, Clock + beginsIn);
             orders.Foresee(defending, attacking);
         }
 
@@ -243,8 +242,8 @@ namespace Squadra.Visuals
                 Clock += seconds / steps;
                 orders.Rearrange(defending);
                 orders.Rearrange(attacking);
-                ovals.KeepTime(defending, attacking, Clock, seconds / steps);
-                ovals.KeepTime(attacking, defending, Clock, seconds / steps);
+                ovals.KeepTime(defending, attacking, Clock, Clock + Lasts, seconds / steps);
+                ovals.KeepTime(attacking, defending, Clock, Clock + Lasts, seconds / steps);
                 Fly(defending, seconds / steps);
                 Fly(attacking, seconds / steps);
             }

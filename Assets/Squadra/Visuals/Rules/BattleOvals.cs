@@ -36,17 +36,10 @@ namespace Squadra.Visuals
 
         // An oval that is flown alone is flown slower, with long level runs, and its flights follow each other a quarter of
         // a lap apart. So by turns the first ones of both sides meet head-on and the second ones do, at even intervals. A lap
-        // takes between so long and so long: whatever has most of them meet when somebody falls.
+        // takes so long.
         const float LonePace = 1.6f;
         const float LoneRadius = 0.55f;
-        const float ShortestLap = 2.9f;
-        const float LongestLap = 4.2f;
-        const int Laps = 24;
-
-        // Somebody falls best just when it was meant to be or a little later: sooner, the others are still too far off, which
-        // is as bad as this much too late. From so much too late on it doesn't matter any more how much later it is.
-        const float TooSoon = 0.05f;
-        const float TooLate = 0.15f;
+        const float LoneLap = 3.5f;
 
         // There the attackers are this much sooner than the defenders at first, so that both sides meet a little nearer to
         // the world than the middle of the charge: the attackers come from outside, and would have to dawdle to be there
@@ -58,6 +51,12 @@ namespace Squadra.Visuals
         // to take another turn.
         const float InStep = 0.25f;
         const float ChangesTurn = 0.2f;
+
+        // The last two flights meet for the last time this long before the end. They hurry or dawdle up to this much for that, but
+        // no longer in the last moment.
+        const float MeetsLast = 0.05f;
+        const float Hastens = 0.3f;
+        const float Settled = 0.5f;
 
         // How long after a battle has begun the first flights are to meet. That goes for later charges and the moments
         // when somebody falls as well: then they have each other right before their guns.
@@ -101,13 +100,10 @@ namespace Squadra.Visuals
         /// <summary>Lays out a battle, in front of the side of the world that faces the attackers.</summary>
         /// <param name="axis">The way they come from, seen from the world.</param>
         /// <param name="defending">How many flights the defenders have, and below, how many the attackers have.</param>
-        /// <param name="losses">How many a side loses.</param>
         /// <param name="opens">When it begins.</param>
-        /// <param name="lasts">Seconds from its beginning to its end.</param>
-        internal void Lay(in FlightSpace space, float axis, float body, int defending, int attacking, int losses, float opens, float lasts)
+        internal void Lay(in FlightSpace space, float axis, float body, int defending, int attacking, float opens)
         {
             Count = For(defending, attacking);
-            float lap = Count > 1 ? 0f : LoneLap(lasts, losses, defending, attacking);
             int turns = Count > 1 ? ForFlights : 2 * Turns(defending, attacking);
             Opens = opens;
             // It turns away from the counts below the world as far as that helps.
@@ -116,17 +112,17 @@ namespace Squadra.Visuals
             for (int i = 0; i <= Turnings && least > 0f; i++)
             {
                 float turned = axis + up * MostTurned * i / Turnings;
-                Lay(turned, body, lap, turns);
+                Lay(turned, body, turns);
                 float over = 0f;
                 for (int k = 0; k < Count; k++) over += FlightPlanner.OverCounts(space, ovals[k]);
                 if (over >= least) continue;
                 least = over;
                 best = turned;
             }
-            Lay(best, body, lap, turns);
+            Lay(best, body, turns);
         }
 
-        void Lay(float axis, float body, float lap, int turns)
+        void Lay(float axis, float body, int turns)
         {
             // The main fight wheels upwards, off the count below the world.
             bool left = MathF.Cos(axis) >= 0f;
@@ -136,7 +132,7 @@ namespace Squadra.Visuals
                 ovals[1] = Oval(axis, body, SideHalf, SideRadius, Pace, !left, Beside, Fanned, turns);
                 return;
             }
-            ovals[0] = Oval(axis, body, 0.25f * LonePace * lap - 0.5f * MathF.PI * LoneRadius, LoneRadius, LonePace, left, -LoneRadius, 0f, turns);
+            ovals[0] = Oval(axis, body, 0.25f * LonePace * LoneLap - 0.5f * MathF.PI * LoneRadius, LoneRadius, LonePace, left, -LoneRadius, 0f, turns);
         }
 
         static BattleOval Oval(float axis, float body, float half, float radius, float pace, bool left, float beside, float fanned, int turns)
@@ -146,39 +142,6 @@ namespace Squadra.Visuals
             var outward = new Vector2(MathF.Cos(axis), MathF.Sin(axis));
             var flank = new Vector2(-outward.Y, outward.X);
             return new BattleOval((body + Near + radius + half) * outward + to * beside * flank, outward, half, radius, pace, left, turns);
-        }
-
-        /// <summary>
-        /// How many seconds a lap of an oval that is flown alone is to take, so that two flights come at each other whenever
-        /// somebody falls. They follow each other half a lap over their number apart.
-        /// </summary>
-        /// <param name="lasts">How long the battle lasts. Its last loss ends it.</param>
-        /// <param name="defending">How many flights the defenders have, and below, how many the attackers have.</param>
-        public static float LoneLap(float lasts, int losses, int defending, int attacking)
-        {
-            float best = LongestLap, least = float.PositiveInfinity;
-            for (int i = 0; i <= Laps; i++)
-            {
-                float lap = LongestLap - (LongestLap - ShortestLap) * i / Laps;
-                float follows = 0.5f * lap / Turns(defending, attacking);
-                float off = 0f;
-                for (int k = 1; k <= losses; k++)
-                {
-                    float into = lasts * k / losses, late = TooLate;
-                    // Two flights meet in the middle between the turns they have.
-                    for (int turn = 0; turn < defending + attacking - 1; turn++)
-                    {
-                        float after = MathF.IEEERemainder(into - 0.5f * turn * follows, 0.5f * lap);
-                        late = MathF.Min(late, after >= 0f ? after : TooSoon - after);
-                    }
-                    // The last one counts most.
-                    off += late * (k == losses ? 2f : 1f);
-                }
-                if (off >= least - 1e-3f) continue;
-                least = off;
-                best = lap;
-            }
-            return best;
         }
 
         static int Turns(int defending, int attacking) => Math.Max(2, Math.Max(defending, attacking));
@@ -193,8 +156,19 @@ namespace Squadra.Visuals
 
         // In a small battle every flight keeps its turn, whoever else is still there: hurrying or dawdling a little, it meets
         // the enemy who has the same turn just as somebody is to fall. Once that one is gone it takes the turn of another.
-        internal void KeepTime(List<DartFlight> side, List<DartFlight> foes, float clock, float seconds)
+        internal void KeepTime(List<DartFlight> side, List<DartFlight> foes, float clock, float ends, float seconds)
         {
+            if (Count == 0) return;
+            DartFlight last = Only(side), foe = Only(foes);
+            if (last != null && foe != null && last.Plan.Oval == foe.Plan.Oval && !float.IsPositiveInfinity(ends))
+            {
+                float left = ends - clock - Settled;
+                if (left <= 0f) return;
+                float late = LateForTheLast(last, foe, ends);
+                float fast = Math.Clamp(1.2f * MathF.Abs(late) / left, MakesUp, Hastens);
+                last.Plan.Middle -= Math.Clamp(late, -fast * seconds, fast * seconds);
+                return;
+            }
             if (Count != 1) return;
             foreach (DartFlight flight in side)
             {
@@ -208,6 +182,36 @@ namespace Squadra.Visuals
                 }
                 flight.Plan.Middle -= Math.Clamp(off, -most * seconds, most * seconds);
             }
+        }
+
+        // The one flight that a side has left in the fight, or null.
+        static DartFlight Only(List<DartFlight> side)
+        {
+            DartFlight only = null;
+            foreach (DartFlight flight in side)
+            {
+                if (flight.Count == 0) continue;
+                if (only != null || flight.Task != FlightTask.Fights) return null;
+                only = flight;
+            }
+            return only;
+        }
+
+        // By how much one of the last two flights is late to meet the other one as the battle ends, on whichever half of the lap
+        // suits both best.
+        float LateForTheLast(DartFlight flight, DartFlight foe, float ends)
+        {
+            float lap = ovals[flight.Plan.Oval].LapSeconds, most = float.PositiveInfinity, late = 0f;
+            for (int half = 0; half < 2; half++)
+            {
+                float meets = ends - MeetsLast - 0.5f * half * lap;
+                float own = MathF.IEEERemainder(flight.Plan.Middle - meets, lap), others = MathF.IEEERemainder(foe.Plan.Middle - meets, lap);
+                float worse = MathF.Max(MathF.Abs(own), MathF.Abs(others));
+                if (worse >= most) continue;
+                most = worse;
+                late = own;
+            }
+            return late;
         }
 
         // By how much a flight is late for the nearest enemy that it can meet head-on. With another turn than that one it would

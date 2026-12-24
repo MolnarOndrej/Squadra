@@ -37,7 +37,7 @@ namespace Squadra.Tests
             {
                 Lasts = lasts;
                 var scene = new FlightScene(FlightScene.Room(body: body));
-                scene.Battle(home, others, from, lasts);
+                scene.Battle(home, others, from);
                 scene.Fly(1.6f);
                 BattleLosses losses = scene.Flights.Losses;
                 int[] lose = { homeLosses < 0 ? Math.Min(home, others) : homeLosses, othersLosses < 0 ? Math.Min(home, others) : othersLosses };
@@ -214,6 +214,14 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void The_last_two_wait_until_they_have_each_other_before_their_guns([Values(1, 3, 6)] int count, [Values(8f, 9.7f, 15f)] float lasts)
+        {
+            foreach (float from in AllRound)
+                foreach (Fired fired in new Fought(count, count, from, lasts).Shots.TakeLast(2))
+                    Assert.That(fired.OffNose, Is.LessThan(40f), $"from {from}");
+        }
+
+        [Test]
         public void Few_are_left_alone_or_in_pairs()
         {
             int few = 0, all = 0;
@@ -260,7 +268,7 @@ namespace Squadra.Tests
             // not count for the loss.
             FlownDart marked = null;
             var scene = new FlightScene(FlightScene.Room());
-            scene.Battle(24, 34, 0.4f, 6f);
+            scene.Battle(24, 34, 0.4f);
             scene.Fly(2.2f);
             BattleLosses losses = scene.Flights.Losses;
             scene.Flights.Expect(6f, 0, 10);
@@ -290,7 +298,7 @@ namespace Squadra.Tests
         public void A_shot_on_its_way_is_not_called_back()
         {
             var scene = new FlightScene(FlightScene.Room());
-            scene.Battle(24, 24, 0.4f, 6f);
+            scene.Battle(24, 24, 0.4f);
             scene.Fly(1.9f);
             BattleLosses losses = scene.Flights.Losses;
             scene.Flights.Expect(6f, 0, 0);

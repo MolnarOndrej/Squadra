@@ -1376,10 +1376,8 @@ namespace Squadra
                 garrison.LaidOut = true;
                 garrison.Decided = false;
                 garrison.LaidOutFor = garrison.FrontAngle;
-                double lasts = node.Battle != null ? node.Battle.Remaining
-                    : match.BattleTiming.Duration(node.Darts, garrison.AttackingDarts);
                 flights.Prepare(garrison.FrontAngle, world.BodyRadius, defenders, attackers,
-                    node.Battle != null ? 0f : garrison.ApproachIn, (float)lasts);
+                    node.Battle != null ? 0f : garrison.ApproachIn);
             }
 
             int stationed = node.Battle != null ? node.Battle.StationedDarts : node.Darts;

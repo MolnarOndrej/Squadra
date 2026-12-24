@@ -72,10 +72,10 @@ namespace Squadra.Tests
         /// Has a fleet come at those who are parked, as in a match: they set out before it breaks its formation. The battle
         /// begins 1.6 seconds from then.
         /// </summary>
-        public void Battle(int home, int others, float from, float lasts = 5f)
+        public void Battle(int home, int others, float from)
         {
             Park(home);
-            Flights.Prepare(from, Space.Clear - 0.19f, home, others, 2.6f, lasts);
+            Flights.Prepare(from, Space.Clear - 0.19f, home, others, 2.6f);
             Flights.Scramble(Home);
             Flights.Fly(1f);
             Come(others, from, 4.25f);
