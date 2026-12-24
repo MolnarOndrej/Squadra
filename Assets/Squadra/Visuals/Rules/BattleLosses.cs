@@ -43,7 +43,7 @@ namespace Squadra.Visuals
 
         // Each Dart more in its flight speaks this much against one, so that rather one flight is finished than two are worn
         // down. In a small battle it is the other way round: the flights keep meeting by turns until the end.
-        const float Finishes = 0.28f;
+        const float Finishes = 0.5f;
         const float EvensOut = 0.5f;
 
         // A flight this near an enemy is in the fight. One that has it before its nose counts as this much nearer.
@@ -62,6 +62,12 @@ namespace Squadra.Visuals
         const float Slack = 0.02f;
         static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f, -0.36f, 0.36f, -0.45f, -0.54f, -0.63f, -0.72f };
         const float PerSecondOff = 1.5f;
+
+        // Nor do more than this many fall ahead of the battle, and one more for each so many a side has begun with: whoever
+        // counts them sees how it stands. Of the last ones, that can't be late, one more does.
+        const int Ahead = 1;
+        const int OneMoreFor = 20;
+        const int MoreAtLast = 1;
 
         // How often it is tried to find somebody who can be shot down.
         const float AsksEvery = 0.045f;
@@ -84,6 +90,8 @@ namespace Squadra.Visuals
         readonly WorldFlights flights;
         readonly List<Mark> defending = new List<Mark>();
         readonly List<Mark> attacking = new List<Mark>();
+        readonly List<float> marked = new List<float>();     // when those fall who are marked already, in order
+        readonly int[] most = new int[2];                    // how many a side has had in this battle
         int parts = 1, part;
 
         internal BattleLosses(WorldFlights flights) => this.flights = flights;
@@ -95,6 +103,7 @@ namespace Squadra.Visuals
         {
             defending.Clear();
             attacking.Clear();
+            most[0] = most[1] = 0;
         }
 
         /// <summary>
@@ -114,7 +123,10 @@ namespace Squadra.Visuals
             if (marks.Count > count) marks.RemoveRange(count, marks.Count - count);
             // Where nobody could be found for one, nobody is looked for a moment later for another that leaves no more time.
             float from = float.PositiveInfinity, to = float.NegativeInfinity;
-            parts = 1 + 2 * ((flights.Darts(defends) - 1) / Many);
+            int darts = flights.Darts(defends), side = defends ? 0 : 1;
+            parts = 1 + 2 * ((darts - 1) / Many);
+            most[side] = Math.Max(most[side], darts);
+            int ahead = Ahead + most[side] / OneMoreFor;
             for (int i = 0; i < count; i++)
             {
                 if (i == marks.Count) marks.Add(new Mark { Due = i < owed ? flights.Clock : flights.Clock + falls[i - owed] });
@@ -129,8 +141,9 @@ namespace Squadra.Visuals
                     if (flights.Clock >= mark.Asks)
                     {
                         mark.Asks = flights.Clock + AsksEvery;
-                        float earliest = MathF.Max(flights.Clock, due - MaySoon(mark)), latest = MathF.Min(flights.Clock + Settles, due + Late);
-                        if (earliest < from || latest > to) Choose(defends, ref mark);
+                        float earliest = MathF.Max(Earliest(marks, owed + ahead + (IsLast(mark) ? MoreAtLast : 0), falls), due - MaySoon(mark));
+                        float latest = MathF.Min(flights.Clock + Settles, due + Late);
+                        if (earliest < latest && (earliest < from || latest > to)) Choose(defends, earliest, ref mark);
                         if (mark.Target == null)
                         {
                             from = MathF.Min(from, earliest);
@@ -289,18 +302,42 @@ namespace Squadra.Visuals
         }
 
         // The last ones of a battle may fall sooner still, for there is no later for them.
-        float MaySoon(in Mark mark) => mark.Due - flights.Clock > flights.Lasts - AtLast ? SoonAtLast : Soon;
+        float MaySoon(in Mark mark) => IsLast(mark) ? SoonAtLast : Soon;
+
+        bool IsLast(in Mark mark) => mark.Due - flights.Clock > flights.Lasts - AtLast;
+
+        // From when on one more may fall besides those who are marked already, so that too many never have.
+        float Earliest(List<Mark> marks, int free, List<float> falls)
+        {
+            marked.Clear();
+            foreach (Mark mark in marks)
+            {
+                if (mark.Target == null) continue;
+                int at = marked.Count;
+                while (at > 0 && marked[at - 1] > mark.Falls) at--;
+                marked.Insert(at, mark.Falls);
+            }
+            float earliest = flights.Clock;
+            for (int fallen = Math.Max(0, free); fallen <= marked.Count; fallen++)
+            {
+                // Once so many have fallen, one more may as soon as this one is due.
+                int next = fallen - free;
+                float due = next < falls.Count ? flights.Clock + falls[next] : float.PositiveInfinity;
+                if (fallen == 0 || due > marked[fallen - 1]) earliest = MathF.Max(earliest, due);
+            }
+            return earliest;
+        }
 
         // Finds who falls together with who can hit it, so that nobody falls whom nobody can hit. Rather a little sooner or
         // later than that.
-        void Choose(bool defends, ref Mark mark)
+        void Choose(bool defends, float earliest, ref Mark mark)
         {
             part++;
             float least = float.PositiveInfinity;
             foreach (float off in Off)
             {
                 float falls = mark.Due + off, left = falls - flights.Clock, against = PerSecondOff * MathF.Abs(off);
-                if (left < 0.05f || left > Settles || -off > MaySoon(mark)) continue;
+                if (left < 0.05f || left > Settles || -off > MaySoon(mark) || falls < earliest) continue;
                 if (against >= least) break;
                 Choose(defends, falls, against, ref least, ref mark);
             }
@@ -310,7 +347,7 @@ namespace Squadra.Visuals
         {
             float left = falls - flights.Clock;
             // As the moment comes nearer, a shot that is not so good will do.
-            bool any = left < 0.5f * Settles;
+            bool any = left < 0.75f * Settles;
             List<DartFlight> side = flights.Side(defends);
             for (int size = 1; size <= FlightSeats.Most; size++)
             {
