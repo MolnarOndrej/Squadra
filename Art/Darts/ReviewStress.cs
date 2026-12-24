@@ -121,17 +121,19 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
     var records = new (int frame, FrameTiming t, double wall, double advance, double tick,
         long advanceBytes, long tickBytes, int expected, int upper, int lower, int far, int quads, int shots, int sparks)[120];
     // How many hulls the battles are to show: as many of the first ones as there still are of the Darts. A hull may fall a
-    // moment before or after its Dart, with the shot that hits it, so this can also say how many there were or are to be.
-    int Hulls(float seconds, bool atMoment)
+    // moment before or after its Dart, with the shot that hits it, so this can also say how many there are to be.
+    int Hulls(float ahead)
     {
         int hulls = 0;
         foreach (var battle in match.Battles)
         {
-            double darts = Math.Min(actual, battle.StationedDarts + (atMoment ? seconds / battle.PairInterval : 0));
-            hulls += 2 * (int)Math.Ceiling(n * Math.Max(0, darts + (atMoment ? Math.Sign(seconds) : 0)) / actual - 1e-6);
+            int falls = 0;
+            while (battle.TimeToLoss(battle.Stationed, falls + 1) <= ahead) falls++;
+            hulls += 2 * (int)Math.Ceiling(n * Math.Max(0, battle.StationedDarts - falls - (ahead > 0f ? 1 : 0)) / (double)actual - 1e-6);
         }
         return Math.Min(target, hulls);
     }
+    var earlier = new Queue<int>();
     long previous = 0;
     for (int i = -48; i < 120; i++)
     {
@@ -155,9 +157,11 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
         int expected = target, fewest = target, most = target;
         if (fight)
         {
-            expected = Hulls(0f, false);
-            fewest = Hulls(-BattleLosses.Foresees, true);
-            most = Hulls(BattleLosses.Foresees, true);
+            expected = Hulls(0f);
+            fewest = Hulls(BattleLosses.Foresees);
+            earlier.Enqueue(expected);
+            most = earlier.Peek();
+            if (earlier.Count > BattleLosses.Foresees / dt) earlier.Dequeue();
         }
         int upper = Count(0), lower = Count(1), far = Count(2) + Count(3), drawn = upper + lower + far;
         if (drawn < fewest || drawn > most || match.Battles.Count != (fight ? 2 : 0))

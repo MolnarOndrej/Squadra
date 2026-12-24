@@ -73,6 +73,8 @@ namespace Squadra.Visuals
             if (Gone(false) > attackers) CallBack(false);
         }
 
+        internal int Survivors(bool defends) => survive[defends ? 0 : 1];
+
         // How many flights of each side the ovals are for, before both sides are here.
         internal void Foresee(int defending, int attacking)
         {

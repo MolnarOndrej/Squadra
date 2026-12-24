@@ -243,8 +243,8 @@ namespace Squadra.Visuals
                 Clock += seconds / steps;
                 orders.Rearrange(defending);
                 orders.Rearrange(attacking);
-                ovals.KeepTime(defending, Clock, seconds / steps);
-                ovals.KeepTime(attacking, Clock, seconds / steps);
+                ovals.KeepTime(defending, attacking, Clock, seconds / steps);
+                ovals.KeepTime(attacking, defending, Clock, seconds / steps);
                 Fly(defending, seconds / steps);
                 Fly(attacking, seconds / steps);
             }
@@ -308,6 +308,9 @@ namespace Squadra.Visuals
             }
             return true;
         }
+
+        /// <summary>How many Darts of a side are going to be left of the battle.</summary>
+        internal int Survivors(bool defends) => orders.Survivors(defends);
 
         /// <summary>How many seconds are left of the battle.</summary>
         internal float Lasts => orders.Ends - Clock;

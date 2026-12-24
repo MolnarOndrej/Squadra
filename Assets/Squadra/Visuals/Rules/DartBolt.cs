@@ -18,7 +18,24 @@ namespace Squadra.Visuals
             Lifetime = Math.Clamp(frontSeconds, 0.12f, 3f) + FadeSeconds;
         }
 
+        DartBolt(Vector2 origin, Vector2 velocity, DartBolt before)
+        {
+            Origin = origin;
+            Velocity = velocity;
+            Lifetime = before.Lifetime;
+        }
+
         public Vector2 At(float age) => Origin + Velocity * age;
+
+        /// <summary>
+        /// The same shot on a way that gets it to a point some seconds from now, from where it is at an age. So one that is to
+        /// kill meets its target even if that one turns off a little meanwhile.
+        /// </summary>
+        public DartBolt To(Vector2 aim, float age, float left)
+        {
+            Vector2 at = At(age), velocity = (aim - at) / MathF.Max(1e-3f, left);
+            return new DartBolt(at - velocity * age, velocity, this);
+        }
 
         public float Brightness(float age)
         {

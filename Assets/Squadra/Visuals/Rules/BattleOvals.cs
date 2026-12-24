@@ -54,6 +54,11 @@ namespace Squadra.Visuals
         const float Sooner = 0.4f;
         const float MakesUp = 0.12f;
 
+        // Two flights have the same turn if they are no more than this apart. How much one makes up for in every second that is
+        // to take another turn.
+        const float InStep = 0.25f;
+        const float ChangesTurn = 0.2f;
+
         // How long after a battle has begun the first flights are to meet. That goes for later charges and the moments
         // when somebody falls as well: then they have each other right before their guns.
         const float FirstCharge = 0.17f;
@@ -187,16 +192,47 @@ namespace Squadra.Visuals
         }
 
         // In a small battle every flight keeps its turn, whoever else is still there: hurrying or dawdling a little, it meets
-        // the enemy who has the same turn just as somebody is to fall.
-        internal void KeepTime(List<DartFlight> side, float clock, float seconds)
+        // the enemy who has the same turn just as somebody is to fall. Once that one is gone it takes the turn of another.
+        internal void KeepTime(List<DartFlight> side, List<DartFlight> foes, float clock, float seconds)
         {
             if (Count != 1) return;
             foreach (DartFlight flight in side)
             {
                 if (flight.Task != FlightTask.Fights || flight.Count == 0) continue;
-                float off = MathF.IEEERemainder(flight.Plan.Middle - First(flight.Defends, clock), ovals[0].Follows);
-                flight.Plan.Middle -= Math.Clamp(off, -MakesUp * seconds, MakesUp * seconds);
+                float most = ChangesTurn;
+                float off = Misses(flight, side, foes, clock);
+                if (MathF.Abs(off) < InStep || float.IsPositiveInfinity(off))
+                {
+                    most = MakesUp;
+                    off = MathF.IEEERemainder(flight.Plan.Middle - First(flight.Defends, clock), ovals[0].Follows);
+                }
+                flight.Plan.Middle -= Math.Clamp(off, -most * seconds, most * seconds);
             }
+        }
+
+        // By how much a flight is late for the nearest enemy that it can meet head-on. With another turn than that one it would
+        // only ever pass it in the bends, where neither has the other before its guns. Infinity if its mates have them all.
+        float Misses(DartFlight flight, List<DartFlight> side, List<DartFlight> foes, float clock)
+        {
+            float lap = ovals[0].LapSeconds, least = float.PositiveInfinity;
+            float turn = flight.Plan.Middle - First(flight.Defends, clock);
+            foreach (DartFlight foe in foes)
+            {
+                if (foe.Count == 0 || !(foe.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                float late = MathF.IEEERemainder(turn - foe.Plan.Middle + First(foe.Defends, clock), lap);
+                if (MathF.Abs(late) < MathF.Abs(least) && !IsTaken(flight, side, flight.Plan.Middle - late, lap)) least = late;
+            }
+            return least;
+        }
+
+        static bool IsTaken(DartFlight flight, List<DartFlight> side, float middle, float lap)
+        {
+            foreach (DartFlight mate in side)
+            {
+                if (mate == flight || mate.Count == 0 || !(mate.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                if (MathF.Abs(MathF.IEEERemainder(middle - mate.Plan.Middle, lap)) < InStep) return true;
+            }
+            return false;
         }
 
         // The share of the flights that is to fight on an oval.

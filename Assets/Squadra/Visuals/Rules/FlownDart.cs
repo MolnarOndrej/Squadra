@@ -46,6 +46,9 @@ namespace Squadra.Visuals
         // without them there is no need to look.
         internal bool Aims, Marked;
 
+        // From when on it may fire a killing shot again.
+        internal float Loaded;
+
         // Where it is in the flight by now, on its way to its seat.
         internal float Back;
         internal float Aside;
@@ -72,6 +75,15 @@ namespace Squadra.Visuals
             place += off * MathF.Max(0f, 1f - Regains * seconds);
         }
 
+        /// <summary>The same for a shot that follows it, seen from its world. False if it flies in no flight any more.</summary>
+        public bool WillBe(float seconds, out Vector2 place)
+        {
+            place = Pilot.Position;
+            if (Flight == null) return false;
+            Soon(seconds, out place, out _);
+            return true;
+        }
+
         /// <summary>Has it fly in no flight any more. The rest close up.</summary>
         public void Leave() => Flight?.Leave(this);
 
@@ -83,7 +95,7 @@ namespace Squadra.Visuals
         }
 
         // One that begins to fly here may have shown another one before. Those who only change flights keep their engines running.
-        internal void Starts() => drive = 0f;
+        internal void Starts() => drive = Loaded = 0f;
 
         // Closes up to its seat and flies on with the flight.
         internal void Fly(DartFlight flight, float clear, float seconds)

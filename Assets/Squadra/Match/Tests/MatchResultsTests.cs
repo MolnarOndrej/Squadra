@@ -13,7 +13,7 @@ namespace Squadra.Tests
     {
         static Match Custom(params NodeConfig[] nodes)
         {
-            var config = new MatchConfig { FleetSpeed = 2 };
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing };
             config.Nodes.AddRange(nodes);
             return new Match(config);
         }
@@ -35,7 +35,7 @@ namespace Squadra.Tests
         }
 
         /// <summary>Seconds a battle between forces of these sizes lasts under the default timing.</summary>
-        static double BattleSeconds(int first, int second) => new BattleTiming().Duration(first, second);
+        static double BattleSeconds(int first, int second) => EvenBattles.Seconds(first, second);
 
         /// <summary>Advances to the moment the last battle under way ends, and no further.</summary>
         static void FinishBattles(Match match)
@@ -350,7 +350,7 @@ namespace Squadra.Tests
         [Test]
         public void A_starting_owner_missing_from_the_roster_still_gets_a_row()
         {
-            var config = new MatchConfig { FleetSpeed = 2 };
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing };
             config.Players.Add(new MatchPlayer(Faction.Blue, "Commander"));
             config.Nodes.Add(Idle(0, Faction.Blue, 9));
             config.Nodes.Add(Idle(4, Faction.Red, 2));
@@ -401,7 +401,7 @@ namespace Squadra.Tests
         {
             // Red takes the planet of Blue (human), who loses. Meanwhile Yellow wipes out Green, whose moon
             // it captures; Purple and Orange never fight.
-            var config = new MatchConfig { FleetSpeed = 2, Human = Faction.Blue };
+            var config = new MatchConfig { FleetSpeed = 2, Human = Faction.Blue, BattleTiming = EvenBattles.Timing };
             config.Players.Add(new MatchPlayer(Faction.Red, "Crimson Pact"));
             config.Players.Add(new MatchPlayer(Faction.Green));
             config.Players.Add(new MatchPlayer(Faction.Blue, "You"));

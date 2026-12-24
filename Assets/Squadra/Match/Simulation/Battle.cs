@@ -56,9 +56,10 @@ namespace Squadra.Simulation
             return faction == Stationed ? StationedDarts : 0;
         }
 
-        // The casualty schedule: schedulePairs pairs spread evenly over scheduleDuration seconds, the last
-        // one at the end. It is fixed until a reinforcement replaces it. Pairs are timed from the start
+        // The casualty schedule: schedulePairs pairs spread over scheduleDuration seconds as the timing has it,
+        // the last one at the end. It is fixed until a reinforcement replaces it. Pairs are timed from the start
         // of the schedule rather than from the previous pair, so rounding does not add up.
+        BattleTiming schedule;
         double scheduleClock;
         double scheduleDuration;
         int schedulePairs = 1;
@@ -74,14 +75,42 @@ namespace Squadra.Simulation
         /// Seconds until the next pair falls, one Dart from each side, if nobody reinforces the battle before. Zero
         /// once it is over.
         /// </summary>
-        public double TimeToNextPair => IsOver ? 0 : scheduleDuration * (pairsDone + 1) / schedulePairs - scheduleClock;
+        public double TimeToNextPair => IsOver ? 0 : TimeToPair(1);
 
-        /// <summary>Seconds from one pair to the next, if nobody reinforces the battle.</summary>
-        public double PairInterval => scheduleDuration / schedulePairs;
+        /// <summary>
+        /// Goes up whenever a side gets another number of Darts other than by losing them, as when a fleet joins. As long
+        /// as it stays the same, what <see cref="TimeToLoss"/> and <see cref="SurvivorsOf"/> say holds.
+        /// </summary>
+        public int Reckonings { get; private set; } = 1;
 
-        /// <summary>Spreads the pairs still to be lost evenly over a fresh duration for the forces now present.</summary>
+        /// <summary>
+        /// Seconds until a side has lost so many Darts more, if nobody reinforces the battle before. Infinity if it
+        /// never does. Whoever draws the battle goes by this for each side on its own, not by pairs.
+        /// </summary>
+        public double TimeToLoss(Faction faction, int darts)
+        {
+            if (IsOver || !Involves(faction) || darts > schedulePairs - pairsDone) return double.PositiveInfinity;
+            return Math.Max(0, TimeToPair(darts));
+        }
+
+        /// <summary>How many Darts a side has left once the battle is over, if nobody reinforces it.</summary>
+        public int SurvivorsOf(Faction faction)
+        {
+            return Involves(faction) ? Survivors(DartsOf(faction), DartsOf(faction == Arriving ? Stationed : Arriving)) : 0;
+        }
+
+        /// <summary>How many of so many Darts a battle against so many others leaves.</summary>
+        public static int Survivors(int darts, int enemies) => Math.Max(0, darts - enemies);
+
+        double TimeToPair(int pairs)
+        {
+            return scheduleDuration * schedule.ShareOver((double)(pairsDone + pairs) / schedulePairs) - scheduleClock;
+        }
+
+        /// <summary>Spreads the pairs still to be lost over a fresh duration for the forces now present.</summary>
         internal void Schedule(BattleTiming timing)
         {
+            schedule = timing;
             scheduleClock = 0;
             scheduleDuration = timing.Duration(ArrivingDarts, StationedDarts);
             schedulePairs = Math.Max(1, Math.Min(ArrivingDarts, StationedDarts));
@@ -104,6 +133,7 @@ namespace Squadra.Simulation
             else ArrivingDarts += darts;
 
             reinforced = true;
+            Reckonings++;
         }
 
         /// <summary>
@@ -135,6 +165,7 @@ namespace Squadra.Simulation
         internal void SetStationedDarts(int darts)
         {
             StationedDarts = darts;
+            Reckonings++;
         }
 
         internal void End()

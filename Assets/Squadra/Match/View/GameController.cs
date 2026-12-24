@@ -39,9 +39,9 @@ namespace Squadra
 
         [Header("Battles")]
         [Tooltip("Seconds a battle lasts when one side outnumbers the other by the decisive ratio or more.")]
-        [SerializeField] float shortestBattleSeconds = 1f;
+        [SerializeField] float shortestBattleSeconds = 3f;
         [Tooltip("Seconds a battle between equal forces lasts.")]
-        [SerializeField] float longestBattleSeconds = 5f;
+        [SerializeField] float longestBattleSeconds = 8f;
         [Tooltip("How many times larger one side must be for the battle to be as short as it gets.")]
         [SerializeField] float decisiveRatio = 10f;
         [Tooltip("Battle length between the two ends: balance of the forces from 0 (decisive) to 1 (equal) "

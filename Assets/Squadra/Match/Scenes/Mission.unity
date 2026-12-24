@@ -1845,8 +1845,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.GameController
   captureSeconds: 5
-  shortestBattleSeconds: 1
-  longestBattleSeconds: 5
+  shortestBattleSeconds: 3
+  longestBattleSeconds: 8
   decisiveRatio: 10
   battleLengthCurve:
     serializedVersion: 2

@@ -55,7 +55,7 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
         match.TryStageBattle(1, Faction.Blue, n + 1, out _);
         layer.Bind(match, worlds, null, display, new[] { 0f, Mathf.PI, 0f, 0f });
         match.BattleCasualties += layer.BattleCasualties;
-        match.Advance(match.Battles[0].Remaining * 1.01 / (n + 1));
+        match.Advance(match.Battles[0].TimeToNextPair * 1.01);
         layer.Tick(1f / 60);
         var garrisons = (Array)Read(layer, "garrisons");
         var sides = Enumerable.Range(0, 4).Select(i => (IList)Read(garrisons.GetValue(i / 2),

@@ -144,7 +144,9 @@ namespace Squadra
             public int Attackers;         // how many dots that fleet has
             public int AttackingDarts;    // and how many Darts
             public Battle Battle;         // the last one here
-            public BattleHulls Hulls;     // how many dots each side keeps during a battle
+            public BattleHulls Holding;   // how many dots the stationed side keeps during a battle
+            public BattleHulls Attacking; // and how many the side that arrived does
+            public int Reckoned;          // which reckoning of the battle that goes by, or 0
             public bool Recounts;         // other limits hold for that from now on
             public int Stands;            // how many dots there were in the last frame, and in the force that arrived
             public int Attacks;
@@ -543,7 +545,7 @@ namespace Squadra
                 // All who are here fight, and from here on they go in proportion to the losses.
                 Retire(garrison, garrison.Stationed, display.MostStationedDots, Palette.Of(node.Battle.Stationed));
                 Retire(garrison, garrison.Arriving, display.MostStationedDots, Palette.Of(node.Battle.Arriving));
-                Reckon(garrison, node.Battle.StationedDarts, node.Battle.ArrivingDarts, true);
+                Reckon(garrison, node.Battle, 0, true);
             }
             else Retire(garrison, side, Mathf.Min(2 * display.MostStationedDots, DartDisplay.MostDotsAllowed), Palette.Of(report.Arriving));
 
@@ -695,23 +697,30 @@ namespace Squadra
             if (match == null || pairs <= 0) return;
 
             Garrison garrison = garrisons[battle.NodeId];
-            garrison.Battle = battle;
-            if (!garrison.Hulls.Holds(battle.StationedDarts, battle.ArrivingDarts))
-                Reckon(garrison, battle.StationedDarts + pairs, battle.ArrivingDarts + pairs, true);
-            if (garrison.Stationed.Count <= garrison.Hulls.Stationed(battle.StationedDarts))
+            if (!IsReckoned(garrison, battle)) Reckon(garrison, battle, pairs, true);
+            if (garrison.Stationed.Count <= garrison.Holding.Of(battle.StationedDarts))
                 Flash(garrison, garrison.Stationed, battle, true, ref garrison.StationedFlashIn);
-            if (garrison.Arriving.Count <= garrison.Hulls.Arriving(battle.ArrivingDarts))
+            if (garrison.Arriving.Count <= garrison.Attacking.Of(battle.ArrivingDarts))
                 Flash(garrison, garrison.Arriving, battle, false, ref garrison.ArrivingFlashIn);
         }
 
-        // Settles how many dots each side is to lose, and when.
-        void Reckon(Garrison garrison, int stationed, int arriving, bool asTheyAre)
+        // Whether it is settled how many dots each side is to lose, as the battle stands.
+        static bool IsReckoned(Garrison garrison, Battle battle) => garrison.Battle == battle && garrison.Reckoned == battle.Reckonings;
+
+        // Settles it, for as many Darts more than there are now.
+        void Reckon(Garrison garrison, Battle battle, int more, bool asTheyAre)
         {
-            int stationedDots = asTheyAre ? garrison.Stationed.Count : 0, arrivingDots = asTheyAre ? garrison.Arriving.Count : 0;
-            if (stationedDots == 0) stationedDots = DartFormations.StationedDots(stationed, display);
-            if (arrivingDots == 0) arrivingDots = DartFormations.StationedDots(arriving, display);
-            garrison.Hulls = new BattleHulls(stationed, stationedDots, arriving, arrivingDots,
-                DartFormations.StationedDots(Mathf.Abs(stationed - arriving), display));
+            garrison.Battle = battle;
+            garrison.Reckoned = battle.Reckonings;
+            garrison.Holding = Hulls(battle, battle.Stationed, more, asTheyAre ? garrison.Stationed.Count : 0);
+            garrison.Attacking = Hulls(battle, battle.Arriving, more, asTheyAre ? garrison.Arriving.Count : 0);
+        }
+
+        BattleHulls Hulls(Battle battle, Faction side, int more, int dots)
+        {
+            int darts = battle.DartsOf(side) + more, left = battle.SurvivorsOf(side);
+            if (dots == 0) dots = DartFormations.StationedDots(darts, display);
+            return new BattleHulls(darts, left, dots, DartFormations.StationedDots(left, display));
         }
 
         /// <summary>
@@ -724,16 +733,16 @@ namespace Squadra
             Garrison garrison = garrisons[report.NodeId];
             int stationed = report.Winner == report.Stationed ? report.Survivors : 0;
             int arriving = report.Winner == report.Arriving ? report.Survivors : 0;
-            if (garrison.Battle != null && garrison.Hulls.Holds(stationed, arriving))
+            if (garrison.Battle != null && IsReckoned(garrison, garrison.Battle))
             {
                 // Whoever has yet to fall can't wait for a shot any more.
-                Fall(garrison, garrison.Stationed, garrison.Battle, true, garrison.Hulls.Stationed(stationed), 0f, false);
-                Fall(garrison, garrison.Arriving, garrison.Battle, false, garrison.Hulls.Arriving(arriving), 0f, false);
+                Fall(garrison, garrison.Stationed, garrison.Battle, true, garrison.Holding.Of(stationed), 0f, false);
+                Fall(garrison, garrison.Arriving, garrison.Battle, false, garrison.Attacking.Of(arriving), 0f, false);
             }
             Cease(garrison);
             garrison.Rerank = garrison.Decided = true;
             garrison.Battle = null;
-            garrison.Hulls = default;
+            garrison.Reckoned = 0;
             if (report.Winner == report.Arriving && report.Winner != Faction.Neutral)
             {
                 Retire(garrison, garrison.Stationed, 0, Palette.Of(report.Stationed));
@@ -758,7 +767,18 @@ namespace Squadra
                 int index = dots.Count - 1;
                 while (index > 0 && fallen != null && dots[index].Flown != fallen) index--;
                 Dot dot = dots[index];
-                Vector2 direction = effects.Bolts.LossDirection(dot.Id, Outward(garrison, stationed));
+                if (!effects.Bolts.TakeKill(dot.Id, out Vector2 direction))
+                {
+                    WorldView world = worlds[battle.NodeId];
+                    // No shot gets at one behind its world, and nobody sees that one go.
+                    if (dot.Behind && Vector2.Distance(dot.Position, world.Position) < world.BodyRadius)
+                    {
+                        garrison.Rerank = true;
+                        Vanish(garrison, dots, index, Palette.Of(stationed ? battle.Stationed : battle.Arriving), world);
+                        continue;
+                    }
+                    direction = Outward(garrison, stationed);
+                }
                 effects.Explode(dot.Position, direction, true, style.DotRadius);
                 BlastSound(garrison, dot.Position);
                 garrison.Rerank = true;
@@ -807,8 +827,7 @@ namespace Squadra
             garrison.StationedFlashIn -= deltaTime;
             garrison.ArrivingFlashIn -= deltaTime;
 
-            BattleHulls hulls = garrison.Hulls;
-            int stationedLeft = hulls.Stationed(battle.StationedDarts), arrivingLeft = hulls.Arriving(battle.ArrivingDarts);
+            int stationedLeft = garrison.Holding.Of(battle.StationedDarts), arrivingLeft = garrison.Attacking.Of(battle.ArrivingDarts);
             Fall(garrison, garrison.Stationed, battle, true, stationedLeft, 0.5f * deltaTime, true);
             Fall(garrison, garrison.Arriving, battle, false, arrivingLeft, 0.5f * deltaTime, true);
             int stationed = garrison.Stationed.Count;
@@ -816,9 +835,9 @@ namespace Squadra
             if (stationed == 0 || arriving == 0) return;
 
             BattleLosses losses = garrison.Flights.Losses;
-            hulls.StationedFalls(battle.StationedDarts, battle.TimeToNextPair, battle.PairInterval, BattleLosses.Foresees, falls);
+            Foresee(battle, battle.Stationed, garrison.Holding);
             losses.Expect(true, stationed - stationedLeft, falls);
-            hulls.ArrivingFalls(battle.ArrivingDarts, battle.TimeToNextPair, battle.PairInterval, BattleLosses.Foresees, falls);
+            Foresee(battle, battle.Arriving, garrison.Attacking);
             losses.Expect(false, arriving - arrivingLeft, falls);
 
             float rate = Mathf.Min(maxShotsPerSecond, 3f + 1.9f * Mathf.Sqrt(stationed + arriving));
@@ -848,12 +867,28 @@ namespace Squadra
             Charge(garrison, garrison.Arriving);
         }
 
+        // In how many seconds the next dots of a side are to fall, one after another.
+        void Foresee(Battle battle, Faction side, in BattleHulls hulls)
+        {
+            falls.Clear();
+            int darts = battle.DartsOf(side);
+            for (int fewer = 1; ; fewer++)
+            {
+                int losses = hulls.LossesUntil(darts, fewer);
+                if (losses == 0) return;
+                double due = battle.TimeToLoss(side, losses);
+                if (due >= BattleLosses.Foresees) return;
+                falls.Add((float)due);
+            }
+        }
+
         void Shoot(Garrison garrison, Battle battle, WorldOrbit orbit, in BattleShot shot)
         {
             Dot shooter = Find(shot.Defends ? garrison.Stationed : garrison.Arriving, shot.Gun.Id);
             if (shooter == null) return;
+            Vector2 world = worlds[battle.NodeId].Position;
             effects.Bolts.Shoot(battle, shot.Defends, shooter.Position, shooter.Pose(orbit), Size(shooter), shooter.Guns.Barrel,
-                worlds[battle.NodeId].Position + ToVector(shot.Aim), shot.Takes, shot.Kills ? shot.Target.Id : 0);
+                world, world + ToVector(shot.Aim), shot.Takes, shot.Kills ? shot.Target : null);
             shooter.Guns.Fire();
             if (sounds == null || garrison.ShotSoundIn > 0f) return;
             sounds.Shot(shooter.Position, Random.Range(0.55f, 0.95f));
@@ -984,11 +1019,7 @@ namespace Squadra
             }
 
             // The Sandbox can stage a fight directly without a fleet arrival.
-            if (fighting)
-            {
-                garrison.Battle = battle;
-                garrison.ArrivingFaction = battle.Arriving;
-            }
+            if (fighting) garrison.ArrivingFaction = battle.Arriving;
             Color stationedColor = Palette.Of(node.Occupant);
             Color arrivingColor = Palette.Of(garrison.ArrivingFaction);
             bool frozen = deltaTime <= 0f;
@@ -998,10 +1029,10 @@ namespace Squadra
             bool recount = !fighting;
             if (fighting)
             {
-                recount = garrison.Recounts || !garrison.Hulls.Holds(battle.StationedDarts, battle.ArrivingDarts);
-                if (recount) Reckon(garrison, battle.StationedDarts, battle.ArrivingDarts, false);
-                stationedDots = garrison.Hulls.Stationed(battle.StationedDarts);
-                arrivingDots = garrison.Hulls.Arriving(battle.ArrivingDarts);
+                recount = garrison.Recounts || !IsReckoned(garrison, battle);
+                if (recount) Reckon(garrison, battle, 0, false);
+                stationedDots = garrison.Holding.Of(battle.StationedDarts);
+                arrivingDots = garrison.Attacking.Of(battle.ArrivingDarts);
             }
             garrison.Recounts = false;
             garrison.Defenders = stationedDots;
@@ -1051,7 +1082,7 @@ namespace Squadra
         }
 
         // Has those who are more than their Darts call for, as after two fleets have come together, go one at a time beyond
-        // their world: at once behind a globe, where nobody sees it, and fading out behind an asteroid, which hides less.
+        // their world, where nobody sees it.
         void Thin(Garrison garrison, int target, Color color, WorldView world, float deltaTime)
         {
             List<Dot> dots = garrison.Stationed;
@@ -1076,14 +1107,20 @@ namespace Squadra
                 hidden = i;
             }
             if (hidden < 0) return;
-            if (globe)
-            {
-                Return(dots[hidden]);
-                dots.RemoveAt(hidden);
-            }
-            else Fade(garrison, dots, hidden, color.linear, 0f);
+            Vanish(garrison, dots, hidden, color, world);
             garrison.ThinsIn = ThinsEvery;
             garrison.Surplus = 0f;
+        }
+
+        // Has one go that is beyond its world: at once behind a globe, and fading out behind an asteroid, which hides less.
+        void Vanish(Garrison garrison, List<Dot> dots, int index, Color color, WorldView world)
+        {
+            if (world.GlobeRadius > 0f)
+            {
+                Return(dots[index]);
+                dots.RemoveAt(index);
+            }
+            else Fade(garrison, dots, index, color.linear, 0f);
         }
 
         // Brings a side to the number of dots its Darts call for. New dots appear in their places one
@@ -1349,8 +1386,8 @@ namespace Squadra
             int arriving = node.Battle != null ? node.Battle.ArrivingDarts : garrison.AttackingDarts;
             double ends = node.Battle != null ? node.Battle.Remaining
                 : garrison.ApproachIn + match.BattleTiming.Duration(stationed, arriving);
-            flights.Expect((float)ends, DartFormations.StationedDots(Mathf.Max(0, stationed - arriving), display),
-                DartFormations.StationedDots(Mathf.Max(0, arriving - stationed), display));
+            flights.Expect((float)ends, DartFormations.StationedDots(Battle.Survivors(stationed, arriving), display),
+                DartFormations.StationedDots(Battle.Survivors(arriving, stationed), display));
 
             // Those in orbit set out from it. New ones have been stood in front of the enemy.
             crew.Clear();
