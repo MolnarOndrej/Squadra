@@ -197,6 +197,46 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Neither_part_of_a_battle_is_over_long_before_the_other()
+        {
+            var scene = new Scene(Room());
+            scene.Battle(50, 50, 0f);
+            scene.Fly(2.2f);
+            int Below() => scene.Others.Count(d => d.Flight.Position.Y < 0f);
+            int below = Below(), above = 50 - below;
+            Assert.That(Math.Min(below, above), Is.GreaterThan(14));
+            for (int i = 0; i < 25; i++)
+            {
+                FlownDart fallen = scene.Flights.Fallen(false, 0);
+                fallen.Leave();
+                scene.Others.Remove(fallen);
+            }
+            Assert.That(Below(), Is.GreaterThan(below / 4));
+            Assert.That(25 - Below(), Is.GreaterThan(above / 4));
+        }
+
+        [TestCase(-0.5f)]
+        [TestCase(-0.7f)]
+        [TestCase(-2.6f)]
+        public void A_battle_keeps_off_the_counts_below_its_world(float from)
+        {
+            var scene = new Scene(Room());
+            scene.Battle(24, 24, from);
+            scene.Fly(2.4f);
+            int over = 0, all = 0;
+            scene.Fly(3f, () =>
+            {
+                foreach (FlownDart dart in scene.All)
+                {
+                    Vector2 at = dart.Pilot.Position;
+                    all++;
+                    if (MathF.Abs(at.X) < 0.9f && at.Y < -1.65f && at.Y > -2.3f) over++;
+                }
+            });
+            Assert.That(over, Is.LessThan(0.02f * all));
+        }
+
+        [Test]
         public void The_next_charge_comes_when_somebody_falls([Values(0.05f, 0.2f, 0.45f, 0.7f, 1f, 1.4f, 2.5f, 5f)] float every)
         {
             float charges = WorldFlights.Charges(every);

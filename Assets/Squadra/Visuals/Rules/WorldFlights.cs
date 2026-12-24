@@ -22,7 +22,7 @@ namespace Squadra.Visuals
         const float Fanned = 0.11f;
 
         // How far a battle may turn away from the way the attackers come, and in how many steps that is tried.
-        const float MostTurned = 0.4f;
+        const float MostTurned = 0.5f;
         const int Turnings = 5;
 
         // Of two ovals one carries the main fight, with this share of the flights. The other one is smaller and quicker,
@@ -86,6 +86,10 @@ namespace Squadra.Visuals
         // How many seconds it gains in one by flying a little faster.
         const float MovesUp = 0.16f;
 
+        // How much rather a Dart falls where many of its side fight, for each of them. So neither oval runs out of enemies
+        // long before the other.
+        const float ThinsOut = 0.04f;
+
         // A flight this near an enemy is in the fight.
         const float InReach = 1.4f;
         const float Unaimed = 0.8f;
@@ -134,21 +138,20 @@ namespace Squadra.Visuals
         {
             ovalCount = Math.Max(FlightSeats.Flights(defenders), FlightSeats.Flights(attackers)) >= ForTwoOvals ? 2 : 1;
             opens = Clock + beginsIn;
-            // It turns away from the counts below the world, if a little is enough for that.
+            // It turns away from the counts below the world as far as that helps.
             float up = MathF.Cos(axis) >= 0f ? 1f : -1f;
-            for (int i = 0; i <= Turnings; i++)
+            float least = float.PositiveInfinity, best = axis;
+            for (int i = 0; i <= Turnings && least > 0f; i++)
             {
-                Lay(axis + up * MostTurned * i / Turnings, body, lossesEvery);
-                if (!OverCounts()) return;
+                float turned = axis + up * MostTurned * i / Turnings;
+                Lay(turned, body, lossesEvery);
+                float over = 0f;
+                for (int k = 0; k < ovalCount; k++) over += FlightPlanner.OverCounts(space, ovals[k]);
+                if (over >= least) continue;
+                least = over;
+                best = turned;
             }
-            Lay(axis, body, lossesEvery);
-        }
-
-        bool OverCounts()
-        {
-            for (int i = 0; i < ovalCount; i++)
-                if (FlightPlanner.OverCounts(space, ovals[i])) return true;
-            return false;
+            Lay(best, body, lossesEvery);
         }
 
         void Lay(float axis, float body, float lossesEvery)
@@ -587,12 +590,13 @@ namespace Squadra.Visuals
             float least = float.PositiveInfinity;
             foreach (DartFlight flight in side)
             {
+                float crowd = ovalCount < 2 ? 0f : ThinsOut * On(side, flight.Plan.Oval) / Share(flight.Plan.Oval);
                 foreach (FlownDart dart in flight.Darts)
                 {
                     if (!dart.Here) continue;
                     if (dart.Id == struck) return dart;
                     float apart = Threatened(foes, dart.Pilot.Position);
-                    float cost = apart + (apart > InReach ? 10f : Finishes * flight.Count);
+                    float cost = apart - crowd + (apart > InReach ? 10f : Finishes * flight.Count);
                     if (cost >= least) continue;
                     least = cost;
                     best = dart;

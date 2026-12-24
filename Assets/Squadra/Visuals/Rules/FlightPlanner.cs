@@ -414,15 +414,16 @@ namespace Squadra.Visuals
             return cost;
         }
 
-        /// <summary>Whether an oval lies over the counts below the world.</summary>
-        public static bool OverCounts(in FlightSpace space, in BattleOval oval)
+        /// <summary>How much of an oval lies over the counts below the world.</summary>
+        public static float OverCounts(in FlightSpace space, in BattleOval oval)
         {
+            float over = 0f;
             for (int k = 0; k < 2 * Around; k++)
             {
                 oval.At(oval.Lap * (k / 2) / Around, (k & 1) == 0, out Vector2 at, out _);
-                if (OverCount(space, at, CountsAside)) return true;
+                if (OverCount(space, at, CountsAside)) over += 0.5f / Around;
             }
-            return false;
+            return over;
         }
 
         // What it costs to come across the world, or round its wrong side.
