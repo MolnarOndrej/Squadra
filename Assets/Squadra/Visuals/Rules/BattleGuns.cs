@@ -66,7 +66,7 @@ namespace Squadra.Visuals
             for (int i = 0; i < flight.Count; i++)
             {
                 int seat = (from + i) % flight.Count;
-                FlownDart gun = flight.Darts[seat];
+                FlownDart gun = flight.Members[seat];
                 if (!float.IsPositiveInfinity(flights.Losses.FiresIn(gun)) || !Bears(gun, 0f, 5.5f, out _)) continue;
                 last = seat;
                 return gun;
@@ -87,7 +87,7 @@ namespace Squadra.Visuals
             {
                 float near = reach + BattleLosses.Trails;
                 if (flight.Circles || Vector2.DistanceSquared(flight.Position, from) > near * near) continue;
-                foreach (FlownDart foe in flight.Darts)
+                foreach (FlownDart foe in flight.Members)
                 {
                     Vector2 way = foe.Pilot.Position - from;
                     float ahead = Vector2.Dot(way, nose);

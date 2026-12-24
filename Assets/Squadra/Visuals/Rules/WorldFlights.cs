@@ -793,14 +793,14 @@ namespace Squadra.Visuals
                     nearest = other;
                 }
                 if (nearest == null) continue;
-                while (flight.Count > 0) nearest.Join(flight.Darts[0]);
+                while (flight.Count > 0) nearest.Join(flight.Members[0]);
             }
         }
 
         // Whether all of a flight are close to the way another one has just come.
         static bool Trails(DartFlight flight, DartFlight other)
         {
-            foreach (FlownDart dart in flight.Darts)
+            foreach (FlownDart dart in flight.Members)
             {
                 other.Find(dart.Pilot.Position, out float back, out float aside);
                 if (back > Joinable || MathF.Abs(aside) > FromBeside) return false;

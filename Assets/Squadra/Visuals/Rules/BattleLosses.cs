@@ -204,7 +204,7 @@ namespace Squadra.Visuals
             List<DartFlight> side = flights.Side(defends);
             foreach (DartFlight flight in side)
             {
-                foreach (FlownDart dart in flight.Darts)
+                foreach (FlownDart dart in flight.Members)
                     if (dart.Here && dart.Id == struck) return dart;
             }
 
@@ -218,7 +218,7 @@ namespace Squadra.Visuals
                     if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
                     float cost = Against(flight);
                     if (cost >= least) continue;
-                    foreach (FlownDart dart in flight.Darts)
+                    foreach (FlownDart dart in flight.Members)
                     {
                         if (!dart.Here) continue;
                         float apart = Threatened(flights.Side(!defends), dart.Pilot.Position, least - cost);
@@ -303,7 +303,7 @@ namespace Squadra.Visuals
                     if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
                     float cost = against + Against(flight);
                     if (cost >= least) continue;
-                    foreach (FlownDart dart in flight.Darts)
+                    foreach (FlownDart dart in flight.Members)
                     {
                         if (!Fights(dart, defends) || !dart.Steady || Marked(dart)) continue;
                         FlownDart gun = Gun(dart, flights.Side(!defends), left, any, least - cost, out float fires, out float shot);
@@ -330,7 +330,7 @@ namespace Squadra.Visuals
             foreach (DartFlight flight in foes)
             {
                 if (Vector2.DistanceSquared(flight.Position, there) > reach * reach) continue;
-                foreach (FlownDart gun in flight.Darts)
+                foreach (FlownDart gun in flight.Members)
                 {
                     if (!Shoots(gun, flight.Defends) || !gun.Steady) continue;
                     float against = Shot(gun, target, there, left, any, out float after);
@@ -386,7 +386,7 @@ namespace Squadra.Visuals
             {
                 float reach = least + Trails;
                 if (Vector2.DistanceSquared(flight.Position, at) > reach * reach) continue;
-                foreach (FlownDart dart in flight.Darts)
+                foreach (FlownDart dart in flight.Members)
                 {
                     Vector2 off = at - dart.Pilot.Position;
                     float apart = off.LengthSquared();

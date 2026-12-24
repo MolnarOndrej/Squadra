@@ -45,6 +45,9 @@ namespace Squadra.Visuals
 
         public IReadOnlyList<FlownDart> Darts => darts;
 
+        /// <summary>The same for the rules, which go through them all the time: this way it allocates nothing.</summary>
+        internal List<FlownDart> Members => darts;
+
         public int Count => darts.Count;
 
         /// <summary>How far the leader has flown.</summary>
