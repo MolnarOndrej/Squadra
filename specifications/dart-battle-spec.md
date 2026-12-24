@@ -1,6 +1,6 @@
 # Darts and progressive fleet battles
 
-> Since the [battles in motion](../Art/Darts/README.md#battles-in-motion), Darts no longer form up before they fight or hold a formation while they do. The fleets meet on the move and charge at each other in flights of up to six. The rules of a battle are the ones below.
+> Since the [battles in motion](../Art/Darts/README.md#battles-in-motion), Darts no longer form up before they fight or hold a formation while they do. The fleets meet on the move and charge at each other in flights of up to six. After the sixth play test a battle lasts three to eight seconds instead of one to five, and its losses are no longer evenly spaced: three quarters fall in the first half. That leaves time to shoot down every Dart that falls. The other rules of a battle are the ones below.
 
 ## Problem Statement
 

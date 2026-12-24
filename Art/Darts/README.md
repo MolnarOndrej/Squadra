@@ -276,7 +276,7 @@ Calling-thread managed allocations inside `Match.Advance` (including casualty ca
 
 #### Where the time goes
 
-[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. After one casualty pair per battle it times a second pass of separation on all four sides. (The figures below also time aiming, which battles no longer need.) It also times how long one side takes to share out its places in the front, and checks that it does so the same way twice. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
+[ReviewCombatCosts.cs](ReviewCombatCosts.cs) writes `costs.csv`. Right after two battles have begun it times a second pass of separation on all four sides. (The figures below also time aiming, which battles no longer need.) It also times how long one side takes to share out its places in the front, and checks that it does so the same way twice. [CompareHulls.cs](CompareHulls.cs) writes `hulls.csv` and paired captures. It reuses fixed combat poses with both heights, paint, rolls and drives. It compares rebuilding the two hull meshes against submitting transforms and per-instance paint in groups of up to 250, with an in-memory variant of the hull shader. Medians in milliseconds over 20 combat probes and 90 frames per hull path.
 
 | Visible | Aim, all | Separate, all | Assign, one side | Batch CPU | Instanced CPU | Whole GPU, batch / instanced |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -392,7 +392,7 @@ Drawing one 1920 × 1080 picture with 8× AA and waiting for the graphics card t
 
 ### Battles in motion
 
-[A battle of 24 against 34](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit into the thick of the fight, and [one of 150 against 210](renders/battlefield/battle/large.webp).
+[A battle of 24 against 34](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit to the last shot and the way home, and [one of 150 against 210](renders/battlefield/battle/large.webp).
 
 Darts used to hold their ranks while they fought: they moved at 0.3 to 0.4 units a second, mostly sideways. The first answer let every Dart pick its own enemy and fly attack runs on its own. In the play test that looked chaotic, even random. Measured, it was: Darts that belonged together flew apart, turned all the time and crossed each other's way, much like random walkers. So now nobody decides alone. Darts fly in flights, and a flight flies a course that is planned before it is flown.
 
@@ -407,34 +407,44 @@ Chance has no part in it. Flights differ by a few hundredths of a unit in the li
 The match still decides how many fall and when. The drawing picks who, and has it shot down:
 
 - `BattleHulls` takes the ships of a side from the number at the start of a battle to the number at its end in proportion to the losses. Before, most ships of a large fleet vanished in the last moments.
-- `BattleLosses` knows the next loss a third of a second ahead. It picks a Dart together with an enemy that has it before its nose, and that enemy fires so that the bolt arrives as the other falls. The ship may fall about half a second early or a third of a second late, so that a shot can be found, but only one ship ahead of the count, or a few in a large battle. It takes the smallest flight first, so that few are left alone. When only one or two of a flight are left, they join another.
+- `BattleLosses` knows the losses of the next two seconds. It picks a Dart together with an enemy that has it before its nose, and that enemy fires so that the bolt arrives as the other falls. The ship may fall about half a second early, so that a shot can be found, but only one ship ahead of the count, or a few in a large battle. If there is no shot, the loss waits for one. It takes the smallest flight first, so that few are left alone. When only one or two of a flight are left, they join another.
+- `BattleAim` says how good a shot is. The later it is for one, the poorer a one will do, from right ahead at a short distance to nearly any.
 - `BattleGuns` has the others fire, a flight at a time, and only at an enemy in front of them. Those bolts pass just beside it.
 
-A bolt hits 307 of the 319 ships that fall in seven battles, from 5 against 5 to 150 against 210. The other 12 fall in the moment the battle ends, when nobody is left to get a shot in.
+The sixth play test found that the last Darts of a battle exploded without a hit. In the last moment the battle still had several to lose, and nobody was in a place to shoot them. Measured with the flying alone, that was 12 % of all who fell. Now every Dart that falls is hit by a bolt:
+
+- A battle lasts three to eight seconds instead of one to five. Its losses fall fast at first and further and further apart towards the end (`BattleTiming.Taper`), so that there is time to hunt down the last ones.
+- One of the last ships may fall up to 1.5 seconds before the count says so. The last gun of a side is spared while it still has somebody to shoot down.
+- The last two flights hurry or dawdle so that they come at each other head-on right before the end. They wait for that moment and fire together.
+- A bolt that is to kill follows its target if that turns off. In the last quarter of a second whoever still has to fall is fired at by whoever is in the best place for it. Only one that is hidden behind the globe just then drops out unseen.
+
+In 192 battles in the game, from 1 against 1 to 200 against 200, at 30 and 60 frames a second, with long frames in between and with another fleet joining, all 6,165 ships that fell were hit by a bolt. In 238,000 more losses with the flying alone, 29 were not: those ships were behind the globe.
+
+Longer fights work the same way. Nothing assumes any more that both sides lose the same or at even intervals. Battles of up to a minute and sides that lose different numbers were tried as well. [What hit points, shields and weapon strength still need](../../specifications/backlog.md) is in the backlog.
 
 To see whether this looks less random, every Dart's path was recorded before and after, and beside them the paths of Darts that wander at random:
 
 | | 24 against 34: at random | Before | Now | 150 against 210: at random | Before | Now |
 | --- | --- | --- | --- | --- | --- | --- |
-| Time with a mate alongside, flying the same way | 40 % | 44 % | 96 % | 51 % | 59 % | 94 % |
-| Neighbours turn together (1 as one, 0 unrelated) | 0.05 | 0.30 | 0.97 | 0.06 | 0.23 | 0.94 |
-| Steep crossings of fresh trails, per Dart and second | 2.5 | 3.1 | 0.5 | 5.4 | 9.3 | 1.0 |
-| Time flying straight | 13 % | 7 % | 28 % | 11 % | 6 % | 44 % |
-| Time in turns tighter than two hulls | 34 % | 36 % | 14 % | 35 % | 32 % | 9 % |
+| Time with a mate alongside, flying the same way | 40 % | 44 % | 94 % | 51 % | 59 % | 95 % |
+| Neighbours turn together (1 as one, 0 unrelated) | 0.05 | 0.30 | 0.96 | 0.06 | 0.23 | 0.95 |
+| Steep crossings of fresh trails, per Dart and second | 2.5 | 3.1 | 0.4 | 5.4 | 9.3 | 0.8 |
+| Time flying straight | 13 % | 7 % | 38 % | 11 % | 6 % | 39 % |
+| Time in turns tighter than two hulls | 34 % | 36 % | 13 % | 35 % | 32 % | 12 % |
 
-In seven battles and six landings no Dart changes speed by more than 11 units/s² or turns faster than 252 degrees a second. Over three busy matches of 45 seconds no Dart jumped, and all 2,538 changes of side happened at least 0.1 units outside the world's edge. A landing takes longer than it did: nine of ten Darts are in their places after 6 to 7.5 seconds instead of 4.
+In seven battles and six landings no Dart changes speed by more than 12 units/s², and in the battles none turns faster than 272 degrees a second. Over three busy matches of 45 seconds no Dart jumped, and all 2,121 changes of side happened outside the world's edge, the nearest 0.1 units from it. A landing takes longer than it did: nine of ten Darts are in their places after 6 to 7.5 seconds instead of 4.
 
 [ReviewStress.cs](ReviewStress.cs) gave these times for `FleetLayer.Tick`, median and 95th percentile in milliseconds, measured as for Package 10. "Before" is Package 10, with its fronts. The median frame allocates nothing. Up to ten frames of a run allocate at most 1 KB, as lists grow.
 
 | Case | Visible | Before | After |
 | --- | --- | --- | --- |
-| Battle | 100 | 0.44 / 0.58 | 0.46 / 0.74 |
-| Battle | 500 | 1.79 / 2.13 | 2.16 / 2.94 |
-| Battle | 1,000 | 3.59 / 4.14 | 4.20 / 5.58 |
-| Battle | 2,000 | 7.50 / 8.14 | 7.78 / 10.02 |
-| Losses | 100 | 0.40 / 0.52 | 0.51 / 0.73 |
-| Losses | 500 | 1.89 / 3.04 | 2.23 / 3.15 |
-| Losses | 1,000 | 5.26 / 7.00 | 4.59 / 6.11 |
-| Losses | 2,000 | 11.09 / 14.99 | 9.14 / 11.10 |
+| Battle | 100 | 0.44 / 0.58 | 0.51 / 0.84 |
+| Battle | 500 | 1.79 / 2.13 | 2.38 / 3.96 |
+| Battle | 1,000 | 3.59 / 4.14 | 4.26 / 5.72 |
+| Battle | 2,000 | 7.50 / 8.14 | 8.43 / 13.30 |
+| Losses | 100 | 0.40 / 0.52 | 0.54 / 0.75 |
+| Losses | 500 | 1.89 / 3.04 | 2.44 / 3.79 |
+| Losses | 1,000 | 5.26 / 7.00 | 5.02 / 6.56 |
+| Losses | 2,000 | 11.09 / 14.99 | 9.92 / 12.31 |
 
 For the few seconds a fleet takes to land, the medians are 0.34 ms for 100 Darts, 1.5 for 500, 3.0 for 1,000 and 6.0 for 2,000.
