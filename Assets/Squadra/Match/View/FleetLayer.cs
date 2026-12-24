@@ -55,6 +55,11 @@ namespace Squadra
 
         const float MostBank = 32f;
 
+        // A fleet that lands parts in front of the world. The places from here on back round the orbit, up to the
+        // other limit, are for those who fly round the other side. In degrees.
+        const float Parting = -45f;
+        const float FurthestBack = 200f;
+
         /// <summary>One Dart drawn at a world, placed by angle and distance around it in the plane of its orbit.</summary>
         sealed class Dot
         {
@@ -250,6 +255,7 @@ namespace Squadra
                     garrison.ArrivingFaction = battle.Arriving;
                     garrison.FrontAngle = battleFronts != null && n < battleFronts.Count ? battleFronts[n] : 0f;
                     garrison.Formed = true;
+                    garrison.Rerank = true; // everyone has yet to take off
                     garrison.ShotIn = 0.25f;
                 }
 
@@ -413,7 +419,7 @@ namespace Squadra
             {
                 Fleet = fleet,
                 Swarm = new DartSwarm(fleet, dots, worlds[fleet.SourceId], worlds[fleet.TargetId],
-                    WorldState.Of(match.Nodes[fleet.TargetId]), display, ranks, style, launch),
+                    WorldState.Of(match.Nodes[fleet.TargetId]), display, style, launch),
                 Label = RentLabel(fleet),
             };
             transits[fleet.Id] = transit;
@@ -495,7 +501,7 @@ namespace Squadra
                 Retire(garrison, garrison.Arriving, 0, Palette.Of(garrison.ArrivingFaction));
                 garrison.ArrivingFaction = report.Arriving;
                 garrison.FrontAngle = Mathf.Atan2(-transit.Swarm.Direction.y, -transit.Swarm.Direction.x);
-                garrison.ShotIn = 0.25f;
+                garrison.ShotIn = 0.05f;
                 side = garrison.Arriving;
             }
             else if (report.Outcome == ArrivalOutcome.BattleJoined && report.Arriving == garrison.ArrivingFaction)
@@ -618,7 +624,7 @@ namespace Squadra
             {
                 while (dots.Count > target)
                 {
-                    int index = Fallen(dots, stationed ? garrison.Arriving : garrison.Stationed, battle, stationed, Random.Range(0, dots.Count));
+                    int index = Fallen(dots, stationed ? garrison.Arriving : garrison.Stationed, battle, stationed);
                     Dot dot = dots[index];
                     if (dot == garrison.Charging) garrison.CancelCharge();
                     Vector2 direction = effects.Bolts.LossDirection(dot.Id, DartFormations.Polar(dot.Angle, incoming));
@@ -642,21 +648,35 @@ namespace Squadra
             }
         }
 
-        // The match only says how many fall. Rather one that a bolt has just struck, or that has an enemy right on it.
-        int Fallen(List<Dot> dots, List<Dot> foes, Battle battle, bool stationed, int otherwise)
+        // The match only says how many fall. Rather one that a bolt has just struck, or that has an enemy right on it,
+        // and never one of those at the back while others fight.
+        int Fallen(List<Dot> dots, List<Dot> foes, Battle battle, bool stationed)
         {
             int struck = effects.Bolts.LastStruck(battle, stationed);
             for (int k = 0; struck == 0 && k < 6 && foes.Count > 0; k++)
             {
-                Dot foe = foes[Mathf.Min(foes.Count - 1, (int)(Next() * foes.Count))];
+                Dot foe = foes[Any(foes)];
                 if (foe.Sortie.Bears && foe.Foe != null && foe.Foe.Id == foe.FoeId) struck = foe.FoeId;
             }
             for (int i = 0; struck != 0 && i < dots.Count; i++)
             {
                 if (dots[i].Id == struck) return i;
             }
-            return otherwise;
+
+            int nearest = Any(dots);
+            float least = float.PositiveInfinity;
+            for (int k = 0; k < 16 && foes.Count > 0; k++)
+            {
+                int index = Any(dots);
+                float apart = (foes[Any(foes)].Position - dots[index].Position).sqrMagnitude;
+                if (apart >= least) continue;
+                least = apart;
+                nearest = index;
+            }
+            return nearest;
         }
+
+        int Any(List<Dot> dots) => Mathf.Min(dots.Count - 1, (int)(Next() * dots.Count));
 
         void BlastSound(Garrison garrison, Vector2 position)
         {
@@ -936,7 +956,7 @@ namespace Squadra
                 Dot dot = dots[i];
                 if (dot.Flying && !HeadHome(dot, dots.Count, world, deltaTime))
                 {
-                    if (separate) contacts.Set(i, DartFormations.PlaceAt(orbit, dot.Position - center, dot.Laid), default, dot.Low);
+                    if (separate) contacts.Set(i, center + DartFormations.PlaceAt(orbit, dot.Position - center, dot.Laid), default, dot.Low);
                     continue;
                 }
                 float previous = dot.Angle;
@@ -996,26 +1016,45 @@ namespace Squadra
             }
         }
 
+        // How far ahead of its place, in radians, one that comes from there begins to swing round.
+        const float NearPlace = 0.4f;
+
         // How hard those too close push a dot, from how far it would have to move to be clear of them.
         static Vector2 Pushed(Vector2 apart) => Vector2.ClampMagnitude(apart * 60f, 5f);
 
-        // Flies a dot that fought on by itself until it goes round with the others, and then has it join its lane.
-        // True once it has.
+        // Flies a dot that fought, or came in against the others, on by itself until it goes round with them, and then
+        // has it join its lane. True once it has.
         bool HeadHome(Dot dot, int count, WorldView world, float deltaTime)
         {
             OrbitLane lane = lanes[dot.Lane];
             float way = lane.Speed < 0f ? -1f : 1f;
+            // Its place goes on round meanwhile.
+            float turn = lane.Turn - lane.Speed * deltaTime;
+            float ahead = dot.Pace.Ahead + Turn(dot.Pace.Ahead, way * (dot.Angle - turn - dot.Home));
+            dot.Pace = new OrbitPace { Joining = true, Ahead = ahead };
+            float clear = world.BodyRadius + 0.8f * style.DartLength;
+            WorldOrbit orbit = world.Orbit;
             if (dot.Sortie.Ready)
             {
-                // Its place went on round meanwhile.
-                dot.Pace = new OrbitPace { Joining = true, Ahead = dot.Pace.Ahead };
-                float turn = lane.Turn - lane.Speed * deltaTime;
-                dot.Pace.Ahead += Turn(dot.Pace.Ahead, way * (dot.Angle - turn - dot.Home));
-                Curve(dot, lane, count, world);
-                return true;
+                // One that would vanish behind the world from in front of it flies on past the edge first.
+                Vector2 at = dot.Position - world.Position;
+                if (dot.Behind || at.sqrMagnitude > clear * clear
+                    || !DartFormations.Behind(orbit, DartFormations.PlaceAt(orbit, at, dot.Laid), 1f))
+                {
+                    Curve(dot, lane, count, world);
+                    return true;
+                }
+                dot.Sortie.Begin(SortiePhase.Home);
             }
-            float clear = world.BodyRadius + 0.8f * style.DartLength;
-            dot.Sortie.ComeHome(dot.Pilot, clear, lane.Radius, way, deltaTime);
+            if (dot.Sortie.Phase == SortiePhase.Pass)
+            {
+                // Seen in front of the world, its lane is nearer to the middle than it flies. Otherwise it is beyond.
+                Vector2 place = DartFormations.Polar(dot.Home + turn, lane.Radius);
+                bool inward = !DartFormations.Behind(orbit, place, 1f)
+                    && DartFormations.Seen(orbit, place, 1f).magnitude < dot.Pilot.Position.Length() - 0.4f;
+                dot.Sortie.PassBy(dot.Pilot, clear + 0.1f + 0.12f * dot.Lane, way, ahead < NearPlace, inward, deltaTime);
+            }
+            else dot.Sortie.ComeHome(dot.Pilot, clear, lane.Radius, way, deltaTime);
             FlyFree(dot, world, clear, deltaTime);
             dot.Shown = Mathf.MoveTowards(dot.Shown, 1f, deltaTime * 7f);
             return false;
@@ -1122,9 +1161,7 @@ namespace Squadra
 
         bool Ready(Garrison garrison, Dot dot)
         {
-            if (garrison.Fought < dot.Eager) return false;
-            if (dot.Sortie.Ready) return true;
-            return dot.Sortie.Phase == SortiePhase.Muster && garrison.Fought > 0.7f;
+            return garrison.Fought >= dot.Eager && dot.Sortie.Ready;
         }
 
         // Whom a dot is to fly at from now on, if it is time for another enemy.
@@ -1132,7 +1169,7 @@ namespace Squadra
         {
             if (Ready(garrison, dot)) return ChooseFoe(dot, foes, center);
             if (dot.Sortie.Phase < SortiePhase.Break) return null;
-            Dot foe = foes[Mathf.Min(foes.Count - 1, (int)(Next() * foes.Count))];
+            Dot foe = foes[Any(foes)];
             return dot.Sortie.Tempts(dot.Pilot, ToPoint(foe.Position - center)) ? foe : null;
         }
 
@@ -1144,7 +1181,7 @@ namespace Squadra
             Vector2 forward = DartFormations.Polar(dot.Heading, 1f);
             for (int k = Mathf.Min(foes.Count, 7); k > 0; k--)
             {
-                Dot foe = foes[Mathf.Min(foes.Count - 1, (int)(Next() * foes.Count))];
+                Dot foe = foes[Any(foes)];
                 Vector2 way = foe.Position - dot.Position;
                 float distance = way.magnitude;
                 float cost = Mathf.Abs(distance - 1.3f) + Vector2.Distance(foe.Position - center, ToVector(dot.Sortie.Post))
@@ -1157,7 +1194,7 @@ namespace Squadra
             return best;
         }
 
-        // The battle's own chance, which leaves the draws for casualties and sounds alone.
+        // The battle's own chance, which leaves the draws for sounds alone.
         float Next()
         {
             chance ^= chance << 13;
@@ -1169,51 +1206,51 @@ namespace Squadra
         uint chance = 2463534242;
 
         // Gives everyone on a side a post to fight from. Defenders share out places in front of their world, and
-        // set out so that they get there one after another. Whoever comes in fights from where it came.
+        // set out so that they come through there, one after another, about when the enemy does. Whoever comes in
+        // shares out the places opposite.
         void Post(Garrison garrison, List<Dot> dots, WorldView world, bool stationed, bool fighting)
         {
-            WorldOrbit orbit = world.Orbit;
+            int others = 0;
+            Vector2 middle = default;
             for (int i = 0; i < dots.Count; i++)
             {
                 Dot dot = dots[i];
                 if (!dot.Flying || dot.Lane >= 0) TakeOff(dot, world);
                 if (fighting && dot.Sortie.Phase == SortiePhase.Circle) dot.Sortie.Begin(SortiePhase.Circle);
+                if (fighting && dot.Posted) continue;
                 Vector2 seen = dot.Position - world.Position;
-                ranks.Start(i, Mathf.Atan2(seen.y, seen.x), seen.magnitude, dot.Low);
-                if (stationed && !(fighting && dot.Posted))
-                {
-                    DartFormations.FormationPlace(world, i, dots.Count, garrison.Defenders, garrison.FrontAngle, true, style,
-                        out float angle, out float radius, out bool low);
-                    ranks.Target(i, angle, radius, low);
-                }
+                middle += seen;
+                ranks.Start(others++, Mathf.Atan2(seen.y, seen.x), seen.magnitude, dot.Low);
             }
-            if (stationed && !fighting) ranks.Assign(dots.Count);
+            float axis = stationed ? garrison.FrontAngle : Mathf.Atan2(middle.y, middle.x);
+            for (int i = 0; i < others; i++)
+            {
+                DartFormations.FormationPlace(world, i, others, garrison.Defenders, axis, stationed, style,
+                    out float angle, out float radius, out bool low);
+                ranks.Target(i, angle, radius, low);
+            }
+            ranks.Assign(others);
+            int next = 0;
             for (int i = 0; i < dots.Count; i++)
             {
                 Dot dot = dots[i];
                 if (fighting && dot.Posted) continue;
-                Vector2 post;
-                if (stationed)
-                {
-                    DartFormations.FormationPlace(world, ranks.Slot(i), dots.Count, garrison.Defenders, garrison.FrontAngle,
-                        true, style, out float angle, out float radius, out dot.Low);
-                    post = DartFormations.Polar(angle, radius);
-                }
-                else
-                {
-                    post = dot.Position - world.Position;
-                    post += post.normalized * 0.3f;
-                }
+                DartFormations.FormationPlace(world, ranks.Slot(next++), others, garrison.Defenders, axis, stationed, style,
+                    out float angle, out float radius, out bool low);
+                if (stationed) dot.Low = low;
+                Vector2 post = DartFormations.Polar(angle, radius);
                 dot.Sortie.Post = ToPoint(post);
+                dot.Sortie.Due = fighting ? 0f : garrison.ApproachIn;
                 dot.Posted = true;
-                dot.Eager = 0.8f * Next();
+                dot.Eager = 0.25f * Next();
                 dot.Sortie.Nerve = 0.45f + 0.3f * Next();
                 if (fighting || dot.Sortie.Phase != SortiePhase.Circle || dot.Sortie.Time != 0f) continue;
                 // One with time to spare flies on in its orbit for a while.
                 Vector2 from = dot.Position - world.Position;
                 float way = Mathf.Abs(Turn(Mathf.Atan2(from.y, from.x), Mathf.Atan2(post.y, post.x))) * post.magnitude;
-                float spare = garrison.ApproachIn - way / DartSortie.MusterSpeed - 0.7f;
-                dot.Sortie.Begin(SortiePhase.Circle, Mathf.Max(0f, spare) * (0.1f + 0.8f * Next()));
+                way += Mathf.Max(0f, post.magnitude - from.magnitude);
+                float spare = garrison.ApproachIn - way / DartSortie.MusterSpeed - 0.75f + 0.6f * Next();
+                dot.Sortie.Begin(SortiePhase.Circle, Mathf.Max(0f, spare));
             }
             if (fighting) FormWings(dots);
         }
@@ -1333,6 +1370,7 @@ namespace Squadra
             const int Displaced = DartFormations.MostLanes;
             Vector2 entry = default;
             bool fought = false;
+            bool lands = false;
             for (int i = 0; i < count; i++)
             {
                 Dot dot = dots[i];
@@ -1340,6 +1378,7 @@ namespace Squadra
                 {
                     if (!dot.Fresh) entry += DartFormations.Polar(dot.Angle, 1f);
                     fought |= dot.Flying && dot.Sortie.Phase != SortiePhase.Circle;
+                    lands |= !dot.Flying && !dot.Fresh;
                     continue;
                 }
                 if (relaid || room[dot.Lane] == 0) dot.Lane = Displaced;
@@ -1357,7 +1396,7 @@ namespace Squadra
             float beyond = world.Orbit.Lean + 0.5f * Mathf.PI;
             float entered = Mathf.Atan2(entry.y, entry.x);
             // Whoever fought flies on a while before it joins, and passes the places near it.
-            float wait = fought ? -30f : 60f;
+            float wait = fought ? -30f : lands ? FurthestBack : 60f;
             for (int l = 0; l < used; l++)
             {
                 OrbitLane lane = lanes[l];
@@ -1368,7 +1407,10 @@ namespace Squadra
                 ring.Clear();
                 for (int i = 0; i < count; i++)
                 {
-                    if (dots[i].Lane == l) ring.Keep(i, dots[i].Angle - turn - lane.Spread * dots[i].Along);
+                    if (dots[i].Lane != l) continue;
+                    // One that comes in the other way round is still far from its place.
+                    bool passes = dots[i].Flying && dots[i].Sortie.Phase == SortiePhase.Pass;
+                    ring.Keep(i, (passes ? dots[i].Home : dots[i].Angle - turn) - lane.Spread * dots[i].Along);
                 }
                 while (ring.Count < lane.Count) ring.Open(rather - turn);
                 ring.Space();
@@ -1376,7 +1418,7 @@ namespace Squadra
                 {
                     if (ring.Dart(p) != OrbitRing.Nobody) Rehome(dots[ring.Dart(p)], lane, turn, ring.Home(p));
                 }
-                Admit(dots, l, turn, entered, wait, world);
+                Admit(dots, l, turn, entered, wait, lands && !fought, world);
             }
         }
 
@@ -1410,8 +1452,9 @@ namespace Squadra
             return nearest;
         }
 
-        // Fills the places just opened in a lane. The foremost of the Darts coming in goes the furthest round.
-        void Admit(List<Dot> dots, int number, float turn, float entered, float wait, WorldView world)
+        // Fills the places just opened in a lane. The foremost of the Darts coming in goes the furthest round. A fleet
+        // that lands does so both ways, so that it closes round its world from either side.
+        void Admit(List<Dot> dots, int number, float turn, float entered, float wait, bool parts, WorldView world)
         {
             OrbitLane lane = lanes[number];
             float way = lane.Speed < 0f ? -1f : 1f;
@@ -1419,15 +1462,19 @@ namespace Squadra
             {
                 int place = -1;
                 float furthest = float.NegativeInfinity;
+                float round = 0f;
                 for (int p = 0; p < ring.Count; p++)
                 {
                     if (ring.Dart(p) != OrbitRing.Nobody) continue;
                     float ahead = RoundFrom(entered, ring.Home(p) + turn, way, wait);
-                    if (ahead <= furthest) continue;
-                    furthest = ahead;
+                    if (Mathf.Abs(ahead) <= furthest) continue;
+                    furthest = Mathf.Abs(ahead);
+                    round = ahead;
                     place = p;
                 }
                 if (place < 0) return;
+                bool against = parts && round < Parting * Mathf.Deg2Rad;
+                float side = against ? -way : way;
 
                 Dot taker = null;
                 float lead = float.NegativeInfinity;
@@ -1437,13 +1484,15 @@ namespace Squadra
                     if (dot.Lane >= 0) continue;
                     // Those that only appear take what is left. Those further out get there later.
                     float at = dot.Fresh ? -10f
-                        : way * Turn(entered, dot.Angle) - Mathf.Max(0f, dot.Radius - lane.Radius) / lane.Radius;
+                        : side * Turn(entered, dot.Angle) - Mathf.Max(0f, dot.Radius - lane.Radius) / lane.Radius;
                     if (at <= lead) continue;
                     lead = at;
                     taker = dot;
                 }
 
                 ring.Give(place, 0);
+                against &= !taker.Fresh && !taker.Flying;
+                if (against) TakeOff(taker, world);
                 taker.Lane = number;
                 taker.Home = ring.Home(place) + lane.Spread * taker.Along;
                 if (taker.Fresh)
@@ -1460,6 +1509,12 @@ namespace Squadra
                     Joining = true,
                     Ahead = way * Turn(entered, taker.Angle) - RoundFrom(entered, taker.Home + turn, way, wait)
                 };
+                if (against)
+                {
+                    taker.Low = lane.Low;
+                    taker.Sortie.Begin(SortiePhase.Pass);
+                    continue;
+                }
                 taker.Angle = taker.Home + turn + way * taker.Pace.Ahead;
                 // One that fights is too fast, and flies the wrong way, to curve in right away.
                 if (!taker.Flying || taker.Sortie.Phase == SortiePhase.Circle) Curve(taker, lane, dots.Count, world);

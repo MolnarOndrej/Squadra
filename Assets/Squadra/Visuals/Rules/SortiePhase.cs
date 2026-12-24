@@ -6,7 +6,7 @@ namespace Squadra.Visuals
         /// <summary>It still circles its world, waiting for its turn to leave.</summary>
         Circle,
 
-        /// <summary>It flies to its post and faces the enemy there.</summary>
+        /// <summary>It flies to its post, to be there when the fight begins, and on toward the enemy.</summary>
         Muster,
 
         /// <summary>It flies at an enemy with its guns on it.</summary>
@@ -19,6 +19,12 @@ namespace Squadra.Visuals
         Regroup,
 
         /// <summary>The fight is over. It turns the way the orbit goes round and slows down to join it.</summary>
-        Home
+        Home,
+
+        /// <summary>
+        /// It has come to stay, and flies round the world against the way of the orbit until it is near its place
+        /// there. Then it swings round and joins it.
+        /// </summary>
+        Pass
     }
 }

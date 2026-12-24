@@ -6,8 +6,8 @@ using Squadra.Visuals;
 namespace Squadra.Tests
 {
     /// <summary>
-    /// Exercises how a Dart fights: it gets to its post round its world, flies at an enemy with its guns on it, breaks
-    /// away before they meet, comes back, and turns onto its orbit when it is over.
+    /// Exercises how a Dart fights: it comes through its post as the fight begins, flies at an enemy with its guns
+    /// on it, breaks away before they meet, comes back, and turns onto its orbit when it is over or when it lands.
     /// </summary>
     public class DartSortieTests
     {
@@ -35,26 +35,57 @@ namespace Squadra.Tests
             pilot.Fly(sortie.Wanted, sortie.Face, Vector2.Zero, Step);
         }
 
-        [TestCase(0f)]
-        [TestCase(1.2f)]
-        [TestCase(2.4f)]
-        [TestCase(3.1f)]
-        [TestCase(4.4f)]
-        [TestCase(5.8f)]
-        public void It_flies_round_its_world_to_its_post_and_faces_the_enemy(float angle)
+        [TestCase(0.6f, 1.6f)]
+        [TestCase(1.2f, 1.6f)]
+        [TestCase(2.4f, 2.4f)]
+        [TestCase(3.1f, 2.4f)]
+        [TestCase(4.4f, 2f)]
+        [TestCase(5.8f, 1.6f)]
+        public void It_flies_round_its_world_and_comes_through_its_post_as_the_fight_begins(float angle, float due)
         {
             DartPilot pilot = At(Polar(angle, 1.5f), Polar(angle - 0.5f * MathF.PI, 0.5f));
             DartSortie sortie = Going(SortiePhase.Muster);
-            for (int i = 0; i < 240; i++)
+            sortie.Due = due;
+            int steps = 0;
+            for (; steps < 240 && Vector2.Distance(pilot.Position, Post) > 0.35f; steps++)
             {
                 Fly(ref pilot, ref sortie);
                 // It cuts the corner at most.
-                Assert.That(pilot.Position.Length(), Is.GreaterThan(0.75f * Clear), $"over the world after {i} steps");
+                Assert.That(pilot.Position.Length(), Is.GreaterThan(0.75f * Clear), $"over the world after {steps} steps");
             }
-            Assert.That(Vector2.Distance(pilot.Position, Post), Is.LessThan(0.05f));
-            Assert.That(pilot.Velocity.Length(), Is.LessThan(0.1f));
-            Assert.That(Vector2.Dot(pilot.Nose, Front), Is.GreaterThan(0.99f));
+            Assert.That(steps * Step, Is.InRange(0.3f, due + 0.5f));
             Assert.That(sortie.Ready, Is.True);
+            for (int i = 0; i < 20; i++) Fly(ref pilot, ref sortie);
+            Assert.That(pilot.Velocity.Length(), Is.GreaterThan(0.9f), "it stops at its post");
+            Assert.That(Vector2.Dot(pilot.Nose, Front), Is.GreaterThan(0.7f), "it does not face the enemy");
+        }
+
+        [Test]
+        public void One_with_time_to_spare_flies_slower_than_one_that_is_late()
+        {
+            float Flown(float due)
+            {
+                DartPilot pilot = At(new Vector2(-0.2f, 1.6f), new Vector2(0.8f, 0f));
+                DartSortie sortie = Going(SortiePhase.Muster);
+                sortie.Due = due;
+                for (int i = 0; i < 45; i++) Fly(ref pilot, ref sortie);
+                return pilot.Velocity.Length();
+            }
+
+            Assert.That(Flown(0f), Is.GreaterThan(Flown(3f) + 0.4f));
+        }
+
+        [Test]
+        public void Without_an_enemy_it_keeps_moving_in_front_of_its_world()
+        {
+            DartPilot pilot = At(new Vector2(1.45f, 0.1f), new Vector2(1f, 0f));
+            DartSortie sortie = Going(SortiePhase.Muster);
+            for (int i = 0; i < 600; i++)
+            {
+                Fly(ref pilot, ref sortie);
+                Assert.That(Vector2.Distance(pilot.Position, Post), Is.LessThan(1.6f), $"it is gone after {i} steps");
+                if (i > 20) Assert.That(pilot.Velocity.Length(), Is.GreaterThan(0.35f), $"it stands still after {i} steps");
+            }
         }
 
         [Test]
@@ -219,6 +250,39 @@ namespace Squadra.Tests
             Assert.That(pilot.Velocity.Length(), Is.LessThan(1.1f));
             Assert.That((pilot.Position.X * pilot.Velocity.Y - pilot.Position.Y * pilot.Velocity.X) * way, Is.GreaterThan(0f),
                 "it goes round the wrong way");
+        }
+
+        [Test]
+        public void One_that_lands_against_the_orbit_passes_the_others_and_swings_round_at_its_place([Values(1f, -1f)] float way,
+            [Values] bool inward, [Values(0f, 2f, 4f)] float start)
+        {
+            const float Radius = 1.4f;
+            DartPilot pilot = At(Polar(start, 1.7f), Polar(start - way * 0.5f * MathF.PI, 1.3f));
+            DartSortie sortie = Going(SortiePhase.Pass);
+            float Way(in DartPilot me) => (me.Position.X * me.Velocity.Y - me.Position.Y * me.Velocity.X) * way;
+            for (int i = 0; i < 90; i++)
+            {
+                sortie.PassBy(pilot, Radius, way, false, inward, Step);
+                pilot.Fly(sortie.Wanted, sortie.Face, Vector2.Zero, Step);
+                Assert.That(Way(pilot), Is.LessThan(0f), "it goes round with the others");
+                Assert.That(pilot.Position.Length(), Is.GreaterThan(Clear));
+                Assert.That(sortie.Ready, Is.False);
+            }
+            Assert.That(pilot.Position.Length(), Is.EqualTo(Radius).Within(0.15f));
+
+            Vector2 from = pilot.Position;
+            int steps = 0;
+            for (; steps < 180 && !sortie.Ready; steps++)
+            {
+                // Where its place is seen changes meanwhile. It swings on the way it began.
+                sortie.PassBy(pilot, Radius, way, true, steps < 5 ? inward : !inward, Step);
+                pilot.Fly(sortie.Wanted, sortie.Face, Vector2.Zero, Step);
+            }
+            Assert.That(sortie.Ready, Is.True);
+            Assert.That(steps * Step, Is.LessThan(2f));
+            Assert.That(Way(pilot), Is.GreaterThan(0f), "it goes round the wrong way");
+            Assert.That(pilot.Position.Length() < from.Length(), Is.EqualTo(inward), "it swings to the wrong side");
+            Assert.That(pilot.Velocity.Length(), Is.GreaterThan(0.6f), "it turns on the spot");
         }
 
         [TestCase(-3f, 0.1f, 3f, 0.1f)]

@@ -17,6 +17,9 @@ namespace Squadra.Visuals
         const float RegroupSpeed = 1.9f;
         const float CatchUpSpeed = 2.7f;
         const float HomeSpeed = 0.85f;
+        const float SlowestMuster = 1.1f;
+        const float PastPost = 1.3f;
+        const float PassSpeed = 1.45f;
 
         // How far away an enemy may be to fire at it, and how far off the nose.
         const float Range = 2.6f;
@@ -24,6 +27,10 @@ namespace Squadra.Visuals
 
         // How far from its post it strays, so that a battle stays where the fleets met.
         const float Leash = 1.5f;
+
+        // How hard it swings round to join those it has passed.
+        const float TightSwing = 0.42f;
+        const float WideSwing = 0.6f;
 
         // Bolts take a while to get there. Guns are held ahead of an enemy that crosses.
         const float BoltSpeed = 5.5f;
@@ -39,6 +46,9 @@ namespace Squadra.Visuals
 
         /// <summary>The side it passes an enemy on and breaks away to, -1 or 1.</summary>
         public float Side;
+
+        /// <summary>In how many seconds the fight begins. Nobody gets to a post long before.</summary>
+        public float Due;
 
         public SortiePhase Phase { get; private set; }
 
@@ -65,12 +75,16 @@ namespace Squadra.Visuals
         /// <summary>True when it needs an enemy to fly at.</summary>
         public readonly bool Ready => Phase == SortiePhase.Strike ? false : Phase != SortiePhase.Circle && Time >= 0f && ready;
         bool ready;
+        bool through;
+        float swing;
 
         public void Begin(SortiePhase phase, float wait = 0f)
         {
             Phase = phase;
             Time = -wait;
             ready = false;
+            through = false;
+            swing = 0f;
         }
 
         /// <param name="clear">How far from the world it keeps.</param>
@@ -80,6 +94,7 @@ namespace Squadra.Visuals
             float seconds)
         {
             Time += seconds;
+            Due = MathF.Max(0f, Due - seconds);
             Face = default;
             Bears = false;
             Vector2 lead = foe + foeVelocity * (Vector2.Distance(foe, me.Position) / BoltSpeed) - me.Position;
@@ -100,13 +115,20 @@ namespace Squadra.Visuals
                     {
                         Vector2 way = Post - me.Position;
                         float left = way.Length();
+                        // Nobody waits at a post. A fight between fleets that stand still first looks arranged.
+                        through |= left < 0.35f;
+                        ready = through || left < 1.2f;
+                        if (through)
+                        {
+                            Wanted = front * PastPost;
+                            if (Vector2.Dot(way, front) < -0.7f) Begin(SortiePhase.Regroup);
+                            break;
+                        }
                         // Straight on for one that starts out over its world, or beyond it: it is out from there soonest.
                         Vector2 course = me.Position.Length() < clear && left > 1e-3f ? way / left : Around(me.Position, Post, clear, me.Velocity);
                         // One that faces the other way turns nearly on the spot, or its turn would take it over its world.
                         float turned = Math.Clamp(0.6f + 0.6f * Vector2.Dot(course, me.Nose), 0.3f, 1f);
-                        Wanted = course * (turned * MathF.Min(MusterSpeed, MathF.Min(3.4f * left, MathF.Sqrt(5f * left))));
-                        if (left < 0.6f) Face = hasFoe ? lead : front;
-                        ready = left < 0.9f;
+                        Wanted = course * (turned * Math.Clamp(left / MathF.Max(Due, 0.1f), SlowestMuster, MusterSpeed));
                         break;
                     }
                 case SortiePhase.Strike:
@@ -153,15 +175,45 @@ namespace Squadra.Visuals
             Time += seconds;
             Face = default;
             Bears = false;
-            float away = MathF.Max(me.Position.Length(), 1e-3f);
-            Vector2 outward = me.Position / away;
-            Vector2 along = new Vector2(-outward.Y, outward.X) * way;
+            float away = me.Position.Length();
             float speed = me.Velocity.Length();
             // At first it only flies on, so that a fleet does not turn round as one.
             Vector2 course = Time < 0f ? Around(me.Position, me.Position + me.Nose, clear, me.Velocity)
-                : Vector2.Normalize(along + outward * Math.Clamp(1.6f * (radius - away), -2.5f, 0.9f));
+                : Along(me.Position, radius, way);
             Wanted = course * (Time < 0f ? MathF.Min(speed, RegroupSpeed) : HomeSpeed + Math.Clamp(away - radius - 0.5f, 0f, 1f));
             ready = away > clear && speed < 1.2f * HomeSpeed && Vector2.Dot(me.Velocity, course) > 0.9f * speed && MathF.Abs(me.Turn) < 1.5f;
+        }
+
+        /// <summary>
+        /// Has it fly round the world against the way of the orbit. Near its place it swings round, and it is
+        /// <see cref="Ready"/> to join the others once it flies their way.
+        /// </summary>
+        /// <param name="radius">How far from the world it flies.</param>
+        /// <param name="way">The way the orbit goes round: 1 counter-clockwise, -1 clockwise.</param>
+        /// <param name="near">True once its place is near.</param>
+        /// <param name="inward">Which way it swings: toward the world, where the orbit is seen in front of it, or away.</param>
+        public void PassBy(in DartPilot me, float radius, float way, bool near, bool inward, float seconds)
+        {
+            Time += seconds;
+            Face = default;
+            Bears = false;
+            Wanted = Along(me.Position, radius, -way) * PassSpeed;
+            if (!near) return;
+            Vector2 nose = me.Nose;
+            Vector2 left = new Vector2(-nose.Y, nose.X);
+            Vector2 flow = new Vector2(-me.Position.Y, me.Position.X) * (way / MathF.Max(me.Position.Length(), 1e-3f));
+            ready = Vector2.Dot(nose, flow) > 0.4f;
+            // Against a clockwise orbit it has the world on its left. Once it swings it does not change its mind.
+            if (swing == 0f) swing = inward ? -way * TightSwing : way * WideSwing;
+            Wanted = Vector2.Normalize(nose + left * swing) * PassSpeed;
+        }
+
+        // The way to go round the world at a distance from it, and to get there first.
+        static Vector2 Along(Vector2 from, float radius, float way)
+        {
+            float away = MathF.Max(from.Length(), 1e-3f);
+            Vector2 outward = from / away;
+            return Vector2.Normalize(new Vector2(-outward.Y, outward.X) * way + outward * Math.Clamp(1.6f * (radius - away), -2.5f, 0.9f));
         }
 
         /// <summary>Has it keep a place beside another Dart, which leads, instead of deciding for itself.</summary>
