@@ -145,6 +145,7 @@ namespace Squadra
             public int AttackingDarts;    // and how many Darts
             public Battle Battle;         // the last one here
             public BattleHulls Hulls;     // how many dots each side keeps during a battle
+            public bool Recounts;         // other limits hold for that from now on
             public int Stands;            // how many dots there were in the last frame, and in the force that arrived
             public int Attacks;
             public int CalledFor;         // how many dots the Darts called for then
@@ -387,6 +388,12 @@ namespace Squadra
                 {
                     foreach (Garrison garrison in garrisons) garrison.Rerank = true;
                 }
+            }
+            // A battle shows as many as it began with, until they are counted anew.
+            if (display != null && garrisons != null
+                && (next.MostStationedDots != display.MostStationedDots || next.OneDotPerDartUpTo != display.OneDotPerDartUpTo))
+            {
+                foreach (Garrison garrison in garrisons) garrison.Recounts = true;
             }
             display = next;
             if (match != null) ReserveBodies();
@@ -990,11 +997,12 @@ namespace Squadra
             bool recount = !fighting;
             if (fighting)
             {
-                recount = !garrison.Hulls.Holds(battle.StationedDarts, battle.ArrivingDarts);
+                recount = garrison.Recounts || !garrison.Hulls.Holds(battle.StationedDarts, battle.ArrivingDarts);
                 if (recount) Reckon(garrison, battle.StationedDarts, battle.ArrivingDarts, false);
                 stationedDots = garrison.Hulls.Stationed(battle.StationedDarts);
                 arrivingDots = garrison.Hulls.Arriving(battle.ArrivingDarts);
             }
+            garrison.Recounts = false;
             garrison.Defenders = stationedDots;
             if (recount)
             {
