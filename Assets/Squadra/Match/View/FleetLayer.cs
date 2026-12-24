@@ -54,8 +54,8 @@ namespace Squadra
         // How long Darts on their way into an orbit keep clear of each other.
         const float JoiningSeconds = 3f;
 
-        // Hulls that are too many go beyond their world, where nobody sees it, this far apart. Those who still have not after
-        // so long fade out.
+        // Hulls that are too many go beyond their world, where nobody sees it, this far apart. Where none gets there for so
+        // long, as on a steep orbit, they fade out.
         const float ThinsEvery = 0.3f;
         const float ThinsWithin = 12f;
 
@@ -149,7 +149,7 @@ namespace Squadra
             public int Stands;            // how many dots there were in the last frame, and in the force that arrived
             public int Attacks;
             public int CalledFor;         // how many dots the Darts called for then
-            public float Surplus;         // for how long there have been more than that
+            public float Surplus;         // for how long there have been more than that and none has gone
             public float ThinsIn;
             public float LaidOutFor;      // the front angle the flights fight at
             public bool LaidOut;
@@ -1049,21 +1049,22 @@ namespace Squadra
         }
 
         // Has those who are more than their Darts call for, as after two fleets have come together, go one at a time beyond
-        // their world, where nobody sees it.
+        // their world: at once behind a globe, where nobody sees it, and fading out behind an asteroid, which hides less.
         void Thin(Garrison garrison, int target, Color color, WorldView world, float deltaTime)
         {
             List<Dot> dots = garrison.Stationed;
             garrison.Surplus = dots.Count > target ? garrison.Surplus + deltaTime : 0f;
             garrison.ThinsIn = Mathf.Max(0f, garrison.ThinsIn - deltaTime);
             if (dots.Count <= target) return;
-            if (world.GlobeRadius <= 0f || garrison.Surplus > ThinsWithin)
+            if (garrison.Surplus > ThinsWithin)
             {
                 Retire(garrison, dots, target, color);
                 return;
             }
             if (garrison.ThinsIn > 0f) return;
             int hidden = -1;
-            float least = world.GlobeRadius - 0.6f * style.DartLength;
+            bool globe = world.GlobeRadius > 0f;
+            float least = globe ? world.GlobeRadius - 0.6f * style.DartLength : world.BodyRadius;
             for (int i = 0; i < dots.Count; i++)
             {
                 Dot dot = dots[i];
@@ -1073,9 +1074,14 @@ namespace Squadra
                 hidden = i;
             }
             if (hidden < 0) return;
-            Return(dots[hidden]);
-            dots.RemoveAt(hidden);
+            if (globe)
+            {
+                Return(dots[hidden]);
+                dots.RemoveAt(hidden);
+            }
+            else Fade(garrison, dots, hidden, color.linear, 0f);
             garrison.ThinsIn = ThinsEvery;
+            garrison.Surplus = 0f;
         }
 
         // Brings a side to the number of dots its Darts call for. New dots appear in their places one
@@ -1111,17 +1117,20 @@ namespace Squadra
         void Retire(Garrison garrison, List<Dot> dots, int target, Color color)
         {
             Color tint = color.linear;
-            for (int faded = 0; dots.Count > target; faded++)
-            {
-                Dot dot = dots[dots.Count - 1];
-                dots.RemoveAt(dots.Count - 1);
-                dot.Guns.Cancel();
-                dot.Tint = tint;
-                dot.Flown.Leave();
-                dot.Thrust = default;
-                dot.Shown = Mathf.Min(dot.Shown, 1f) + 0.03f * faded;
-                garrison.Leaving.Add(dot);
-            }
+            for (int faded = 0; dots.Count > target; faded++) Fade(garrison, dots, dots.Count - 1, tint, 0.03f * faded);
+        }
+
+        // Has one fade out where it is, a moment later than now.
+        static void Fade(Garrison garrison, List<Dot> dots, int index, Color tint, float later)
+        {
+            Dot dot = dots[index];
+            dots.RemoveAt(index);
+            dot.Guns.Cancel();
+            dot.Tint = tint;
+            dot.Flown.Leave();
+            dot.Thrust = default;
+            dot.Shown = Mathf.Min(dot.Shown, 1f) + later;
+            garrison.Leaving.Add(dot);
         }
 
         void Drop(List<Dot> dots, int target)
