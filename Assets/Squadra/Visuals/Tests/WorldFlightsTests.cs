@@ -15,7 +15,11 @@ namespace Squadra.Tests
 
         static FlightSpace Room(float tilt = 0.4f, float roll = 0.19f, float body = Body) => new FlightSpace
         {
-            Orbit = new WorldOrbit(tilt, roll), Ring = body + 0.6f, Clear = body + 0.19f, Way = -1f, Pace = 0.5f
+            Orbit = new WorldOrbit(tilt, roll),
+            Ring = body + 0.6f,
+            Clear = body + 0.19f,
+            Way = -1f,
+            Pace = 0.5f
         };
 
         sealed class Scene
@@ -60,7 +64,9 @@ namespace Squadra.Tests
 
             FlownDart Dart(Vector2 at, Vector2 velocity, bool beyond) => new FlownDart
             {
-                Id = ++next, Here = true, Beyond = beyond,
+                Id = ++next,
+                Here = true,
+                Beyond = beyond,
                 Pilot = new DartPilot { Position = at, Velocity = velocity, Heading = MathF.Atan2(velocity.Y, velocity.X) }
             };
 

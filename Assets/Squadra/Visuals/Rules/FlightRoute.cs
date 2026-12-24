@@ -58,8 +58,10 @@ namespace Squadra.Visuals
         /// <summary>Flies straight on from a place.</summary>
         public static FlightRoute Straight(Vector2 start, float heading) => new FlightRoute
         {
-            course = new FlightCourse(start, heading), turns = float.PositiveInfinity,
-            shows = float.NegativeInfinity, hides = float.PositiveInfinity
+            course = new FlightCourse(start, heading),
+            turns = float.PositiveInfinity,
+            shows = float.NegativeInfinity,
+            hides = float.PositiveInfinity
         };
 
         /// <summary>Circles the world from an angle in the plane of the orbit on.</summary>
@@ -200,7 +202,8 @@ namespace Squadra.Visuals
             else second.At(distance - turns, out position, out direction);
             return new FlightPoint
             {
-                Position = position, Side = new Vector2(-MathF.Sin(direction), MathF.Cos(direction)),
+                Position = position,
+                Side = new Vector2(-MathF.Sin(direction), MathF.Cos(direction)),
                 Beyond = distance < shows || distance >= hides
             };
         }

@@ -145,8 +145,11 @@ namespace Squadra.Visuals
                         if (cost >= best.Cost) continue;
                         var plan = new FlightPlan
                         {
-                            Route = route.ToOval(along, leaves, course, oval, flight.Defends, entry), Task = FlightTask.Joins,
-                            Oval = number, Middle = middle, Due = middle + runs
+                            Route = route.ToOval(along, leaves, course, oval, flight.Defends, entry),
+                            Task = FlightTask.Joins,
+                            Oval = number,
+                            Middle = middle,
+                            Due = middle + runs
                         };
                         plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                         if (plan.Cost < best.Cost) best = plan;
@@ -190,7 +193,11 @@ namespace Squadra.Visuals
                     var plan = new FlightPlan
                     {
                         Route = flight.Plan.Route.ToOrbit(flight.Along, 0f, past, space.Orbit, space.Ring, space.Way, angle).Then(back),
-                        Task = FlightTask.Home, Entry = angle, Due = now + takes, Cruise = speed, Stops = SlowsPast
+                        Task = FlightTask.Home,
+                        Entry = angle,
+                        Due = now + takes,
+                        Cruise = speed,
+                        Stops = SlowsPast
                     };
                     plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                     if (plan.Cost < best.Cost) best = plan;
@@ -254,8 +261,12 @@ namespace Squadra.Visuals
                         if (cost >= best.Cost) continue;
                         var plan = new FlightPlan
                         {
-                            Route = route.ToOrbit(along, leaves, course, space.Orbit, space.Ring, space.Way, angle), Task = FlightTask.Home,
-                            Entry = angle, Due = now + takes, Cruise = speed, Stops = SlowsPast
+                            Route = route.ToOrbit(along, leaves, course, space.Orbit, space.Ring, space.Way, angle),
+                            Task = FlightTask.Home,
+                            Entry = angle,
+                            Due = now + takes,
+                            Cruise = speed,
+                            Stops = SlowsPast
                         };
                         plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                         if (plan.Cost < best.Cost) best = plan;

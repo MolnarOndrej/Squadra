@@ -301,8 +301,11 @@ namespace Squadra.Visuals
                 float at = flight.Plan.Route.AngleAt(flight.Along);
                 plan = new FlightPlan
                 {
-                    Route = FlightRoute.Round(space.Orbit, space.Ring, space.Way, at), Task = FlightTask.Home,
-                    Entry = at, Due = Clock, Cruise = speed
+                    Route = FlightRoute.Round(space.Orbit, space.Ring, space.Way, at),
+                    Task = FlightTask.Home,
+                    Entry = at,
+                    Due = Clock,
+                    Cruise = speed
                 };
                 flight.Take(plan, 0.6f, space.Clear);
                 return;
