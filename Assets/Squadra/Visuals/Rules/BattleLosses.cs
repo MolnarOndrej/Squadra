@@ -63,9 +63,11 @@ namespace Squadra.Visuals
         static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f, -0.36f, 0.36f, -0.45f, -0.54f, -0.63f, -0.72f };
         const float PerSecondOff = 1.5f;
 
-        // How often it is tried to find somebody who can be shot down. A side of more than this many asks less often: it
-        // takes longer to look through, and has others to lose.
+        // How often it is tried to find somebody who can be shot down.
         const float AsksEvery = 0.045f;
+
+        // A side of more than this many looks at a part of its flights only each time, one part after another. It has
+        // enough of them to lose, and to look at everyone takes too long.
         const int Many = 64;
 
         struct Mark
@@ -82,6 +84,7 @@ namespace Squadra.Visuals
         readonly WorldFlights flights;
         readonly List<Mark> defending = new List<Mark>();
         readonly List<Mark> attacking = new List<Mark>();
+        int parts = 1, part;
 
         internal BattleLosses(WorldFlights flights) => this.flights = flights;
 
@@ -110,7 +113,7 @@ namespace Squadra.Visuals
             if (marks.Count > count) marks.RemoveRange(count, marks.Count - count);
             // Where nobody could be found for one, nobody can for another that leaves no more time.
             float from = float.PositiveInfinity, to = float.NegativeInfinity;
-            float every = AsksEvery * MathF.Max(1f, flights.Darts(defends) / (float)Many);
+            parts = 1 + (flights.Darts(defends) - 1) / Many;
             for (int i = 0; i < count; i++)
             {
                 if (i == marks.Count) marks.Add(new Mark { Due = i < owed ? flights.Clock : flights.Clock + falls[i - owed] });
@@ -124,9 +127,9 @@ namespace Squadra.Visuals
                     marks[i] = mark;
                     if (flights.Clock >= mark.Asks)
                     {
-                        mark.Asks = flights.Clock + every;
+                        mark.Asks = flights.Clock + AsksEvery;
                         float earliest = MathF.Max(flights.Clock, due - MaySoon(mark)), latest = MathF.Min(flights.Clock + Settles, due + Late);
-                        if (earliest < from || latest > to) Choose(defends, ref mark);
+                        if (parts > 1 || earliest < from || latest > to) Choose(defends, ref mark);
                         if (mark.Target == null)
                         {
                             from = MathF.Min(from, earliest);
@@ -291,6 +294,7 @@ namespace Squadra.Visuals
         // later than that.
         void Choose(bool defends, ref Mark mark)
         {
+            part++;
             float least = float.PositiveInfinity;
             foreach (float off in Off)
             {
@@ -309,8 +313,9 @@ namespace Squadra.Visuals
             List<DartFlight> side = flights.Side(defends);
             for (int size = 1; size <= FlightSeats.Most; size++)
             {
-                foreach (DartFlight flight in side)
+                for (int i = part % parts; i < side.Count; i += parts)
                 {
+                    DartFlight flight = side[i];
                     if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
                     float cost = against + Against(flight);
                     if (cost >= least) continue;
