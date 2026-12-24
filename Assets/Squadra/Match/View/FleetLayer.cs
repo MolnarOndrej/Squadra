@@ -56,10 +56,6 @@ namespace Squadra
 
         const float MostBank = 32f;
 
-        // How far a gun reaches, and how far off its nose an enemy may be, as the cosine of the angle.
-        const float GunRange = 2.4f;
-        const float Aimed = 0.975f;
-
         /// <summary>One Dart drawn at a world, placed by angle and distance around it in the plane of its orbit.</summary>
         sealed class Dot
         {
@@ -145,15 +141,7 @@ namespace Squadra
             public BattleHulls Hulls;     // how many dots each side keeps during a battle
             public float LaidOutFor;      // the front angle the flights fight at
             public bool LaidOut;
-            public Dot Charging;
-            public bool FromStationed;
-            public DartFlight Firing;     // the flight that fired last
-
-            public void CancelCharge()
-            {
-                if (Charging != null) Charging.Guns.Cancel();
-                Charging = null;
-            }
+            public FlownDart Charging;    // who fires next
 
             public float ShotIn;
             public float ShotSoundIn;
@@ -182,6 +170,7 @@ namespace Squadra
         readonly int[] room = new int[DartFormations.MostLanes];
         readonly DartEffects effects = new DartEffects();
         readonly List<FlownDart> crew = new List<FlownDart>(DartDisplay.MostDotsAllowed);
+        readonly List<float> falls = new List<float>();
 
         DotBatch batch;
         DartPlanes bodies;
@@ -686,7 +675,7 @@ namespace Squadra
         {
             if (match == null) return;
             Garrison garrison = garrisons[report.NodeId];
-            garrison.CancelCharge();
+            Cease(garrison);
             garrison.Rerank = true;
             garrison.Hulls = default;
             if (report.Winner == report.Arriving && report.Winner != Faction.Neutral)
@@ -711,7 +700,6 @@ namespace Squadra
                 {
                     int index = Fallen(garrison, dots, battle, stationed);
                     Dot dot = dots[index];
-                    if (dot == garrison.Charging) garrison.CancelCharge();
                     Vector2 direction = effects.Bolts.LossDirection(dot.Id, DartFormations.Polar(garrison.FrontAngle, incoming));
                     effects.Explode(dot.Position, direction, true, style.DotRadius);
                     BlastSound(garrison, dot.Position);
@@ -725,7 +713,9 @@ namespace Squadra
             }
             else if (dots.Count > 0 && flashIn <= 0f)
             {
-                Dot dot = dots[Random.Range(0, dots.Count)];
+                // Only where a shot has just struck.
+                Dot dot = Find(dots, effects.Bolts.LastStruck(battle, stationed));
+                if (dot == null) return;
                 effects.Explode(dot.Position + Random.insideUnitCircle * 0.05f,
                     DartFormations.Polar(garrison.FrontAngle, incoming), false, style.DotRadius);
                 BlastSound(garrison, dot.Position);
@@ -733,10 +723,18 @@ namespace Squadra
             }
         }
 
+        static Dot Find(List<Dot> dots, int id)
+        {
+            if (id == 0) return null;
+            foreach (Dot dot in dots)
+                if (dot.Id == id) return dot;
+            return null;
+        }
+
         // The match only says how many fall, and the flights who does.
         int Fallen(Garrison garrison, List<Dot> dots, Battle battle, bool stationed)
         {
-            FlownDart fallen = garrison.Flights.Fallen(stationed, effects.Bolts.LastStruck(battle, stationed));
+            FlownDart fallen = garrison.Flights.Losses.Fallen(stationed, effects.Bolts.LastStruck(battle, stationed));
             for (int i = 0; fallen != null && i < dots.Count; i++)
             {
                 if (dots[i].Flown == fallen) return i;
@@ -752,39 +750,6 @@ namespace Squadra
             garrison.BlastSoundIn = Random.Range(0.8f, 1.3f) / Mathf.Max(0.5f, maxBlastSounds);
         }
 
-        // Whoever has an enemy right ahead. Rather one of the flight that has just fired, so that a flight fires together.
-        static Dot ChooseGun(Garrison garrison, out bool stationed)
-        {
-            stationed = Random.Range(0, garrison.Stationed.Count + garrison.Arriving.Count) < garrison.Stationed.Count;
-            List<Dot> side = stationed ? garrison.Stationed : garrison.Arriving;
-            List<Dot> foes = stationed ? garrison.Arriving : garrison.Stationed;
-            int index = Random.Range(0, side.Count);
-            Dot other = null;
-            for (int i = 0; i < side.Count; i++)
-            {
-                Dot dot = side[(index + i) % side.Count];
-                bool mate = garrison.Firing != null && dot.Flown.Flight == garrison.Firing;
-                if (!mate && other != null || !Bears(dot, foes)) continue;
-                if (mate) return dot;
-                other = dot;
-            }
-            garrison.Firing = other?.Flown.Flight;
-            return other;
-        }
-
-        static bool Bears(Dot dot, List<Dot> foes)
-        {
-            if (dot.Shown <= 0f || dot.Behind || !dot.Flying || dot.Flown.Flight.Circles) return false;
-            Vector2 nose = DartFormations.Polar(dot.Heading, 1f);
-            foreach (Dot foe in foes)
-            {
-                Vector2 way = foe.Position - dot.Position;
-                float ahead = Vector2.Dot(way, nose);
-                if (ahead > 0.3f && ahead < GunRange && ahead * ahead > Aimed * Aimed * way.sqrMagnitude && !foe.Behind) return true;
-            }
-            return false;
-        }
-
         // Shots go both ways across the gap while both sides have dots to fire and to be fired at. They
         // decide nothing: the match removes the Darts, a pair at a time.
         void Fight(Garrison garrison, Battle battle, WorldOrbit orbit, float deltaTime)
@@ -798,48 +763,66 @@ namespace Squadra
             int arriving = garrison.Arriving.Count;
             if (stationed == 0 || arriving == 0) return;
 
-            if (garrison.Charging == null)
-            {
-                // Pick the first gun (or a replacement for a casualty) without advancing
-                // the stream shared with formation motion, casualties and sound.
-                Random.State state = Random.state;
-                garrison.Charging = ChooseGun(garrison, out garrison.FromStationed);
-                Random.state = state;
-            }
+            BattleLosses losses = garrison.Flights.Losses;
+            garrison.Hulls.StationedFalls(battle.StationedDarts, battle.TimeToNextPair, battle.PairInterval, BattleLosses.Settles, falls);
+            losses.Expect(true, falls);
+            garrison.Hulls.ArrivingFalls(battle.ArrivingDarts, battle.TimeToNextPair, battle.PairInterval, BattleLosses.Settles, falls);
+            losses.Expect(false, falls);
+
             float rate = Mathf.Min(maxShotsPerSecond, 3f + 1.9f * Mathf.Sqrt(stationed + arriving));
             garrison.ShotIn -= deltaTime;
+            while (losses.Fires(0.5f * deltaTime, out BattleShot kill))
+            {
+                // The others hold their fire for it.
+                garrison.ShotIn += Random.Range(0.5f, 1.5f) / rate;
+                Shoot(garrison, battle, orbit, kill);
+            }
+            BattleGuns guns = garrison.Flights.Guns;
             for (int guard = 0; garrison.ShotIn <= 0f && guard < 8; guard++)
             {
                 garrison.ShotIn += Random.Range(0.5f, 1.5f) / rate;
-
-                // Use the ordinary shooter draw to reserve the next gun one interval early.
-                Dot shooter = garrison.Charging;
-                bool stationedGun = garrison.FromStationed;
-                garrison.Charging = ChooseGun(garrison, out garrison.FromStationed);
-                List<Dot> targets = stationedGun ? garrison.Arriving : garrison.Stationed;
-                Vector2 sample = targets[Random.Range(0, targets.Count)].Position + Random.insideUnitCircle * 0.06f;
+                float speed = Random.Range(4.5f, 6.5f);
+                FlownDart gun = garrison.Charging;
+                garrison.Charging = guns.Next();
+                if (gun == null) continue;
+                Dot shooter = Find(gun.Flight != null && gun.Flight.Defends ? garrison.Stationed : garrison.Arriving, gun.Id);
                 // It may have turned away in the meantime.
-                if (shooter == null || !Bears(shooter, targets)) continue;
-                Vector2 from = shooter.Position;
-                // The old random aim point now varies the distance a miss stays bright.
-                // It can never turn the bolt or make it fade within the opposing ranks.
-                float range = Vector2.Distance(from, sample);
-                Vector2 forward = DartFormations.Polar(shooter.Heading, 1f);
-                for (int i = 0; i < targets.Count; i++)
-                    range = Mathf.Max(range, Vector2.Dot(targets[i].Position - from, forward));
-                range += style.DartLength;
-                effects.Bolts.Shoot(battle, stationedGun, from, shooter.Pose(orbit), Size(shooter), shooter.Guns.Barrel, range);
-                shooter.Guns.Fire();
-
-                if (sounds != null && garrison.ShotSoundIn <= 0f)
-                {
-                    sounds.Shot(from, Random.Range(0.55f, 0.95f));
-                    garrison.ShotSoundIn = Random.Range(0.75f, 1.35f) / Mathf.Max(0.5f, maxShotSounds);
-                }
+                if (shooter == null || !guns.Bears(gun, shooter.Guns.Barrel == 0 ? 1f : -1f, speed, out BattleShot shot)) continue;
+                Shoot(garrison, battle, orbit, shot);
             }
 
-            if (garrison.ShotIn < 0f) garrison.ShotIn = 0f; // a long frame is not made up with a volley
-            if (garrison.Charging != null) garrison.Charging.Guns.Prepare(garrison.ShotIn);
+            garrison.ShotIn = Mathf.Clamp(garrison.ShotIn, 0f, 0.3f); // a long frame is not made up with a volley
+            Charge(garrison, garrison.Stationed);
+            Charge(garrison, garrison.Arriving);
+        }
+
+        void Shoot(Garrison garrison, Battle battle, WorldOrbit orbit, in BattleShot shot)
+        {
+            Dot shooter = Find(shot.Defends ? garrison.Stationed : garrison.Arriving, shot.Gun.Id);
+            if (shooter == null) return;
+            effects.Bolts.Shoot(battle, shot.Defends, shooter.Position, shooter.Pose(orbit), Size(shooter), shooter.Guns.Barrel,
+                worlds[battle.NodeId].Position + ToVector(shot.Aim), shot.Takes, shot.Kills ? shot.Target.Id : 0);
+            shooter.Guns.Fire();
+            if (sounds == null || garrison.ShotSoundIn > 0f) return;
+            sounds.Shot(shooter.Position, Random.Range(0.55f, 0.95f));
+            garrison.ShotSoundIn = Random.Range(0.75f, 1.35f) / Mathf.Max(0.5f, maxShotSounds);
+        }
+
+        // Has the guns that are about to fire glow.
+        static void Charge(Garrison garrison, List<Dot> dots)
+        {
+            foreach (Dot dot in dots)
+                dot.Guns.Prepare(dot.Flown == garrison.Charging ? garrison.ShotIn : garrison.Flights.Losses.FiresIn(dot.Flown));
+        }
+
+        // Nobody fires any more.
+        static void Cease(Garrison garrison)
+        {
+            garrison.Charging = null;
+            garrison.Flights.Losses.Clear();
+            garrison.Flights.Guns.Clear();
+            foreach (Dot dot in garrison.Stationed) dot.Guns.Cancel();
+            foreach (Dot dot in garrison.Arriving) dot.Guns.Cancel();
         }
 
         // ------------------------------------------------------------------ sparks
@@ -981,7 +964,7 @@ namespace Squadra
                 : Mathf.Lerp(garrison.Clearance, garrison.CountBelow, Mathf.Exp(-7f * deltaTime));
             world.PlaceCount(garrison.CountBelow);
             if (fighting && playing && deltaTime > 0f) Fight(garrison, battle, world.Orbit, deltaTime);
-            if (!fighting || !playing) garrison.CancelCharge();
+            if (!playing) Cease(garrison);
 
             if (world.GlobeRadius > 0f) bodies.HideBehind(world.Position, world.GlobeRadius);
             DrawSide(garrison.Stationed, world.Orbit, deltaTime, stationedColor.linear);
@@ -1000,8 +983,6 @@ namespace Squadra
             {
                 if (frozen)
                 {
-                    if (garrison.Charging != null && dots.IndexOf(garrison.Charging) >= target)
-                        garrison.CancelCharge();
                     Drop(dots, target);
                 }
                 else Retire(garrison, dots, target, color);
@@ -1029,7 +1010,7 @@ namespace Squadra
             {
                 Dot dot = dots[dots.Count - 1];
                 dots.RemoveAt(dots.Count - 1);
-                if (dot == garrison.Charging) garrison.CancelCharge();
+                dot.Guns.Cancel();
                 dot.Tint = tint;
                 dot.Flown.Leave();
                 dot.Thrust = default;
@@ -1234,9 +1215,8 @@ namespace Squadra
                 int attackers = Mathf.Max(garrison.Arriving.Count, garrison.Coming.Count, garrison.Attackers);
                 double lasts = node.Battle != null ? node.Battle.Remaining
                     : match.BattleTiming.Duration(node.Darts, garrison.AttackingDarts);
-                int fall = Mathf.Max(1, Mathf.Min(garrison.Stationed.Count, attackers));
                 flights.Prepare(garrison.FrontAngle, world.BodyRadius, garrison.Stationed.Count, attackers,
-                    node.Battle != null ? 0f : garrison.ApproachIn, (float)lasts / fall);
+                    node.Battle != null ? 0f : garrison.ApproachIn, (float)lasts);
             }
 
             // Those in orbit set out from it. New ones have been stood in front of the enemy.

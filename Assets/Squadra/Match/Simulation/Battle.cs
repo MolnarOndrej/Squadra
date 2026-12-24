@@ -70,7 +70,14 @@ namespace Squadra.Simulation
         /// <summary>True once a side has run out. The match then applies the outcome to the object.</summary>
         internal bool IsDecided => ArrivingDarts == 0 || StationedDarts == 0;
 
-        internal double TimeToNextPair => scheduleDuration * (pairsDone + 1) / schedulePairs - scheduleClock;
+        /// <summary>
+        /// Seconds until the next pair falls, one Dart from each side, if nobody reinforces the battle before. Zero
+        /// once it is over.
+        /// </summary>
+        public double TimeToNextPair => IsOver ? 0 : scheduleDuration * (pairsDone + 1) / schedulePairs - scheduleClock;
+
+        /// <summary>Seconds from one pair to the next, if nobody reinforces the battle.</summary>
+        public double PairInterval => scheduleDuration / schedulePairs;
 
         /// <summary>Spreads the pairs still to be lost evenly over a fresh duration for the forces now present.</summary>
         internal void Schedule(BattleTiming timing)

@@ -883,5 +883,25 @@ namespace Squadra.Tests
 
             Assert.Throws<NotSupportedException>(() => match.Advance(0.2));
         }
+
+        [Test]
+        public void A_battle_says_when_the_next_pair_falls()
+        {
+            Match match = Duel(12, 7);
+            Battle battle = match.Nodes[Target].Battle;
+            Assert.AreEqual(Seconds(12, 7) / 7, battle.PairInterval, 1e-9);
+            while (!battle.IsOver)
+            {
+                int before = battle.ArrivingDarts;
+                double next = battle.TimeToNextPair;
+                Assert.That(next, Is.GreaterThan(0).And.LessThanOrEqualTo(battle.PairInterval + 1e-9));
+                match.Advance(0.5 * next);
+                Assert.AreEqual(before, battle.ArrivingDarts, "not before that");
+                Assert.AreEqual(0.5 * next, battle.TimeToNextPair, 1e-9);
+                match.Advance(0.5 * next + 1e-6);
+                Assert.AreEqual(before - 1, battle.ArrivingDarts, "but then");
+            }
+            Assert.AreEqual(0, battle.TimeToNextPair);
+        }
     }
 }

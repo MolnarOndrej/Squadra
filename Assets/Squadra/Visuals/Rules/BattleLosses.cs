@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Squadra.Visuals
+{
+    /// <summary>
+    /// Who falls in a battle, and by whose bolt. A battle only says how many fall and when, which is known a moment ahead.
+    /// So the one to fall is marked in time, together with an enemy that has it before its guns, and that one fires so
+    /// that its bolt gets there just as the other falls. Nothing here decides the battle.
+    /// </summary>
+    public sealed class BattleLosses
+    {
+        /// <summary>How long before a loss it is settled who falls.</summary>
+        public const float Settles = 0.36f;
+
+        // How fast a bolt flies that is to be somewhere at a time, and the fastest that still passes for one.
+        const float Speed = 5.5f;
+        const float TopSpeed = 7.5f;
+        const float LowSpeed = 3.6f;
+
+        // How near and how far off an enemy may be for a shot, how far off the nose as it leaves, and how far off the nose a
+        // bolt may go, as the cosines of the angles. Before nobody at all fires, a poorer shot will do.
+        const float Nearest = 0.35f;
+        const float NearestOfAll = 0.2f;
+        const float Furthest = 1.6f;
+        const float FurthestOfAll = 2.2f;
+        const float Before = 0.906f;
+        const float BeforeAtMost = 0.82f;
+        const float Swivels = 0.966f;
+        const float SwivelsAtMost = 0.92f;
+
+        // What speaks against a shot: to bend it off the nose, and to be off the best distance by a unit.
+        const float PerBend = 4f;
+        const float Best = 1f;
+        const float PerUnitOff = 0.3f;
+
+        // A mark that somebody can hit this well, for its flight, needs no better one.
+        const float GoodShot = 0.25f;
+
+        // By how much a loss may shift for the bolt that is on its way to it still to count.
+        const float Slack = 0.04f;
+
+        // Each Dart more in its flight speaks this much against one, so that rather one flight is finished than two are worn down.
+        const float Finishes = 0.35f;
+
+        // A flight this near an enemy is in the fight. One that has it before its nose counts as this much nearer.
+        const float InReach = 1.4f;
+        const float Unaimed = 0.8f;
+
+        // None of its Darts is further than this from the leader of a flight.
+        internal const float Trails = 1.5f;
+
+        struct Mark
+        {
+            public float Falls;
+            public float Fires;
+            public FlownDart Target;
+            public FlownDart Gun;
+            public bool Fired;
+        }
+
+        readonly WorldFlights flights;
+        readonly List<Mark> defending = new List<Mark>();
+        readonly List<Mark> attacking = new List<Mark>();
+
+        internal BattleLosses(WorldFlights flights) => this.flights = flights;
+
+        List<Mark> Marks(bool defends) => defends ? defending : attacking;
+
+        /// <summary>Forgets what is to come: the battle is over.</summary>
+        public void Clear()
+        {
+            defending.Clear();
+            attacking.Clear();
+        }
+
+        /// <summary>
+        /// Settles who falls next on a side, for every loss that is less than <see cref="Settles"/> away. To be told anew
+        /// all the time: when it turns out otherwise, as when another fleet joins, whoever has not been fired at is let off.
+        /// </summary>
+        /// <param name="falls">In how many seconds they fall, one after another.</param>
+        public void Expect(bool defends, List<float> falls)
+        {
+            List<Mark> marks = Marks(defends);
+            if (marks.Count > falls.Count) marks.RemoveRange(falls.Count, marks.Count - falls.Count);
+            for (int i = 0; i < falls.Count; i++)
+            {
+                float at = flights.Clock + falls[i];
+                if (i == marks.Count) marks.Add(default);
+                Mark mark = marks[i];
+                bool gone = mark.Target != null && !Fights(mark.Target, defends);
+                if (gone || MathF.Abs(mark.Falls - at) > Slack) mark = default;
+                mark.Falls = at;
+                if (!mark.Fired && !StillGood(ref mark, defends))
+                {
+                    marks[i] = default;
+                    mark.Gun = mark.Target = null;
+                    Choose(defends, ref mark);
+                }
+                marks[i] = mark;
+            }
+        }
+
+        /// <summary>The next bolt that has to leave now, or false if none has to.</summary>
+        /// <param name="within">How many seconds from now still count as now.</param>
+        public bool Fires(float within, out BattleShot shot)
+        {
+            return Fires(true, within, out shot) || Fires(false, within, out shot);
+        }
+
+        bool Fires(bool falls, float within, out BattleShot shot)
+        {
+            shot = default;
+            List<Mark> marks = Marks(falls);
+            for (int i = 0; i < marks.Count; i++)
+            {
+                Mark mark = marks[i];
+                if (mark.Fired || mark.Gun == null || mark.Fires > flights.Clock + within) continue;
+                float takes = MathF.Max(1e-3f, mark.Falls - flights.Clock);
+                mark.Target.Soon(takes, out Vector2 there, out _);
+                mark.Fired = true;
+                marks[i] = mark;
+                shot = new BattleShot { Gun = mark.Gun, Target = mark.Target, Aim = there, Takes = takes, Defends = !falls, Kills = true };
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>In how many seconds a Dart fires at one who is to fall, or infinity.</summary>
+        public float FiresIn(FlownDart gun)
+        {
+            foreach (Mark mark in defending)
+                if (mark.Gun == gun && !mark.Fired) return mark.Fires - flights.Clock;
+            foreach (Mark mark in attacking)
+                if (mark.Gun == gun && !mark.Fired) return mark.Fires - flights.Clock;
+            return float.PositiveInfinity;
+        }
+
+        /// <summary>
+        /// Who falls now on a side: the one marked, or else the one just struck, or one near an enemy, from the smallest
+        /// flight there is in the fight, so that one flight is finished before the next.
+        /// </summary>
+        public FlownDart Fallen(bool defends, int struck)
+        {
+            List<Mark> marks = Marks(defends);
+            if (marks.Count > 0)
+            {
+                Mark mark = marks[0];
+                marks.RemoveAt(0);
+                if (mark.Target != null && Fights(mark.Target, defends)) return mark.Target;
+            }
+
+            List<DartFlight> side = flights.Side(defends);
+            foreach (DartFlight flight in side)
+            {
+                foreach (FlownDart dart in flight.Darts)
+                    if (dart.Here && dart.Id == struck) return dart;
+            }
+
+            FlownDart best = null;
+            float least = float.PositiveInfinity;
+            // Most often it is one of the smallest flights, so that the others need no closer look.
+            for (int size = 1; size <= FlightSeats.Most; size++)
+            {
+                foreach (DartFlight flight in side)
+                {
+                    if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
+                    float cost = Against(flight);
+                    if (cost >= least) continue;
+                    foreach (FlownDart dart in flight.Darts)
+                    {
+                        if (!dart.Here) continue;
+                        float apart = Threatened(flights.Side(!defends), dart.Pilot.Position, least - cost);
+                        float all = cost + apart + (apart > InReach || dart.Beyond ? 10f : 0f) + (Marked(dart) ? 5f : 0f);
+                        if (all >= least) continue;
+                        least = all;
+                        best = dart;
+                    }
+                }
+            }
+            return best;
+        }
+
+        // What speaks against losing somebody of a flight.
+        float Against(DartFlight flight) => Finishes * flight.Count - flights.Crowd(flight);
+
+        static bool Fights(FlownDart dart, bool defends)
+        {
+            DartFlight flight = dart.Flight;
+            return flight != null && flight.Defends == defends && dart.Here && !dart.Beyond && flight.Task is FlightTask.Fights or FlightTask.Joins
+                && !flight.Circles;
+        }
+
+        bool Marked(FlownDart dart)
+        {
+            foreach (Mark mark in defending)
+                if (mark.Target == dart) return true;
+            foreach (Mark mark in attacking)
+                if (mark.Target == dart) return true;
+            return false;
+        }
+
+        // Whether the one who is to fire can still do so. Either flight may have turned off in the meantime.
+        bool StillGood(ref Mark mark, bool defends)
+        {
+            if (mark.Gun == null || !Fights(mark.Gun, !defends) || !mark.Gun.Steady || !mark.Target.Steady) return false;
+            float left = mark.Falls - flights.Clock;
+            if (left <= 0f) return false;
+            mark.Target.Soon(left, out Vector2 there, out _);
+            if (float.IsPositiveInfinity(Shot(mark.Gun, mark.Target, there, left, true, out float fires))) return false;
+            mark.Fires = flights.Clock + fires;
+            return true;
+        }
+
+        // Finds who falls together with who can hit it, so that nobody falls whom nobody can hit.
+        void Choose(bool defends, ref Mark mark)
+        {
+            float left = mark.Falls - flights.Clock;
+            if (left < 0.05f) return;
+            // As the moment comes nearer, a shot that is not so good will do.
+            bool any = left < 0.5f * Settles;
+            float least = float.PositiveInfinity;
+            List<DartFlight> side = flights.Side(defends);
+            for (int size = 1; size <= FlightSeats.Most; size++)
+            {
+                foreach (DartFlight flight in side)
+                {
+                    if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
+                    float cost = Against(flight);
+                    if (cost >= least) continue;
+                    foreach (FlownDart dart in flight.Darts)
+                    {
+                        if (!Fights(dart, defends) || !dart.Steady || Marked(dart)) continue;
+                        FlownDart gun = Gun(dart, flights.Side(!defends), left, any, least - cost, out float fires, out float shot);
+                        if (gun == null) continue;
+                        least = cost + shot;
+                        mark.Target = dart;
+                        mark.Gun = gun;
+                        mark.Fires = flights.Clock + fires;
+                        if (shot < GoodShot) break;
+                    }
+                }
+            }
+        }
+
+        // Who can hit a Dart best at a moment.
+        FlownDart Gun(FlownDart target, List<DartFlight> foes, float left, bool any, float most, out float fires, out float cost)
+        {
+            FlownDart best = null;
+            fires = 0f;
+            cost = most;
+            target.Soon(left, out Vector2 there, out _);
+            float reach = (any ? FurthestOfAll : Furthest) + Trails;
+            foreach (DartFlight flight in foes)
+            {
+                if (Vector2.DistanceSquared(flight.Position, there) > reach * reach) continue;
+                foreach (FlownDart gun in flight.Darts)
+                {
+                    if (!Fights(gun, flight.Defends) || !gun.Steady) continue;
+                    float against = Shot(gun, target, there, left, any, out float after);
+                    if (against >= cost || !float.IsPositiveInfinity(FiresIn(gun)) || FallsWithin(gun, after)) continue;
+                    cost = against;
+                    fires = after;
+                    best = gun;
+                }
+            }
+            return best;
+        }
+
+        bool FallsWithin(FlownDart dart, float seconds)
+        {
+            foreach (Mark mark in Marks(dart.Flight.Defends))
+                if (mark.Target == dart && mark.Falls < flights.Clock + seconds + 0.02f) return true;
+            return false;
+        }
+
+        // What speaks against a shot that is to be there at a moment, and when it leaves. Infinity if it can't be done.
+        static float Shot(FlownDart gun, FlownDart target, Vector2 there, float left, bool any, out float fires)
+        {
+            fires = 0f;
+            float furthest = any ? FurthestOfAll : Furthest;
+            Vector2 way = there - gun.Pilot.Position;
+            float far = way.Length();
+            // It turns less than a quarter round until then.
+            if (far > furthest + 1f || Vector2.Dot(way, gun.Pilot.Nose) < 0f) return float.PositiveInfinity;
+            Vector2 nose = default, from = default;
+            for (int i = 0; i < 2; i++)
+            {
+                fires = MathF.Max(0f, left - far / Speed);
+                gun.Soon(fires, out from, out nose);
+                way = there - from;
+                far = way.Length();
+            }
+            float speed = far / (left - fires);
+            float ahead = Vector2.Dot(way, nose) / MathF.Max(1e-3f, far);
+            if (speed > TopSpeed || speed < LowSpeed || ahead < (any ? SwivelsAtMost : Swivels)) return float.PositiveInfinity;
+            target.Soon(fires, out Vector2 at, out _);
+            Vector2 off = at - from;
+            float apart = off.Length();
+            if (apart < (any ? NearestOfAll : Nearest) || apart > furthest || Vector2.Dot(off, nose) < (any ? BeforeAtMost : Before) * apart) return float.PositiveInfinity;
+            return PerBend * (1f - ahead) + PerUnitOff * MathF.Abs(apart - Best);
+        }
+
+        // How near the nearest enemy is, if any is as near as that. One that has it before its nose counts as nearer than
+        // the others.
+        static float Threatened(List<DartFlight> foes, Vector2 at, float within)
+        {
+            float least = MathF.Min(1e3f, within);
+            foreach (DartFlight flight in foes)
+            {
+                float reach = least + Trails;
+                if (Vector2.DistanceSquared(flight.Position, at) > reach * reach) continue;
+                foreach (FlownDart dart in flight.Darts)
+                {
+                    Vector2 off = at - dart.Pilot.Position;
+                    float apart = off.LengthSquared();
+                    if (apart >= least * least) continue;
+                    apart = MathF.Sqrt(apart);
+                    if (Vector2.Dot(off, dart.Pilot.Nose) < 0.95f * apart) apart += Unaimed;
+                    least = MathF.Min(least, apart);
+                }
+            }
+            return least;
+        }
+    }
+}

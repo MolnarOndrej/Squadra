@@ -11,10 +11,12 @@ namespace Squadra.Visuals
     /// </summary>
     public sealed class DartFlight
     {
-        // The trail is laid point by point, a little ahead of the leader.
+        // The trail is laid point by point, far enough ahead of the leader to tell where everybody is going to be in a
+        // moment. A seat may be only a little ahead of the leader.
         const float Step = 0.05f;
         const int Kept = 128;
-        const int Ahead = 7;
+        const int Ahead = 20;
+        const int InFront = 2;
         const float Longest = (Kept - Ahead - 3) * Step;
 
         // The hardest a flight speeds up and slows down.
@@ -136,10 +138,11 @@ namespace Squadra.Visuals
             Vector2 at = dart.Pilot.Position;
             float least = float.PositiveInfinity;
             float back = 0f;
-            for (int i = laid; i > laid - Kept + 3; i--)
+            int from = laid - Ahead + InFront;
+            for (int i = from; i > laid - Kept + 3; i--)
             {
                 // Where the trail comes past twice, the later time counts.
-                float apart = Vector2.DistanceSquared(trail[Index(i)].Position, at) + 0.02f * (laid - i) * Step;
+                float apart = Vector2.DistanceSquared(trail[Index(i)].Position, at) + 0.02f * (from - i) * Step;
                 if (apart >= least) continue;
                 least = apart;
                 back = Flown - i * Step;
@@ -204,7 +207,7 @@ namespace Squadra.Visuals
             bool astray = false;
             foreach (FlownDart dart in darts)
             {
-                dart.Fly(this, mirrored, space.Clear, seconds);
+                dart.Fly(this, space.Clear, seconds);
                 astray |= dart.Astray;
             }
             Back = !astray && plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f && Along - Rear() >= plan.Route.Length;
@@ -214,7 +217,7 @@ namespace Squadra.Visuals
         internal void Slot(float back, float aside, float backSpeed, float asideSpeed, out Vector2 place, out Vector2 velocity,
             out float turn, out float soon, out bool beyond)
         {
-            float at = Flown - Math.Clamp(back, -(Ahead - 5) * Step, Longest);
+            float at = Flown - Math.Clamp(back, -InFront * Step, Longest);
             FlightPoint point = At(at);
             place = point.Position + aside * point.Side;
             beyond = point.Beyond;
@@ -229,6 +232,22 @@ namespace Squadra.Visuals
             velocity = mean * pace + (side > 1e-3f ? point.Side * asideSpeed : default);
             turn = Turned(before, way) / Step * pace;
             soon = Turned(later, on) / Step * pace;
+        }
+
+        /// <summary>The seat of a Dart: how far back, and how far to the left. In a bend the two sides draw closer.</summary>
+        internal Vector2 Place(FlownDart dart)
+        {
+            Vector2 seat = FlightSeats.Place(dart.Seat, mirrored);
+            float squeeze = 1f - 0.18f * MathF.Min(1f, MathF.Abs(Bend));
+            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : 0f) + seat.Y * squeeze);
+        }
+
+        /// <summary>Where one is going to be in a moment that sits some way back and to the left, and the way it flies there.</summary>
+        internal void Soon(float back, float aside, float seconds, out Vector2 place, out Vector2 way)
+        {
+            float at = MathF.Min(Flown + Speed * seconds - Math.Clamp(back, -InFront * Step, Longest), (laid - 2) * Step);
+            place = Beside(at, aside);
+            way = Vector2.Normalize(Beside(at + Step, aside) - Beside(at - Step, aside));
         }
 
         // The way at a distance flown, per unit flown, for one beside the leader.
@@ -290,7 +309,7 @@ namespace Squadra.Visuals
             aside = 0f;
             for (int i = 0; i < 4; i++)
             {
-                back = Math.Clamp(back, -(Ahead - 5) * Step, Longest);
+                back = Math.Clamp(back, -InFront * Step, Longest);
                 FlightPoint point = At(Flown - back);
                 Vector2 way = Way(Flown - back, 0f);
                 Vector2 off = at - point.Position;

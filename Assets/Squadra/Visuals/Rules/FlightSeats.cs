@@ -26,7 +26,7 @@ namespace Squadra.Visuals
         /// <summary>How many flights so many Darts make: the fewer there are, the smaller their flights.</summary>
         public static int Flights(int darts)
         {
-            int size = darts <= 6 ? 3 : darts <= 16 ? 4 : darts <= 30 ? 5 : Most;
+            int size = darts <= 9 ? 3 : darts <= 16 ? 4 : darts <= 30 ? 5 : Most;
             return (darts + size - 1) / size;
         }
     }

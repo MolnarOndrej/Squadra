@@ -11,6 +11,9 @@ namespace Squadra
     {
         const int MaxShots = 160;
         const float SparkSeconds = 0.13f;
+
+        // By how much a shot and the loss it is meant for may miss each other: a loss is drawn a frame late.
+        const float MarkSlack = 0.09f;
         public const int QuadCapacity = MaxShots * 6;
 
         struct Shot
@@ -23,6 +26,10 @@ namespace Squadra
             public float Speed;
             public Vector2 Strike;
             public int Hit;
+
+            /// <summary>The Dart that is to fall as this shot gets to it, or 0, and when it does.</summary>
+            public int Mark;
+            public float Arrives;
         }
 
         struct Target
@@ -74,21 +81,24 @@ namespace Squadra
             batch.Flare(point - axis * (size * 0.07f), axis, size * 0.15f, size * 0.085f, tint);
         }
 
+        /// <summary>Fires a shot that gets to a point after some seconds, and goes on from there as it fades.</summary>
+        /// <param name="mark">The Dart that is to fall there and then, or 0. Until then the shot hits nobody else.</param>
         public void Shoot(Battle battle, bool stationed, Vector2 center, Quaternion pose, float size,
-            int barrel, float range)
+            int barrel, Vector2 aim, float takes, int mark)
         {
-            // A longer-lived miss can fill the pool. Keep the next casualty and sound draws independent of that.
-            float speed = Random.Range(4.5f, 6.5f);
             if (shots.Count >= MaxShots) return;
             Vector2 start = center + (Vector2)(pose * muzzles[barrel]) * size;
-            Vector2 direction = ((Vector2)(pose * directions[barrel])).normalized;
+            Vector2 way = aim - start;
+            float speed = way.magnitude / takes;
             shots.Add(new Shot
             {
                 Battle = battle,
                 FromStationed = stationed,
-                Path = new DartBolt(ToPoint(start), ToPoint(direction) * speed, range / speed),
-                Direction = direction,
+                Path = new DartBolt(ToPoint(start), ToPoint(way / takes), takes),
+                Direction = way.normalized,
                 Speed = speed,
+                Mark = mark,
+                Arrives = takes,
             });
         }
 
@@ -139,6 +149,7 @@ namespace Squadra
             {
                 Shot shot = shots[i];
                 if (shot.Hit != 0 || shot.Battle != battle || shot.FromStationed == stationed) continue;
+                if (shot.Mark != 0 && shot.Age < shot.Arrives + MarkSlack) continue;
                 float age = shot.Age - dt;
                 float duration = Mathf.Min(dt, shot.Path.Lifetime - age);
                 if (duration <= 0f) continue;
@@ -193,7 +204,8 @@ namespace Squadra
             for (int i = shots.Count - 1; i >= 0; i--)
             {
                 Shot shot = shots[i];
-                if (shot.Hit != id || shot.Age > 0.04f) continue;
+                bool here = shot.Hit == id ? shot.Age <= 0.04f : shot.Hit == 0 && shot.Mark == id && shot.Arrives - shot.Age < MarkSlack;
+                if (!here) continue;
                 fallback = shot.Direction;
                 Remove(i);
             }

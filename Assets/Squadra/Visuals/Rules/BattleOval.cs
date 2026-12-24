@@ -58,7 +58,8 @@ namespace Squadra.Visuals
         /// <param name="radius">The radius of its bends.</param>
         /// <param name="speed">The mean speed.</param>
         /// <param name="toLeft">Whether the defenders wheel to their left. The others wheel to the same flank.</param>
-        public BattleOval(Vector2 middle, Vector2 outward, float half, float radius, float speed, bool toLeft)
+        /// <param name="follows">How long after a flight the next one is to follow, where that is not left to the oval.</param>
+        public BattleOval(Vector2 middle, Vector2 outward, float half, float radius, float speed, bool toLeft, float follows = 0f)
         {
             Middle = middle;
             Half = half;
@@ -66,7 +67,8 @@ namespace Squadra.Visuals
             Speed = speed;
             this.outward = outward;
             flank = toLeft ? new Vector2(-outward.Y, outward.X) : new Vector2(outward.Y, -outward.X);
-            Follows = 0f;
+            Follows = follows;
+            if (follows > 0f) return;
             float turned = MathF.Acos(MathF.Max(-1f, 1f - Crossing / radius));
             Follows = (After(half + radius * turned) + After(half + radius * MathF.Sin(turned))) / 2.5f;
         }

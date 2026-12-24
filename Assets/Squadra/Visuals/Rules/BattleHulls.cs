@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Squadra.Visuals
 {
@@ -36,6 +37,26 @@ namespace Squadra.Visuals
                 long lost = Darts - left;
                 return hullsLeft + (int)(((long)(hulls - hullsLeft) * (darts - left) + lost - 1) / lost);
             }
+
+            // How many Darts are left as it goes down to so many hulls, or -1 if it never does in this battle.
+            int With(int shown)
+            {
+                if (shown < hullsLeft || hulls <= hullsLeft) return -1;
+                return shown >= hulls ? Darts : left + (int)((long)(shown - hullsLeft) * (Darts - left) / (hulls - hullsLeft));
+            }
+
+            public void Falls(int darts, double next, double every, float within, List<float> falls)
+            {
+                falls.Clear();
+                for (int shown = Of(darts) - 1; shown >= 0; shown--)
+                {
+                    int with = With(shown);
+                    if (with < 0) return;
+                    double seconds = next + Math.Max(0, darts - with - 1) * every;
+                    if (seconds > within) return;
+                    falls.Add((float)seconds);
+                }
+            }
         }
 
         /// <param name="stationedDarts">How many Darts a side has as the battle begins, or as another fleet joins it.</param>
@@ -62,5 +83,21 @@ namespace Squadra.Visuals
         public int Stationed(int darts) => stationed.Of(darts);
 
         public int Arriving(int darts) => arriving.Of(darts);
+
+        /// <summary>
+        /// In how many seconds a side loses its next hulls, one after another. Not every pair that falls costs one.
+        /// </summary>
+        /// <param name="next">Seconds until the next pair falls.</param>
+        /// <param name="every">Seconds from one pair to the next.</param>
+        /// <param name="within">Later ones are left out.</param>
+        public void StationedFalls(int darts, double next, double every, float within, List<float> falls)
+        {
+            stationed.Falls(darts, next, every, within, falls);
+        }
+
+        public void ArrivingFalls(int darts, double next, double every, float within, List<float> falls)
+        {
+            arriving.Falls(darts, next, every, within, falls);
+        }
     }
 }

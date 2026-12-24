@@ -18,6 +18,10 @@ namespace Squadra.Visuals
         const float Slant = 0.32f;
         const float SlowestAside = 0.25f;
 
+        // How quickly it makes up for being off its place, roughly, for telling where it is going to be.
+        const float Regains = 2f;
+        const float Loose = 0.16f;
+
         /// <summary>Its own small way of keeping its place, so that a flight breathes.</summary>
         const float Drift = 0.025f;
 
@@ -49,12 +53,27 @@ namespace Squadra.Visuals
         internal float AsideSpeed;
 
         float drive;
+        Vector2 off;       // how far it is from where it is to be
 
         /// <summary>It is over the world, but on the wrong side of it. That is to pass before it takes a place in the orbit.</summary>
         internal bool Astray { get; private set; }
 
         /// <summary>True while it is where it belongs.</summary>
         public bool Settled { get; private set; }
+
+        /// <summary>It keeps to its way so closely that it can be told where it is going to be.</summary>
+        internal bool Steady => off.LengthSquared() < Loose * Loose;
+
+        /// <summary>
+        /// Where it is going to be in a moment, and the way it faces there. The flight's way is known, so this is good for
+        /// a third of a second.
+        /// </summary>
+        internal void Soon(float seconds, out Vector2 place, out Vector2 nose)
+        {
+            Vector2 seat = Flight.Place(this);
+            Flight.Soon(Eased(Back, BackSpeed, seat.X, seconds), Eased(Aside, AsideSpeed, seat.Y, seconds), seconds, out place, out nose);
+            place += off * MathF.Max(0f, 1f - Regains * seconds);
+        }
 
         /// <summary>Has it fly in no flight any more. The rest close up.</summary>
         public void Leave() => Flight?.Leave(this);
@@ -64,25 +83,32 @@ namespace Squadra.Visuals
             Flight = null;
             Push = default;
             Settled = false;
+            off = default;
         }
 
         // Closes up to its seat and flies on with the flight.
-        internal void Fly(DartFlight flight, bool mirrored, float clear, float seconds)
+        internal void Fly(DartFlight flight, float clear, float seconds)
         {
-            Vector2 seat = FlightSeats.Place(Seat, mirrored);
+            Vector2 seat = flight.Place(this);
             float time = flight.Clock + 1.7f * Id;
-            float squeeze = 1f - 0.18f * MathF.Min(1f, MathF.Abs(flight.Bend));
-            float line = flight.Task == FlightTask.Fights ? flight.Line : 0f;
             Ease(ref Back, ref BackSpeed, seat.X + Drift * MathF.Sin(2.1f * time),
                 Math.Clamp(Fastest - flight.Speed, SlowestClosing, Closing), seconds);
-            Ease(ref Aside, ref AsideSpeed, line + seat.Y * squeeze + Drift * MathF.Sin(1.6f * time + 1f),
+            Ease(ref Aside, ref AsideSpeed, seat.Y + Drift * MathF.Sin(1.6f * time + 1f),
                 MathF.Max(SlowestAside, Slant * flight.Speed), seconds);
             flight.Slot(Back, Aside, BackSpeed, AsideSpeed, out Vector2 place, out Vector2 velocity, out float turn, out float soon, out bool beyond);
             drive += (flight.Drive - drive) * (1f - MathF.Exp(-7f * seconds));
             Pilot.Follow(place, velocity, turn, soon, Push, seconds);
+            off = Pilot.Position - place;
             if (Pilot.Position.LengthSquared() > clear * clear) Beyond = beyond;
             Astray = Beyond != beyond;
             Settled = Vector2.DistanceSquared(Pilot.Position, place) < 0.01f && MathF.Abs(seat.X - Back) < 0.1f;
+        }
+
+        // Where it is going to be on the way to its seat. It doesn't go past it.
+        static float Eased(float at, float speed, float to, float seconds)
+        {
+            float left = to - at, goes = speed * seconds;
+            return at + (left > 0f ? Math.Clamp(goes, 0f, left) : Math.Clamp(goes, left, 0f));
         }
 
         static void Ease(ref float at, ref float speed, float to, float most, float seconds)
