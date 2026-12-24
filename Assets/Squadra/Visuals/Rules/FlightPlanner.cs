@@ -34,8 +34,10 @@ namespace Squadra.Visuals
         // How far from the world's edge a flight passes it, and where along the world it may break toward the orbit: from
         // so far before its middle to so far behind it.
         const float Berth = 0.2f;
-        const float Gates = 1.2f;
-        const int Breaks = 8;
+        const float Early = 1.2f;
+        const float MuchEarlier = 2.2f;
+        const float Late = 1.2f;
+        const int Breaks = 9;
 
         // The first of a line breaks furthest on and the last one earliest, so that none has to fly round another.
         const float LeavesRoom = 0.35f;
@@ -66,8 +68,12 @@ namespace Squadra.Visuals
         const float PerUnitAway = 5f;
 
         // Two that come into the orbit in one place at one time cost this much; with so much room between them, nothing.
-        const float PerCrowd = 3f;
-        const float RoomInOrbit = 0.85f;
+        const float PerCrowd = 1.5f;
+        const float PerCrowdLanding = 6f;
+        const float PerCrowdNear = 4f;
+
+        /// <summary>How far apart flights are to be in the orbit, from leader to leader.</summary>
+        public const float Room = 1.1f;
 
         // The count of a world stands below it, from so far under its edge to so far, and about so wide. Two of them, in a
         // battle, are wider.
@@ -220,9 +226,11 @@ namespace Squadra.Visuals
             var way = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
             Vector2 aside = space.Way * new Vector2(-way.Y, way.X);
             float beside = MathF.Max(space.Clear + Berth, Vector2.Dot(from, aside));
+            // Two of a line pass the world. The others go for the end of the orbit this side of it.
+            float early = flight.Row < 2 ? Early : MuchEarlier;
             for (int g = 0; g <= Breaks; g++)
             {
-                Vector2 gate = beside * aside + (2f * g / Breaks - 1f) * Gates * way;
+                Vector2 gate = beside * aside + ((Late + early) * g / Breaks - early) * way;
                 if (Vector2.Dot(gate - from, way) < 0.3f || !Over(from, heading, gate, out FlightCourse past)) continue;
                 for (int k = 0; k < Around; k++)
                 {
@@ -248,7 +256,7 @@ namespace Squadra.Visuals
                     if (cost >= best.Cost) continue;
                     cost += Passing(space, back, beyond, 0);
                     if (cost >= best.Cost) continue;
-                    cost += Crowding(space, side, flight, angle, now + takes) + Swinging(space, back);
+                    cost += Swinging(space, back);
                     if (cost >= best.Cost) continue;
                     var plan = new FlightPlan
                     {
@@ -260,6 +268,8 @@ namespace Squadra.Visuals
                         Stops = SlowsPast,
                         Slowing = slowing
                     };
+                    cost += PerCrowdLanding * Crowding(space, side, flight, plan, now, Room);
+                    if (cost >= best.Cost) continue;
                     plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                     if (plan.Cost < best.Cost) best = plan;
                 }
@@ -330,8 +340,6 @@ namespace Squadra.Visuals
                         if (cost >= best.Cost) continue;
                         cost += Passing(space, course, beyond, round);
                         if (cost >= best.Cost) continue;
-                        if (fights) cost += Crowding(space, side, flight, angle, now + takes);
-                        if (cost >= best.Cost) continue;
                         var plan = new FlightPlan
                         {
                             Route = route.ToOrbit(along, leaves, course, space.Orbit, space.Ring, space.Way, angle),
@@ -342,6 +350,8 @@ namespace Squadra.Visuals
                             Stops = SlowsPast,
                             Slowing = slowing
                         };
+                        cost += (fights ? PerCrowd : PerCrowdNear) * Crowding(space, side, flight, plan, now, Room);
+                        if (cost >= best.Cost) continue;
                         plan.Cost = cost + share * traffic.Cost(plan, (best.Cost - cost) / share);
                         if (plan.Cost < best.Cost) best = plan;
                     }
@@ -363,16 +373,16 @@ namespace Squadra.Visuals
             return cost;
         }
 
-        // What it costs to come into the orbit right where another flight is then.
-        static float Crowding(in FlightSpace space, List<DartFlight> side, DartFlight self, float angle, float due)
+        // What it costs to end up in the orbit right where another flight does.
+        static float Crowding(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now, float room)
         {
             float cost = 0f;
+            float place = plan.Place(space, 0f, now);
             foreach (DartFlight other in side)
             {
                 if (other == self || other.Task != FlightTask.Home) continue;
-                float ahead = space.Ring * MathF.IEEERemainder(space.Way * (other.Plan.Entry - angle), 2f * MathF.PI);
-                float apart = MathF.Abs(ahead + space.Pace * (due - other.Plan.Due));
-                cost += PerCrowd * MathF.Max(0f, 1f - apart / RoomInOrbit);
+                float apart = MathF.Abs(MathF.IEEERemainder(other.Plan.Place(space, other.Along, now) - place, 2f * MathF.PI * space.Ring));
+                cost += MathF.Max(0f, 1f - apart / room);
             }
             return cost;
         }

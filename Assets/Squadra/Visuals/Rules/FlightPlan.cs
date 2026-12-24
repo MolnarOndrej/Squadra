@@ -38,6 +38,21 @@ namespace Squadra.Visuals
 
         public readonly bool Found => Cost < float.PositiveInfinity;
 
+        /// <summary>
+        /// Where on the orbit it is to end up once it circles with the rest: how far along the orbit it would have been at
+        /// the time zero. Two flights keep as far apart there as these places are.
+        /// </summary>
+        /// <param name="along">How far it has come.</param>
+        public readonly float Place(in FlightSpace space, float along, float clock)
+        {
+            float goes = MathF.Max(0f, Route.Length + Stops - along);
+            float slows = (Cruise * Cruise - space.Pace * space.Pace) / (2f * Slowing);
+            float takes = goes > slows
+                ? (goes - slows) / Cruise + (Cruise - space.Pace) / Slowing
+                : (MathF.Sqrt(space.Pace * space.Pace + 2f * Slowing * goes) - space.Pace) / Slowing;
+            return space.Way * space.Ring * Entry + Stops - space.Pace * (clock + takes);
+        }
+
         /// <summary>How fast a flight is to be that has come so far.</summary>
         /// <param name="pace">How fast Darts circle the world.</param>
         /// <param name="left">Whether it is off to the battle. One with time to spare is not yet.</param>

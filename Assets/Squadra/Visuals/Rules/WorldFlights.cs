@@ -45,7 +45,7 @@ namespace Squadra.Visuals
 
         // The first charge passes a third of a second after the battle has begun, and a loss comes only after its full
         // time. So the charges come this much sooner after each other than the losses, and meet them halfway through the battle.
-        const float CatchesUp = 0.13f;
+        const float CatchesUp = 0.08f;
 
         // How long after a battle has begun the first flights are to meet. That goes for later charges and the moments
         // when somebody falls as well: then they have each other right before their guns.
@@ -54,8 +54,13 @@ namespace Squadra.Visuals
         // How fast the attackers get up to their charge.
         const float RunIn = 1.75f;
 
-        // How far behind each other flights keep in the orbit.
-        const float Following = 0.75f;
+        // How far past the place where it joins the orbit a flight may slow down at the latest, which is sooner after a
+        // battle. How much of the orbit may be filled with flights that make room for each other, and how near to each other
+        // two count as in the same place.
+        const float FurthestOn = 4f;
+        const float HomeAfter = 1.2f;
+        const float Filled = 0.9f;
+        const float Same = 0.3f;
 
         // How fast a fleet comes in: no faster than it has travelled.
         const float ComesIn = 1.6f;
@@ -375,7 +380,7 @@ namespace Squadra.Visuals
                 GoHome(next, side, FromBattleSpeed, FromBattle, 0);
                 if (next.Task != FlightTask.Home) break;
             }
-            MakeRoom(side);
+            MakeRoom(side, HomeAfter);
         }
 
         /// <summary>Has the flights that have just come in land: some the way the orbit runs, the others round the far side.</summary>
@@ -398,12 +403,9 @@ namespace Squadra.Visuals
                 flight.Lands = true;
                 bool far = with > against || with == against && with > 0 && aside < 0f;
                 GoHome(flight, side, ComesIn - (far ? LaterBreaks : LaterSlower) * flight.Row, LandsGently, far ? -1 : 1);
-                // The first of a column flies on further, so that the others need not look for a way round it. Those who
-                // break out of their line one by one have a stretch of their own each.
-                if (!far) flight.Plan.Stops += Following * flight.Behind;
             }
             foreach (DartFlight flight in side) flight.Lands = false;
-            MakeRoom(side);
+            MakeRoom(side, FurthestOn);
         }
 
         static bool Lands(DartFlight flight) => flight.Task == FlightTask.Orbit && !flight.Plan.Route.EndsInOrbit;
@@ -438,19 +440,36 @@ namespace Squadra.Visuals
             if (plan.Found) flight.Take(plan, 0.6f, space.Clear);
         }
 
-        // The first to come in fly on a little further, to leave room for those behind them.
-        void MakeRoom(List<DartFlight> side)
+        // Those who are to end up right behind each other in the orbit make room: the one ahead flies on further before it
+        // slows down.
+        void MakeRoom(List<DartFlight> side, float furthest)
         {
+            int flights = 0;
             foreach (DartFlight flight in side)
+                if (flight.Task == FlightTask.Home) flights++;
+            float round = 2f * MathF.PI * space.Ring;
+            float room = MathF.Min(FlightPlanner.Room, Filled * round / Math.Max(1, flights));
+            for (int turn = 0; turn < flights; turn++)
             {
-                if (flight.Task != FlightTask.Home) continue;
-                foreach (DartFlight other in side)
+                bool moved = false;
+                foreach (DartFlight flight in side)
                 {
-                    if (other.Task != FlightTask.Home || other.Plan.Due <= flight.Plan.Due) continue;
-                    if (flight.Behind > 0 && other.Row > 0) continue; // they keep apart as they are
-                    float ahead = space.Ring * MathF.IEEERemainder(space.Way * (flight.Plan.Entry - other.Plan.Entry), 2f * MathF.PI);
-                    if (ahead > -0.6f && ahead < 1.2f) flight.Plan.Stops += Following;
+                    if (flight.Task != FlightTask.Home || flight.Plan.Stops >= furthest) continue;
+                    float place = flight.Plan.Place(space, flight.Along, Clock);
+                    float push = 0f;
+                    foreach (DartFlight other in side)
+                    {
+                        if (other == flight || other.Task != FlightTask.Home) continue;
+                        float ahead = MathF.IEEERemainder(place - other.Plan.Place(space, other.Along, Clock), round);
+                        // Of two in the same place the first to get there goes on.
+                        if (ahead < -Same || ahead < Same && flight.Plan.Due > other.Plan.Due) continue;
+                        push = MathF.Max(push, room - ahead);
+                    }
+                    if (push < 0.02f) continue;
+                    flight.Plan.Stops = MathF.Min(furthest, flight.Plan.Stops + push / (1f - space.Pace / flight.Plan.Cruise));
+                    moved = true;
                 }
+                if (!moved) break;
             }
         }
 

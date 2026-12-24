@@ -402,8 +402,33 @@ namespace Squadra.Tests
                 LetThemPark(scene);
             });
             Assert.That(scene.Others.All(d => d.Flight == null), "everyone is in orbit");
-            Assert.That(toLeft.Values.Count(a => a > 0.4f), Is.GreaterThan(0.2f * count), "some come round the one side");
-            Assert.That(toRight.Values.Count(a => a > 0.4f), Is.GreaterThan(0.2f * count), "and some round the other");
+            Assert.That(toLeft.Values.Count(a => a > 0.25f), Is.GreaterThan(0.2f * count), "some come round the one side");
+            Assert.That(toRight.Values.Count(a => a > 0.25f), Is.GreaterThan(0.2f * count), "and some round the other");
+        }
+
+        [Test]
+        public void Every_flight_that_lands_has_a_stretch_of_the_orbit_to_itself([Values(9, 18, 30)] int count, [Values(0f, 0.8f, 2.2f, 2.9f, -1.6f, -2.4f)] float from)
+        {
+            var scene = new Scene(Room());
+            scene.Come(count, from, 3.9f);
+            foreach (FlownDart dart in scene.Others) dart.Here = false;
+            scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+            scene.Flights.Land(true);
+            scene.Fly(7f);
+            foreach (DartFlight flight in scene.Flights.Defending)
+            {
+                Assert.That(flight.Circles || WorldFlights.Parked(flight), "it is in orbit");
+                foreach (DartFlight other in scene.Flights.Defending)
+                    if (other != flight) Assert.That(Around(scene, flight, other), Is.GreaterThan(0.45f), "they are on top of each other");
+            }
+        }
+
+        // How far one flight is from another along the orbit.
+        static float Around(Scene scene, DartFlight a, DartFlight b)
+        {
+            Vector2 from = scene.Space.Orbit.PlaceAt(a.Position, 1f), to = scene.Space.Orbit.PlaceAt(b.Position, 1f);
+            float angle = MathF.Atan2(from.X * to.Y - from.Y * to.X, Vector2.Dot(from, to));
+            return MathF.Abs(angle) * scene.Space.Ring;
         }
 
         [Test]
