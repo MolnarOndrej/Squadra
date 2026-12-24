@@ -66,6 +66,7 @@ namespace Squadra.Visuals
         // It would rather pass close to the others than fly round them.
         const float MindsLess = 0.4f;
         const float PerUnitAway = 12f;
+        const float NearBy = 0.2f;
 
         // Two that come into the orbit in one place at one time cost this much; with so much room between them, nothing.
         const float PerCrowd = 1.5f;
@@ -83,9 +84,8 @@ namespace Squadra.Visuals
         const float CountBelow = 1.15f;
         const float OverTheCount = 4f;
 
-        // For how many seconds the others matter on the way to a battle, back from it, and to a landing.
+        // For how many seconds the others matter on the way to a battle, and on the way into the orbit.
         const float ToBattle = 3.4f;
-        const float FromBattle = 3.4f;
         const float ToLand = 5.5f;
 
         readonly FlightTraffic traffic = new FlightTraffic();
@@ -306,7 +306,7 @@ namespace Squadra.Visuals
         public FlightPlan ToOrbit(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, float slowing, int round)
         {
             FlightPlan best = FlightPlan.None;
-            traffic.Look(space, side, flight, now, flight.Task is FlightTask.Fights or FlightTask.Joins ? FromBattle : ToLand);
+            traffic.Look(space, side, flight, now, ToLand);
             FlightRoute route = flight.Plan.Route;
             float along = flight.Along;
             // One that was only just coming onto an oval has a battle behind it as well, but can't stay on its way there.
@@ -314,6 +314,7 @@ namespace Squadra.Visuals
             bool stays = fights && along >= route.Length && !route.EndsInOrbit;
             float turned = 0f, last = flight.Heading;
             float share = fights ? MindsLess : 1f;
+            float furthest = MathF.Max(flight.Position.Length(), space.Ring + NearBy), strayed = 0f;
             const int Exits = 8;
             for (int i = 0; i < (stays ? Exits : 1); i++)
             {
@@ -327,6 +328,7 @@ namespace Squadra.Visuals
                     heading = MathF.Atan2(-point.Side.X, point.Side.Y);
                     turned += MathF.Abs(MathF.IEEERemainder(heading - last, 2f * MathF.PI));
                     last = heading;
+                    strayed += Strays(from, ref furthest);
                 }
                 for (int k = 0; k < Around; k++)
                 {
@@ -343,7 +345,7 @@ namespace Squadra.Visuals
                             + (fights ? PerTurnFromBattle * MathF.Max(0f, turns - HalfRound) : PerTurnTooMuch * MathF.Max(0f, turns - MostTurning))
                             + PerSlant * MathF.Max(0f, SeenAtLeast - seen);
                         if (cost >= best.Cost) continue;
-                        if (fights) cost += Straying(space, flight.Position, course);
+                        if (fights) cost += strayed + Straying(space, furthest, course);
                         if (cost >= best.Cost) continue;
                         cost += Passing(space, course, beyond, round);
                         if (cost >= best.Cost) continue;
@@ -394,23 +396,26 @@ namespace Squadra.Visuals
             return cost;
         }
 
-        // What it costs to fly away from the world, or across its count.
-        static float Straying(in FlightSpace space, Vector2 begins, in FlightCourse course)
+        // What it costs to fly away from the world, further than it has been so far, or across its count.
+        static float Straying(in FlightSpace space, float furthest, in FlightCourse course)
         {
-            float cost = 0f, furthest = begins.Length();
+            float cost = 0f;
             const float Step = 0.2f;
             for (float s = 0f; s < course.Length; s += Step)
             {
                 course.At(s, out Vector2 at, out _);
-                float away = at.Length();
-                if (away > furthest)
-                {
-                    cost += PerUnitAway * (away - furthest);
-                    furthest = away;
-                }
+                cost += Strays(at, ref furthest);
                 if (OverCount(space, at, CountAside)) cost += OverTheCount * Step;
             }
             return cost;
+        }
+
+        static float Strays(Vector2 at, ref float furthest)
+        {
+            float away = at.Length() - furthest;
+            if (away <= 0f) return 0f;
+            furthest += away;
+            return PerUnitAway * away;
         }
 
         static bool OverCount(in FlightSpace space, Vector2 at, float aside)
