@@ -554,6 +554,12 @@ namespace Squadra
             WorldView world = worlds[fleet.TargetId];
             Garrison garrison = garrisons[fleet.TargetId];
             Color tint = Palette.Of(fleet.Faction).linear;
+            bool defends = Defends(fleet.Faction, match.Nodes[fleet.TargetId]);
+            if (!defends && match.Nodes[fleet.TargetId].Battle != null)
+            {
+                garrison.FrontAngle = BattleOvals.Front(garrison.FrontAngle, Attackers(garrison),
+                    Mathf.Atan2(-swarm.Direction.y, -swarm.Direction.x), swarm.Count);
+            }
             crew.Clear();
             Vector2 velocity = default;
             for (int i = 0; i < swarm.Count; i++)
@@ -574,9 +580,18 @@ namespace Squadra
             }
             SetSpace(garrison, world, Mathf.Max(garrison.Stationed.Count, swarm.Count));
             Vector2 way = swarm.Direction;
-            garrison.Flights.Enter(crew, Defends(fleet.Faction, match.Nodes[fleet.TargetId]), ToPoint(way),
+            garrison.Flights.Enter(crew, defends, ToPoint(way),
                 Mathf.Max(0.3f, Vector2.Dot(velocity, way)), Mathf.Max(0f, (float)fleet.Remaining));
             garrison.Rerank = true;
+        }
+
+        // How many attackers there are at a world, those included who are about to arrive.
+        static int Attackers(Garrison garrison)
+        {
+            int attackers = garrison.Arriving.Count;
+            foreach (Dot dot in garrison.Coming)
+                if (!dot.Flown.Flight.Defends) attackers++;
+            return attackers;
         }
 
         // Whether a fleet belongs to a world, or will once it has arrived, or comes to fight for it.
@@ -1287,12 +1302,8 @@ namespace Squadra
                 return;
             }
 
-            int defenders = garrison.Stationed.Count, attackers = garrison.Arriving.Count;
-            foreach (Dot dot in garrison.Coming)
-            {
-                if (dot.Flown.Flight.Defends) defenders++;
-                else attackers++;
-            }
+            int attackers = Attackers(garrison);
+            int defenders = garrison.Stationed.Count + garrison.Arriving.Count + garrison.Coming.Count - attackers;
             if (node.Battle == null) attackers = Mathf.Max(attackers, garrison.Attackers);
 
             // The next battle gets a place of its own, also at the same front, and so does one that has grown too large

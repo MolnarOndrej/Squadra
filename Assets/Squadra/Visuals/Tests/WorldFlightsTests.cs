@@ -200,6 +200,30 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Only_a_larger_fleet_turns_a_battle_part_of_the_way_to_itself()
+        {
+            Assert.That(BattleOvals.Front(1f, 20, 2f, 20), Is.EqualTo(1f));
+            Assert.That(BattleOvals.Front(1f, 10, 2f, 30), Is.EqualTo(1.75f).Within(1e-4f));
+            Assert.That(BattleOvals.Front(3f, 10, -3f, 30), Is.EqualTo(3f + 0.75f * (2f * MathF.PI - 6f)).Within(1e-4f), "the short way round");
+        }
+
+        [Test]
+        public void A_large_fleet_from_another_side_is_in_the_fight_soon([Values(0f, 1.9f)] float from)
+        {
+            const float turn = 2f;
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(40, 16, from);
+            scene.Fly(2.2f);
+            float front = BattleOvals.Front(from, 16, from + turn, 50);
+            scene.Flights.Prepare(front, FlightScene.Body, 40, 66, 0f, 4f);
+            List<FlownDart> fresh = scene.Reinforce(50, from + turn);
+            scene.Flights.Engage(true, true);
+            scene.Flights.Engage(false, true);
+            scene.Fly(2.6f);
+            Assert.That(fresh.Count(d => d.Flight.Task == FlightTask.Fights), Is.GreaterThan(8));
+        }
+
+        [Test]
         public void What_is_left_of_a_flight_joins_another_one([Values(0.4f, 2.2f, -1.9f)] float from)
         {
             var scene = new FlightScene(FlightScene.Room());

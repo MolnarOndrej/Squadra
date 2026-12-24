@@ -79,6 +79,20 @@ namespace Squadra.Visuals
         /// <summary>How many a battle of so many flights needs.</summary>
         internal static int For(int defending, int attacking) => Math.Max(defending, attacking) >= ForTwoOvals ? 2 : 1;
 
+        /// <summary>
+        /// Which way a battle faces once more attackers join it, as an angle seen from the world. A fleet that is larger than
+        /// the one there already turns it part of the way to itself, or it would have to fly round the world first, while the
+        /// others fall without it. A smaller one goes where the others fight.
+        /// </summary>
+        /// <param name="front">Which way it faces now.</param>
+        /// <param name="attackers">How many attackers there are already.</param>
+        /// <param name="from">The way the others come from, and below, how many they are.</param>
+        public static float Front(float front, int attackers, float from, int more)
+        {
+            if (more <= attackers) return front;
+            return front + MathF.IEEERemainder(from - front, 2f * MathF.PI) * more / (more + attackers);
+        }
+
         /// <summary>There is no battle any more.</summary>
         internal void Clear() => Count = 0;
 
