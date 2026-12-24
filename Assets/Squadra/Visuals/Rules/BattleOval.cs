@@ -24,9 +24,6 @@ namespace Squadra.Visuals
         // So far into the bends they draw near and apart again.
         const float Eases = 0.65f;
 
-        // Wheeling, a side has to cross the lane on which the other one comes. It is through after this much to the side.
-        const float Crossing = 0.45f;
-
         readonly Vector2 outward;
         readonly Vector2 flank;
 
@@ -46,10 +43,7 @@ namespace Squadra.Visuals
 
         public float LapSeconds => Lap / Speed;
 
-        /// <summary>
-        /// How long after a flight the next one is to follow. Those who follow each other like that wheel through the
-        /// gaps between the enemies who still come at them: they cross their lane just between two of them.
-        /// </summary>
+        /// <summary>How long after a flight the next one is to follow.</summary>
         public float Follows { get; }
 
         /// <param name="middle">The middle of the first charge.</param>
@@ -58,8 +52,8 @@ namespace Squadra.Visuals
         /// <param name="radius">The radius of its bends.</param>
         /// <param name="speed">The mean speed.</param>
         /// <param name="toLeft">Whether the defenders wheel to their left. The others wheel to the same flank.</param>
-        /// <param name="follows">How long after a flight the next one is to follow, where that is not left to the oval.</param>
-        public BattleOval(Vector2 middle, Vector2 outward, float half, float radius, float speed, bool toLeft, float follows = 0f)
+        /// <param name="turns">How many flights of a side it has room for, one behind the other.</param>
+        public BattleOval(Vector2 middle, Vector2 outward, float half, float radius, float speed, bool toLeft, int turns)
         {
             Middle = middle;
             Half = half;
@@ -67,10 +61,7 @@ namespace Squadra.Visuals
             Speed = speed;
             this.outward = outward;
             flank = toLeft ? new Vector2(-outward.Y, outward.X) : new Vector2(outward.Y, -outward.X);
-            Follows = follows;
-            if (follows > 0f) return;
-            float turned = MathF.Acos(MathF.Max(-1f, 1f - Crossing / radius));
-            Follows = (After(half + radius * turned) + After(half + radius * MathF.Sin(turned))) / 2.5f;
+            Follows = LapSeconds / turns;
         }
 
         /// <summary>Where a side is on the oval, and the way it flies there.</summary>

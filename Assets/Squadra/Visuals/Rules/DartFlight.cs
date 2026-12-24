@@ -90,12 +90,13 @@ namespace Squadra.Visuals
         internal float Asks;         // when it may look for another oval again
         internal float Alone;        // since when it has had no enemy on its own
         internal float Line;         // how far beside its way it keeps in a battle
+        internal bool Done;          // it has left the battle for good
 
         // Starts on a route as if it had always been on it.
         internal void Begin(in FlightRoute taken, float speed, bool mirror)
         {
             darts.Clear();
-            Left = Lands = Back = false;
+            Left = Lands = Back = Done = false;
             Row = Behind = Flank = 0;
             Arrives = Asks = Alone = 0f;
             plan = new FlightPlan { Route = taken, Cruise = speed };
@@ -137,19 +138,7 @@ namespace Squadra.Visuals
         internal void Join(FlownDart dart)
         {
             dart.Flight?.Leave(dart);
-            Vector2 at = dart.Pilot.Position;
-            float least = float.PositiveInfinity;
-            float back = 0f;
-            int from = laid - Ahead + InFront;
-            for (int i = from; i > laid - Kept + 3; i--)
-            {
-                // Where the trail comes past twice, the later time counts.
-                float apart = Vector2.DistanceSquared(trail[Index(i)].Position, at) + 0.02f * (from - i) * Step;
-                if (apart >= least) continue;
-                least = apart;
-                back = Flown - i * Step;
-            }
-            Locate(at, ref back, out float aside);
+            Find(dart.Pilot.Position, out float back, out float aside);
             dart.Flight = this;
             dart.Seat = darts.Count;
             dart.Back = back;
@@ -161,6 +150,23 @@ namespace Squadra.Visuals
             dart.BackSpeed = Math.Clamp(speed - forward, -1.5f, 1.5f);
             dart.AsideSpeed = Math.Clamp(way.X * dart.Pilot.Velocity.Y - way.Y * dart.Pilot.Velocity.X, -1.5f, 1.5f);
             darts.Add(dart);
+        }
+
+        // Where on its way a place is: how far behind the leader, and how far to the left.
+        internal void Find(Vector2 at, out float back, out float aside)
+        {
+            float least = float.PositiveInfinity;
+            back = 0f;
+            int from = laid - Ahead + InFront;
+            for (int i = from; i > laid - Kept + 3; i--)
+            {
+                // Where the trail comes past twice, the later time counts.
+                float apart = Vector2.DistanceSquared(trail[Index(i)].Position, at) + 0.02f * (from - i) * Step;
+                if (apart >= least) continue;
+                least = apart;
+                back = Flown - i * Step;
+            }
+            Locate(at, ref back, out aside);
         }
 
         // The rest close up when one is gone.

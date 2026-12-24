@@ -11,7 +11,7 @@ namespace Squadra.Tests
     public class BattleLossesTests
     {
         // Fights a battle out in which a pair falls at even intervals. Says how many fell, and how many of them because
-        // a shot got there.
+        // a shot got there. Nobody falls much sooner or later than the battle has it.
         static (int fell, int shot) Fight(int home, int others, float from, Action<BattleShot> fired = null, Action<FlightScene, float> meanwhile = null)
         {
             float lasts = home < 10 ? 5f : 6f;
@@ -21,29 +21,35 @@ namespace Squadra.Tests
             BattleLosses losses = scene.Flights.Losses;
             var bolts = new List<(FlownDart target, Vector2 aim, float at)>();
             var falls = new List<float>();
-            int pairs = Math.Min(home, others), lost = 0, fell = 0, shot = 0;
+            int pairs = Math.Min(home, others), taken = 0, shot = 0;
+            var fell = new int[2];
             float every = lasts / pairs;
-            for (float time = 0f; lost < pairs; time += FlightScene.Step)
+            scene.Flights.Expect(lasts, home - pairs, others - pairs);
+            int Fallen(float time) => Math.Clamp((int)MathF.Floor(time / every + 1e-3f), 0, pairs);
+            for (float time = 0f; time < lasts + FlightScene.Step; time += FlightScene.Step)
             {
-                while (lost < pairs && time >= (lost + 1) * every - 1e-4f)
+                foreach (bool defends in new[] { true, false })
                 {
-                    lost++;
-                    foreach (bool defends in new[] { true, false })
+                    int side = defends ? 0 : 1;
+                    while (true)
                     {
-                        FlownDart fallen = losses.Fallen(defends, 0);
-                        Assert.That(fallen, Is.Not.Null);
-                        fell++;
+                        FlownDart fallen = losses.Fallen(defends, Fallen(time) - fell[side] - (defends ? 0 : taken), 0, 0.5f * FlightScene.Step, time < lasts);
+                        if (fallen == null) break;
+                        fell[side]++;
                         if (bolts.Any(b => b.target == fallen && MathF.Abs(b.at - time) < 0.05f && Vector2.Distance(b.aim, fallen.Pilot.Position) < 0.16f)) shot++;
-                        fallen.Leave();
-                        (defends ? scene.Home : scene.Others).Remove(fallen);
+                        scene.Remove(fallen);
                     }
+                    int gone = fell[side] + (defends ? 0 : taken);
+                    Assert.That(gone, Is.InRange(Fallen(time - 0.4f), Fallen(time + 0.4f)), "about as many are gone as have fallen");
                 }
                 scene.Fly(FlightScene.Step);
+                int before = scene.Others.Count;
                 meanwhile?.Invoke(scene, time);
+                taken += before - scene.Others.Count;
                 falls.Clear();
-                for (int k = lost + 1; k <= pairs && k * every - time < BattleLosses.Settles; k++) falls.Add(k * every - time);
-                losses.Expect(true, falls);
-                losses.Expect(false, falls);
+                for (int k = Fallen(time) + 1; k <= pairs && k * every - time < BattleLosses.Foresees; k++) falls.Add(k * every - time);
+                losses.Expect(true, Fallen(time) - fell[0], falls);
+                losses.Expect(false, Fallen(time) - fell[1] - taken, falls);
                 while (losses.Fires(0.5f * FlightScene.Step, out BattleShot kill))
                 {
                     bolts.Add((kill.Target, kill.Aim, time + kill.Takes));
@@ -51,11 +57,14 @@ namespace Squadra.Tests
                 }
             }
             Assert.That(losses.Fires(9f, out _), Is.False, "nobody is left to fire at");
-            return (fell, shot);
+            Assert.That(fell[0], Is.EqualTo(pairs));
+            Assert.That(fell[1] + taken, Is.EqualTo(pairs));
+            return (fell[0] + fell[1], shot);
         }
 
-        [TestCase(24, 34, 0.7f)]
-        [TestCase(34, 24, 0.7f)]
+        [TestCase(24, 34, 0.85f)]
+        [TestCase(34, 24, 0.85f)]
+        [TestCase(12, 36, 0.8f)]
         [TestCase(5, 5, 0.75f)]
         [TestCase(6, 6, 0.75f)]
         public void Those_who_fall_have_been_shot_at(int home, int others, float share)
@@ -92,12 +101,11 @@ namespace Squadra.Tests
             (int fell, _) = Fight(24, 34, 0.4f, shot => marked ??= shot.Target.Flight.Defends ? null : shot.Target, (scene, _) =>
             {
                 if (marked == null || taken > 0) return;
-                marked.Leave();
-                scene.Others.Remove(marked);
+                scene.Remove(marked);
                 taken++;
             });
             Assert.That(taken, Is.EqualTo(1));
-            Assert.That(fell, Is.EqualTo(48));
+            Assert.That(fell, Is.EqualTo(47), "whoever is gone already counts as fallen");
         }
 
         [Test]
@@ -109,12 +117,35 @@ namespace Squadra.Tests
             var falls = new List<float> { 0.1f, 0.25f, 0.3f };
             for (int i = 0; i < 3; i++)
             {
-                scene.Flights.Losses.Expect(false, falls);
+                scene.Flights.Losses.Expect(false, 0, falls);
                 scene.Fly(FlightScene.Step);
             }
             scene.Flights.Losses.Clear();
             Assert.That(scene.Flights.Losses.Fires(1f, out _), Is.False);
             Assert.That(scene.All.All(d => float.IsPositiveInfinity(scene.Flights.Losses.FiresIn(d))));
+        }
+
+        [Test]
+        public void Nobody_waits_for_a_shot_longer_than_a_moment()
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(24, 24, 0.4f);
+            scene.Fly(1.9f);
+            // Nobody is there to fire any more.
+            foreach (FlownDart dart in scene.Others.ToArray()) scene.Remove(dart);
+            BattleLosses losses = scene.Flights.Losses;
+            var falls = new List<float>();
+            float waited = 0f;
+            while (true)
+            {
+                losses.Expect(true, 1, falls);
+                if (losses.Fallen(true, 1, 0, 0f, true) != null) break;
+                scene.Fly(FlightScene.Step);
+                waited += FlightScene.Step;
+                Assert.That(waited, Is.LessThan(0.5f));
+            }
+            Assert.That(waited, Is.GreaterThan(0.2f));
+            Assert.That(losses.Fallen(true, 0, 0, 0f, true), Is.Null, "nobody else has to");
         }
 
         [TestCase(5, 5)]

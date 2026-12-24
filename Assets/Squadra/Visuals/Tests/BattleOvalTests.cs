@@ -8,7 +8,7 @@ namespace Squadra.Tests
     /// <summary>Exercises the oval on which the two sides of a battle charge at each other.</summary>
     public class BattleOvalTests
     {
-        static readonly BattleOval Oval = new BattleOval(new Vector2(2f, 1f), Vector2.UnitX, 0.5f, 0.66f, 1.95f, true);
+        static readonly BattleOval Oval = new BattleOval(new Vector2(2f, 1f), Vector2.UnitX, 0.5f, 0.66f, 1.95f, true, 5);
 
         [Test]
         public void Both_sides_charge_at_each_other_and_pass_beside_each_other()
@@ -39,23 +39,13 @@ namespace Squadra.Tests
             Assert.That(Vector2.Distance(ours, theirs), Is.EqualTo(BattleOval.Apart).Within(1e-3f));
         }
 
-        [TestCase(0.5f, 0.62f, 1.95f)]
-        [TestCase(0.35f, 0.52f, 1.95f)]
-        [TestCase(0.28f, 0.48f, 2.15f)]
-        public void Those_who_follow_each_other_wheel_through_the_gaps_of_the_other_side(float half, float radius, float speed)
+        [Test]
+        public void Those_who_follow_each_other_share_the_lap_evenly()
         {
-            var oval = new BattleOval(default, Vector2.UnitX, half, radius, speed, true);
-            float least = 9f;
-            for (float t = oval.After(half); t < oval.After(half + 0.5f * MathF.PI * radius); t += 0.01f)
-            {
-                oval.At(oval.Along(t), true, out Vector2 ours, out _);
-                for (int k = 1; k <= 4; k++)
-                {
-                    oval.At(oval.Along(t - k * oval.Follows), false, out Vector2 theirs, out _);
-                    if (theirs.X > half) least = MathF.Min(least, Vector2.Distance(ours, theirs));
-                }
-            }
-            Assert.That(least, Is.GreaterThan(0.17f));
+            Assert.That(5f * Oval.Follows, Is.EqualTo(Oval.LapSeconds).Within(1e-4f));
+            Oval.At(Oval.Along(5f * Oval.Follows), true, out Vector2 last, out _);
+            Oval.At(0f, true, out Vector2 first, out _);
+            Assert.That(Vector2.Distance(last, first), Is.LessThan(0.01f));
         }
 
         [TestCase(true)]

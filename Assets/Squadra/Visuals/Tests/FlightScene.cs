@@ -83,6 +83,17 @@ namespace Squadra.Tests
             Flights.Engage(false);
         }
 
+        /// <summary>Who falls next on a side if there is no time to wait for a shot.</summary>
+        public FlownDart Falls(bool defends, int struck = 0) => Flights.Losses.Fallen(defends, 1, struck, 0f, false);
+
+        /// <summary>Takes somebody out of the battle.</summary>
+        public void Remove(FlownDart dart)
+        {
+            dart.Leave();
+            Home.Remove(dart);
+            Others.Remove(dart);
+        }
+
         public void Fly(float seconds, Action check = null)
         {
             for (int i = 0; i < seconds / Step; i++)

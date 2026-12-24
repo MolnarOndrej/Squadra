@@ -12,8 +12,8 @@ namespace Squadra.Visuals
         // How far back along the way, and how far to the side. No two sit right behind each other.
         static readonly Vector2[] Places =
         {
-            default, new Vector2(0.24f, 0.2f), new Vector2(0.29f, -0.19f), new Vector2(0.51f, 0.03f),
-            new Vector2(0.73f, 0.22f), new Vector2(0.79f, -0.17f)
+            default, new Vector2(0.2f, 0.2f), new Vector2(0.24f, -0.19f), new Vector2(0.4f, 0.02f),
+            new Vector2(0.58f, 0.21f), new Vector2(0.62f, -0.18f)
         };
 
         /// <summary>The place of a seat: how far back, and how far to the left.</summary>

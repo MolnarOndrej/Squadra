@@ -97,12 +97,68 @@ namespace Squadra.Tests
             var left = new Vector2(MathF.Sin(2.8f), -MathF.Cos(2.8f));
             foreach (FlownDart dart in scene.Others.Where(d => Vector2.Dot(d.Pilot.Position, left) < 0f).ToArray())
             {
-                dart.Leave();
-                scene.Others.Remove(dart);
+                scene.Remove(dart);
             }
             Assert.That(scene.Others, Is.Not.Empty);
+            // Those who are left in the end may go home.
+            scene.Flights.Expect(6f, 20, 0);
             scene.Fly(4f);
-            Assert.That(scene.Flights.Defending.Min(f => Vector2.Dot(f.Position, left)), Is.GreaterThan(-0.4f), "nobody flies round an empty place");
+            DartFlight[] fight = scene.Flights.Defending.Where(f => f.Task == FlightTask.Fights).ToArray();
+            Assert.That(fight, Is.Not.Empty);
+            Assert.That(fight.Min(f => Vector2.Dot(f.Position, left)), Is.GreaterThan(-0.4f), "nobody flies round an empty place");
+        }
+
+        [Test]
+        public void No_side_crowds_an_oval_and_the_reserve_comes_in_as_there_is_room([Values(0f, 1.9f, -2.4f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(60, 60, from, 5f);
+            scene.Flights.Expect(6.6f, 0, 0);
+            scene.Fly(2.4f);
+            int Fighting(bool defends) => (defends ? scene.Flights.Defending : scene.Flights.Attacking).Count(f => f.Task != FlightTask.Orbit);
+            Assert.That(Fighting(true), Is.LessThanOrEqualTo(8));
+            DartFlight[] waiting = scene.Flights.Defending.Where(f => f.Circles).ToArray();
+            Assert.That(waiting, Is.Not.Empty);
+            foreach (DartFlight flight in scene.Flights.Defending.Except(waiting).Take(3).ToArray())
+                foreach (FlownDart dart in flight.Darts.ToArray()) scene.Remove(dart);
+            scene.Fly(1.5f);
+            Assert.That(waiting.Count(f => f.Circles), Is.LessThan(waiting.Length), "nobody has taken their places");
+            Assert.That(Fighting(true), Is.LessThanOrEqualTo(8));
+        }
+
+        [Test]
+        public void Those_who_are_too_many_leave_early_but_no_more_than_will_be_left([Values(0f, 1.9f, -2.4f)] float from, [Values(28, 6)] int left)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(40, 12, from);
+            scene.Flights.Expect(6.6f, left, 0);
+            scene.Fly(1.6f);
+            scene.Fly(3.5f, () =>
+            {
+                int gone = scene.Flights.Defending.Where(f => f.Task == FlightTask.Home).Sum(f => f.Count);
+                Assert.That(gone, Is.LessThanOrEqualTo(left), "the others are still to fall in the battle");
+                LetThemPark(scene);
+            });
+            Assert.That(scene.Flights.Defending.Sum(f => f.Count), Is.GreaterThan(0));
+            if (left < 20) return;
+            int fight = scene.Flights.Defending.Count(f => f.Task is FlightTask.Fights or FlightTask.Joins), foes = scene.Flights.Attacking.Count;
+            Assert.That(fight, Is.LessThanOrEqualTo(foes + 2), "some fly round without an enemy");
+        }
+
+        [Test]
+        public void What_is_left_of_a_flight_joins_another_one([Values(0.4f, 2.2f, -1.9f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(34, 34, from);
+            scene.Fly(2.4f);
+            // All flights but two shrink to two Darts.
+            foreach (DartFlight flight in scene.Flights.Attacking.Skip(2).ToArray())
+                foreach (FlownDart dart in flight.Darts.Skip(2).ToArray()) scene.Remove(dart);
+            int before = scene.Flights.Attacking.Count;
+            int darts = scene.Others.Count;
+            scene.Fly(4f);
+            Assert.That(scene.Flights.Attacking.Count, Is.LessThan(before));
+            Assert.That(scene.Flights.Attacking.Sum(f => f.Count), Is.EqualTo(darts));
         }
 
         [Test]
@@ -116,9 +172,8 @@ namespace Squadra.Tests
             Assert.That(Math.Min(below, above), Is.GreaterThan(14));
             for (int i = 0; i < 25; i++)
             {
-                FlownDart fallen = scene.Flights.Losses.Fallen(false, 0);
-                fallen.Leave();
-                scene.Others.Remove(fallen);
+                FlownDart fallen = scene.Falls(false);
+                scene.Remove(fallen);
             }
             Assert.That(Below(), Is.GreaterThan(below / 4));
             Assert.That(25 - Below(), Is.GreaterThan(above / 4));
@@ -174,9 +229,8 @@ namespace Squadra.Tests
                 if (k == 5) break;
                 foreach (bool defends in new[] { true, false })
                 {
-                    FlownDart fallen = scene.Flights.Losses.Fallen(defends, 0);
-                    fallen.Leave();
-                    (defends ? scene.Home : scene.Others).Remove(fallen);
+                    FlownDart fallen = scene.Falls(defends);
+                    scene.Remove(fallen);
                 }
                 scene.Fly(0.02f);
             }
@@ -202,7 +256,8 @@ namespace Squadra.Tests
                     if (dart.Flight.Task == FlightTask.Fights) Assert.That(dart.Pilot.Velocity.Length(), Is.GreaterThan(0.4f));
                 }
             });
-            Assert.That(scene.All.Count(d => d.Flight.Task == FlightTask.Fights), Is.EqualTo(home + others));
+            Assert.That(scene.All.Count(d => d.Flight.Task == FlightTask.Fights || d.Flight.Circles), Is.EqualTo(home + others));
+            Assert.That(scene.All.Count(d => d.Flight.Task == FlightTask.Fights), Is.GreaterThan(0.85f * (home + others)));
         }
 
         [Test]
@@ -230,26 +285,25 @@ namespace Squadra.Tests
             scene.Battle(24, 24, 0.4f);
             scene.Fly(2.4f);
             FlownDart struck = scene.Others[7];
-            Assert.That(scene.Flights.Losses.Fallen(false, struck.Id), Is.SameAs(struck));
+            Assert.That(scene.Falls(false, struck.Id), Is.SameAs(struck));
 
             struck.Here = false;
-            Assert.That(scene.Flights.Losses.Fallen(false, struck.Id), Is.Not.SameAs(struck), "its fleet has yet to arrive");
+            Assert.That(scene.Falls(false, struck.Id), Is.Not.SameAs(struck), "its fleet has yet to arrive");
             struck.Here = true;
 
             int begun = scene.Flights.Attacking.Count;
             for (int left = 24; left > 0; left--)
             {
-                FlownDart fallen = scene.Flights.Losses.Fallen(false, 0);
+                FlownDart fallen = scene.Falls(false);
                 Assert.That(fallen, Is.Not.Null);
-                fallen.Leave();
-                scene.Others.Remove(fallen);
+                scene.Remove(fallen);
                 scene.Fly(0.1f);
                 Assert.That(scene.Flights.Attacking.Sum(f => f.Count), Is.EqualTo(left - 1));
                 Assert.That(scene.Flights.Attacking.Count(f => f.Count is > 0 and < 3), Is.LessThanOrEqualTo(3), "they do not all thin out together");
             }
             Assert.That(begun, Is.GreaterThan(3));
             Assert.That(scene.Flights.Attacking, Is.Empty);
-            Assert.That(scene.Flights.Losses.Fallen(false, 0), Is.Null);
+            Assert.That(scene.Falls(false), Is.Null);
         }
 
         [TestCase(4, 0.4f)]
@@ -299,8 +353,7 @@ namespace Squadra.Tests
             var left = new Vector2(MathF.Sin(from), -MathF.Cos(from));
             foreach (FlownDart dart in scene.Others.Where(d => Vector2.Dot(d.Pilot.Position, left) < 0f).ToArray())
             {
-                dart.Leave();
-                scene.Others.Remove(dart);
+                scene.Remove(dart);
             }
             for (int i = 0; i < 60 && !scene.Flights.Defending.Any(f => f.Task == FlightTask.Joins); i++) scene.Fly(0.05f);
             DartFlight[] over = scene.Flights.Defending.Where(f => f.Task == FlightTask.Joins).ToArray();
