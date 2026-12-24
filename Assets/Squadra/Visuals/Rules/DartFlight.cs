@@ -26,6 +26,9 @@ namespace Squadra.Visuals
         // One that closes up faster than this is not to take a place in the orbit yet.
         const float Hurries = 0.4f;
 
+        // It moves aside this far before it comes into the orbit. On its way there the other side may be the outer one.
+        const float Before = 0.6f;
+
         // It joins those who circle here where the world hides all of it, this far inside its outline.
         const float Hidden = 0.85f;
 
@@ -53,7 +56,7 @@ namespace Squadra.Visuals
         /// <summary>How sharply the leader's way bends, to the left.</summary>
         public float Bend { get; private set; }
 
-        /// <summary>How far beside its way home it keeps, to the left, until it can join those who circle here.</summary>
+        /// <summary>How far beside the orbit it keeps, to the left, until it can join those who circle here.</summary>
         public float Outside { get; internal set; }
 
         /// <summary>True while it circles its world, before it sets out or once it is back.</summary>
@@ -260,7 +263,7 @@ namespace Squadra.Visuals
         {
             Vector2 seat = FlightSeats.Place(dart.Seat, mirrored);
             float squeeze = 1f - 0.18f * MathF.Min(1f, MathF.Abs(Bend));
-            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : Task == FlightTask.Home ? Outside : 0f) + seat.Y * squeeze);
+            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : Task == FlightTask.Home && Along > plan.Route.Length - Before ? Outside : 0f) + seat.Y * squeeze);
         }
 
         /// <summary>Where one is going to be in a moment that sits some way back and to the left, and the way it flies there.</summary>

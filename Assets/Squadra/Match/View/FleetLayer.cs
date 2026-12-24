@@ -1200,6 +1200,9 @@ namespace Squadra
         {
             ref DartPilot pilot = ref dot.Flown.Pilot;
             dot.Previous = dot.Position;
+            // It corrects its place in the orbit gradually again once it is back there.
+            dot.Sway = default;
+            dot.Settled = 0f;
             // Only the hull leans as it does in the orbit.
             Lay(dot, dot.Flown.Flight.Circles ? 1f : 0f, settleSeconds, deltaTime);
             dot.Position = center + ToVector(pilot.Position);
