@@ -42,6 +42,10 @@ namespace Squadra.Visuals
         /// <summary>Its number in the flight, from the front.</summary>
         public int Seat { get; internal set; }
 
+        // Whether it may be about to fire at one who is to fall, and whether it may be to fall itself. Neither is sure, but
+        // without them there is no need to look.
+        internal bool Aims, Marked;
+
         // Where it is in the flight by now, on its way to its seat.
         internal float Back;
         internal float Aside;

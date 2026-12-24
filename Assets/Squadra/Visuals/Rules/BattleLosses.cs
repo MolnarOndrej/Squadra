@@ -69,6 +69,9 @@ namespace Squadra.Visuals
         const int OneMoreFor = 20;
         const int MoreAtLast = 1;
 
+        // For so many it looks for somebody in one frame, for the next ones first.
+        const int LooksAtOnce = 6;
+
         // How often it is tried to find somebody who can be shot down.
         const float AsksEvery = 0.045f;
 
@@ -127,24 +130,39 @@ namespace Squadra.Visuals
             parts = 1 + 2 * ((darts - 1) / Many);
             most[side] = Math.Max(most[side], darts);
             int ahead = Ahead + most[side] / OneMoreFor;
+            bool counted = false;
+            int looks = 0;
             for (int i = 0; i < count; i++)
             {
                 if (i == marks.Count) marks.Add(new Mark { Due = i < owed ? flights.Clock : flights.Clock + falls[i - owed] });
                 Mark mark = marks[i];
                 float due = i < owed ? MathF.Min(mark.Due, flights.Clock) : flights.Clock + falls[i - owed];
                 mark.Due = due;
-                if (mark.Target != null && !Fights(mark.Target, defends)) mark = new Mark { Due = due };
+                bool had = mark.Target != null;
+                if (had && !Fights(mark.Target, defends)) mark = new Mark { Due = due };
                 if (!mark.Fired && !StillGood(ref mark, defends))
                 {
+                    counted &= !had;
                     mark.Gun = mark.Target = null;
                     marks[i] = mark;
-                    if (flights.Clock >= mark.Asks)
+                    if (flights.Clock >= mark.Asks && looks < LooksAtOnce)
                     {
                         mark.Asks = flights.Clock + AsksEvery;
-                        float earliest = MathF.Max(Earliest(marks, owed + ahead + (IsLast(mark) ? MoreAtLast : 0), falls), due - MaySoon(mark));
+                        if (!counted) Count(marks);
+                        counted = true;
+                        float earliest = MathF.Max(Earliest(owed + ahead + (IsLast(mark) ? MoreAtLast : 0), falls), due - MaySoon(mark));
                         float latest = MathF.Min(flights.Clock + Settles, due + Late);
-                        if (earliest < latest && (earliest < from || latest > to)) Choose(defends, earliest, ref mark);
-                        if (mark.Target == null)
+                        if (earliest < latest && (earliest < from || latest > to))
+                        {
+                            Choose(defends, earliest, ref mark);
+                            looks++;
+                        }
+                        if (mark.Target != null)
+                        {
+                            mark.Target.Marked = mark.Gun.Aims = true;
+                            Count(mark.Falls);
+                        }
+                        else
                         {
                             from = MathF.Min(from, earliest);
                             to = MathF.Max(to, latest);
@@ -183,10 +201,13 @@ namespace Squadra.Visuals
         /// <summary>In how many seconds a Dart fires at one who is to fall, or infinity.</summary>
         public float FiresIn(FlownDart gun)
         {
+            // Most have never been asked to, and this is asked of everyone in every frame.
+            if (!gun.Aims) return float.PositiveInfinity;
             foreach (Mark mark in defending)
                 if (mark.Gun == gun && !mark.Fired) return mark.Fires - flights.Clock;
             foreach (Mark mark in attacking)
                 if (mark.Gun == gun && !mark.Fired) return mark.Fires - flights.Clock;
+            gun.Aims = false;
             return float.PositiveInfinity;
         }
 
@@ -282,10 +303,12 @@ namespace Squadra.Visuals
 
         bool Marked(FlownDart dart)
         {
+            if (!dart.Marked) return false;
             foreach (Mark mark in defending)
                 if (mark.Target == dart) return true;
             foreach (Mark mark in attacking)
                 if (mark.Target == dart) return true;
+            dart.Marked = false;
             return false;
         }
 
@@ -306,17 +329,23 @@ namespace Squadra.Visuals
 
         bool IsLast(in Mark mark) => mark.Due - flights.Clock > flights.Lasts - AtLast;
 
-        // From when on one more may fall besides those who are marked already, so that too many never have.
-        float Earliest(List<Mark> marks, int free, List<float> falls)
+        void Count(List<Mark> marks)
         {
             marked.Clear();
             foreach (Mark mark in marks)
-            {
-                if (mark.Target == null) continue;
-                int at = marked.Count;
-                while (at > 0 && marked[at - 1] > mark.Falls) at--;
-                marked.Insert(at, mark.Falls);
-            }
+                if (mark.Target != null) Count(mark.Falls);
+        }
+
+        void Count(float falls)
+        {
+            int at = marked.Count;
+            while (at > 0 && marked[at - 1] > falls) at--;
+            marked.Insert(at, falls);
+        }
+
+        // From when on one more may fall besides those who are marked already, so that too many never have.
+        float Earliest(int free, List<float> falls)
+        {
             float earliest = flights.Clock;
             for (int fallen = Math.Max(0, free); fallen <= marked.Count; fallen++)
             {
