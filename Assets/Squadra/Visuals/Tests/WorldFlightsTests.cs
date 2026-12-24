@@ -452,6 +452,53 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void No_crowd_waits_where_a_flight_comes_into_the_orbit([Values(9, 18, 30)] int count, [Values(0f, 0.8f, 2.2f, 2.9f, -1.6f, -2.4f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Come(count, from, 3.9f);
+            foreach (FlownDart dart in scene.Others) dart.Here = false;
+            scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+            scene.Flights.Land(true);
+            var inside = new HashSet<DartFlight>();
+            scene.Fly(7f, () =>
+            {
+                foreach (DartFlight flight in scene.Flights.Defending)
+                {
+                    if (!flight.Circles || !inside.Add(flight)) continue;
+                    Assert.That(scene.Others.Count(d => d.Here && d.Flight != flight && Vector2.Distance(d.Pilot.Position, flight.Position) < 0.5f), Is.LessThan(7),
+                        "so many are there already");
+                }
+            });
+            Assert.That(inside, Is.Not.Empty);
+        }
+
+        [Test]
+        public void Those_who_land_pass_the_ones_who_live_there_on_the_outside_and_join_them_out_of_sight([Values(0f, 0.8f, 2.2f, 2.9f, -1.6f, -2.4f)] float from)
+        {
+            FlightSpace room = FlightScene.Room();
+            room.Inhabited = true;
+            var scene = new FlightScene(room);
+            scene.Come(10, from, 3.9f);
+            foreach (FlownDart dart in scene.Others) dart.Here = false;
+            scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+            scene.Flights.Land(true);
+            // All of a flight have come into the orbit a moment after its leader.
+            const float Moment = 0.8f;
+            var since = new Dictionary<DartFlight, float>();
+            scene.Fly(7f, () =>
+            {
+                foreach (FlownDart dart in scene.Others)
+                {
+                    if (dart.Flight == null || !dart.Flight.Circles) continue;
+                    since.TryAdd(dart.Flight, scene.Flights.Clock);
+                    if (!dart.Beyond && dart.Flight.Outside != 0f && scene.Flights.Clock > since[dart.Flight] + Moment)
+                        Assert.That(room.Orbit.PlaceAt(dart.Pilot.Position, 1f).Length(), Is.GreaterThan(room.Ring), "it is in the middle of those who circle there");
+                }
+            });
+            Assert.That(scene.Others.All(d => d.Flight != null && d.Flight.Outside == 0f), "they have joined them");
+        }
+
+        [Test]
         public void A_landing_that_turns_into_a_battle_is_flown_on()
         {
             var scene = new FlightScene(FlightScene.Room());

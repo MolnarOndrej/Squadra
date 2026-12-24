@@ -26,6 +26,9 @@ namespace Squadra.Visuals
         // One that closes up faster than this is not to take a place in the orbit yet.
         const float Hurries = 0.4f;
 
+        // It joins those who circle here where the world hides all of it, this far inside its outline.
+        const float Hidden = 0.85f;
+
         // How far ahead a Dart looks to begin its bank before the bend.
         const float Lead = 0.16f;
 
@@ -49,6 +52,9 @@ namespace Squadra.Visuals
 
         /// <summary>How sharply the leader's way bends, to the left.</summary>
         public float Bend { get; private set; }
+
+        /// <summary>How far beside its way home it keeps, to the left, until it can join those who circle here.</summary>
+        public float Outside { get; internal set; }
 
         /// <summary>True while it circles its world, before it sets out or once it is back.</summary>
         public bool Circles => plan.Route.Orbits(Along) && !Left;
@@ -86,6 +92,7 @@ namespace Squadra.Visuals
 
         internal bool Left;          // it has set out from its orbit
         internal bool Lands;
+        internal float EndsUp;       // where along the orbit it is going to circle, to tell who is ahead of whom
         internal float Arrives;      // when it is really here
         internal int Row;            // how many have come in ahead of it, one behind the other
         internal int Behind;         // and how many come in behind it
@@ -101,7 +108,7 @@ namespace Squadra.Visuals
             darts.Clear();
             Left = Lands = Back = Done = false;
             Row = Behind = Flank = 0;
-            Arrives = Asks = Alone = 0f;
+            Arrives = Asks = Alone = Outside = 0f;
             plan = new FlightPlan { Route = taken, Cruise = speed };
             shift = default;
             Flown = begun = 0f;
@@ -215,13 +222,16 @@ namespace Squadra.Visuals
             Flown += Speed * seconds;
             Lay();
             Look();
-            bool astray = false;
+            bool slow = plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f;
+            bool astray = false, hidden = true;
             foreach (FlownDart dart in darts)
             {
                 dart.Fly(this, space.Clear, seconds);
+                hidden &= dart.Beyond && dart.Pilot.Position.LengthSquared() < Hidden * Hidden * space.Clear * space.Clear;
                 astray |= dart.Astray || MathF.Abs(dart.BackSpeed) > Hurries;
             }
-            Back = !astray && plan.Task == FlightTask.Home && Speed < 1.15f * space.Pace + 0.05f && Along - Rear() >= plan.Route.Length;
+            if (slow || hidden && Along >= plan.Route.Length) Outside = 0f;
+            Back = !astray && slow && Along - Rear() >= plan.Route.Length;
         }
 
         /// <summary>Where a Dart is to be that sits some way back and to the left, and how it is to move there.</summary>
@@ -250,7 +260,7 @@ namespace Squadra.Visuals
         {
             Vector2 seat = FlightSeats.Place(dart.Seat, mirrored);
             float squeeze = 1f - 0.18f * MathF.Min(1f, MathF.Abs(Bend));
-            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : 0f) + seat.Y * squeeze);
+            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : Task == FlightTask.Home ? Outside : 0f) + seat.Y * squeeze);
         }
 
         /// <summary>Where one is going to be in a moment that sits some way back and to the left, and the way it flies there.</summary>

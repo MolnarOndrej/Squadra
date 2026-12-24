@@ -11,7 +11,6 @@ namespace Squadra.Visuals
     sealed class FlightTraffic
     {
         const int Moments = 26;
-        const float Every = 0.13f;
 
         // The middle of a flight is this far behind its leader. The middles of two are to stay this far apart.
         const float Middle = 0.22f;
@@ -23,13 +22,16 @@ namespace Squadra.Visuals
         Vector2[] places = new Vector2[16 * Moments];
         int flights;
         float now;
+        float every;
         FlightSpace space;
 
         /// <summary>Looks ahead at all flights but one that have been told already what to do.</summary>
-        public void Look(in FlightSpace room, List<DartFlight> side, DartFlight self, float clock)
+        /// <param name="seconds">How far ahead.</param>
+        public void Look(in FlightSpace room, List<DartFlight> side, DartFlight self, float clock, float seconds)
         {
             space = room;
             now = clock;
+            every = seconds / Moments;
             flights = 0;
             if (places.Length < side.Count * Moments) places = new Vector2[2 * side.Count * Moments];
             foreach (DartFlight flight in side)
@@ -57,7 +59,7 @@ namespace Squadra.Visuals
                     float apart = Vector2.DistanceSquared(places[f * Moments + i], at);
                     if (apart >= Apart * Apart) continue;
                     float close = 1f - MathF.Sqrt(apart) / Apart;
-                    cost += PerSecond * Every * close * close;
+                    cost += PerSecond * every * close * close;
                 }
             }
             return cost;
@@ -67,9 +69,9 @@ namespace Squadra.Visuals
         Vector2 Next(in FlightPlan plan, int moment, ref float along, ref bool left)
         {
             FlightPoint point = plan.Route.Sharp(along - Middle);
-            float speed = plan.Speed(along, now + moment * Every, space.Pace, ref left);
+            float speed = plan.Speed(along, now + moment * every, space.Pace, ref left);
             if (plan.Route.Orbits(along)) speed = space.Pace + (speed - space.Pace) * 0.9f;
-            along += speed * Every;
+            along += speed * every;
             return point.Beyond ? new Vector2(1e4f, 1e4f) + point.Position : point.Position;
         }
     }

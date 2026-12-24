@@ -67,9 +67,14 @@ namespace Squadra.Visuals
         // battle. How much of the orbit may be filled with flights that make room for each other, and how near to each other
         // two count as in the same place.
         const float FurthestOn = 4f;
+        const int LooksAgain = 2;
         const float HomeAfter = 0.8f;
-        const float Filled = 0.9f;
+        const float Filled = 0.92f;
+        const float MostRoom = 1.2f;
         const float Same = 0.3f;
+
+        // How far outside those who circle here already the others pass them.
+        const float Passes = 0.3f;
 
         // How fast a fleet comes in: no faster than it has travelled.
         const float ComesIn = 1.6f;
@@ -135,6 +140,7 @@ namespace Squadra.Visuals
         readonly List<DartFlight> defending = new List<DartFlight>();
         readonly List<DartFlight> attacking = new List<DartFlight>();
         readonly Stack<DartFlight> spare = new Stack<DartFlight>();
+        readonly List<DartFlight> homing = new List<DartFlight>();
         readonly FlightPlanner planner = new FlightPlanner();
         readonly BattleOval[] ovals = new BattleOval[2];
         int made;
@@ -548,25 +554,28 @@ namespace Squadra.Visuals
         public void Land(bool defends)
         {
             List<DartFlight> side = defends ? defending : attacking;
-            for (int i = 0; i < side.Count; i++)
+            foreach (DartFlight flight in side) flight.Lands = Lands(flight);
+            // The first ones to choose don't know yet what the others are going to do. So everyone looks again.
+            for (int turn = 0; turn < LooksAgain; turn++)
             {
-                DartFlight flight = side[i];
-                if (!Lands(flight)) continue;
-                // Those who are to pass the world where the orbit runs their way join it there.
-                float aside = Aside(flight);
-                int with = 0, against = 0;
-                foreach (DartFlight other in side)
+                foreach (DartFlight flight in side)
                 {
-                    if (other == flight || !(Lands(other) || other.Lands)) continue;
-                    if (Aside(other) > aside) with++;
-                    else against++;
+                    if (!flight.Lands) continue;
+                    // Those who are to pass the world where the orbit runs their way join it there.
+                    float aside = Aside(flight);
+                    int with = 0, against = 0;
+                    foreach (DartFlight other in side)
+                    {
+                        if (other == flight || !other.Lands) continue;
+                        if (Aside(other) > aside) with++;
+                        else against++;
+                    }
+                    bool far = with > against || with == against && with > 0 && aside < 0f;
+                    GoHome(flight, side, ComesIn - (far ? LaterBreaks : LaterSlower) * flight.Row, LandsGently, far ? -1 : 1);
+                    MakeRoom(side, FurthestOn);
                 }
-                flight.Lands = true;
-                bool far = with > against || with == against && with > 0 && aside < 0f;
-                GoHome(flight, side, ComesIn - (far ? LaterBreaks : LaterSlower) * flight.Row, LandsGently, far ? -1 : 1);
             }
             foreach (DartFlight flight in side) flight.Lands = false;
-            MakeRoom(side, FurthestOn);
         }
 
         static bool Lands(DartFlight flight) => flight.Task == FlightTask.Orbit && !flight.Plan.Route.EndsInOrbit;
@@ -579,6 +588,7 @@ namespace Squadra.Visuals
 
         void GoHome(DartFlight flight, List<DartFlight> side, float speed, float slowing, int round)
         {
+            flight.Outside = space.Inhabited ? -space.Way * Passes : 0f;
             FlightPlan plan;
             if (flight.Plan.Route.Orbits(flight.Along))
             {
@@ -607,37 +617,52 @@ namespace Squadra.Visuals
             if (plan.Found) flight.Take(plan, 0.6f, space.Clear);
         }
 
-        // Those who are to end up right behind each other in the orbit make room: the one ahead flies on further before it
-        // slows down.
+        // Spreads those who are to circle here round the orbit: whoever has another one too close behind it flies on further
+        // before it slows down.
         void MakeRoom(List<DartFlight> side, float furthest)
         {
-            int flights = 0;
-            foreach (DartFlight flight in side)
-                if (flight.Task == FlightTask.Home) flights++;
             float round = 2f * MathF.PI * space.Ring;
-            float room = MathF.Min(FlightPlanner.Room, Filled * round / Math.Max(1, flights));
-            for (int turn = 0; turn < flights; turn++)
+            homing.Clear();
+            foreach (DartFlight flight in side)
             {
-                bool moved = false;
-                foreach (DartFlight flight in side)
-                {
-                    if (flight.Task != FlightTask.Home || flight.Plan.Stops >= furthest) continue;
-                    float place = flight.Plan.Place(space, flight.Along, Clock);
-                    float push = 0f;
-                    foreach (DartFlight other in side)
-                    {
-                        if (other == flight || other.Task != FlightTask.Home) continue;
-                        float ahead = MathF.IEEERemainder(place - other.Plan.Place(space, other.Along, Clock), round);
-                        // Of two in the same place the first to get there goes on.
-                        if (ahead < -Same || ahead < Same && flight.Plan.Due > other.Plan.Due) continue;
-                        push = MathF.Max(push, room - ahead);
-                    }
-                    if (push < 0.02f) continue;
-                    flight.Plan.Stops = MathF.Min(furthest, flight.Plan.Stops + push / (1f - space.Pace / flight.Plan.Cruise));
-                    moved = true;
-                }
-                if (!moved) break;
+                if (flight.Task != FlightTask.Home || flight.Count == 0) continue;
+                float place = flight.Plan.Place(space, flight.Along, Clock);
+                flight.EndsUp = place - round * MathF.Floor(place / round);
+                int i = homing.Count;
+                homing.Add(flight);
+                for (; i > 0 && Ahead(homing[i - 1], flight); i--) homing[i] = homing[i - 1];
+                homing[i] = flight;
             }
+            int count = homing.Count;
+            if (count < 2) return;
+            // Whoever has the widest gap behind it comes last, and gives way to nobody if that can be.
+            int first = 0;
+            float widest = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float gap = homing[i].EndsUp - homing[(i + count - 1) % count].EndsUp + (i == 0 ? round : 0f);
+                if (gap <= widest) continue;
+                widest = gap;
+                first = i;
+            }
+            float room = MathF.Min(MostRoom, Filled * round / count), last = float.NegativeInfinity;
+            for (int k = 0; k < 2 * count; k++)
+            {
+                DartFlight flight = homing[(first + k) % count];
+                float at = flight.EndsUp + round * ((first + k) / count);
+                float push = last + room - at;
+                last = MathF.Max(at, last + room);
+                if (push < 0.02f || flight.Plan.Stops >= furthest) continue;
+                flight.EndsUp += push;
+                flight.Plan.Stops = MathF.Min(furthest, flight.Plan.Stops + push / (1f - space.Pace / flight.Plan.Cruise));
+            }
+        }
+
+        // Whether one is further round the orbit than another. Of two in the same place it is the first to get there.
+        static bool Ahead(DartFlight one, DartFlight other)
+        {
+            float ahead = one.EndsUp - other.EndsUp;
+            return MathF.Abs(ahead) < Same ? one.Plan.Due < other.Plan.Due : ahead > 0f;
         }
 
         /// <summary>Has the flight of a Dart take the other side from now on, as when a world has changed hands.</summary>

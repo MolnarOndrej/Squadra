@@ -69,7 +69,7 @@ namespace Squadra.Visuals
 
         // Two that come into the orbit in one place at one time cost this much; with so much room between them, nothing.
         const float PerCrowd = 1.5f;
-        const float PerCrowdLanding = 6f;
+        const float PerCrowdLanding = 3f;
         const float PerCrowdNear = 4f;
 
         /// <summary>How far apart flights are to be in the orbit, from leader to leader.</summary>
@@ -82,6 +82,11 @@ namespace Squadra.Visuals
         const float CountAbove = 0.4f;
         const float CountBelow = 1.15f;
         const float OverTheCount = 4f;
+
+        // For how many seconds the others matter on the way to a battle, back from it, and to a landing.
+        const float ToBattle = 3.4f;
+        const float FromBattle = 3.4f;
+        const float ToLand = 5.5f;
 
         readonly FlightTraffic traffic = new FlightTraffic();
 
@@ -149,7 +154,7 @@ namespace Squadra.Visuals
             float now, float first, float notBefore)
         {
             FlightPlan best = FlightPlan.None;
-            traffic.Look(space, side, flight, now);
+            traffic.Look(space, side, flight, now, ToBattle);
             FlightRoute route = flight.Plan.Route;
             float along = flight.Along;
             bool orbits = route.Orbits(along);
@@ -220,7 +225,7 @@ namespace Squadra.Visuals
         public FlightPlan RoundTheFarSide(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, float slowing)
         {
             FlightPlan best = FlightPlan.None;
-            traffic.Look(space, side, flight, now);
+            traffic.Look(space, side, flight, now, ToLand);
             Vector2 from = flight.Position;
             float heading = flight.Heading;
             var way = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
@@ -301,7 +306,7 @@ namespace Squadra.Visuals
         public FlightPlan ToOrbit(in FlightSpace space, DartFlight flight, List<DartFlight> side, float now, float speed, float slowing, int round)
         {
             FlightPlan best = FlightPlan.None;
-            traffic.Look(space, side, flight, now);
+            traffic.Look(space, side, flight, now, flight.Task is FlightTask.Fights or FlightTask.Joins ? FromBattle : ToLand);
             FlightRoute route = flight.Plan.Route;
             float along = flight.Along;
             // One that was only just coming onto an oval has a battle behind it as well, but can't stay on its way there.
