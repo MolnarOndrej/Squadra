@@ -14,6 +14,8 @@ namespace Squadra.Tests
 
         struct Fired
         {
+            public Vector2 From;
+            public bool Beyond;     // the target flies behind the plane of the map as it is fired at
             public float At;
             public BattleShot Shot;
             public float Range;
@@ -100,7 +102,7 @@ namespace Squadra.Tests
                     {
                         Vector2 way = kill.Aim - kill.Gun.Pilot.Position;
                         float ahead = Vector2.Dot(way, kill.Gun.Pilot.Nose) / way.Length();
-                        Shots.Add(new Fired { At = time, Shot = kill, Range = way.Length(), OffNose = 57.3f * MathF.Acos(Math.Clamp(ahead, -1f, 1f)) });
+                        Shots.Add(new Fired { At = time, Shot = kill, From = kill.Gun.Pilot.Position, Beyond = kill.Target.Beyond, Range = way.Length(), OffNose = 57.3f * MathF.Acos(Math.Clamp(ahead, -1f, 1f)) });
                     }
                 }
                 Assert.That(gone, Is.EqualTo(lose), "as many are gone as the battle has it");
@@ -219,6 +221,30 @@ namespace Squadra.Tests
             foreach (float from in AllRound)
                 foreach (Fired fired in new Fought(count, count, from, lasts).Shots.TakeLast(2))
                     Assert.That(fired.OffNose, Is.LessThan(40f), $"from {from}");
+        }
+
+        [Test]
+        public void Nobody_is_fired_at_behind_the_world_or_through_it()
+        {
+            int beyond = 0;
+            float outline = FlightScene.Room().Clear;
+            foreach ((int home, int others) in new[] { (34, 24), (24, 34), (60, 12) })
+            {
+                foreach (float from in AllRound)
+                {
+                    var fought = new Fought(home, others, from);
+                    foreach (Fired fired in fought.Shots)
+                    {
+                        if (!fired.Beyond) continue;
+                        beyond++;
+                        // At the very end it is enough to look out a little.
+                        float least = fired.At > fought.Lasts - 0.3f ? 0.7f * outline : 0.98f * outline;
+                        for (int i = 0; i <= 10; i++)
+                            Assert.That(Vector2.Lerp(fired.From, fired.Shot.Aim, 0.1f * i).Length(), Is.GreaterThan(least), $"from {from}");
+                    }
+                }
+            }
+            Assert.That(beyond, Is.GreaterThan(5), "whoever is beyond the world but beside its outline can be hit");
         }
 
         [Test]
