@@ -21,6 +21,10 @@ namespace Squadra.Visuals
         const float Beside = 0.48f;
         const float Fanned = 0.11f;
 
+        // How far a battle may turn away from the way the attackers come, and in how many steps that is tried.
+        const float MostTurned = 0.4f;
+        const int Turnings = 5;
+
         // Of two ovals one carries the main fight, with this share of the flights. The other one is smaller and quicker,
         // so that the two fall out of step.
         const float MainShare = 0.6f;
@@ -37,11 +41,11 @@ namespace Squadra.Visuals
         const float ShortestCharge = 1f;
         const float LongestCharge = 1.7f;
         const float SmallestRadius = 0.48f;
-        const float LonePace = 2.15f;
+        const float LonePace = 2.25f;
 
-        // The charges come a little quicker than the losses, since the first one follows the beginning of the battle and
-        // later ones are to come just as somebody falls.
-        const float Quicker = 0.96f;
+        // The first charge passes a third of a second after the battle has begun, and a loss comes only after its full
+        // time. So the charges come this much sooner after each other than the losses, and meet them halfway through the battle.
+        const float CatchesUp = 0.13f;
 
         // How long after a battle has begun the first flights are to meet. That goes for later charges and the moments
         // when somebody falls as well: then they have each other right before their guns.
@@ -130,6 +134,25 @@ namespace Squadra.Visuals
         {
             ovalCount = Math.Max(FlightSeats.Flights(defenders), FlightSeats.Flights(attackers)) >= ForTwoOvals ? 2 : 1;
             opens = Clock + beginsIn;
+            // It turns away from the counts below the world, if a little is enough for that.
+            float up = MathF.Cos(axis) >= 0f ? 1f : -1f;
+            for (int i = 0; i <= Turnings; i++)
+            {
+                Lay(axis + up * MostTurned * i / Turnings, body, lossesEvery);
+                if (!OverCounts()) return;
+            }
+            Lay(axis, body, lossesEvery);
+        }
+
+        bool OverCounts()
+        {
+            for (int i = 0; i < ovalCount; i++)
+                if (FlightPlanner.OverCounts(space, ovals[i])) return true;
+            return false;
+        }
+
+        void Lay(float axis, float body, float lossesEvery)
+        {
             // The main fight wheels upwards, off the count below the world.
             bool left = MathF.Cos(axis) >= 0f;
             if (ovalCount == 2)
@@ -138,7 +161,7 @@ namespace Squadra.Visuals
                 ovals[1] = Oval(axis, body, SideHalf, SideRadius, Pace, !left, Beside, Fanned);
                 return;
             }
-            float lap = 2f * LonePace * Quicker * Charges(lossesEvery);
+            float lap = 2f * LonePace * (Charges(lossesEvery) - CatchesUp);
             float radius = Math.Clamp(SmallestRadius + 0.06f * (lap - 4.1f), SmallestRadius, MainRadius);
             ovals[0] = Oval(axis, body, 0.25f * lap - 0.5f * MathF.PI * radius, radius, LonePace, left, -radius, 0f);
         }
@@ -332,8 +355,23 @@ namespace Squadra.Visuals
         public void GoHome(bool defends)
         {
             List<DartFlight> side = defends ? defending : attacking;
-            for (int i = 0; i < side.Count; i++)
-                if (side[i].Task is FlightTask.Joins or FlightTask.Fights) GoHome(side[i], side, FromBattleSpeed, FromBattle, 0);
+            // Those who fly toward the world already choose first. The others need longer anyway.
+            while (true)
+            {
+                DartFlight next = null;
+                float least = float.PositiveInfinity;
+                foreach (DartFlight flight in side)
+                {
+                    if (!(flight.Task is FlightTask.Joins or FlightTask.Fights) || flight.Count == 0) continue;
+                    float needs = flight.Position.X * MathF.Cos(flight.Heading) + flight.Position.Y * MathF.Sin(flight.Heading);
+                    if (needs >= least) continue;
+                    least = needs;
+                    next = flight;
+                }
+                if (next == null) break;
+                GoHome(next, side, FromBattleSpeed, FromBattle, 0);
+                if (next.Task != FlightTask.Home) break;
+            }
             MakeRoom(side);
         }
 

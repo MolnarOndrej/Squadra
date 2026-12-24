@@ -57,18 +57,24 @@ namespace Squadra.Visuals
 
         // After a battle a flight stays on its oval for a moment at most, turns about half round in all, and does not
         // fly away from the world first.
-        const float LeavesAfter = 1.2f;
+        const float LeavesAfter = 1f;
         const float HalfRound = 3.3f;
-        const float PerUnitAway = 2.5f;
+        const float PerTurnFromBattle = 10f;
+
+        // It would rather pass close to the others than fly round them.
+        const float MindsLess = 0.4f;
+        const float PerUnitAway = 5f;
 
         // Two that come into the orbit in one place at one time cost this much; with so much room between them, nothing.
-        const float PerCrowd = 4f;
+        const float PerCrowd = 3f;
         const float RoomInOrbit = 0.85f;
 
-        // The count of a world stands below it.
+        // The count of a world stands below it, from so far under its edge to so far, and about so wide. Two of them, in a
+        // battle, are wider.
         const float CountAside = 0.6f;
-        const float CountAbove = 1.2f;
-        const float CountBelow = 2.1f;
+        const float CountsAside = 1.2f;
+        const float CountAbove = 0.4f;
+        const float CountBelow = 1.15f;
         const float OverTheCount = 4f;
 
         readonly FlightTraffic traffic = new FlightTraffic();
@@ -183,6 +189,8 @@ namespace Squadra.Visuals
                         if (orbits)
                             cost += PerSecondEarly * MathF.Max(0f, middle + runs - now - leaves / space.Pace - course.Length / Ambles);
                         if (cost >= best.Cost) continue;
+                        cost += OverCounts(space, course);
+                        if (cost >= best.Cost) continue;
                         var plan = new FlightPlan
                         {
                             Route = route.ToOval(along, leaves, course, oval, flight.Defends, entry),
@@ -288,6 +296,7 @@ namespace Squadra.Visuals
             float along = flight.Along;
             bool fights = along >= route.Length && !route.EndsInOrbit && flight.Task == FlightTask.Fights;
             float turned = 0f, last = flight.Heading;
+            float share = fights ? MindsLess : 1f;
             const int Exits = 8;
             for (int i = 0; i < (fights ? Exits : 1); i++)
             {
@@ -314,10 +323,10 @@ namespace Squadra.Visuals
                         float takes = (leaves + course.Length) / speed;
                         float turns = turned + course.Turning;
                         float cost = PerSecond * takes + PerTurn * turns
-                            + PerTurnTooMuch * MathF.Max(0f, turns - (fights ? HalfRound : MostTurning))
+                            + (fights ? PerTurnFromBattle * MathF.Max(0f, turns - HalfRound) : PerTurnTooMuch * MathF.Max(0f, turns - MostTurning))
                             + PerSlant * MathF.Max(0f, SeenAtLeast - seen);
                         if (cost >= best.Cost) continue;
-                        if (fights) cost += Straying(from, course);
+                        if (fights) cost += Straying(space, flight.Position, course);
                         if (cost >= best.Cost) continue;
                         cost += Passing(space, course, beyond, round);
                         if (cost >= best.Cost) continue;
@@ -333,7 +342,7 @@ namespace Squadra.Visuals
                             Stops = SlowsPast,
                             Slowing = slowing
                         };
-                        plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
+                        plan.Cost = cost + share * traffic.Cost(plan, (best.Cost - cost) / share);
                         if (plan.Cost < best.Cost) best = plan;
                     }
                 }
@@ -369,11 +378,11 @@ namespace Squadra.Visuals
         }
 
         // What it costs to fly away from the world, or across its count.
-        static float Straying(Vector2 from, in FlightCourse course)
+        static float Straying(in FlightSpace space, Vector2 begins, in FlightCourse course)
         {
-            float cost = 0f, furthest = from.Length();
+            float cost = 0f, furthest = begins.Length();
             const float Step = 0.2f;
-            for (float s = Step; s < course.Length; s += Step)
+            for (float s = 0f; s < course.Length; s += Step)
             {
                 course.At(s, out Vector2 at, out _);
                 float away = at.Length();
@@ -382,9 +391,38 @@ namespace Squadra.Visuals
                     cost += PerUnitAway * (away - furthest);
                     furthest = away;
                 }
-                if (MathF.Abs(at.X) < CountAside && at.Y < -CountAbove && at.Y > -CountBelow) cost += OverTheCount * Step;
+                if (OverCount(space, at, CountAside)) cost += OverTheCount * Step;
             }
             return cost;
+        }
+
+        static bool OverCount(in FlightSpace space, Vector2 at, float aside)
+        {
+            return MathF.Abs(at.X) < aside && at.Y < -space.Clear - CountAbove && at.Y > -space.Clear - CountBelow;
+        }
+
+        // What it costs to come across the counts below the world.
+        static float OverCounts(in FlightSpace space, in FlightCourse course)
+        {
+            float cost = 0f;
+            const float Step = 0.2f;
+            for (float s = 0f; s < course.Length; s += Step)
+            {
+                course.At(s, out Vector2 at, out _);
+                if (OverCount(space, at, CountAside)) cost += OverTheCount * Step;
+            }
+            return cost;
+        }
+
+        /// <summary>Whether an oval lies over the counts below the world.</summary>
+        public static bool OverCounts(in FlightSpace space, in BattleOval oval)
+        {
+            for (int k = 0; k < 2 * Around; k++)
+            {
+                oval.At(oval.Lap * (k / 2) / Around, (k & 1) == 0, out Vector2 at, out _);
+                if (OverCount(space, at, CountsAside)) return true;
+            }
+            return false;
         }
 
         // What it costs to come across the world, or round its wrong side.
