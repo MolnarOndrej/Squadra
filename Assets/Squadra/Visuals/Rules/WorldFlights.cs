@@ -74,7 +74,11 @@ namespace Squadra.Visuals
         /// <summary>The room there is round the world.</summary>
         internal ref readonly FlightSpace Space => ref space;
 
-        public void Set(in FlightSpace room) => space = room;
+        public void Set(in FlightSpace room)
+        {
+            space = room;
+            Planner.Know(space);
+        }
 
         /// <summary>Lays out a battle, in front of the side of the world that faces the attackers.</summary>
         /// <param name="axis">The way they come from, seen from the world.</param>

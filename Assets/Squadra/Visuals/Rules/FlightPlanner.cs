@@ -47,6 +47,10 @@ namespace Squadra.Visuals
         const float PerUnitOutside = 5f;
         const float Outside = 0.12f;
 
+        // The places of the orbit it knows, and the share of those who circle there that is near to each one.
+        readonly Vector2[] places = new Vector2[Around];
+        readonly float[] shares = new float[Around];
+
         // The places it tries around the orbit, and how slanted one may be seen where a flight joins it.
         const int Around = 36;
         const float SeenAtLeast = 0.55f;
@@ -73,13 +77,13 @@ namespace Squadra.Visuals
         const float PerCrowdLanding = 3f;
         const float PerCrowdNear = 4f;
 
-        // No more than so many others are to be this near to a flight for so long after it has joined the orbit. What each one
-        // more costs.
-        const float MostInHeap = 4f;
+        // A flight is to have few others this near for so long after it has joined the orbit. It counts from so many on, since they
+        // are not spread evenly in truth. What each one more costs.
+        const float MostInHeap = 3f;
         const float Heap = 0.5f;
         const float HeapsFor = 2f;
         const float HeapStep = 0.5f;
-        const float PerHull = 4f;
+        const float PerHull = 10f;
 
         /// <summary>How far apart flights are to be in the orbit, from leader to leader.</summary>
         public const float Room = 1.1f;
@@ -378,15 +382,32 @@ namespace Squadra.Visuals
             return best;
         }
 
-        // What it costs to join those who circle here in a crowd, or to slow down in one just after. They are spread round the
-        // orbit, so it is thickest where that is seen at a slant. Those who wait here to set out count as well.
-        static float Heaping(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now)
+        /// <summary>
+        /// Gets to know an orbit: which share of those who are spread round it is near to each place, as it is seen. It is
+        /// largest at its two ends, where the near and the far side of it come together.
+        /// </summary>
+        public void Know(in FlightSpace space)
+        {
+            for (int k = 0; k < Around; k++) OnOrbit(space, 2f * MathF.PI * k / Around, out places[k], out _, out _, out _);
+            for (int k = 0; k < Around; k++)
+            {
+                int near = 0;
+                foreach (Vector2 place in places)
+                    if (Vector2.DistanceSquared(place, places[k]) < Heap * Heap) near++;
+                shares[k] = (float)near / Around;
+            }
+        }
+
+        // What it costs to join those who circle here in a crowd, or to slow down in one just after. Those who wait here to
+        // set out count as well.
+        float Heaping(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now)
         {
             float angle = plan.Entry, speed = plan.Cruise, worst = 0f;
             for (float after = 0f; after <= HeapsFor; after += HeapStep)
             {
-                OnOrbit(space, angle, out Vector2 at, out _, out _, out float seen);
-                float near = space.Residents * 2f * Heap / (2f * MathF.PI * space.Ring * MathF.Max(0.2f, seen));
+                OnOrbit(space, angle, out Vector2 at, out _, out _, out _);
+                float turns = angle / (2f * MathF.PI);
+                float near = space.Residents * shares[(int)((turns - MathF.Floor(turns)) * Around) % Around];
                 foreach (DartFlight other in side)
                 {
                     if (other == self || other.Task == FlightTask.Home || !other.Circles) continue;
