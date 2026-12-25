@@ -48,7 +48,7 @@ VIEW_DISTANCE = 26.5
 VIEW_FOV = 34.0
 
 # Where the star's light comes from, as the scene's Star Light (SquadraHomeBaseBuilder): the way it shines.
-STAR_LIGHT = (0.80, 0.36, -0.42)
+STAR_LIGHT = (0.90, -0.06, -0.42)
 
 
 def point_of(place):

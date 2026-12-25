@@ -35,9 +35,9 @@ Then run **Squadra > Build Base of Operations Scene**. It makes what is missing 
 | Citadel's ring | `wheel.py`, `citadel_sector` | 6 sectors, exported as `Platform.Command`, since pointing at it means Command |
 | Platforms | `wheel.py`, `platform` | one per dock in `layout.py`, two of them free |
 | Roads | `wheel.py`, `road` | straight decks on girders between docks and rings, from the list in `layout.py` |
-| Citadel | `citadel.py` | terraces, tower, bridge, six horns, two pads, the dish |
-| Places | `places.py` | seven building sites, the finished Evasion Field and the builder drone |
-| Holograms | `plan.py` | what is still to be built, as bare solids and their edges |
+| Citadel | `citadel.py` | five terraces, the tower with its ribs and gallery, the bridge with its room and crew, four horns, two ramps that climb from the ring to the bridge, the door with a seat for every mission's lamp, the crest, two pads, the dish |
+| Places | `places.py` | seven building sites, the finished Evasion Field, the builder drone with the plate it carries, and the one container that is delivered |
+| Holograms | `plan.py` | what is still to be built, as bare solids and few lines: broad ones for the outline, thin ones inside it |
 | Traffic | `traffic.py` | tram, cart, shuttle, crew |
 
 Empties in the models mark points the game reads:
@@ -49,13 +49,23 @@ Empties in the models mark points the game reads:
 | `Track` | the middle of the tram's channel |
 | `Walk.<name>` | a point of the circle the crew walks on a platform |
 | `Pad.<n>` | a shuttle's pad on the citadel |
-| `Stock.<n>`, `Work.<n>` | where the builder drones fetch parts, and where they weld them in |
+| `Stop.<n>` | on the tram's track, where it stops at a road |
+| `Stock.<n>` | the top of the pile of armor plates the builder drones fetch from |
+| `Work.<n>` | where they weld the plates in, in this order: a plate's middle on the hologram's skin |
+| `Bay.<n>`, `Bay.Lead` | the middle of a Dart parked in the Hangar, and of the commander's own on the turntable |
+| `Campaign.<n>` | the lamps over the citadel's door, one for every mission |
+
+`Work`, `Bay` and `Campaign` are turned as well: `mark(name, point, out)` in `kit.py` makes the mark's forward in Unity point along `out`, which is out of the wall or where the Dart's nose points.
+
+What the game turns is an object of its own, with its origin on the axis, upright: `Radar` in `Command` and `Turntable` in `HangarSite` (the disc and the cradle; the rim, the pit and the collar round the disc stand still).
 
 An object whose name ends in `.Detail` holds the small parts of the one beside it. It is drawn but can't be pointed at.
 
 ## How a part gets its look
 
 - **One material for everything solid.** A vertex color says which color, surface, shade and wear a part has, so a whole model is drawn at once. The names are those of [`HomeBaseHull.shader`](../../Assets/Squadra/HomeBase/Shaders/HomeBaseHull.shader).
+- **Paint** is flat shapes a hair above the armor, never a texture of its own: `part.emblem` and `part.lettering` draw the squadron's emblem and any words, on a wall through `part.on_wall`. The squadron's blue is only for these.
+- **Edges catch the star.** The looks named `EDGE` go on the narrow bevels along kerbs, ribs and the terraces' lips. They and the dark recesses under them draw the base's form from afar.
 - **Surfaces** tile on the first texture coordinates, which are in units. They are made from geometry drawn by `surfaces.py`, never from a generated picture.
 - **Lamps cost nothing while playing.** `part.lamp(...)` puts a lamp into the bake only. The map holds how open a point is, the light of the place's own lamps, of the white lamps, and the star's light bounced back, so the game can brighten each kind by itself.
 

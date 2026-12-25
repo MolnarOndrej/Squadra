@@ -1,5 +1,5 @@
 // A beam of light in the air: an open cone or tube lit from its foot, fading along its length and softest at its
-// silhouette, added to what is behind it. Its mesh gives how far along a point is (uv.y: 0 at the foot, 1 at the end).
+// silhouette, added to what is behind it. Faint streaks climb it. Its mesh gives how far along a point is (uv.y: 0 at the foot, 1 at the end).
 Shader "Squadra/HoloBeam"
 {
     Properties
@@ -8,6 +8,7 @@ Shader "Squadra/HoloBeam"
         _Fade ("Fade along it", Range(0.2, 6)) = 1.6
         _Soft ("Softness at the edge", Range(0.2, 6)) = 1.6
         _Streaks ("Streaks", Range(0, 1)) = 0.4
+        _Climb ("Streaks climbing it, lengths a second", Float) = 0.22
         _Boost ("Brightness", Float) = 1
     }
 
@@ -25,7 +26,7 @@ Shader "Squadra/HoloBeam"
             #pragma vertex Vertex
             #pragma fragment Fragment
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Assets/Squadra/Visuals/Shaders/SquadraNoise.hlsl"
+            #include "Assets/Squadra/HomeBase/Shaders/BaseWaking.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
@@ -33,6 +34,7 @@ Shader "Squadra/HoloBeam"
                 half _Soft;
                 half _Streaks;
                 half _Boost;
+                float _Climb;
             CBUFFER_END
 
             struct Attributes
@@ -65,8 +67,11 @@ Shader "Squadra/HoloBeam"
             {
                 half facing = abs(dot(normalize(input.normalWS), normalize(input.toEye)));
                 half along = pow(saturate(1.0 - input.uv.y), _Fade);
-                half streaks = lerp(1.0, 0.35 + 1.3 * ValueNoise2(float2(input.uv.x * 34.0, 0.5)), _Streaks);
-                return half4(_Color.rgb * (pow(facing, _Soft) * along * streaks * _Boost), 0.0);
+                half still = ValueNoise2(float2(input.uv.x * 34.0, 0.5));
+                half climbing = ValueNoise2(float2(input.uv.x * 26.0, (input.uv.y - _Time.y * _Climb) * 3.5));
+                half streaks = lerp(1.0, 0.2 + 0.8 * still + 0.8 * climbing, _Streaks);
+                half awake = Awake(GetObjectToWorldMatrix()._m03_m13_m23);
+                return half4(_Color.rgb * (pow(facing, _Soft) * along * streaks * _Boost * awake), 0.0);
             }
             ENDHLSL
         }

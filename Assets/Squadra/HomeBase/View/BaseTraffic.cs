@@ -8,7 +8,7 @@ namespace Squadra
     /// <summary>
     /// The small life of the base: trams going from stop to stop on the outer ring, carts on the ring and the roads, and
     /// the crew walking about. It reads its ways from the marks in the wheel's model (<c>Road.*.A</c> and <c>.B</c>,
-    /// <c>Track</c>, <c>Walk.*</c>), so a road or a platform added there gets its traffic by itself. All of it follows
+    /// <c>Track</c>, <c>Stop.*</c>, <c>Walk.*</c>), so a road or a platform added there gets its traffic by itself. All of it follows
     /// from the time alone: it runs on real time, whatever the game speed, and allocates nothing.
     /// </summary>
     public sealed class BaseTraffic : MonoBehaviour
@@ -16,6 +16,7 @@ namespace Squadra
         const string RoadPrefix = "Road.";
         const string DockPrefix = "Dock.";
         const string TrackName = "Track";
+        const string StopPrefix = "Stop.";
         const string WalkPrefix = "Walk.";
         const float FullTurn = 2f * Mathf.PI;
         static readonly Matrix4x4 Outward = Matrix4x4.Rotate(Quaternion.Euler(0f, 90f, 0f));
@@ -42,8 +43,8 @@ namespace Squadra
             public RoadLoop Loop;
             public float StartHeight;
             public float EndHeight;
-            public float Ahead;
-            public float Speed;
+            public StopAndGo Pace;
+            public double Ahead;
         }
 
         [Tooltip("The wheel, whose model carries the marks of the roads, the track and the docks.")]
@@ -59,11 +60,12 @@ namespace Squadra
         [SerializeField] int carsInTram = 4;
         [Min(0.1f)]
         [SerializeField] float carSpacing = 0.56f;
-        [Tooltip("Stops round the ring; the trams stand at one each.")]
-        [Range(3, 24)]
-        [SerializeField] int stops = 9;
-        [Min(1f)]
-        [SerializeField] float rideSeconds = 11f;
+        [Tooltip("Units a second between two stops.")]
+        [Min(0.05f)]
+        [SerializeField] float tramSpeed = 0.75f;
+        [Tooltip("Seconds a tram takes to get up to that, and to slow down.")]
+        [Min(0.1f)]
+        [SerializeField] float setOffSeconds = 3f;
         [Min(0f)]
         [SerializeField] float stopSeconds = 5f;
 
@@ -77,6 +79,8 @@ namespace Squadra
         [Tooltip("Units a second. One unit is about 25 meters.")]
         [Min(0f)]
         [SerializeField] float cartSpeed = 0.42f;
+        [Tooltip("The least and the most seconds a cart is loaded and unloaded at the ends of its road.")]
+        [SerializeField] Vector2 cartWaits = new Vector2(6f, 14f);
         [Tooltip("Roads shorter than this have none.")]
         [Min(0.1f)]
         [SerializeField] float shortestRoad = 0.9f;
@@ -102,7 +106,7 @@ namespace Squadra
         TrafficBatch tramBatch;
         TrafficBatch cartBatch;
         TrafficBatch crewBatch;
-        StopAndGo tramTimes;
+        RingLine line;
         float trackRadius;
         float trackHeight;
         double clock;
@@ -121,9 +125,9 @@ namespace Squadra
             Vector3 onTrack = track.localPosition;
             trackRadius = new Vector2(onTrack.x, onTrack.z).magnitude;
             trackHeight = onTrack.y;
-            tramTimes = new StopAndGo(rideSeconds, stopSeconds);
-            // The trams share the timetable, so with a whole number of stops between them none runs into another.
-            trams = Mathf.Min(trams, stops);
+            List<float> stops = FindStops();
+            if (stops.Count > 1) line = new RingLine(stops, trackRadius, tramSpeed, setOffSeconds, stopSeconds);
+            else trams = 0;
             FindRoads(random);
             SendCrew(random);
 
@@ -134,6 +138,17 @@ namespace Squadra
             // Somewhere in the middle of the day, not with everybody setting off at once.
             clock = 1000.0 + random.NextDouble() * 1000.0;
         }
+
+        // Where the roads meet the ring, so the trams stop where somebody wants to get on.
+        List<float> FindStops()
+        {
+            var stops = new List<float>();
+            foreach (Transform mark in wheel)
+                if (mark.name.StartsWith(StopPrefix, System.StringComparison.Ordinal)) stops.Add(Angle(mark.localPosition));
+            return stops;
+        }
+
+        static float Angle(Vector3 point) => Mathf.Atan2(point.z, point.x);
 
         void FindRoads(Random random)
         {
@@ -150,13 +165,15 @@ namespace Squadra
                 var loop = new RoadLoop(new System.Numerics.Vector2(a.x, a.z), new System.Numerics.Vector2(b.x, b.z), roadLane);
                 if (Vector3.Distance(a, b) < shortestRoad) continue;
 
+                // Out to the far end, round to the lane back and a wait there, and the same again the other way.
+                float ride = 0.5f * loop.Length / (cartSpeed * Range(random, 0.7f, 0.9f));
                 roadCarts.Add(new RoadCart
                 {
                     Loop = loop,
                     StartHeight = a.y,
                     EndHeight = b.y,
-                    Ahead = Range(random, 0f, loop.Length),
-                    Speed = cartSpeed * Range(random, 0.75f, 1.05f),
+                    Pace = new StopAndGo(ride, Range(random, cartWaits.x, cartWaits.y)),
+                    Ahead = Range(random, 0f, 500f),
                 });
             }
         }
@@ -239,11 +256,9 @@ namespace Squadra
 
         void DriveTrams(Matrix4x4 at)
         {
-            float stop = tramTimes.At(clock, stops);
             for (int t = 0; t < trams; t++)
             {
-                int ahead = t * stops / trams;
-                float head = (stop + ahead) / stops * FullTurn;
+                float head = line.At(clock + t * line.RoundSeconds / trams);
                 for (int c = 0; c < carsInTram; c++)
                     tramBatch.Places[t * carsInTram + c] = at * OnCircle(trackRadius, trackHeight, head - c * carSpacing / trackRadius, 1f);
             }
@@ -265,7 +280,7 @@ namespace Squadra
             for (int i = 0; i < roadCarts.Count; i++)
             {
                 RoadCart one = roadCarts[i];
-                one.Loop.At((float)((clock * one.Speed + one.Ahead) % one.Loop.Length), out System.Numerics.Vector2 point,
+                one.Loop.At(one.Pace.At(clock + one.Ahead, 2) * 0.5f * one.Loop.Length, out System.Numerics.Vector2 point,
                     out System.Numerics.Vector2 way, out float share);
                 float height = one.StartHeight * Mathf.SmoothStep(1f, 0f, share / Climb)
                     + one.EndHeight * Mathf.SmoothStep(1f, 0f, (1f - share) / Climb);

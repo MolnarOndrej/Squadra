@@ -1,6 +1,7 @@
 // The hologram of a spiral galaxy above Command: two arms wound round a bright heart, made of soft light and points of
 // stars, drawn on a flat square and added to what is behind it. HoloGalaxy turns it (_Turn), brightens it (_Boost) and
 // says where the campaign's worlds are (_Worlds): those won shine and are joined by a line, the next one pulses.
+// Seen along its own plane the square would be nothing but a line, so there a soft glow round the heart faces the camera.
 Shader "Squadra/HoloGalaxy"
 {
     Properties
@@ -13,6 +14,7 @@ Shader "Squadra/HoloGalaxy"
         _Winding ("How tightly the arms wind", Float) = 3.1
         _Turn ("Turned by (radians)", Float) = 0
         _Boost ("Brightness", Float) = 1
+        _Halo ("Width of the glow seen from the side, as a share of the disc's", Range(0, 1)) = 0.24
     }
 
     SubShader
@@ -22,25 +24,29 @@ Shader "Squadra/HoloGalaxy"
         Cull Off
         ZWrite Off
 
+        HLSLINCLUDE
+        #pragma target 3.0
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Assets/Squadra/HomeBase/Shaders/BaseWaking.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            half4 _HeartColor;
+            half4 _ArmColor;
+            half4 _RimColor;
+            half4 _WonColor;
+            half4 _NextColor;
+            float _Winding;
+            float _Turn;
+            half _Boost;
+            half _Halo;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
             HLSLPROGRAM
-            #pragma target 3.0
             #pragma vertex Vertex
             #pragma fragment Fragment
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Assets/Squadra/Visuals/Shaders/SquadraNoise.hlsl"
-
-            CBUFFER_START(UnityPerMaterial)
-                half4 _HeartColor;
-                half4 _ArmColor;
-                half4 _RimColor;
-                half4 _WonColor;
-                half4 _NextColor;
-                float _Winding;
-                float _Turn;
-                half _Boost;
-            CBUFFER_END
 
             // Of every world: where it is on the disc, from -1 to 1, and its state: 0 still to come, 1 the next, 2 won.
             #define MOST_WORLDS 16
@@ -80,7 +86,8 @@ Shader "Squadra/HoloGalaxy"
             half3 Worlds(float2 p)
             {
                 half3 sum = 0.0;
-                float beat = frac(_Time.y * 0.55);
+                // One ring, and then a rest.
+                float beat = saturate(frac(_Time.y / 3.5) * 1.9);
                 for (int i = 0; i < _WorldCount; i++)
                 {
                     float4 world = _Worlds[i];
@@ -126,7 +133,53 @@ Shader "Squadra/HoloGalaxy"
 
                 half3 tint = lerp(_ArmColor.rgb, _RimColor.rgb, smoothstep(0.35, 0.95, r + cloudy * 0.3));
                 half3 color = tint * (arms * (0.75 + cloudy) + lane * 0.6 + stars * 0.9) + _HeartColor.rgb * heart;
-                return half4((color * edge + Worlds(p)) * _Boost, 0.0);
+                half awake = Awake(GetObjectToWorldMatrix()._m03_m13_m23);
+                return half4((color * edge + Worlds(p)) * (_Boost * awake), 0.0);
+            }
+            ENDHLSL
+        }
+
+        // The glow. URP draws a pass of this kind besides the first one.
+        Pass
+        {
+            Tags { "LightMode" = "UniversalForwardOnly" }
+
+            HLSLPROGRAM
+            #pragma vertex HaloVertex
+            #pragma fragment HaloFragment
+
+            struct Attributes
+            {
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                half strength : TEXCOORD1;
+            };
+
+            Varyings HaloVertex(Attributes input)
+            {
+                Varyings output;
+                float4x4 placed = GetObjectToWorldMatrix();
+                float3 middle = placed._m03_m13_m23;
+                float size = length(placed._m00_m10_m20) * _Halo * 0.5;
+                output.uv = input.uv * 2.0 - 1.0;
+                float3 positionWS = middle + (UNITY_MATRIX_V[0].xyz * output.uv.x + UNITY_MATRIX_V[1].xyz * output.uv.y * 0.55) * size;
+                output.positionCS = TransformWorldToHClip(positionWS);
+                // Only near the plane of the disc: from anywhere else its own heart is bright enough.
+                float over = abs(dot(normalize(placed._m02_m12_m22), normalize(GetCameraPositionWS() - middle)));
+                output.strength = smoothstep(0.12, 0.02, over) * Awake(middle);
+                return output;
+            }
+
+            half4 HaloFragment(Varyings input) : SV_Target
+            {
+                half r = length(input.uv);
+                half glow = 0.8 * exp(-r * 4.5) * smoothstep(1.0, 0.3, r);
+                return half4(_HeartColor.rgb * (glow * input.strength * _Boost), 0.0);
             }
             ENDHLSL
         }

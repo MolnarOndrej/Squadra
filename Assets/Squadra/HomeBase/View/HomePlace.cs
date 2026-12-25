@@ -47,6 +47,8 @@ namespace Squadra
         [SerializeField] GameObject finishedModel;
         [Tooltip("Shown while the place is under construction.")]
         [SerializeField] GameObject siteModel;
+        [Tooltip("The light that runs through the plan on its building site while it is highlighted.")]
+        [SerializeField] PlacePulse pulse = new PlacePulse();
 
         [Header("What it leads to")]
         [Tooltip("Off while the place is under construction.")]
@@ -69,6 +71,7 @@ namespace Squadra
         public float PointMargin => pointMargin;
         public Vector3 ViewFrom => viewFrom;
         public Vector3 ViewAt => viewAt;
+        public PlacePulse Pulse => pulse;
         public bool Built => built;
         public PlaceDestination LeadsTo => leadsTo;
         public string ScenePath => scenePath;

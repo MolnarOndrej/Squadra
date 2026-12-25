@@ -9,7 +9,7 @@ namespace Squadra.HomeBase
         /// <summary>How the player stands there, such as "Level 6", or null for nothing to say.</summary>
         public readonly string Standing;
 
-        /// <summary>What waits there that the player hasn't seen, such as "New mission", or null.</summary>
+        /// <summary>What waits there that the player hasn't seen, such as "New mission: Crossfire", or null.</summary>
         public readonly string News;
 
         /// <summary>The whole seconds until the place opens again after a failure, or 0.</summary>
@@ -22,12 +22,17 @@ namespace Squadra.HomeBase
             WaitSeconds = waitSeconds;
         }
 
-        /// <summary>The report of a place that leads to missions: whether one was just unlocked, and the next to play.</summary>
-        /// <param name="nextMission">The name of the next mission to play, or null when none is left.</param>
-        public static PlaceReport ForMissions(string nextMission, bool unlocked)
+        /// <summary>
+        /// The report of a place that leads to missions: the one just unlocked, or the next to play. With none left it says
+        /// whether more are to come, so the place never falls silent on a commander who has done all there is.
+        /// </summary>
+        public static PlaceReport ForMissions(CampaignStanding campaign)
         {
-            return new PlaceReport(string.IsNullOrEmpty(nextMission) ? null : "Next: " + nextMission,
-                unlocked ? "New mission" : null);
+            bool named = !string.IsNullOrEmpty(campaign.NextMission);
+            if (campaign.Unlocked) return new PlaceReport(null, named ? "New mission: " + campaign.NextMission : "New mission");
+            if (named) return new PlaceReport("Next: " + campaign.NextMission);
+            if (campaign.Complete) return new PlaceReport("Campaign complete");
+            return new PlaceReport(campaign.MoreToCome ? "More missions coming soon" : null);
         }
 
         /// <summary>The report of a training: the player's level in it and the wait after a failure.</summary>

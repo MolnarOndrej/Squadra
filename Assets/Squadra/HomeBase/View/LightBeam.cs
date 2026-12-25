@@ -35,6 +35,12 @@ namespace Squadra
             beam.SetPropertyBlock(block);
         }
 
+        /// <summary>Lets it grow out of its foot, from 0 to 1 of its size.</summary>
+        public void Rise(float share)
+        {
+            transform.localScale = Vector3.one * share;
+        }
+
         void Awake()
         {
             beam = GetComponent<MeshRenderer>();

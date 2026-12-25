@@ -49,7 +49,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.Visuals` | `Visuals/Rules` | How a Dart's motion becomes its engine state and bank, where shots strike an energy shield, how their impact grows with their strength and when a worn one flares |
 | `Squadra.Training` | `Training/Rules` | What every training shares: how long failing one keeps the player from it |
 | `Squadra.DodgePractice` | `DodgePractice/Rules` | The Dodge Practice drill: moves, lanes, hits, pace, outcomes, the shield's energy, session progress |
-| `Squadra.HomeBase` | `HomeBase/Rules` | The base's places: their state and its line, what is wrong with their list, where a key moves the highlight; the timetables of its trams, carts and shuttles |
+| `Squadra.HomeBase` | `HomeBase/Rules` | The base's places: their state and its line, what is wrong with their list, where a key moves the highlight; the timetables of its trams, carts, shuttles, builder drones and squadrons |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
 | `Squadra.MissionEditing` | `MissionEditor/Editing` | References `Squadra.Missions` only |
 | `Assembly-CSharp` (ns `Squadra`) | everything else | Unity, UI Toolkit, audio, `PlayerPrefs`, OS dialogs |

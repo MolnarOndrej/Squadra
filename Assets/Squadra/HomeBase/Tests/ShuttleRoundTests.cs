@@ -50,6 +50,14 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void It_tells_when_it_touches_down()
+        {
+            Assert.AreEqual(44.0, Round.LandsAt, 1e-9);
+            Assert.AreEqual(ShuttleState.Landing, Round.At(Round.LandsAt - 0.01, out _));
+            Assert.AreEqual(ShuttleState.Standing, Round.At(Round.LandsAt + 0.01, out _));
+        }
+
+        [Test]
         public void Flying_takes_time()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new ShuttleRound(1f, 0f, 1f, 1f));

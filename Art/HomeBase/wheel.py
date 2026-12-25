@@ -6,12 +6,11 @@ kerb leaves a gap where a road comes in (layout.openings).
 
 import math
 
-import bpy
 from mathutils import Vector
 
-from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, DARK, DARK_PLATES, DECK, DECK_SMALL, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, RIBBED,
-                 STEEL, WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Part, outline, trim)
-from layout import (CITADEL_RING, CITADEL_RING_HALF, COMMAND, DECK_HEIGHT, DOCKS, FLOOR_HEIGHT, RIM, RING_SECTORS, arcs_between,
+from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, DARK, DARK_PLATES, DECK, DECK_SMALL, EDGE, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, RIBBED,
+                 SQUADRON, STEEL, WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Part, crest_lamps, mark, outline, rectangle, trim)
+from layout import (CITADEL_RING, CITADEL_RING_HALF, COMMAND, DECK_HEIGHT, DOCKS, FLOOR_HEIGHT, RIM, RING_INNER, RING_SECTORS, arcs_between,
                     openings, road_pieces, under_platforms)
 
 BAYS = 4  # of a sector of the outer ring, between its ribs
@@ -30,15 +29,17 @@ def build_wheel():
 def docks():
     made = []
     for name, (x, y, r) in DOCKS.items():
-        made.append(empty("Dock." + name, (x, y, 0)))
+        made.append(mark("Dock." + name, (x, y, 0)))
         # And a point of the circle the crew walks there, clear of what stands on the platform.
         walk = (CITADEL_RING + 0.19, 0.0) if name == "Command" else (r - RIM - 0.10, FLOOR_HEIGHT if not name.startswith("Free") else DECK_HEIGHT)
-        made.append(empty("Walk." + name, (x + walk[0], y, walk[1])))
+        made.append(mark("Walk." + name, (x + walk[0], y, walk[1])))
     # What the traffic follows: both ends of every road, at the height of the floor there, and the middle of the track.
     for k, ends in enumerate(road_pieces()):
         for end, point in zip("AB", ends):
-            made.append(empty(f"Road.{k:02d}.{end}", (*point, floor_at(point))))
-    made.append(empty("Track", (TRACK, 0, TRACK_HEIGHT)))
+            made.append(mark(f"Road.{k:02d}.{end}", (*point, floor_at(point))))
+    made.append(mark("Track", (TRACK, 0, TRACK_HEIGHT)))
+    for k, road in enumerate(openings((0, 0), RING_INNER)):  # where the tram stops: at every road's end
+        made.append(mark(f"Stop.{k}", polar(TRACK, road, TRACK_HEIGHT)))
     return made
 
 
@@ -50,12 +51,6 @@ def floor_at(point):
     return 0.0
 
 
-def empty(name, at):
-    made = bpy.data.objects.new(name, None)
-    made.location = at
-    bpy.context.scene.collection.objects.link(made)
-    return made
-
 
 def polar(r, a, z=0.0):
     return (r * math.cos(a), r * math.sin(a), z)
@@ -66,15 +61,18 @@ def polar(r, a, z=0.0):
 # The ring's body across, from under its keel outward and over the deck. The walls between the ribs are left open: the
 # bays fill them.
 RING_BODY = [
-    ((9.12, -0.80), None), ((9.70, -0.80), DARK_PLATES), ((9.95, -0.53), DARK), ((9.89, -0.50), None), ((9.89, -0.32), DARK),
-    ((10.0, -0.29), None), ((10.0, -0.06), ARMOR), ((9.93, 0.0), DECK), ((9.49, 0.0), DARK), ((9.48, -0.035), WORKS_SMALL),
-    ((9.27, -0.035), DARK), ((9.26, 0.0), DECK), ((8.82, 0.0), ARMOR), ((8.75, -0.06), None), ((8.75, -0.29), DARK),
-    ((8.86, -0.32), None), ((8.86, -0.50), DARK), ((8.80, -0.53), DARK_PLATES),
+    ((9.12, -0.80), None), ((9.70, -0.80), DARK_PLATES), ((9.95, -0.53), DARK), ((9.82, -0.50), None), ((9.82, -0.32), DARK),
+    ((10.0, -0.29), None), ((10.0, -0.06), EDGE), ((9.93, 0.0), DECK), ((9.49, 0.0), DARK), ((9.48, -0.035), WORKS_SMALL),
+    ((9.27, -0.035), DARK), ((9.26, 0.0), DECK), ((8.82, 0.0), EDGE), ((8.75, -0.06), None), ((8.75, -0.29), DARK),
+    ((8.93, -0.32), None), ((8.93, -0.50), DARK), ((8.80, -0.53), DARK_PLATES),
 ]
-KERB_OUTER = [(9.80, -0.01), (9.985, -0.01), (9.985, 0.03), (9.94, 0.115), (9.84, 0.115)]
-KERB_INNER = [(8.77, -0.01), (8.94, -0.01), (8.91, 0.10), (8.82, 0.10), (8.77, 0.03)]
-RIB_OUTER = [(9.70, -0.86), (9.80, -0.86), (10.035, -0.56), (10.06, -0.30), (10.06, -0.02), (9.97, 0.15), (9.79, 0.15), (9.77, 0.0)]
-RIB_INNER = [(8.99, 0.0), (8.97, 0.13), (8.80, 0.13), (8.69, -0.02), (8.69, -0.30), (8.76, -0.56), (9.02, -0.86), (9.12, -0.86)]
+RECESS_OUTER, RECESS_INNER = 9.82, 8.93  # how deep the shadow line under the walls goes in
+# The kerbs and the ribs carry a bevel along their outer edge, which catches the star and draws the ring's outline.
+KERB_OUTER = [(9.80, -0.01), (9.985, -0.01), (9.985, 0.080), (9.953, 0.112), (9.84, 0.112)]
+KERB_INNER = [(8.765, -0.01), (8.94, -0.01), (8.91, 0.100), (8.797, 0.100), (8.765, 0.068)]
+RIB_OUTER = [(9.70, -0.86), (9.80, -0.86), (10.035, -0.56), (10.06, -0.30), (10.06, 0.06), (9.97, 0.15), (9.79, 0.15), (9.77, 0.0)]
+RIB_INNER = [(8.99, 0.0), (8.97, 0.13), (8.78, 0.13), (8.69, 0.04), (8.69, -0.30), (8.76, -0.56), (9.02, -0.86), (9.12, -0.86)]
+CREST_BAY = (9, 2)  # the sector and bay of the ring that bears the squadron's name, at the front
 
 
 def ring_sector(index):
@@ -87,10 +85,10 @@ def ring_sector(index):
     part.revolve(corners, [look for _, look in RING_BODY], a0, a1, 16, 0.012)
     outer_gaps, inner_gaps = openings((0, 0), 10.0), openings((0, 0), 8.75)
     half = (ROAD_HALF + 0.05) / 9.3
-    for gaps, kerb in ((outer_gaps, KERB_OUTER), (inner_gaps, KERB_INNER)):
+    face = trim("Edge", "Light", 0.7)
+    for gaps, kerb, looks in ((outer_gaps, KERB_OUTER, [None, face, EDGE, PLAIN_LIGHT, PLAIN]), (inner_gaps, KERB_INNER, [None, PLAIN, PLAIN_LIGHT, EDGE, face])):
         for b0, b1 in arcs_between(gaps, half, a0, a1):
-            part.revolve(kerb, [None, PLAIN, trim("Edge", "Light", 0.7), PLAIN_LIGHT, PLAIN], b0, b1, max(2, round((b1 - b0) * 32)), 0.010,
-                         ends=PLAIN)
+            part.revolve(kerb, looks, b0, b1, max(2, round((b1 - b0) * 32)), 0.0, ends=PLAIN)
     for r in (9.305, 9.425):  # the tram's rails
         part.revolve([(r, -0.035), (r + 0.016, -0.035), (r + 0.016, -0.014), (r, -0.014)], [None, STEEL, STEEL, STEEL], a0, a1, 16, 0.002)
 
@@ -102,12 +100,14 @@ def ring_sector(index):
         w = rib * (1.7 if big else 1.0)
         lift = 0.035 if big else 0.0
         stands = False
-        for profile, gaps, sign in ((RIB_INNER, inner_gaps, -1), (RIB_OUTER, outer_gaps, 1)):
+        for profile, gaps, sign, bevel in ((RIB_INNER, inner_gaps, -1, 2), (RIB_OUTER, outer_gaps, 1, 4)):
             stands = all(abs((a - g + math.pi) % (2 * math.pi) - math.pi) >= half + 2 * w for g in gaps)
             if not stands:
                 continue
             grown = [(r + sign * (lift if z < 0.1 else 0), z) for r, z in profile]
-            part.revolve(grown, PLAIN_LIGHT if big else PLAIN, a - w, a + w, 1, 0.009, ends=PLAIN)
+            looks = [PLAIN_LIGHT if big else PLAIN] * len(grown)
+            looks[bevel] = EDGE
+            part.revolve(grown, looks, a - w, a + w, 1, 0.006, ends=PLAIN)
         if k % 2 == 0 and stands:  # a light on the outer one
             with part.at(polar(9.885, a, 0.115 if not big else 0.15), a):
                 part.glow((0, 0, 0), (0.026, 0.026, 0.02), AMBER)
@@ -128,13 +128,16 @@ def wall_bay(part, b0, b1, middle, side, rng, index, k):
     """One bay of the ring's wall, outside (side 1) or inside (-1): armor, vents, hatches or a band of windows."""
     steps = 4
     face = 10.0 if side > 0 else 8.75
-    back = 9.89 if side > 0 else 8.86
+    back = RECESS_OUTER if side > 0 else RECESS_INNER
 
     def strip(points, look):
         pts = points if side > 0 else points[::-1]
         part.revolve(pts, look, b0, b1, steps, 0.006, closed=False)
 
     strip([(back, -0.50), (back, -0.32)], trim("Cells", "Dark", 0.6))
+    if side > 0 and (index, k) == CREST_BAY:
+        crest(part, middle, face)
+        return
     windows = (index * BAYS + k) % (4 if side > 0 else 5) == 1
     kind = "Windows" if windows else rng.choice(("Hatches", "Edge", "Edge", "Vents", "Bolted", "Hatches"))
     if windows:  # few, and gathered: a sunk band between two lips
@@ -165,6 +168,18 @@ def wall_bay(part, b0, b1, middle, side, rng, index, k):
         part.pipe([polar(r, b0 + (b1 - b0) * t / 4, z) for t in range(5)], 0.014, STEEL, 6)
 
 
+def crest(part, middle, face):
+    """The squadron's name on the ring: its emblem and code on a plate in its blue."""
+    with part.on_wall(polar(face, middle, -0.175), polar(1, middle)):
+        part.stack(rectangle(1.20, 0.222, 0.05), [(0, -0.03), (0, 0.022), (-0.010, 0.032)], [PLAIN, EDGE], PLAIN_LIGHT, 0.0, 0.0)
+        with part.detail(1.5), part.at((0, 0, 0.0345)):
+            part.cap([(x, y, 0) for x, y in rectangle(1.15, 0.178, 0.04)], (0, 0, 1), SQUADRON)
+            with part.at((0, 0, 0.002)):
+                part.emblem(-0.31, 0, 0.43, PAINT)
+                part.lettering("SQD-07", 0.22, 0, 0.098, PAINT)
+        crest_lamps(part, (-0.31, 0.22), 0.118, 0.50)
+
+
 def underside(part, b0, b1, rng, index, k):
     """What hangs under the ring: its keel's machinery, cooling fins and masts."""
     middle = (b0 + b1) / 2
@@ -186,28 +201,32 @@ def underside(part, b0, b1, rng, index, k):
     for _ in range(rng.choice((0, 1, 1))):
         a = rng.uniform(b0, b1)
         mast(part, polar(rng.uniform(9.3, 9.6), a, -0.80), rng.uniform(0.7, 1.7), rng)
-    if (index, k) in ((8, 3), (9, 1)):  # the heavy keel under the front of the ring
-        for size, top, drop in ((1.05, -0.78, 0.30), (0.78, -1.06, 0.34), (0.50, -1.38, 0.34), (0.26, -1.70, 0.40)):
-            with part.at(polar(9.4, middle, top - drop), middle):
-                part.block((0, 0, 0), (min(size, 0.7), size, drop), WORKS, taper=-0.05, cut=0.06)
-        mast(part, polar(9.4, middle, -2.05), 0.9, rng)
+    # One heavy keel, where the picture shows all of it, and shallow ones under the front, whose feet it would cut off.
+    keel = {(10, 0): ((1.15, -0.78, 0.30), (0.84, -1.06, 0.34), (0.54, -1.38, 0.34), (0.28, -1.70, 0.40)),
+            (8, 3): ((1.00, -0.78, 0.22), (0.66, -0.98, 0.27)), (9, 1): ((1.00, -0.78, 0.22), (0.66, -0.98, 0.27))}.get((index, k), ())
+    for size, top, drop in keel:
+        with part.at(polar(9.4, middle, top - drop), middle):
+            part.block((0, 0, 0), (min(size, 0.7), size, drop), WORKS, taper=-0.05, cut=0.06)
+    if keel:
+        mast(part, polar(9.4, middle, keel[-1][1] - keel[-1][2] + 0.05), 0.9 if len(keel) > 2 else 0.4, rng)
 
 
 def mast(part, top, length, rng):
     """A mast hanging down, with its crossbars and a light at its foot."""
     x, y, z = top
-    part.beam((x, y, z), (x, y, z - length), 0.022, 0.022, STEEL, 0, False)
-    part.block((x, y, z - 0.08), (0.09, 0.09, 0.09), DARK)
-    at = 0.3
+    for a, b, w in ((0.0, 0.40, 0.060), (0.38, 0.74, 0.036), (0.72, 1.0, 0.020)):  # thinner step by step
+        part.beam((x, y, z - length * a), (x, y, z - length * b), w, w, STEEL, 0)
+    part.block((x, y, z - 0.08), (0.11, 0.11, 0.09), DARK)
+    at = 0.42
     while at < 0.9:
         w = rng.uniform(0.05, 0.13)
         a = rng.uniform(0, math.pi)
         c, s = math.cos(a) * w, math.sin(a) * w
         h = z - length * at
         if rng.random() < 0.5:
-            part.beam((x - c, y - s, h), (x + c, y + s, h), 0.010, 0.010, STEEL, 0, False)
+            part.beam((x - c, y - s, h), (x + c, y + s, h), 0.020, 0.020, STEEL, 0)
         else:
-            part.drum((x, y, h), w * 0.8, 0.014, STEEL, 10)
+            part.drum((x, y, h), w * 0.8, 0.022, STEEL, 10, chamfer=0)
         at += rng.uniform(0.12, 0.3)
     part.glow((x, y, z - length - 0.02), (0.022, 0.022, 0.022), AMBER)
 
@@ -231,7 +250,7 @@ def deck_furniture(part, a0, a1, outer_gaps, inner_gaps, rng, index):
         inside = k % 2 == 0
         r = 8.865 if inside else 9.89
         if clear(a, r):
-            lamp_post(part, polar(r, a, 0.10), a + (0 if inside else math.pi), 0.20, 0.55)
+            lamp_post(part, polar(r, a, 0.10), a + (0 if inside else math.pi), 0.24, 0.40)
     for g in inner_gaps + outer_gaps:  # a gate post at each side of a road, with the stop line between them
         if not a0 <= g < a1:
             continue
@@ -244,10 +263,14 @@ def deck_furniture(part, a0, a1, outer_gaps, inner_gaps, rng, index):
             part.cap([(-0.02, -0.27, 0), (0.02, -0.27, 0), (0.02, 0.27, 0), (-0.02, 0.27, 0)], (0, 0, 1), YELLOW_HAZARD, (0, 1, 0))
         part.lamp(polar(r, g, 0.42), 0.8, "Lamp", 0.08)
     taken = []
+    for g in inner_gaps:
+        if a0 <= g < a1:
+            stop(part, g)
+            taken.append((9.03, g + STOP_BESIDE))
     for _ in range(3):  # cargo and huts along the kerbs
         a = rng.uniform(a0 + 0.03, a1 - 0.03)
         r = rng.choice((9.03, 9.72))
-        if not clear(a, r) or any(r == other and abs(a - there) < 0.035 for other, there in taken):
+        if not clear(a, r) or any(r == other and abs(a - there) < (0.060 if r < 9.4 else 0.035) for other, there in taken):
             continue
         taken.append((r, a))
         with part.at(polar(r, a, 0.0), a + math.pi / 2):
@@ -263,14 +286,30 @@ def deck_furniture(part, a0, a1, outer_gaps, inner_gaps, rng, index):
             part.block((0, 0, 0), (0.09, rng.uniform(0.09, 0.18), 0.008), rng.choice((DARK_PLATES, PLAIN)))
 
 
-def lamp_post(part, foot, yaw, height=0.22, power=0.6, look=LAMP):
-    """A post whose lamp hangs out to its front (X) and lights the deck there."""
+STOP_BESIDE = 0.092  # how far round the ring from its road a tram stop stands, in radians
+
+
+def stop(part, road):
+    """The tram's stop where a road comes in: a low shelter on the inner side of the lane, open toward the track."""
+    with part.at(polar(8.99, road + STOP_BESIDE, 0.0), road + STOP_BESIDE - math.pi / 2):
+        part.block((0, 0.012, 0), (0.72, 0.13, 0.012), PLAIN_LIGHT)
+        part.block((0, -0.045, 0.012), (0.70, 0.012, 0.13), trim("Fins", "Dark"))
+        part.block((0, 0.010, 0.142), (0.74, 0.150, 0.018), PLAIN_LIGHT)
+        for x in (-0.34, 0.0, 0.34):
+            part.block((x, 0.055, 0.012), (0.014, 0.014, 0.130), STEEL)
+        part.block((0.0, -0.022, 0.012), (0.56, 0.030, 0.022), YELLOW)
+        part.glow((0, 0.045, 0.134), (0.60, 0.018, 0.008), LAMP)
+        part.lamp((0, 0.05, 0.12), 0.16, "Lamp", 0.06, (0, 0.5, -1))
+
+
+def lamp_post(part, foot, yaw, height=0.22, power=0.4, look=LAMP):
+    """A post whose lamp hangs far out to its front (X), over the deck and clear of the kerb it stands on."""
     with part.at(foot, yaw):
-        part.beam((0, 0, 0), (0, 0, height), 0.010, 0.010, STEEL, 0, False)
-        part.beam((-0.005, 0, height), (0.075, 0, height + 0.012), 0.010, 0.010, STEEL, 0, False)
-        part.block((0.065, 0, height - 0.004), (0.045, 0.022, 0.010), DARK)
-        part.glow((0.065, 0, height - 0.012), (0.036, 0.016, 0.009), look)
-        part.lamp((0.075, 0, height - 0.02), power, "Lamp", 0.03, (0.25, 0, -1))
+        part.beam((0, 0, 0), (0, 0, height), 0.012, 0.012, STEEL, 0, False)
+        part.beam((-0.005, 0, height - 0.004), (0.20, 0, height + 0.016), 0.010, 0.010, STEEL, 0, False)
+        part.block((0.19, 0, height + 0.006), (0.055, 0.022, 0.010), DARK)
+        part.glow((0.19, 0, height - 0.002), (0.044, 0.016, 0.009), look)
+        part.lamp((0.20, 0, height - 0.012), power, "Lamp", 0.04, (0.1, 0, -1))
 
 
 def cargo(part, rng, count, size=(0.115, 0.055, 0.05)):
@@ -371,8 +410,8 @@ def road(part, start, end):
                    (h - 0.058, -0.003), (-h + 0.058, -0.003), (-h + 0.05, 0.055), (-h + 0.012, 0.055), (-h, 0.03), (-h, -0.15), (-h + 0.06, -0.165),
                    (-h + 0.06, -0.20)]
         side = trim(rng.choice(("Edge", "Hatches", "Bolted")))
-        looks = [None, WORKS_SMALL, DARK, DARK, side, PLAIN, PLAIN_LIGHT, PLAIN, DECK_SMALL, PLAIN, PLAIN_LIGHT, PLAIN, side, DARK, DARK, WORKS_SMALL]
-        part.sweep(frames, outline(corners, looks, 0.008), False)
+        looks = [None, WORKS_SMALL, DARK, DARK, side, EDGE, PLAIN_LIGHT, PLAIN, DECK_SMALL, PLAIN, PLAIN_LIGHT, EDGE, side, DARK, DARK, WORKS_SMALL]
+        part.sweep(frames, outline(corners, looks, 0.005), False)
         count = max(1, round(length / 0.42))
         for k in range(count + 1):  # frames across it
             x = min(max(k * length / count, 0.03), length - 0.03)
@@ -426,9 +465,10 @@ def platform(name):
     r = radius
     # The body, from under it outward and up.
     keel = 0.30 + r * 0.06
-    part.revolve([(r - keel, -0.62), (r - 0.06, -0.36), (r - 0.10, -0.345)], [DARK_PLATES, DARK], 0, full, sides, 0.01, closed=False)
-    part.revolve([(r - 0.10, -0.19), (r, -0.175)], DARK, 0, full, sides, 0.004, closed=False)
-    part.revolve([(r, -0.175), (r, 0.0), (r - 0.03, top), (r - RIM, top)], [None, ARMOR, ARMOR], 0, full, sides, 0.01, closed=False)
+    recess = r - 0.16
+    part.revolve([(r - keel, -0.62), (r - 0.06, -0.36), (recess, -0.345)], [DARK_PLATES, DARK], 0, full, sides, 0.01, closed=False)
+    part.revolve([(recess, -0.19), (r, -0.175)], DARK, 0, full, sides, 0.004, closed=False)
+    part.revolve([(r, -0.175), (r, 0.0), (r - 0.03, top), (r - RIM, top)], [None, EDGE, ARMOR], 0, full, sides, 0.0, closed=False)
     # The deck: a ring of plates round a round middle, more rings on a larger one.
     rings = [r - RIM + 0.01, r * 0.62, 0.0] if r < 1.4 else [r - RIM + 0.01, r * 0.74, r * 0.44, 0.0]
     for outer, inner in zip(rings, rings[1:]):
@@ -437,15 +477,15 @@ def platform(name):
         else:
             part.cap([polar(outer, full * k / sides, top) for k in range(sides)], (0, 0, 1), DECK_SMALL)
     for b0, b1 in arcs_between(gaps, (ROAD_HALF + 0.03) / r, 0, full):
-        part.revolve([(r - RIM, top - 0.01), (r - 0.012, top - 0.01), (r - 0.012, 0.07), (r - 0.04, 0.115), (r - RIM + 0.02, 0.115)],
-                     [None, PLAIN, trim("Edge", "Light", 0.7), PLAIN_LIGHT, PLAIN], b0, b1, max(2, round((b1 - b0) / full * sides)), 0.009, ends=PLAIN)
+        part.revolve([(r - RIM, top - 0.01), (r - 0.012, top - 0.01), (r - 0.012, 0.084), (r - 0.043, 0.115), (r - RIM + 0.02, 0.115)],
+                     [None, trim("Edge", "Light", 0.7), EDGE, PLAIN_LIGHT, PLAIN], b0, b1, max(2, round((b1 - b0) / full * sides)), 0.0, ends=PLAIN)
 
     bays = max(8, round(full * r / 0.62))
     for k in range(bays):
         a, b = full * k / bays, full * (k + 1) / bays
         steps = max(1, round(sides / bays))
         lit = (k + len(name)) % 5 == 0
-        part.revolve([(r - 0.10, -0.345), (r - 0.10, -0.19)], trim("Windows" if lit and not free else rng.choice(("Cells", "Cells", "Pipes")), "Dark"),
+        part.revolve([(recess, -0.345), (recess, -0.19)], trim("Windows" if lit and not free else rng.choice(("Cells", "Cells", "Pipes")), "Dark"),
                      a, b, steps, 0, closed=False)
         part.revolve([(r, -0.175), (r, 0.0)], trim(rng.choice(("Hatches", "Edge", "Bolted", "Vents"))), a, b, steps, 0, closed=False)
         w = 0.032 / r
@@ -464,7 +504,8 @@ def platform(name):
         part.stack((r * 0.52, 24), [(-0.08, -1.10 - r * 0.05), (0, -0.80)], [WORKS])
         part.stack((r * 0.26, 16), [(-0.05, -1.36 - r * 0.12), (0, -1.0)], [DARK_PLATES])
         for _ in range(int(9 * r)):
-            a, d, drop = rng.uniform(math.pi, full), r * rng.uniform(0.45, 0.74), rng.uniform(0.08, 0.24)
+            # Well in from the edge, so that none sticks out of the keel's outline as a loose box.
+            a, d, drop = rng.uniform(math.pi, full), min(r * rng.uniform(0.40, 0.74), r - keel - 0.25), rng.uniform(0.08, 0.24)
             with part.at(polar(d, a, -0.82 - drop - part.hair()), a):
                 part.block((0, 0, 0), (rng.uniform(0.12, 0.3), rng.uniform(0.12, 0.3), drop + 0.05), rng.choice((WORKS_SMALL, DARK_PLATES)), taper=-0.02)
         mast(part, (0, 0, -1.30 - r * 0.12), 0.6 + r * 0.35, rng)

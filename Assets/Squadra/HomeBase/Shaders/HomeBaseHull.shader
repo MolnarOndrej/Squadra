@@ -22,7 +22,8 @@ Shader "Squadra/HomeBaseHull"
         _Deck ("Decks", Color) = (0.47, 0.47, 0.50, 0.48)
         _Yellow ("Yellow", Color) = (0.90, 0.60, 0.17, 0.45)
         _Paint ("Markings", Color) = (0.80, 0.80, 0.80, 0.35)
-        _Copper ("Copper", Color) = (0.80, 0.52, 0.36, 0.62)
+        _Copper ("Copper, as warm brass", Color) = (0.74, 0.60, 0.34, 0.62)
+        _Squadron ("The squadron's blue", Color) = (0.16, 0.35, 0.82, 0.42)
 
         [Header(Wear and grime)]
         _PanelContrast ("Difference in shade between panels", Range(0, 1)) = 0.45
@@ -38,12 +39,17 @@ Shader "Squadra/HomeBaseHull"
         [HDR] _StarBounce ("The star's light bounced back", Color) = (1.0, 0.80, 0.62, 1)
         [HDR] _OwnLight ("Light of the lamps in the place's color", Color) = (0.35, 0.66, 1, 1)
         [HDR] _LampLight ("Light of the white lamps", Color) = (3.0, 2.3, 1.6, 1)
+        _Dust ("Thin dust in the star's light (alpha: how much of it at the far side)", Color) = (0.36, 0.27, 0.25, 0.10)
 
         [Header(Glow)]
         [HDR] _WindowGlow ("Windows", Color) = (0.60, 1.7, 3.9, 1)
         [HDR] _AccentGlow ("Lamps in the place's color", Color) = (0.5, 1.2, 2.6, 1)
         [HDR] _LampGlow ("White lamps", Color) = (3.0, 2.5, 1.9, 1)
         [HDR] _AmberGlow ("Small marker lights", Color) = (3.2, 1.5, 0.42, 1)
+        _DarkRooms ("Rooms behind windows with nobody in them", Range(0, 1)) = 0
+        [HideInInspector] _OwnPulse ("The place's light: where, and how far it has got", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OwnAxes ("The place's light: what each direction counts, trail", Vector) = (0, 1, 0, 0.5)
+        [HideInInspector] _OwnLook ("The place's light: how strong", Vector) = (0, 0, 0, 0)
     }
 
     HLSLINCLUDE
@@ -58,15 +64,21 @@ Shader "Squadra/HomeBaseHull"
         half4 _Yellow;
         half4 _Paint;
         half4 _Copper;
+        half4 _Squadron;
         half4 _WornColor;
         half4 _GrimeColor;
         half4 _StarBounce;
         half4 _OwnLight;
         half4 _LampLight;
+        half4 _Dust;
         half4 _WindowGlow;
         half4 _AccentGlow;
         half4 _LampGlow;
         half4 _AmberGlow;
+        float4 _OwnPulse;
+        float4 _OwnAxes;
+        half4 _OwnLook;
+        half _DarkRooms;
         half _PanelContrast;
         half _NormalDepth;
         half _Wear;
@@ -95,10 +107,13 @@ Shader "Squadra/HomeBaseHull"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/Squadra/HomeBase/Shaders/BaseWaking.hlsl"
+            #include "Assets/Squadra/HomeBase/Shaders/PlacePulse.hlsl"
 
             // As in bake.py.
             #define LIGHT_RANGE 4.0
             #define GLOWS_FROM 8
+            #define SQUADRON 12
 
             TEXTURE2D_ARRAY(_HullShape);
             SAMPLER(sampler_HullShape);
@@ -106,10 +121,6 @@ Shader "Squadra/HomeBaseHull"
             SAMPLER(sampler_HullTone);
             TEXTURE2D(_BakedLight);
             SAMPLER(sampler_BakedLight);
-
-            // How far the base's lights still have to come up as it wakes (BaseLife): 0 when all are on. x: how far out,
-            // from the citadel, they are on already; y: 1 while it wakes; zw: where the citadel stands.
-            float4 _BaseWaking;
 
             struct Attributes
             {
@@ -160,6 +171,56 @@ Shader "Squadra/HomeBaseHull"
                 return 1.0 - sqrt(sqrt(saturate(roughness * roughness + spread)));
             }
 
+            // People come and go behind the windows: every room, told by its shade, is dark for a while now and then.
+            half Occupied(half shade)
+            {
+                float room = floor(shade * 255.0 + 0.5);
+                float2 own = Hash22(float2(room, 7.0));
+                float times = _Time.y / lerp(40.0, 90.0, own.x) + own.y * 50.0;
+                float now = floor(times);
+                half2 lit = half2(Hash21(float2(room, now - 1.0)), Hash21(float2(room, now))) > _DarkRooms;
+                return lerp(0.05, 1.0, lerp(lit.x, lit.y, smoothstep(0.0, 0.01, times - now)));
+            }
+
+            // Set while shuttles come in (PadCalls.cs): where each one's pad is, and how strongly the pad's lamps call it.
+            #define PAD_CALLS 2
+            float4 _PadCalls[PAD_CALLS];
+
+            // The lamps of that pad and their light run round it, and the others burn as ever.
+            half Calling(float3 positionWS)
+            {
+                half calling = 1.0;
+                for (int i = 0; i < PAD_CALLS; i++)
+                {
+                    float2 away = positionWS.xz - _PadCalls[i].xz;
+                    if (_PadCalls[i].w <= 0.0 || dot(away, away) > 1.44 || abs(positionWS.y - _PadCalls[i].y) > 0.12) continue;
+
+                    float turn = frac(atan2(away.y, away.x) * 0.15915 * 2.0 - _Time.y * 0.7);
+                    calling = lerp(1.0, 0.2 + 3.6 * turn * turn * turn, _PadCalls[i].w);
+                }
+
+                return calling;
+            }
+
+            // What a glowing part gives off: its own color, and what the place's light brings through it.
+            half3 Glowing(uint kind, half shade, float3 positionWS)
+            {
+                half4 glows[4] = { _WindowGlow, _AccentGlow, _LampGlow, _AmberGlow };
+                half3 glow = glows[min(kind, 3u)].rgb * lerp(0.72, 1.28, shade);
+                half power = Pulse(positionWS - _OwnPulse.xyz, _OwnAxes.xyz, _OwnPulse.w, _OwnAxes.w, 0.0) * _OwnLook.x;
+                if (kind == 0) glow *= Occupied(shade) * (1.0 + 0.45 * power);
+                else if (kind == 1) glow *= 1.0 + 1.3 * power;
+                else if (kind == 2) glow *= Calling(positionWS);
+                // The marker lights run round the base in slow waves.
+                else if (kind == 3)
+                {
+                    float turn = atan2(positionWS.z, positionWS.x) * 0.95493 - _Time.y * 0.16;
+                    glow *= 0.40 + 1.1 * pow(saturate(1.0 - abs(frac(turn) - 0.5) * 2.6), 2.0);
+                }
+
+                return glow;
+            }
+
             half4 Fragment(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -171,30 +232,18 @@ Shader "Squadra/HomeBaseHull"
                 // Broad stains, from the same maps at a much larger scale.
                 half stains = SAMPLE_TEXTURE2D_ARRAY(_HullTone, sampler_HullTone, input.uv.xy * 0.173 + 0.37, 5).b;
 
-                float2 fromCitadel = input.positionWS.xz - _BaseWaking.zw;
-                half awake = lerp(1.0, saturate((_BaseWaking.x - length(fromCitadel)) * 0.8), _BaseWaking.y);
+                half awake = Awake(input.positionWS);
+                if (color >= GLOWS_FROM && color < SQUADRON) return half4(Glowing(color - GLOWS_FROM, input.look.b, input.positionWS) * awake, 1.0);
 
-                if (color >= GLOWS_FROM)
-                {
-                    half4 glows[4] = { _WindowGlow, _AccentGlow, _LampGlow, _AmberGlow };
-                    half3 glow = glows[min(color - GLOWS_FROM, 3u)].rgb * lerp(0.72, 1.28, input.look.b);
-                    // The marker lights run round the base in slow waves.
-                    if (color == GLOWS_FROM + 3)
-                    {
-                        float turn = atan2(input.positionWS.z, input.positionWS.x) * 0.95493 - _Time.y * 0.16;
-                        glow *= 0.40 + 1.1 * pow(saturate(1.0 - abs(frac(turn) - 0.5) * 2.6), 2.0);
-                    }
-
-                    return half4(glow * awake, 1.0);
-                }
-
-                half4 paints[8] = { _Armor, _Light, _Dark, _Steel, _Deck, _Yellow, _Paint, _Copper };
-                static const half metals[8] = { 0.25, 0.30, 0.20, 0.75, 0.10, 0.05, 0.0, 0.9 };
-                half4 paint = paints[color];
+                // The squadron's blue came last, after the colors that glow, so that models made before it kept theirs.
+                half4 paints[9] = { _Armor, _Light, _Dark, _Steel, _Deck, _Yellow, _Paint, _Copper, _Squadron };
+                static const half metals[9] = { 0.25, 0.30, 0.20, 0.75, 0.10, 0.05, 0.0, 0.9, 0.05 };
+                uint coat = min(color, 8u);
+                half4 paint = paints[coat];
                 half3 albedo = paint.rgb * (1.0 + (tone.r - 0.5) * 2.0 * _PanelContrast) * (1.0 + (input.look.b - 0.5) * 1.6);
                 // Hazard stripes: the yellow gives way to the dark where the strip says so.
                 if (color == 5) albedo = lerp(_Dark.rgb * 0.5, paint.rgb, saturate(tone.r * 2.4));
-                half metallic = metals[color];
+                half metallic = metals[coat];
                 half smoothness = paint.a * lerp(0.55, 1.35, tone.g);
 
                 half dirt = saturate(tone.b * 0.75 + (stains - 0.35) * 0.8) * _Grime;
@@ -224,7 +273,7 @@ Shader "Squadra/HomeBaseHull"
                 made.occlusion = open * cavity;
                 made.alpha = 1.0;
                 // What the baked lamps and the bounced starlight throw back.
-                half3 lamps = lit.x * _OwnLight.rgb + lit.y * _LampLight.rgb;
+                half3 lamps = lit.x * _OwnLight.rgb + lit.y * _LampLight.rgb * Calling(input.positionWS);
                 made.emission = albedo * (1.0 - metallic * 0.5) * cavity * (lamps * awake + lit.z * _StarBounce.rgb);
                 // Windows drawn on the surface itself.
                 made.emission += tone.a * tone.a * _WindowGlow.rgb * awake;
@@ -238,7 +287,15 @@ Shader "Squadra/HomeBaseHull"
                 place.bakedGI = SampleSH(normalWS);
                 place.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 place.shadowMask = half4(1, 1, 1, 1);
-                return half4(UniversalFragmentPBR(place, made).rgb, 1.0);
+                half3 seen = UniversalFragmentPBR(place, made).rgb;
+                // What works close by a place's light would burn out to plain white: over 1 the light rises ever slower, up to
+                // 2, and keeps its color.
+                half peak = max(seen.r, max(seen.g, seen.b));
+                seen /= 1.0 + 0.5 * max(peak - 1.0, 0.0);
+                // Dust from the planet's rings hangs round the base, so thin that it only lifts the shadows of the far side
+                // a little: near and far come apart. From the wide view the near ring is about 15 units away, the far one 40.
+                half dust = _Dust.a * saturate((distance(input.positionWS, GetCameraPositionWS()) - 15.0) / 25.0);
+                return half4(lerp(seen, _Dust.rgb, dust), 1.0);
             }
             ENDHLSL
         }

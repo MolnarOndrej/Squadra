@@ -54,6 +54,7 @@ MODELS = {
     "FuelDepotSite": (places.build_fuel_depot_site, "FuelDepot", 1024),
     "RepairDockSite": (places.build_repair_dock_site, "RepairDock", 1024),
     "BuilderDrone": (places.build_builder_drone, None, 0),
+    "Container": (places.build_container, None, 0),
     **{name: (build, None, 0) for name, build in traffic.MODELS.items()},
 }
 AWAY = [name for name, (_, _, size) in MODELS.items() if size == 0]  # not standing anywhere

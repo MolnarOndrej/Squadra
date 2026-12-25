@@ -2,7 +2,7 @@
 
 import math
 
-from kit import (AMBER, ARMOR_SMALL, COPPER, DARK, DARK_PLATES, LAMP, PLAIN, PLAIN_LIGHT, RIBBED, STEEL, WINDOW, WORKS_SMALL, YELLOW, Part,
+from kit import (ACCENT, AMBER, ARMOR_SMALL, COPPER, DARK, DARK_PLATES, LAMP, PLAIN, PLAIN_LIGHT, RIBBED, STEEL, WINDOW, WORKS_SMALL, YELLOW, Part,
                  outline, rectangle, trim)
 
 
@@ -68,7 +68,7 @@ def shuttle():
         body(part, pod, ARMOR_SMALL, -0.18, 0.06, 0.004)
         part.block((s * 0.155, -0.19, 0.088), (0.052, 0.03, 0.054), DARK)
         with part.detail():
-            part.glow((s * 0.155, -0.206, 0.100), (0.034, 0.004, 0.030), WINDOW)
+            part.glow((s * 0.155, -0.206, 0.100), (0.034, 0.004, 0.030), ACCENT)
             part.glow((s * 0.155, 0.062, 0.110), (0.012, 0.006, 0.012), AMBER if s < 0 else LAMP)
         part.beam((s * 0.06, 0.05, 0.045), (s * 0.085, 0.07, 0.004), 0.012, 0.012, STEEL)
         part.beam((s * 0.06, -0.11, 0.045), (s * 0.085, -0.13, 0.004), 0.012, 0.012, STEEL)

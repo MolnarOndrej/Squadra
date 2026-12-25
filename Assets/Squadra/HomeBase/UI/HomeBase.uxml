@@ -11,14 +11,19 @@
 
             <ui:VisualElement picking-mode="Ignore" class="screen-head base-head">
                 <Squadra.BackButton name="baseBackButton" />
-                <ui:Label text="Base of Operations" picking-mode="Ignore" class="base-heading" />
+                <ui:VisualElement picking-mode="Ignore">
+                    <ui:Label text="Base of Operations" picking-mode="Ignore" class="base-heading" />
+                    <ui:Label name="baseGreeting" picking-mode="Ignore" class="base-greeting" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="placeCard" class="place-card">
                 <ui:VisualElement name="placeStripe" class="place-card__stripe" />
-                <ui:Label name="placePurpose" class="place-card__purpose" />
-                <ui:Label name="placeName" class="place-card__name" />
-                <ui:Label name="placeSentence" class="place-card__sentence" />
+                <ui:VisualElement class="place-card__words">
+                    <ui:Label name="placePurpose" class="place-card__purpose" />
+                    <ui:Label name="placeName" class="place-card__name" />
+                    <ui:Label name="placeSentence" class="place-card__sentence" />
+                </ui:VisualElement>
                 <ui:VisualElement class="place-card__foot">
                     <ui:Button name="enterButton" text="Enter" class="pill-button pill-button--filled place-card__enter" />
                     <ui:Label name="placeLine" class="place-card__line" />

@@ -30,8 +30,13 @@ namespace Squadra
         // most of the camera's way out of a place.
         const float LongestStep = 0.05f;
 
-        // The picture starts to fade this far into the flight, so it is dark as the camera gets there.
+        // The picture starts to fade, or to dim for the mission map, this far into the flight: late enough for the place's
+        // answer and the flight to be seen, and it is dark as the camera gets there.
         const float FadeFrom = 0.45f;
+
+        // On the way back the titles and the card come up once the camera is this near the wide view. Closer to the place
+        // the titles of all the others crowd at the screen's edges, over each other and over the card.
+        const float ClearFrom = 0.4f;
 
         [SerializeField] UIDocument document;
         [SerializeField] HomePlaces places;
@@ -39,6 +44,8 @@ namespace Squadra
         [SerializeField] Transform wheel;
         [SerializeField] HomeBaseCamera view;
         [SerializeField] BaseWaking waking;
+        [Tooltip("The squadrons near the base, whose pair on watch comes home soon after the player does.")]
+        [SerializeField] BaseSquadrons squadrons;
         [SerializeField] MissionMap map;
         [SerializeField] MenuAudio sounds;
         [Tooltip("Dodge Practice's tuning, for the levels the Evasion Field shows.")]
@@ -60,11 +67,13 @@ namespace Squadra
         VisualElement dim;
         VisualElement mapScreen;
         VisualElement fade;
+        Label greeting;
         int highlighted = -1;
         int pressed = -1;
         int entering = -1;
         bool mapOpen;
         bool loading;
+        bool drawingBack;
 
         /// <summary>The highlighted place's number in the list, or -1 before the base has opened.</summary>
         public int Highlighted => highlighted;
@@ -103,23 +112,24 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Flies into a place and opens what it leads to. A place that can't be entered stays shut, and nothing is
-        /// taken in on the way.
+        /// Flies into a place and opens what it leads to. A place that can't be entered answers and stays shut, and nothing
+        /// is taken in on the way.
         /// </summary>
         public void Enter(int index)
         {
             if (Entering || mapOpen || index < 0 || index >= sites.Count) return;
 
             Light(index);
+            sites[index].Answer(view.View.transform.position);
             if (!PlaceRules.CanEnter(states[index])) return;
 
             HomePlace place = sites[index].Place;
             entering = index;
+            drawingBack = false;
             sounds.Select();
             Vector3 dock = sites[index].transform.position;
             view.FlyTo(dock + place.ViewFrom, dock + place.ViewAt);
             baseLayer.AddToClassList(AwayClass);
-            if (place.LeadsTo == PlaceDestination.MissionMap) dim.AddToClassList(DimmedClass);
         }
 
         /// <summary>What Escape and the back buttons do: close the mission map, or else leave for the main menu.</summary>
@@ -191,13 +201,14 @@ namespace Squadra
             baseLayer.RemoveFromClassList(HiddenClass);
             // The map may have shown the reveal of an unlocked mission, which is no longer new then.
             for (int i = 0; i < sites.Count; i++) Report(i);
+            Greet();
             ShowBase();
         }
 
-        // Draws the camera away from a place, and brings the titles and the card back.
+        // Draws the camera away from a place, and brings the titles and the card back on the way.
         void ShowBase()
         {
-            baseLayer.schedule.Execute(() => baseLayer.RemoveFromClassList(AwayClass)).StartingIn(20);
+            drawingBack = true;
             view.FlyBack();
             MenuFocus.Soon(root, titles[highlighted].Button);
         }
@@ -217,6 +228,7 @@ namespace Squadra
             dim = root.Q("baseDim");
             mapScreen = root.Q("mapScreen");
             fade = root.Q("fade");
+            greeting = root.Q<Label>("baseGreeting");
             reports = new PlaceReports(map.Catalog, dodging);
             card = new PlaceCard(root.Q("placeCard"), () => Enter(highlighted));
 
@@ -233,6 +245,7 @@ namespace Squadra
             root.Q<Button>("mapBackButton").clicked += Back;
 
             StandPlaces();
+            Greet();
             map.Bind(mapScreen, sounds, navigation, Launch);
             sky.RegisterCallback<PointerMoveEvent>(OnPointed);
             sky.RegisterCallback<PointerDownEvent>(OnPressed);
@@ -256,9 +269,13 @@ namespace Squadra
             {
                 // Back from a mission or a training the lights are on already.
                 waking.Begin();
+                view.DrawIn();
+                foreach (PlaceTitle title in titles) title.Wait();
                 MenuFocus.Soon(root, titles[0].Button);
                 return;
             }
+
+            if (leftScene != null && sites[at].Place.LeadsTo == PlaceDestination.MissionMap) squadrons.ComeHome();
 
             Vector3 dock = sites[at].transform.position;
             view.StandAt(dock + sites[at].Place.ViewFrom, dock + sites[at].Place.ViewAt);
@@ -303,18 +320,15 @@ namespace Squadra
                 int index = sites.Count;
                 PlaceSite site = PlaceSite.Create(place, dock, wheel.Find(PlatformPrefix + place.Dock), style);
                 sites.Add(site);
-                titles.Add(new PlaceTitle(layer, place, () => Enter(index), () => Light(index)));
+                titles.Add(new PlaceTitle(layer, place, index, () => Enter(index), () => Light(index)));
                 states.Add(PlaceState.Open);
                 waits.Add(0);
                 Report(index);
             }
 
             pointing = new PlacePointing(sites);
-            foreach (PlaceSite site in sites)
-            {
-                var galaxy = site.GetComponentInChildren<HoloGalaxy>();
-                if (galaxy != null) galaxy.ShowWorlds(reports.Campaign());
-            }
+            var campaign = reports.Campaign(out int next);
+            foreach (PlaceSite site in sites) site.ShowCampaign(campaign, next);
         }
 
         // ------------------------------------------------------------------ what the places say
@@ -332,7 +346,12 @@ namespace Squadra
         void ShowCard()
         {
             HomePlace place = sites[highlighted].Place;
-            card.Show(place, states[highlighted], PlaceRules.LineFor(states[highlighted], reports.For(place)));
+            card.Show(place, states[highlighted], reports.For(place));
+        }
+
+        void Greet()
+        {
+            greeting.text = CommanderGreeting.For(reports.Standing());
         }
 
         // ------------------------------------------------------------------ moving between the places with the keys
@@ -440,8 +459,22 @@ namespace Squadra
             float step = Mathf.Min(Time.unscaledDeltaTime, LongestStep);
             view.Advance(step);
             for (int i = 0; i < sites.Count; i++) sites[i].Advance(step);
+            ShowTitles();
             StandTitles();
             if (entering >= 0) FlyIn();
+            if (drawingBack && view.Flown <= ClearFrom)
+            {
+                drawingBack = false;
+                baseLayer.RemoveFromClassList(AwayClass);
+            }
+        }
+
+        // Each title comes up with the lights of its place, so the eye follows the waking from Command outward. Without a
+        // waking every place counts as lit.
+        void ShowTitles()
+        {
+            for (int i = 0; i < titles.Count; i++)
+                if (BaseWaking.LitAt(sites[i].transform.position) > 0f) titles[i].Appear();
         }
 
         void StandTitles()
@@ -460,10 +493,17 @@ namespace Squadra
         {
             HomePlace place = sites[entering].Place;
             bool scene = place.LeadsTo == PlaceDestination.Scene;
-            if (scene && view.Flown >= FadeFrom && fade.pickingMode != PickingMode.Position)
+            if (view.Flown >= FadeFrom)
             {
-                fade.pickingMode = PickingMode.Position;
-                fade.AddToClassList(FadeClass);
+                if (!scene)
+                {
+                    dim.AddToClassList(DimmedClass);
+                }
+                else if (fade.pickingMode != PickingMode.Position)
+                {
+                    fade.pickingMode = PickingMode.Position;
+                    fade.AddToClassList(FadeClass);
+                }
             }
 
             if (!view.AtPlace) return;

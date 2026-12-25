@@ -25,9 +25,11 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Band: 0.5
+    - _Pulse: 2.2
+    - _Band: 0.25
+    - _Cover: 0.6
     - _BandHeight: 3
-    - _BandSeconds: 7
+    - _BandSeconds: 11
     - _Fill: 0.6
     - _LineCount: 26
     - _Lines: 0

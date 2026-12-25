@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -31,8 +32,11 @@ namespace Squadra.HomeBase
                 float distance = there.Length();
                 if (along <= 0f || distance * distance > along * along * (1f + WidestAside * WidestAside)) continue;
 
-                // The nearer the better, and the straighter: a place twice as far straight ahead beats one well aside.
-                float cost = distance * (distance / along) * (distance / along);
+                // The nearer the better, and the straighter still more. How much more is tuned to the wide view: Command, far
+                // up over the Shield Lab, is above it to the eye, not the nearer Repair Dock halfway to the side, and the
+                // camera's sway with the pointer doesn't change where Command's own keys lead.
+                float aside = distance / along;
+                float cost = distance * aside * aside * MathF.Sqrt(aside);
                 if (cost >= least) continue;
 
                 least = cost;

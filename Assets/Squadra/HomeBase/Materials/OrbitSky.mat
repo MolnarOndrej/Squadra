@@ -29,34 +29,39 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CloudBrightness: 0.7
-    - _CloudFine: 0.3
-    - _CloudRelief: 3.2
-    - _CloudSoftness: 2.6
+    - _CloudBlur: 0.0002
+    - _CloudBrightness: 0.69
+    - _CloudFine: 0.15
+    - _CloudRelief: 3.5
+    - _CloudSoftness: 3.2
     - _Drift: 0.00012
     - _HazeHeight: 0.0026
+    - _HazeReach: 7
+    - _LimbFire: 2.5
+    - _Orbit: 0.00011
     - _PlanetRadius: 6000
     - _RingInner: 1.648
     - _RingOuter: 1.676
     - _StarGlow: 0.8
-    - _StarSize: 0.42
+    - _StarSize: 0.55
     - _StarsBrightness: 1
     m_Colors:
     - _BandAxis: {r: 0.5, g: 0.1, b: 0.86, a: 0}
-    - _CloudShift: {r: 0.1, g: 0.52, b: 0, a: 0}
+    - _CloudShift: {r: 0.1, g: 0.5, b: 0, a: 0}
     - _CloudTile: {r: 0.23, g: 0.052, b: 0, a: 0}
-    - _Cream: {r: 0.93, g: 0.8, b: 0.7, a: 1}
+    - _Cream: {r: 1, g: 0.78, b: 0.67, a: 1}
     - _Haze: {r: 1.15, g: 0.6, b: 0.3, a: 1}
     - _Night: {r: 0.02, g: 0.022, b: 0.04, a: 1}
-    - _PlanetCentre: {r: -744, g: -6049, b: -25, a: 0}
+    - _PlanetCentre: {r: -754.4, g: -6133.8, b: -25.4, a: 0}
     - _RingAxis: {r: 0.1002, g: 0.8568, b: -0.5058, a: 0}
     - _RingColor: {r: 0.82, g: 0.73, b: 0.63, a: 0.55}
     - _SkyColor: {r: 0.008, g: 0.009, b: 0.02, a: 1}
-    - _StarColor: {r: 1, g: 0.54, b: 0.22, a: 1}
-    - _StarDirection: {r: -0.458, g: -0.12, b: 0.88, a: 0}
-    - _SunDirection: {r: -0.97, g: 0.12, b: 0.2, a: 0}
-    - _Tan: {r: 0.6399999, g: 0.4699999, b: 0.38999996, a: 1}
-    - _Umber: {r: 0.29999998, g: 0.19999996, b: 0.16999996, a: 1}
-    - _Veil: {r: 0.4699999, g: 0.34999996, b: 0.30999997, a: 0.3}
+    - _StarColor: {r: 1, g: 0.46, b: 0.17, a: 1}
+    - _StarDirection: {r: -0.422, g: -0.168, b: 0.898, a: 0}
+    - _Storms: {r: 0.055, g: 0.029, b: 3.3, a: 0.6}
+    - _SunDirection: {r: -0.97, g: 0.2, b: 0.2, a: 0}
+    - _Tan: {r: 0.71, g: 0.5, b: 0.42999992, a: 1}
+    - _Umber: {r: 0.3199999, g: 0.20499992, b: 0.19999993, a: 1}
+    - _Veil: {r: 0.62, g: 0.43999994, b: 0.38999993, a: 0.12}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

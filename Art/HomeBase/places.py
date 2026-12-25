@@ -1,19 +1,19 @@
 """The places: seven building sites, the finished Evasion Field, and the small drone that builds.
 
 A site is what already stands (a solid part), the plan of what is to come (plan.py) and the builder drones' marks:
-<Stock.0> where the parts wait, and <Work.N> the points of the plan they take them to. Each place brings its own floor,
-so that what stands on it darkens and lights it in the baked map.
+<Stock.0> on top of the pile of armor plates, and <Work.N> where on the plan's skin the plates go, each turned as its
+plate lies there, in the order they are welded in. Each place brings its own floor, so that what stands on it darkens and
+lights it in the baked map.
 """
 
 import math
 
-import bpy
 from mathutils import Matrix, Vector
 
-from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, COPPER, DARK, DARK_PLATES, DECK, DECK_SMALL, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, RIBBED,
-                 STEEL, WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Part, outline, rectangle, trim)
+from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, COPPER, DARK, DARK_PLATES, DECK, DECK_SMALL, EDGE, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, RIBBED,
+                 STEEL, WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Part, mark, outline, rectangle, trim)
 from layout import DOCKS, FLOOR_HEIGHT, RIM
-from plan import Plan
+from plan import BOLD, FINE, LINE, Plan
 from wheel import polar
 
 FULL = 2 * math.pi
@@ -87,13 +87,39 @@ def containers(part, x, y, yaw, count, across=2):
             container(part, part.rng.uniform(-0.012, 0.012), (k % across) * 0.118, part.rng.uniform(-0.03, 0.03), (k // across) * 0.112)
 
 
-def plates(part, x, y, yaw, count=5, size=(0.34, 0.22)):
-    """Armor plates in a pile, with battens between them."""
+def build_container():
+    """The one yellow container that is delivered: its foot's middle the origin, lying along Y, the squadron's code on it."""
+    part = Part("Container", 56)
+    container(part, 0, 0, math.pi / 2, -Z, YELLOW)
+    with part.detail(1.0):
+        for side in (-1, 1):
+            with part.on_wall((side * 0.0490, 0, 0.058), (side, 0, 0)):
+                part.lettering("SQD-07", 0, 0, 0.032, DARK)
+    return [part]
+
+
+PLATE = (0.34, 0.22, 0.013)  # of armor: as it lies in the piles, as the drones carry it and as it is welded in
+
+
+def armor_plate(name):
+    """The plate the builder drones carry and weld in: its middle the origin, its outer face along Y, its short side upright."""
+    part = Part(name, 32)
+    w, h, t = PLATE
+    with part.on_wall((0, -t / 2, 0), (0, 1, 0)):
+        part.stack(rectangle(w, h, 0.022), [(0, 0), (0, t * 0.55), (-0.006, t)], [PLAIN, EDGE], ARMOR_SMALL, 0.0, 0.0)
+        part.cap([(x, y, 0) for x, y in rectangle(w, h, 0.022)], (0, 0, -1), DARK)
+    return part
+
+
+def plates(part, x, y, yaw, count=5):
+    """Armor plates in a pile, with battens between them. Returns the top of the pile, where a drone takes the next one."""
+    size = PLATE[:2]
     with part.at((x, y, Z), yaw), part.detail(0.6):
         for k in range(count):
             for s in (-1, 1):
                 part.block((s * size[0] * 0.3, 0, k * 0.026), (0.02, size[1] * 0.9, 0.012), YELLOW)
-            part.block((part.rng.uniform(-0.015, 0.015), part.rng.uniform(-0.01, 0.01), k * 0.026 + 0.012), (*size, 0.013), ARMOR_SMALL if k % 2 else PLAIN_LIGHT)
+            part.block((part.rng.uniform(-0.015, 0.015), part.rng.uniform(-0.01, 0.01), k * 0.026 + 0.012), PLATE, ARMOR_SMALL if k % 2 else PLAIN_LIGHT)
+    return Vector((x, y, Z + count * 0.026))
 
 
 def girders(part, x, y, yaw, count=5, length=0.55):
@@ -161,15 +187,24 @@ def half_done_wall(part, foot, facing, width, height, columns, rows, filled):
                 part.stack(rectangle(w - 0.014, h - 0.014, 0.02), [(0, 0), (0, 0.016), (-0.008, 0.026)], PLAIN, ARMOR_SMALL, 0.004, 0.004)
 
 
-def mark(name, point):
-    empty = bpy.data.objects.new(name, None)
-    empty.location = point
-    bpy.context.scene.collection.objects.link(empty)
-    return empty
+
+def site(part, plan, stock, work, extra=()):
+    """What a building site is made of. <work> are points on the plan's skin or near it, some with the way that is up along
+    the plate there."""
+    faces, edges = plan.objects()
+    marks = [mark("Stock.0", stock), *extra]
+    for i, point in enumerate(work):
+        point, up = point if isinstance(point[0], (tuple, Vector)) else (point, (0, 0, 1))
+        at, out = plan.skin(faces, point)
+        up = up if abs(out.dot(Vector(up))) < 0.95 else (0, 1, 0)
+        marks.append(mark(f"Work.{i}", at + out * (PLATE[2] / 2 + 0.001), out, up))
+    return [part, faces, edges, *marks]
 
 
-def site(part, plan, stock, work):
-    return [part, *plan.objects(), mark("Stock.0", stock), *(mark(f"Work.{i}", point) for i, point in enumerate(work))]
+def grid(corner, right, up, columns, rows):
+    """Points for plates side by side: from the middle of the first, one step right and one up at a time, row by row."""
+    corner, right, up = Vector(corner), Vector(right).normalized() * (PLATE[0] + 0.012), Vector(up).normalized() * (PLATE[1] + 0.012)
+    return [(tuple(corner + right * i + up * j), tuple(up)) for j in range(rows) for i in range(columns)]
 
 
 # ---------------------------------------------------------------------------------- the Hangar
@@ -178,6 +213,10 @@ ARCH_HALF, ARCH_HEIGHT = 2.05, 1.95
 ARCH = [(-ARCH_HALF, Z), (-ARCH_HALF, 1.05), (-ARCH_HALF * 0.62, 1.68), (-ARCH_HALF * 0.2, ARCH_HEIGHT), (ARCH_HALF * 0.2, ARCH_HEIGHT),
         (ARCH_HALF * 0.62, 1.68), (ARCH_HALF, 1.05), (ARCH_HALF, Z)]
 ARCH_AT = (0.15, 0.75, 1.35, 1.95)
+BAYS, BAY_AT = (-0.80, 0.0, 0.80), 1.05  # where the Darts are parked, their noses toward the turntable
+TURNTABLE = (0.15, -1.15)
+CRADLE = 0.205  # how high the stands on the turntable hold a Dart's belly
+LEAD_HEADING = (-0.6, -0.8, 0)
 
 
 def build_hangar_site():
@@ -222,7 +261,7 @@ def build_hangar_site():
             with part.at((x, 0, 0)):
                 part.stack(rectangle(0.285, slope.length * 0.9, 0.03), [(0, 0), (0, 0.03), (-0.012, 0.045)], PLAIN_LIGHT, ARMOR_SMALL, 0.008, 0.006)
 
-    turntable(part, (0.15, -1.15), 1.02)
+    turning = turntable(part, TURNTABLE, 1.02)
     # The way in, and the edges of the floor to be.
     for s in (-1, 1):
         painted_line(part, (0.15 + s * 0.52, -2.72), (0.15 + s * 0.52, -2.16), 0.022, YELLOW)
@@ -232,10 +271,14 @@ def build_hangar_site():
     painted_line(part, (-1.72, -0.05), (1.72, -0.05), 0.05, YELLOW_HAZARD)
     painted_ring(part, (0.15, -1.15), 1.20, 0.02)
     painted_ring(part, (0, 0), r - 0.10, 0.05, YELLOW_HAZARD, steps=72)
-    for x in (-0.75, 0.0, 0.75):  # bays for the Darts it will hold
+    for k, x in enumerate(BAYS):  # bays for the Darts it holds, open toward the turntable, each with its number
         for s in (-1, 1):
-            painted_line(part, (x + s * 0.26, 0.45), (x + s * 0.26, 1.55), 0.010)
-        painted_line(part, (x - 0.26, 1.55), (x + 0.26, 1.55), 0.010)
+            painted_line(part, (x + s * 0.36, BAY_AT - 0.60), (x + s * 0.36, BAY_AT + 0.60), 0.014)
+            painted_line(part, (x + s * 0.36, BAY_AT - 0.60), (x + s * 0.26, BAY_AT - 0.60), 0.014)
+        painted_line(part, (x - 0.36, BAY_AT + 0.60), (x + 0.36, BAY_AT + 0.60), 0.014)
+        painted_line(part, (x, BAY_AT - 0.56), (x, BAY_AT + 0.10), 0.010, YELLOW)
+        with part.detail(), part.at((x, BAY_AT - 0.72, Z + 0.004)):
+            part.lettering(f"0{k + 1}", 0, 0, 0.11, PAINT)
 
     containers(part, -1.85, -0.95, 0.35, 6, 3)
     containers(part, -1.35, -1.78, 0.75, 3)
@@ -243,19 +286,19 @@ def build_hangar_site():
     containers(part, 1.45, 0.78, 1.4, 4)
     containers(part, -1.45, 1.30, 1.5, 5)
     plates(part, -0.95, -2.18, 0.42, 6)
-    plates(part, 1.02, -2.32, -0.30, 4)
+    stock = plates(part, 1.02, -2.32, -0.30, 5)
     girders(part, 1.98, -0.95, 1.2, 6, 0.7)
-    girders(part, -0.35, 0.72, 0.08, 5, 0.6)
+    girders(part, -1.50, 0.45, 1.35, 5, 0.6)
     generator(part, -2.28, -0.42, 1.35)
     generator(part, 2.42, -0.35, -1.35)
     cable_drum(part, -1.52, -0.32, 0.7)
-    cable_drum(part, 0.78, 0.82, 0.2)
+    cable_drum(part, 1.48, 0.26, 0.2)
     tool_cart(part, -0.92, -0.38, 0.4)
-    tool_cart(part, 0.52, 0.40, -0.5)
+    tool_cart(part, 1.34, -0.42, -0.5)
     tool_cart(part, 1.38, -1.18, 1.1)
     cable(part, [(-2.18, -0.30), (-1.7, -0.12), (-1.1, -0.55), (-0.82, -0.92)])
     cable(part, [(2.32, -0.42), (1.75, -0.45), (1.35, -0.7), (1.14, -0.98)])
-    cable(part, [(2.30, -0.25), (1.6, 0.25), (0.8, 0.35), (0.2, 0.6)], COPPER)
+    cable(part, [(2.30, -0.25), (1.78, 0.10), (1.72, 0.9), (1.62, 1.7)], COPPER)
     floodlight(part, -1.45, -0.25, (-0.2, -0.9), 0.62, 5.0)
     floodlight(part, 1.42, -0.18, (0.4, -1.0), 0.62, 5.0)
     floodlight(part, -2.30, -1.22, (-0.9, -1.6), 0.55, 3.5)
@@ -271,9 +314,14 @@ def build_hangar_site():
 
     plan = Plan()
     shell = [(x * 1.09, z + (0.17 if z > 0.1 else 0.02)) for x, z in ARCH]
+
+    def grown(k):
+        return [(x * k, z * (k if z > 0.1 else 1)) for x, z in shell]
+
     # The shell in three sections, one behind the other, as its armor will be.
-    for y0, y1, grow in ((0.03, 0.62, 1.03), (0.66, 1.36, 1.0), (1.40, ARCH_AT[-1] + 0.12, 0.985)):
-        plan.shell([(x * grow, z * (grow if z > 0.1 else 1)) for x, z in shell], 0.10, y0, y1)
+    plan.shell(grown(1.03), 0.10, 0.03, 0.62, BOLD, FINE)
+    plan.shell(grown(1.0), 0.10, 0.66, 1.36, 0, 0)
+    plan.shell(grown(0.985), 0.10, 1.40, ARCH_AT[-1] + 0.12, 0, LINE)
     for side in (-1, 1):
         x = 0.15 + side * 1.3
         plan.prism((x, -1.0, 0), 10, 0.22, 0.17, 0.05, 0.20)
@@ -281,33 +329,65 @@ def build_hangar_site():
         plan.beam((x, -1.0, 0.32), (x - side * 0.10, -1.0, 0.92), 0.12, 0.14)
         plan.beam((x - side * 0.10, -1.0, 0.95), (x - side * 0.62, -1.05, 0.80), 0.09, 0.11)
         plan.beam((x - side * 0.62, -1.05, 0.80), (x - side * 0.70, -1.06, 0.52), 0.06, 0.06)
-    return site(part, plan, (1.55, -1.95, 0.55),
-                [(-1.75, 0.0, 1.5), (0.7, -0.05, 2.15), (1.9, 0.0, 1.45), (-0.5, -0.05, 2.15), (1.4, -1.1, 0.95), (-1.1, -1.1, 0.95)])
+    # The drones lay a strip of armor up the front of the shell, from its left shoulder to the top.
+    work = []
+    front = grown(1.03)
+    for (x0, z0), (x1, z1) in (front[1:3], front[2:4], front[3:5]):
+        along = Vector((x1 - x0, 0, z1 - z0))
+        count = 3 if x1 < 0 else 1
+        for k in range(count):
+            share = ((k + 0.5) - count / 2) * (PLATE[1] + 0.012) / along.length + (0.5 if x1 < 0 else 0.16)
+            work.append(((x0 + along.x * share, 0.32, z0 + along.z * share), tuple(along)))
+    extra = [mark(f"Bay.{k}", (x, BAY_AT, Z), (0, -1, 0)) for k, x in enumerate(BAYS)]
+    extra += [mark("Bay.Lead", (*TURNTABLE, CRADLE), LEAD_HEADING), turning]
+    return site(part, plan, stock, work, extra)
 
 
 def turntable(part, centre, radius):
-    """The ring a Dart's cradle will turn on."""
+    """The round bed the commander's Dart turns on: the rim, the pit and the collar in it stand still. Returns what turns, the
+    disc with its cradle, as a part of its own: its origin lies on the axis, and round as it is it fits the collar at any turn."""
     x, y = centre
+    disc = radius * 0.52
+    collar = disc + 0.012
     with part.at((x, y, 0)):
         part.revolve([(radius, Z), (radius - 0.02, 0.15), (radius - 0.06, 0.165), (radius - 0.16, 0.165), (radius - 0.19, 0.145), (radius - 0.19, Z)],
                      [trim("Bolted"), PLAIN_LIGHT, DECK_SMALL, PLAIN, DARK], 0, FULL, 64, 0.008, closed=False)
-        part.revolve([(radius - 0.19, Z + 0.002), (radius * 0.52, Z + 0.002)], WORKS, 0, FULL, 64, 0, closed=False)
-        part.stack((radius * 0.52, 48), [(0, Z), (-0.01, 0.10), (-0.03, 0.115)], [trim("Vents", "Dark"), PLAIN_LIGHT], DECK_SMALL, 0.006)
-        part.stack((radius * 0.20, 24), [(0, 0.11), (-0.01, 0.16)], [DARK], WORKS_SMALL, 0.005)
+        part.revolve([(radius - 0.19, Z + 0.002), (disc - 0.03, Z + 0.002)], WORKS, 0, FULL, 64, 0, closed=False)
+        part.revolve([(collar + 0.052, Z), (collar + 0.046, 0.092), (collar + 0.036, 0.102), (collar + 0.004, 0.102), (collar, 0.098), (collar, Z)],
+                     [trim("Vents", "Dark"), EDGE, PLAIN, None, DARK], 0, FULL, 64, 0, closed=False)
         for k in range(16):
             a = FULL * (k + 0.5) / 16
             with part.at(polar(radius - 0.075, a, Z), a), part.detail(0.6):
                 part.block((0.03, 0, 0), (0.24, 0.055, 0.155), PLAIN if k % 2 else PLAIN_LIGHT, taper=0.006)
                 if k % 2 == 0:
                     part.glow((0.140, 0, 0.055), (0.010, 0.035, 0.018), AMBER)
-        for k in range(8):  # spokes in the pit, some not in yet
-            if k in (2, 5):
-                continue
+        for k in range(8):  # spokes in the pit
             a = FULL * k / 8
-            part.beam(polar(radius * 0.50, a, 0.075), polar(radius - 0.17, a, 0.10), 0.06, 0.05, STEEL, 0.006)
+            part.beam(polar(collar + 0.03, a, 0.070), polar(radius - 0.17, a, 0.10), 0.06, 0.05, STEEL, 0.006)
+
+    turning = Part("Turntable", 34)
+    turning.home = (x, y, 0)
+    turning.stack((disc, 64), [(0, Z), (0, 0.100), (-0.012, 0.115)], [DARK, EDGE], DECK_SMALL, 0.0)
+    turning.stack((radius * 0.20, 24), [(0, 0.11), (-0.01, 0.16)], [DARK], WORKS_SMALL, 0.005)
+    with turning.at((0, 0, 0), math.atan2(LEAD_HEADING[1], LEAD_HEADING[0])):
+        for ahead, aside in ((0.22, 0.05), (-0.26, 0.15)):  # the cradle: four stands
+            for s in (-1, 1):
+                turning.block((ahead, s * aside, 0.11), (0.10, 0.08, 0.030), DARK)
+                turning.beam((ahead, s * aside, 0.135), (ahead, s * aside, CRADLE - 0.010), 0.030, 0.030, STEEL)
+                turning.block((ahead, s * aside, CRADLE - 0.018), (0.085, 0.055, 0.016), YELLOW)
+        with turning.at((0, 0, 0.115 - Z)):
+            painted_line(turning, (0.30, 0), (disc - 0.04, 0), 0.030, YELLOW)  # where the nose points
+            for k in range(1, 12):  # and a scale round the edge, by which the turning shows
+                a = FULL * k / 12
+                painted_line(turning, polar(disc - 0.075, a)[:2], polar(disc - 0.035, a)[:2], 0.012)
+    return turning
 
 
 # ---------------------------------------------------------------------------------- the other sites
+
+
+# The course's other gates, from the dock: x, y, height and radius. They keep clear of the patrol that passes behind them.
+COURSE = [(1.4, 4.5, 2.2, 0.80), (2.2, 8.5, 2.3, 0.75), (2.9, 13.0, 1.9, 0.70), (3.6, 18.0, 1.2, 0.65)]
 
 
 def build_flight_range_site():
@@ -315,7 +395,7 @@ def build_flight_range_site():
     part = Part("FlightRangeSite", 22)
     r = floor(part, "FlightRange")
     painted_ring(part, (0, 0), r - 0.08, 0.04, YELLOW_HAZARD)
-    facing = (0.62, -1, 0)
+    facing = (-0.35, -1, 0)  # its axle: the course leads off to the back, a little to the right
     centre = (0, 0.2, 1.22)
     section = [(-0.05, -0.075), (0.05, -0.075), (0.075, -0.04), (0.075, 0.04), (0.05, 0.075), (-0.05, 0.075), (-0.05, 0.02), (-0.05, -0.02)]
     looks = [ARMOR_SMALL, PLAIN_LIGHT, trim("Edge", "Light", 0.7), PLAIN_LIGHT, ARMOR_SMALL, PLAIN, ACCENT, PLAIN]
@@ -333,8 +413,7 @@ def build_flight_range_site():
             part.hoop(centre, 0.98, [(x - 0.006, y - 0.006), (x + 0.006, y - 0.006), (x + 0.006, y + 0.006), (x - 0.006, y + 0.006)],
                       facing, STEEL, 6, a1 - 0.02, a1 + 0.24, 0.0)
     # The pier it stands on.
-    yaw = math.atan2(-1, 0.62) + math.pi / 2
-    with part.at((0, 0.2, Z), yaw):
+    with part.at((0, 0.2, Z), math.atan2(facing[1], facing[0]) + math.pi / 2):
         part.stack(rectangle(0.86, 0.46, 0.10), [(0.03, 0), (0.0, 0.09), (-0.03, 0.12)], [ARMOR_SMALL, PLAIN_LIGHT], DECK_SMALL, 0.010)
         for s in (-1, 1):
             part.stack([(s * 0.24 + dx, dy) for dx, dy in rectangle(0.16, 0.34, 0.03)], [(0, 0.12), (-0.01, 0.30), (-0.03, 0.34)], [trim("Hatches"), PLAIN_LIGHT],
@@ -342,31 +421,43 @@ def build_flight_range_site():
             with part.detail():
                 part.pipe([(s * 0.36, -0.12, 0.10), (s * 0.36, -0.12, 0.26), (s * 0.31, -0.12, 0.26)], 0.018, COPPER)
                 part.glow((s * 0.24, -0.171, 0.22), (0.05, 0.004, 0.014), ACCENT)
-    # The floor frame of the timekeeper's hut.
-    with part.at((-0.72, 0.55, Z), 0.3):
-        part.block((0, 0, 0), (0.56, 0.56, 0.05), DARK_PLATES)
-        for sx in (-0.24, 0.24):
-            for sy in (-0.24, 0.24):
-                part.beam((sx, sy, 0.05), (sx, sy, 0.62), 0.035, 0.035, STEEL)
-        for a, b in (((-0.24, -0.24), (0.24, -0.24)), ((-0.24, 0.24), (0.24, 0.24)), ((-0.24, -0.24), (-0.24, 0.24)), ((0.24, -0.24), (0.24, 0.24))):
-            part.beam((*a, 0.61), (*b, 0.61), 0.030, 0.030, STEEL, 0, False)
-    half_done_wall(part, (-0.65, 0.31, Z + 0.05), (0.29, -0.95, 0), 0.46, 0.5, 2, 2, [(0, 0), (1, 0), (0, 1)])
+    # The floor frame of the timekeeper's hut, beside the gate and clear of the way through it.
+    hut, turn, w = (-0.94, -0.33), 0.25, 0.19
+    with part.at((*hut, Z), turn):
+        part.block((0, 0, 0), (0.44, 0.44, 0.05), DARK_PLATES)
+        for sx in (-w, w):
+            for sy in (-w, w):
+                part.beam((sx, sy, 0.05), (sx, sy, 0.62), 0.032, 0.032, STEEL)
+        for a, b in (((-w, -w), (w, -w)), ((-w, w), (w, w)), ((-w, -w), (-w, w)), ((w, -w), (w, w))):
+            part.beam((*a, 0.61), (*b, 0.61), 0.028, 0.028, STEEL, 0, False)
+        half_done_wall(part, (0, w + 0.012, 0.05), (0, -1, 0), 0.38, 0.5, 2, 2, [(0, 0), (1, 0), (0, 1)])
     containers(part, 0.42, -0.95, 0.5, 4)
-    containers(part, -0.92, -0.62, -0.6, 3)
-    plates(part, -0.25, -0.92, 0.2, 4)
+    containers(part, -0.86, 0.52, 0.8, 3)
+    stock = plates(part, -0.25, -0.92, 0.2, 5)
     girders(part, 0.86, -0.18, 1.35, 5, 0.5)
     generator(part, 0.72, 0.72, -0.6)
     cable_drum(part, 0.02, -0.55, 0.5)
     tool_cart(part, -0.45, -0.38, 0.9)
     cable(part, [(0.62, 0.62), (0.42, 0.30), (0.38, 0.05), (0.2, 0.0)])
-    floodlight(part, -0.72, -0.12, (0, 0.2), 0.42, 2.2)
+    floodlight(part, -0.55, -0.62, (0, 0.2), 0.42, 2.2)
     floodlight(part, 0.86, 0.30, (0.1, 0.1), 0.42, 2.2)
 
     plan = Plan()
     plan.hoop(centre, 0.98, 0.11, facing, 24, a1 + 0.02, a0 + FULL)
-    plan.box((-0.72, 0.55, Z + 0.04), (0.60, 0.60, 0.60), 0.3, 0.9)
-    plan.prism((-0.72, 0.55, 0), 10, 0.26, 0.34, 0.70, 0.88)
-    return site(part, plan, (0.45, -0.90, 0.42), [(-0.6, 0.35, 1.95), (-0.85, 0.15, 1.05), (-0.6, 0.2, 0.75), (-0.35, 0.3, 0.4)])
+    plan.box((*hut, Z + 0.04), (0.46, 0.46, 0.60), turn, 0.94)
+    plan.prism((*hut, 0), 10, 0.20, 0.27, 0.68, 0.82)
+    # The rest of the course, far out behind the base. Only lines, so the place's own area stays round its platform.
+    course = [Vector(centre), *(Vector((x, y, z)) for x, y, z, _ in COURSE)]
+    for k, (x, y, z, radius) in enumerate(COURSE):
+        way = course[min(k + 2, len(COURSE))] - course[k]
+        plan.ring((x, y, z), radius, (way.x, way.y, 0), 0.045, 40)
+        plan.ring((x, y, z), radius - 0.085, (way.x, way.y, 0), 0.016, 40)
+    turned = Matrix.Rotation(turn, 3, "Z")
+    work = []
+    for face, heights in (((0, -1), (0.20, 0.43)), ((1, 0), (0.20, 0.43)), ((-1, 0), (0.20, 0.43))):
+        side = turned @ Vector((*face, 0)) * 0.25
+        work += [((hut[0] + side.x, hut[1] + side.y, z), (0, 0, 1)) for z in heights]
+    return site(part, plan, stock, work)
 
 
 def build_gunnery_range_site():
@@ -417,7 +508,7 @@ def build_gunnery_range_site():
             a = FULL * k / 4
             part.beam(polar(0.08, a, 0.074), polar(0.165, a, 0.074), 0.014, 0.014, STEEL)
     containers(part, 0.18, -0.90, 0.1, 3)
-    plates(part, 0.62, -0.62, -0.7, 4, (0.28, 0.18))
+    stock = plates(part, 0.62, -0.62, -0.7, 5)
     cable_drum(part, -0.18, -0.68, 1.1)
     tool_cart(part, 0.58, 0.52, 0.4)
     generator(part, 0.05, 0.82, 0.1)
@@ -426,14 +517,33 @@ def build_gunnery_range_site():
     floodlight(part, 0.80, 0.42, (0.2, 0.0), 0.40, 1.8)
 
     plan = Plan()
-    plan.prism((0.1, 0, 0), 12, 0.38, 0.30, 0.14, 0.34)
-    plan.box((0.1, 0, 0.36), (0.34, 0.30, 0.20), 0.14, 0.85)
-    for s in (-1, 1):
-        plan.beam((0.24, s * 0.08 + 0.02, 0.47), (0.92, s * 0.08 + 0.12, 0.60), 0.07, 0.07)
-    for x, y, z, q in ((1.75, 0.3, 0.62, 0.2), (2.25, 0.5, 0.95, 0.17), (2.35, 0.2, 0.4, 0.15)):
-        plan.hoop((x, y, z), q, 0.045, (-1, -0.55, 0), 16)
-        plan.hoop((x, y, z), q * 0.42, 0.045, (-1, -0.55, 0), 10)
-    return site(part, plan, (0.25, -0.86, 0.42), [(0.1, -0.2, 0.5), (1.75, 0.15, 0.62), (0.8, 0.0, 0.7), (2.2, 0.35, 0.95)])
+    plan.prism((0.1, 0, 0), 8, 0.16, 0.08, 0.14, 0.84, edges=FINE)  # the stand that holds it, high enough to be seen whole
+    nose = dart(plan, (0.18, 0.0, 0.92), math.atan2(0.18, 1.0), 1.0)
+    for x, y, z, q in ((1.95, 0.30, 0.55, 0.30), (2.45, 0.55, 1.06, 0.26), (2.70, 0.28, 0.40, 0.22)):  # three bull's-eyes
+        toward = Vector((-0.55, -1.0, 0))
+        plan.hoop((x, y, z), q, 0.045, toward, 32)
+        plan.hoop((x, y, z), q * 0.60, 0.020, toward, 24, edges=0)
+        plan.disc((x, y, z), q * 0.26, toward)
+        plan.ring((x, y, z), q * 0.26, toward, LINE, 20)
+        shot = Vector((x, y, z)) - nose  # the line of fire: a few dashes
+        for k in range(4):
+            plan.line([nose + shot * (0.10 + 0.22 * k), nose + shot * (0.22 + 0.22 * k)], LINE)
+    store, turn = Vector((-0.45, 0.45, Z + 0.05)), 0.2
+    plan.box(store, (0.60, 0.44, 0.34), turn, 0.96)
+    turned = Matrix.Rotation(turn, 3, "Z")
+    work = [(tuple(store + turned @ Vector(p)), (0, 0, 1)) for p in ((0, -0.24, 0.115), (0, -0.23, 0.23), (0.31, 0, 0.17), (-0.31, 0, 0.17))]
+    work += [(tuple(store + turned @ Vector((0, y, 0.35))), tuple(turned @ Vector((0, 1, 0)))) for y in (-0.10, 0.10)]
+    return site(part, plan, stock, work)
+
+
+def dart(plan, at, yaw, length):
+    """A Dart as a hologram: its outline in a few flat faces. Returns the point of its nose."""
+    turned = Matrix.Translation(Vector(at)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Scale(length, 4)
+    nose, left, right, top, foot, back = [turned @ Vector(p) for p in ((0.50, 0, -0.01), (-0.46, 0.313, -0.02), (-0.46, -0.313, -0.02), (-0.30, 0, 0.085),
+                                                                      (-0.30, 0, -0.055), (-0.40, 0, 0.01))]
+    plan.add([nose, left, right, top, foot, back], [(0, 3, 1), (0, 2, 3), (0, 1, 4), (0, 4, 2), (1, 3, 5), (3, 2, 5), (4, 1, 5), (2, 4, 5)])
+    plan.line([left, nose, right], BOLD)
+    return nose
 
 
 def build_shield_lab_site():
@@ -455,7 +565,7 @@ def build_shield_lab_site():
         part.beam(polar(0.29, a, 0.055), polar(0.71, a, 0.055), 0.05, 0.04, DARK, 0.005)
 
     plan = Plan()
-    tops = []
+    work = {k: [] for k in range(4)}
     for k, angle in enumerate((45, 135, 225, 315)):
         x, y = polar(1.08, math.radians(angle))[:2]
         yaw = math.radians(angle)
@@ -470,8 +580,12 @@ def build_shield_lab_site():
                     for sy in (-0.11, 0.11):
                         part.beam((sx, sy, 0.12), (sx, sy, 0.24), 0.022, 0.022, STEEL)
         if k != 1:
-            plan.pylon((x, y, 0.66 if k == 2 else 0.17), 0.27 if k == 2 else 0.36, 0.98)
-            tops.append((x, y - 0.12, 0.85))
+            foot = 0.66 if k == 2 else 0.17
+            plan.pylon((x, y, foot), 0.27 if k == 2 else 0.36, 0.98, yaw)
+            for turn in (-1, 1):  # its two sides toward the camera; the plates stand upright on them
+                out = Vector((math.cos(-math.pi / 2 + turn * math.pi / 4), math.sin(-math.pi / 2 + turn * math.pi / 4), 0))
+                heights = (0.80,) if k == 2 else (0.36, 0.72)
+                work[k] += [((x + out.x * 0.16, y + out.y * 0.16, z), (-out.y, out.x, 0)) for z in heights]
     for k in (0, 3):  # banks of cells that will feed it
         with part.at(polar(1.12, FULL * k / 4 - math.pi / 2 + 0.05, Z), FULL * k / 4 + 0.05):
             for j in range(3):
@@ -480,7 +594,7 @@ def build_shield_lab_site():
                     part.glow((-0.13 + j * 0.13, -0.077, 0.16), (0.05, 0.004, 0.010), ACCENT)
     containers(part, 1.10, -0.42, 1.3, 3)
     containers(part, -0.42, 1.12, 0.1, 2)
-    plates(part, 0.42, 0.98, 0.3, 4, (0.28, 0.18))
+    stock = plates(part, 0.42, 0.98, 0.3, 5)
     girders(part, -1.28, -0.10, 1.5, 5, 0.42)
     cable_drum(part, 1.02, 0.12, 0.3)
     tool_cart(part, -0.45, -0.30, 0.8)
@@ -491,7 +605,7 @@ def build_shield_lab_site():
     floodlight(part, -1.32, 0.35, (-0.4, 0.2), 0.42, 2.2)
     floodlight(part, 1.25, 0.55, (0.3, 0.1), 0.40, 1.8)
     plan.dome((0, 0, 0.09), 0.92, 5, 14)
-    return site(part, plan, (0.98, -0.45, 0.42), [*tops, (0.3, -0.5, 0.85), (-0.35, -0.3, 0.9)])
+    return site(part, plan, stock, work[3] + work[2] + work[0])
 
 
 def shield_pylon(part, z, top, done):
@@ -517,6 +631,9 @@ def shield_pylon(part, z, top, done):
 
 
 TANK = 0.66
+
+
+TANK_RIBS = (-126, -90, -54)  # where the ribs of the depot's second tank stand, in degrees round it
 
 
 def build_fuel_depot_site():
@@ -554,7 +671,19 @@ def build_fuel_depot_site():
                 part.beam((0.09, -TANK - 0.10, -0.74 + k * 0.043), (0.15, -TANK - 0.10, -0.74 + k * 0.043), 0.007, 0.007, YELLOW, 0, False)
     for x, y, posts in ((0.95, 0.30, True), (0.2, -0.85, False)):
         cradle(part, x, y, 0.50, posts)
-        plan.ball((x, y, 0.80), 0.60, 7, 12)
+        plan.ball((x, y, 0.80), 0.60)
+    with part.at((0.2, -0.85, 0.80)):  # the nearer tank's first ribs, on their foot, which its plates are welded to
+        part.drum((0, 0, Z - 0.80), 0.20, 0.235 - Z, trim("Bolted", "Light"), 24)
+        for a in TANK_RIBS:
+            b = math.radians(a)
+            across, frames, run = Vector((-math.sin(b), math.cos(b), 0)), [], 0.0
+            for k in range(21):
+                t = math.radians(-75 + 7.5 * k)
+                out = Vector((math.cos(b) * math.cos(t), math.sin(b) * math.cos(t), math.sin(t)))
+                frames.append((out * 0.585, across, out, run))
+                run += 0.585 * math.radians(7.5)
+            part.sweep(frames, outline(rectangle(0.05, 0.03), STEEL, 0.004), ends=True)
+        part.drum((0, 0, 0.545), 0.19, 0.03, PLAIN_LIGHT, 24)  # the collar that holds them together
     with part.at((1.28, -0.62, Z), -0.55):  # the pumps
         part.block((0, 0, 0), (0.46, 0.26, 0.05), DARK_PLATES)
         for k in range(3):
@@ -570,7 +699,7 @@ def build_fuel_depot_site():
     painted_line(part, (-1.30, -0.98), (-0.40, -1.42), 0.016)
     containers(part, -1.38, -0.55, 0.9, 4)
     containers(part, 0.95, -1.18, 0.6, 2)
-    plates(part, -0.78, -0.92, -0.45, 5)
+    stock = plates(part, -0.78, -0.92, -0.45, 6)
     girders(part, -0.52, -1.32, -0.42, 6, 0.55)
     girders(part, 1.42, 0.62, 1.2, 4, 0.40)
     generator(part, 0.25, 1.32, 0.15)
@@ -580,7 +709,12 @@ def build_fuel_depot_site():
     floodlight(part, 0.62, -0.30, (0.3, -0.8), 0.45, 2.6)
     floodlight(part, -1.42, 0.10, (-0.6, -0.4), 0.48, 3.0)
     floodlight(part, 1.50, 0.02, (0.9, 0.2), 0.45, 2.2)
-    return site(part, plan, (0.98, -1.12, 0.42), [(0.2, -1.5, 0.95), (0.95, -0.35, 1.05), (0.65, -1.35, 0.6), (1.35, -0.2, 0.75)])
+    work = []  # up the front of the nearer tank, ring by ring
+    for height, around in ((-8, TANK_RIBS), (15, TANK_RIBS), (38, (-126, -54)), (60, (-90,))):
+        for a in around:
+            t, b = math.radians(height), math.radians(a)
+            work.append((0.2 + 0.61 * math.cos(t) * math.cos(b), -0.85 + 0.61 * math.cos(t) * math.sin(b), 0.80 + 0.61 * math.sin(t)))
+    return site(part, plan, stock, work)
 
 
 def cradle(part, x, y, radius, posts):
@@ -659,7 +793,7 @@ def build_repair_dock_site():
     containers(part, -0.92, -1.22, 0.35, 4)
     containers(part, 0.95, -1.28, -0.4, 3)
     containers(part, 0.55, 1.42, 0.1, 3)
-    plates(part, -0.55, 1.40, -0.1, 5)
+    stock = plates(part, -0.55, 1.40, -0.1, 6)
     girders(part, 1.55, 0.35, 1.5, 6, 0.55)
     generator(part, -1.62, 0.55, 1.5)
     cable_drum(part, 0.88, -0.48, 0.9)
@@ -679,7 +813,8 @@ def build_repair_dock_site():
         plan.beam((x, 0.2, 0.24), (x - side * 0.08, 0.2, 0.72), 0.10, 0.12)
         plan.beam((x - side * 0.08, 0.2, 0.75), (x - side * 0.46, 0.16, 0.62), 0.08, 0.09)
         plan.beam((x - side * 0.46, 0.16, 0.62), (x - side * 0.50, 0.15, 0.42), 0.05, 0.05)
-    return site(part, plan, (0.85, -1.22, 0.42), [(-1.0, -0.5, 1.3), (0.8, 0.0, 0.75), (0.9, -0.5, 1.3), (-0.8, 0.0, 0.75), (0.0, -0.5, 1.35)])
+    # The roof grows on from the two plates that are in, along its front.
+    return site(part, plan, stock, grid((-0.36, -0.20, height + 0.29), (1, 0, 0), (0, 1, 0), 5, 2))
 
 
 # ---------------------------------------------------------------------------------- the Evasion Field
@@ -739,18 +874,24 @@ def build_evasion_field_site():
         part.stack([(-0.735 + dx, 0.34 + dy) for dx, dy in rectangle(0.62, 0.48, 0.05)], [(0, Z), (-0.01, 0.40), (-0.04, 0.46)], [trim("Hatches"), PLAIN_LIGHT], ARMOR_SMALL, 0.010)
         half_done_wall(part, (0.32, 0.56, Z), (0, 1, 0), 1.45, 0.46, 5, 2, [(4, 0), (3, 0), (2, 0), (4, 1)])
         containers(part, 0.62, -0.50, 0.05, 3)
-        plates(part, 0.10, 0.18, 0.1, 4, (0.28, 0.18))
+        stock = plates(part, 0.10, 0.18, 0.1, 5) + Vector((x, y, 0))
         generator(part, 0.92, 0.22, 1.5)
         cable(part, [(0.86, 0.10), (0.6, -0.02), (0.3, 0.0), (0.15, 0.08)])
         floodlight(part, 0.32, -0.42, (-0.2, 0.2), 0.42, 2.4)
         floodlight(part, -0.98, -0.46, (-0.6, 0.1), 0.42, 2.0)
 
     plan = Plan()
-    plan.prism((-0.42, 0.35, 0), 10, 0.10, 0.12, 0.43, 0.58)
-    plan.prism((0.42, 0.35, 0), 10, 0.13, 0.12, 0.13, 0.58)
-    plan.box((x, y + 0.24, 0.05), (2.16, 0.78, 0.56), 0, 0.92)
-    plan.box((x, y + 0.18, 0.62), (2.24, 0.94, 0.13), 0, 0.92)
-    return site(part, plan, (0.45, -0.45, 0.35), [(0.42, 0.2, 0.5), (x + 0.75, y - 0.15, 0.5), (-0.42, 0.2, 0.55), (x - 0.2, y - 0.15, 0.72)])
+    plan.prism((-0.42, 0.35, 0), 12, 0.10, 0.12, 0.43, 0.58)
+    plan.prism((0.42, 0.35, 0), 12, 0.13, 0.12, 0.13, 0.58)
+    for lamp in (-0.42, 0.42):  # the beams that will mark the lane
+        plan.prism((lamp, 0.35, 0), 16, 0.055, 0.115, 0.60, 1.75, smooth=True, edges=0)
+    for k in range(4):  # the drones' bays, under one long roof
+        bay = Vector((x - 0.735 + k * 0.49, y - 0.10, 0.05))
+        for s in (-1, 1):
+            plan.box(bay + Vector((s * 0.19, 0, 0)), (0.05, 0.06, 0.44))
+        plan.box(bay + Vector((0, 0, 0.44)), (0.43, 0.06, 0.06))
+    plan.box((x, y + 0.18, 0.60), (2.24, 0.94, 0.13), 0, 0.92, BOLD)
+    return site(part, plan, stock, grid((x - 0.70, y - 0.02, 0.74), (1, 0, 0), (0, 1, 0), 5, 2))
 
 
 def build_evasion_field():
@@ -806,9 +947,4 @@ def build_builder_drone():
     drone.glow((0, -0.098, 0.0), (0.05, 0.008, 0.02), LAMP)
     drone.beam((0.03, -0.05, 0.04), (0.03, -0.05, 0.13), 0.007, 0.007, STEEL)
     drone.glow((0.03, -0.05, 0.13), (0.012, 0.012, 0.012), AMBER)
-    carried = Part("Part", 32)
-    with carried.at((0, 0.235, -0.07)):
-        carried.block((0, 0, 0), (0.24, 0.07, 0.11), ARMOR_SMALL, chamfer=0.007, cut=0.015)
-        for s in (-1, 1):
-            carried.block((s * 0.07, 0, -0.004), (0.025, 0.080, 0.118), PLAIN_LIGHT)
-    return [drone, carried]
+    return [drone, armor_plate("Part")]  # BuilderDrone.prefab finds the plate by this name

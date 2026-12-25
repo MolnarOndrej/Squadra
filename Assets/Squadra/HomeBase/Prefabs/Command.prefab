@@ -105,8 +105,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.HoloGalaxy
   turnSpeed: 3
   turnSpeedHighlighted: 22
+  turnSpeedSettled: 7
   brightness: 0.85
   brightnessHighlighted: 1.7
+  brightnessSettled: 1.25
+  settleSeconds: 2.5
+  beam: {fileID: 2167870762712726231}
   worldsReach: {x: 0.8, y: 0.3}
 --- !u!1 &4268395687634385355
 GameObject:

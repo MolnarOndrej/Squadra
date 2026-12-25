@@ -14,6 +14,7 @@ The names of colors here are those of HomeBaseHull.shader. Blender's axes: X rig
 
 import contextlib
 import math
+import os
 import random
 
 import bpy
@@ -23,8 +24,8 @@ from mathutils.geometry import tessellate_polygon
 
 from surfaces import SURFACES, TILE, TRIMS
 
-# The colors of the hull, in the shader's order. The last ones glow.
-COLORS = ["Armor", "Light", "Dark", "Steel", "Deck", "Yellow", "Paint", "Copper", "Window", "Accent", "Lamp", "Amber"]
+# The colors of the hull, in the shader's order.
+COLORS = ["Armor", "Light", "Dark", "Steel", "Deck", "Yellow", "Paint", "Copper", "Window", "Accent", "Lamp", "Amber", "Squadron"]
 GLOWING = ("Window", "Accent", "Lamp", "Amber")
 
 
@@ -58,10 +59,19 @@ YELLOW = Look("Yellow", "Plain", 0.7, 0.9)
 YELLOW_HAZARD = Look("Yellow", "Hazard", 1.0, 0.9)
 PAINT = Look("Paint", "Plain", 1.0, 1.0)
 COPPER = Look("Copper", "Plain", 1.0, 0.5)
+SQUADRON = Look("Squadron", "Plain", 1.0, 0.8, 0.03)  # the player's blue, as on the Darts
+EDGE = Look("Light", "Plain", 1.0, 1.0, 0.02)  # the worn bevel along a large form, which catches the light
 WINDOW = Look("Window")
 ACCENT = Look("Accent")
 LAMP = Look("Lamp")
 AMBER = Look("Amber")
+
+
+# The squadron's emblem, as painted on its Darts (Art/Darts/make_markings.py): one half of it, 1 wide and 0.69 tall.
+EMBLEM = [[(0.0, 1.0), (0.0, 0.66), (0.125, 0.20), (0.21, 0.20)], [(0.0, 0.44), (0.0, 0.0), (0.085, 0.24)],
+          [(0.215, 0.44), (0.255, 0.30), (0.90, 0.70), (1.0, 0.92)], [(0.275, 0.24), (0.315, 0.10), (0.71, 0.36), (0.80, 0.56)]]
+EMBLEM_HEIGHT = 1 / 2.9  # for a width of 1
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "Squadra", "Visuals", "Fonts", "Sora-Bold.ttf")
 
 
 def trim(name, color="Armor", wear=0.5):
@@ -250,6 +260,34 @@ class Part:
         flat = [Vector((a, b, 0)) for a, b in uv]
         faces = np.array(tessellate_polygon([flat]))
         self.patch(points, np.tile(n, (len(points), 1)), uv - low, faces, look, size)
+
+    # ------------------------------------------------------------------ paint
+
+    # Markings are flat shapes a hair above the armor, in the plane of the current origin (on_wall), never a texture.
+
+    def emblem(self, x, y, width, look):
+        """The squadron's emblem round a middle."""
+        height = width * EMBLEM_HEIGHT
+        for sign in (-1, 1):
+            for shape in EMBLEM:
+                self.cap([(x + sign * u * width / 2, y + (v - 0.5) * height, 0) for u, v in shape], (0, 0, 1), look, (1, 0, 0))
+
+    def lettering(self, text, x, y, height, look):
+        """A line of text in the game's own typeface round a middle, its capitals <height> tall."""
+        curve = bpy.data.curves.new("Lettering", "FONT")
+        curve.font = bpy.data.fonts.load(FONT, check_existing=True)
+        curve.body, curve.size, curve.resolution_u = text, height / 0.72, 2
+        written = bpy.data.objects.new("Lettering", curve)
+        mesh = bpy.data.meshes.new_from_object(written)
+        mesh.calc_loop_triangles()
+        points = np.array([v.co for v in mesh.vertices])
+        faces = np.array([t.vertices for t in mesh.loop_triangles])
+        low, high = points.min(0), points.max(0)
+        bpy.data.objects.remove(written)
+        bpy.data.curves.remove(curve)
+        bpy.data.meshes.remove(mesh)
+        flat = points[:, :2] - low[:2]
+        self.patch(points - (low + high) / 2 + (x, y, 0), np.tile((0.0, 0.0, 1.0), (len(points), 1)), flat, faces, look, flat.max(0))
 
     # ------------------------------------------------------------------ solids
 
@@ -484,6 +522,29 @@ class Part:
             if patches:
                 made.append(to_object(self.name + layer, patches, location))
         return made
+
+
+def crest_lamps(part, places, top, power):
+    """Hooded lamps over a crest, since paint in the shade can't be read. They are built on the crest's wall (on_wall)."""
+    for x in places:
+        part.beam((x, top, 0.0), (x, top + 0.045, 0.115), 0.010, 0.010, STEEL, 0, False)
+        part.block((x, top + 0.045, 0.105), (0.075, 0.020, 0.030), DARK)
+        part.glow((x, top + 0.032, 0.108), (0.055, 0.006, 0.020), LAMP)
+        part.lamp((x, top + 0.024, 0.120), power, "Lamp", 0.03, (0, -1, -0.62))
+
+
+def mark(name, point, out=None, up=(0, 0, 1)):
+    """An empty that marks a point the game reads. With <out> it is turned: its Y (Unity's forward) points that way, and its
+    Z (Unity's up) as near to <up> as it can."""
+    empty = bpy.data.objects.new(name, None)
+    empty.location = point
+    if out is not None:
+        y = Vector(out).normalized()
+        x = y.cross(Vector(up)).normalized()
+        empty.rotation_mode = "QUATERNION"
+        empty.rotation_quaternion = Matrix((x, y, x.cross(y))).transposed().to_quaternion()
+    bpy.context.scene.collection.objects.link(empty)
+    return empty
 
 
 def unit(v):

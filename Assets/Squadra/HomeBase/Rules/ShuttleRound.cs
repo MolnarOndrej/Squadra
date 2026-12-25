@@ -29,6 +29,9 @@ namespace Squadra.HomeBase
 
         public float Length => (float)(away + 2.0 * (fly + hover) + stand);
 
+        /// <summary>How far into the round it touches down.</summary>
+        public double LandsAt => away + fly + hover;
+
         /// <summary>What it does at a time, and how far it has got with that, from 0 to 1.</summary>
         public ShuttleState At(double seconds, out float share)
         {

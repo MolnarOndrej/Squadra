@@ -1,15 +1,25 @@
 using Squadra.HomeBase;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Squadra
 {
     /// <summary>
     /// A shuttle that keeps coming to the pad it is placed on: it glides in from far away, slows, sinks onto the pad,
-    /// stands a while, rises, turns and leaves. Gently all the way, since nothing in orbit has a reason to hurry. Runs on
-    /// real time. Its front is Z.
+    /// stands a while, rises, turns and leaves. Gently all the way, since nothing in orbit has a reason to hurry. Its
+    /// engines burn as it sets off, and it coasts on dark; it brakes with short puffs from its nose. Jets in its belly and
+    /// on its back lift it, stop it and catch it. While it comes in, the lamps of its pad run round. Runs on real time. Its
+    /// front is Z.
     /// </summary>
+    // After HomeBaseScreen, which stands the places up: the pad's mark may be in the model of one.
+    [DefaultExecutionOrder(10)]
     public sealed class BaseShuttle : MonoBehaviour
     {
+        [Tooltip("What its pad belongs to, such as the dock of a place. Empty: its pad is where it stands in the scene.")]
+        [SerializeField] Transform padOf;
+        [Tooltip("The pad's mark in there.")]
+        [SerializeField] string padMark = "Pad.0";
+
         [Header("Its ways, seen from the pad, in the scene's directions")]
         [SerializeField] Vector3 comesFrom = new Vector3(-40f, 9f, 12f);
         [SerializeField] Vector3 leavesTo = new Vector3(-34f, 14f, 34f);
@@ -33,25 +43,91 @@ namespace Squadra
         [Tooltip("Degrees it leans into a turn, for every degree it turns a second.")]
         [SerializeField] float lean = 1.2f;
 
+        [Header("Its engines and jets")]
+        [ColorUsage(false, true)]
+        [SerializeField] Color engineGlow = new Color(1.6f, 3.6f, 7f);
+        [Tooltip("The gas of its jets: the Dart's.")]
+        [SerializeField] Material jet;
+        [Tooltip("Seconds between two puffs of the jets it brakes with.")]
+        [Min(0.3f)]
+        [SerializeField] float puffsApart = 1.1f;
+
+        static readonly int AccentGlowId = Shader.PropertyToID("_AccentGlow");
+        static readonly int EdgeColorId = Shader.PropertyToID("_EdgeColor");
+        static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        static readonly int SeedId = Shader.PropertyToID("_Seed");
+
         // It has its full size after an eighth of its way in.
         const float SpeckUntil = 8f;
+
+        // The lamps of its pad run for this long before it is over the pad, and until it stands.
+        const float CallSeconds = 6f;
+
+        // A jet's length and width, the width against that of the Dart's close-up, and how brightly it burns.
+        const float JetLength = 0.36f;
+        const float JetWidth = 2.6f;
+        const float JetBrightness = 5f;
+
+        // A puff is this long; the jets are at the sides of the nose (Art/HomeBase/traffic.py).
+        const float PuffSeconds = 0.2f;
+        static readonly Vector3 Nose = new Vector3(0.062f, 0.105f, 0.205f);
+        static readonly Vector3 Brakes = new Vector3(0.6f, 0.2f, 0.77f);
+
+        // Up and down it is pushed for longer, by four jets in its belly and four on its back: at the start of the lift
+        // twice from below, before its end once from above, and once more from below right before it touches down.
+        const float PushSeconds = 0.4f;
+        const float PushAgain = 0.85f;
+        const float StopsRising = 1.3f;
+        const float StopsSinking = 0.9f;
+        static readonly Vector3 Corner = new Vector3(0.07f, 0f, 0.1f);
+        const float Belly = 0.045f;
+        const float Back = 0.185f;
+        const float MiddleAlong = -0.02f;
 
         ShuttleRound round;
         Renderer[] parts;
         Vector3 pad;
         Quaternion landed;
         double clock;
+        MaterialPropertyBlock block;
+        MaterialPropertyBlock gas;
+        Mesh box;
+        float burning = -1f;
+        int call = -1;
         bool shown = true;
+
+        /// <summary>Its timetable.</summary>
+        public ShuttleRound Round => round;
+
+        /// <summary>How far it is into its round, in seconds.</summary>
+        public double Seconds => clock;
+
+        void Awake()
+        {
+            round = new ShuttleRound(away, flight, hover, stand);
+            clock = startsAt;
+        }
 
         void Start()
         {
-            round = new ShuttleRound(away, flight, hover, stand);
             parts = GetComponentsInChildren<Renderer>();
-            pad = transform.position;
+            block = new MaterialPropertyBlock();
+            box = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            gas = new MaterialPropertyBlock();
+            if (jet == null) Debug.LogError("Squadra: the shuttle " + name + " has no material for its jets. Wire the Dart's jet.", this);
+            pad = padOf != null ? FindPad() : transform.position;
             // It stands on the pad the way it came in.
             landed = Quaternion.LookRotation(Flat(-comesFrom));
-            clock = startsAt;
             Fly();
+        }
+
+        Vector3 FindPad()
+        {
+            foreach (Transform mark in padOf.GetComponentsInChildren<Transform>())
+                if (mark.name == padMark) return mark.position;
+
+            Debug.LogError("Squadra: the shuttle " + name + " finds no pad \"" + padMark + "\" under " + padOf.name + ".", this);
+            return transform.position;
         }
 
         void Update()
@@ -64,6 +140,8 @@ namespace Squadra
         {
             ShuttleState state = round.At(clock, out float share);
             Show(state != ShuttleState.Away);
+            Burn(state, share);
+            Call(state, share);
             Quaternion off = Quaternion.LookRotation(Flat(leavesTo));
             float eased = Mathf.SmoothStep(0f, 1f, share);
             switch (state)
@@ -71,9 +149,12 @@ namespace Squadra
                 case ShuttleState.Coming:
                     // Fast far out, and slower the nearer it is.
                     Along(comesFrom, Mathf.Pow(1f - share, 2.4f), -1f);
+                    // Far out nobody would see its jets.
+                    if (share > 0.45f) Puff(share * flight);
                     break;
                 case ShuttleState.Landing:
                     transform.SetPositionAndRotation(pad + Vector3.up * (hoverHeight * (1f - eased)), landed);
+                    Push(false, share * hover - (hover - StopsSinking));
                     break;
                 case ShuttleState.Standing:
                     transform.localScale = Vector3.one;
@@ -81,6 +162,9 @@ namespace Squadra
                     break;
                 case ShuttleState.Lifting:
                     transform.SetPositionAndRotation(pad + Vector3.up * (hoverHeight * eased), Quaternion.Slerp(landed, off, Mathf.SmoothStep(0f, 1f, share * 1.6f - 0.6f)));
+                    Push(false, share * hover);
+                    Push(false, share * hover - PushAgain);
+                    Push(true, share * hover - (hover - StopsRising));
                     break;
                 case ShuttleState.Leaving:
                     Along(leavesTo, Mathf.Pow(share, 2.4f), 1f);
@@ -101,6 +185,72 @@ namespace Squadra
             // The nose stays closer to level than its way does.
             heading.y *= 0.4f;
             transform.rotation = Quaternion.LookRotation(heading) * Quaternion.Euler(0f, 0f, Mathf.Clamp(-turn * lean * 6f, -20f, 20f));
+        }
+
+        // The engines come up as it turns to leave, push it off and go out; the rest of its way it coasts.
+        void Burn(ShuttleState state, float share)
+        {
+            float burns = state == ShuttleState.Lifting ? 0.3f * Mathf.SmoothStep(0f, 1f, share * 4f - 3f)
+                : state == ShuttleState.Leaving ? Mathf.Lerp(0.3f, 1f, share * 8f) * (1f - Mathf.SmoothStep(0f, 1f, (share - 0.4f) * 5f)) : 0f;
+            if (Mathf.Approximately(burns, burning)) return;
+
+            burning = burns;
+            block.SetColor(AccentGlowId, engineGlow * (0.02f + burns));
+            for (int i = 0; i < parts.Length; i++) parts[i].SetPropertyBlock(block);
+        }
+
+        void Call(ShuttleState state, float share)
+        {
+            float calls = state == ShuttleState.Coming ? Mathf.SmoothStep(0f, 1f, 1f - ((1f - share) * flight - CallSeconds + 1f))
+                : state == ShuttleState.Landing ? 1f - Mathf.SmoothStep(0f, 1f, share * 4f - 3f) : 0f;
+            if (calls > 0f || call >= 0) call = PadCalls.Show(call, pad, calls);
+        }
+
+        void Puff(float seconds)
+        {
+            float gone = Mathf.Repeat(seconds, puffsApart) / PuffSeconds;
+            if (gone >= 1f) return;
+
+            // Every other one of three is from one side only, as if it corrected its way.
+            int number = (int)(seconds / puffsApart);
+            float burns = 0.7f * Mathf.Sin(gone * Mathf.PI);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                if (number % 3 == 1 && side > 0) continue;
+
+                Fire(new Vector3(Nose.x * side, Nose.y, Nose.z), new Vector3(Brakes.x * side, Brakes.y, Brakes.z), burns, side);
+            }
+        }
+
+        // The jets on its back or in its belly, this long after they lit up.
+        void Push(bool fromAbove, float seconds)
+        {
+            if (seconds <= 0f || seconds >= PushSeconds) return;
+
+            float burns = Mathf.Sin(seconds / PushSeconds * Mathf.PI);
+            for (int i = 0; i < 4; i++)
+            {
+                var at = new Vector3(i % 2 == 0 ? Corner.x : -Corner.x, fromAbove ? Back : Belly, MiddleAlong + (i < 2 ? Corner.z : -Corner.z));
+                Fire(at, fromAbove ? Vector3.up : Vector3.down, burns, i);
+            }
+        }
+
+        // The gas fills a box from its port along the box's own X (DartJet.shader).
+        void Fire(Vector3 port, Vector3 way, float burns, int number)
+        {
+            if (jet == null) return;
+
+            gas.SetVector(EdgeColorId, engineGlow / engineGlow.maxColorComponent);
+            gas.SetFloat(IntensityId, JetBrightness * burns);
+            gas.SetFloat(SeedId, number * 0.71f);
+            var how = new RenderParams(jet) { matProps = gas, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
+            var size = new Vector3(JetLength * Mathf.Sqrt(burns), JetWidth, JetWidth);
+            Graphics.RenderMesh(how, box, 0, transform.localToWorldMatrix * Matrix4x4.TRS(port, Quaternion.FromToRotation(Vector3.right, way), size));
+        }
+
+        void OnDestroy()
+        {
+            if (call >= 0) PadCalls.Show(call, pad, 0f);
         }
 
         static Vector3 On(Vector3 over, Vector3 far, float t)

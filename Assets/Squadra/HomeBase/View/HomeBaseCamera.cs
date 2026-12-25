@@ -25,6 +25,13 @@ namespace Squadra
         [Range(10f, 90f)]
         [SerializeField] float fieldOfView = 34f;
 
+        [Header("The way in from the main menu")]
+        [Tooltip("How far away the camera starts.")]
+        [Min(1f)]
+        [SerializeField] float arrivalDistance = 28.3f;
+        [Min(0.05f)]
+        [SerializeField] float arrivalSeconds = 2.6f;
+
         [Header("The sway with the pointer")]
         [Tooltip("Degrees the camera goes round the base with the pointer at the screen's edge: sideways, and up or down.")]
         [SerializeField] Vector2 sway = new Vector2(1.6f, 0.8f);
@@ -49,6 +56,7 @@ namespace Squadra
         float startHeight;
         float height;
         float flown;
+        float arriving;
         bool toPlace;
         bool turnedBack;
 
@@ -59,6 +67,15 @@ namespace Squadra
 
         /// <summary>True once a flight to a place has got there.</summary>
         public bool AtPlace => toPlace && flown >= 1f;
+
+        /// <summary>
+        /// Starts a little further out and draws in to the wide view. A flight to a place may set off meanwhile: it leaves
+        /// from the wide view as it is then, which goes on drawing in underneath, so nothing jumps.
+        /// </summary>
+        public void DrawIn()
+        {
+            arriving = 1f;
+        }
 
         /// <summary>Flies from where the camera is to a close view, both points in the scene.</summary>
         public void FlyTo(Vector3 from, Vector3 at)
@@ -98,6 +115,7 @@ namespace Squadra
         /// <summary>Call once a frame.</summary>
         public void Advance(float deltaTime)
         {
+            arriving = Mathf.Max(0f, arriving - deltaTime / arrivalSeconds);
             flown = Mathf.Clamp01(flown + (toPlace ? deltaTime / flightSeconds : -deltaTime / returnSeconds));
             Vector2 target = Vector2.Scale(PointerFromMiddle(), sway);
             swayed = Vector2.SmoothDamp(swayed, target, ref swaySpeed, swaySeconds, Mathf.Infinity, Mathf.Max(deltaTime, 1e-5f));
@@ -118,7 +136,9 @@ namespace Squadra
         {
             // The camera goes the other way than the pointer, so the base seems to turn toward it.
             Quaternion turn = Quaternion.Euler(pitch - swayed.y, -swayed.x, 0f);
-            Vector3 position = lookAt - turn * Vector3.forward * distance;
+            // Squared, it is on the move already as the picture comes up, and settles at the end.
+            float away = Mathf.Lerp(distance, arrivalDistance, arriving * arriving);
+            Vector3 position = lookAt - turn * Vector3.forward * away;
             height = fieldOfView;
             if (turnedBack)
             {

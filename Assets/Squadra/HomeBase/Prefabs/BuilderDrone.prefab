@@ -48,11 +48,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.BuilderDrone
   part: {fileID: 1665745649950448005}
   spark: {fileID: 2725730417300305958}
-  sparkColor: {r: 5, g: 7.5, b: 10, a: 1}
-  roundSeconds: 9
   paceAtRest: 0.4
-  standOff: {x: 0, y: 0.03, z: -0.3}
-  arch: 0.22
+  lean: 14
 --- !u!1 &9123025648599991507
 GameObject:
   m_ObjectHideFlags: 0
@@ -64,6 +61,7 @@ GameObject:
   - component: {fileID: 2139281963124980401}
   - component: {fileID: 5418675417595815740}
   - component: {fileID: 2725730417300305958}
+  - component: {fileID: 1820819345756322684}
   m_Layer: 0
   m_Name: Spark
   m_TagString: Untagged
@@ -143,6 +141,21 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1820819345756322684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9123025648599991507}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5cf4b93008b1af4aa85bc3dbf90bb8f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.WeldSpark
+  lightColor: {r: 0.72, g: 0.86, b: 1, a: 1}
+  lightStrength: 0.9
+  lightRange: 1.1
 --- !u!1001 &3408636189844665116
 PrefabInstance:
   m_ObjectHideFlags: 0

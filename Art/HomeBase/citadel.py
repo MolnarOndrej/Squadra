@@ -2,33 +2,54 @@
 
 import math
 
-import bpy
+import numpy as np
 from mathutils import Vector
 
-from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, COPPER, DARK, DARK_PLATES, DECK, DECK_SMALL, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, STEEL,
-                 WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Part, outline, polygon, rectangle, trim)
+from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, DARK, DARK_PLATES, DECK, DECK_SMALL, EDGE, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, SQUADRON, STEEL,
+                 WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Look, Part, crest_lamps, mark, outline, polygon, rectangle, trim)
 from layout import COMMAND, DOCKS, openings
 from wheel import ROAD_HALF, lamp_post, mast, polar
 
 FOOT = DOCKS["Command"][2]
 SIDES = 12
-# The steps: how wide each is across its corners, and how high its roof lies.
-STEPS = [(3.05, 0.30), (2.62, 0.62), (2.20, 0.96), (1.82, 1.32), (1.48, 1.70), (1.20, 2.10)]
+# The steps: half their width and depth, how much of their corners is cut off, and how high their deck lies.
+STEPS = [(3.20, 2.95, 1.45, 0.34), (2.90, 2.48, 0.95, 0.76), (2.50, 2.02, 0.75, 1.22), (2.05, 1.60, 0.60, 1.70), (1.55, 1.20, 0.45, 2.10)]
+LIP = 0.16
+RECESS_LAMP = 0.22
 FRONT = -math.pi / 2
+# What the steps are made of. Their shades differ little, and lie light over dark, so that a step reads as one band.
+TIER_LIP = Look("Light", "Plating", 0.8, 0.7, 0.03)
+TIER_DECK = Look("Light", "Deck", 0.6, 0.5, 0.03)
+TIER_BLOCK = Look("Armor", "Plain", 1.0, 0.7, 0.04)
+TIER_FOOT = Look("Dark", "Plain", 1.0, 0.4, 0.03)
+TIER_WALLS = [Look("Dark", name, 1.0, 0.45, 0.03) for name in ("Cells", "Hatches", "Cells", "Vents", "Cells")]
+CRESTED = 4  # the step whose middle bears the squadron's crest instead of a bastion
+RAMP_DECK = Look("Deck", "Deck", 0.6, 0.35, 0.02)
+KERB = Look("Light", "Plain", 1.0, 0.9, 0.02)
+# For every step, by its side (0 is the front, 7 and 1 the cut corners beside it, 6 and 2 the flanks): where along it a band
+# of windows sits, and its districts: where, how wide, how many huts, the height of the tallest.
+TIER_WINDOWS = [((7, 0.30), (1, 0.62)), ((0, 0.62),), ((7, 0.5), (1, 0.45)), ((0, 0.36),), ((1, 0.5),)]
+DISTRICTS = [((7, 0.62, 0.9, 5, 0.30), (1, 0.28, 0.8, 4, 0.26)), ((0, 0.93, 0.5, 3, 0.20),), ((7, 0.45, 0.6, 3, 0.26), (0, 0.66, 0.24, 2, 0.13), (1, 0.6, 0.6, 3, 0.24)),
+             ((0, 0.05, 0.4, 2, 0.20), (0, 0.95, 0.4, 2, 0.24)), ()]
+# Clusters of masts on the steps' flanks: x, y and height of the deck they stand on, and the masts' heights.
+SPIRES = [(-1.80, -0.42, 1.70, (0.50, 1.05, 1.50, 0.75)), (-2.27, -0.80, 1.22, (0.55, 0.90, 0.40)), (1.80, -0.36, 1.70, (0.70, 1.35, 0.95, 0.50)),
+          (2.27, -0.78, 1.22, (0.40, 0.80, 0.55))]
 
 
 def build_command():
     body = Part("Citadel", 7)
     foundation(body)
     low = 0.0
-    for i, (radius, top) in enumerate(STEPS):
-        after = STEPS[i + 1][0] if i + 1 < len(STEPS) else 1.02
-        terrace(body, i, radius, low, top, after)
-        low = top
+    for i, step in enumerate(STEPS):
+        terrace(body, i, step, low)
+        low = step[3]
+    for cluster in SPIRES:
+        spires(body, *cluster)
     tower(body)
     bridge(body)
     entrance(body)
-    marks = [pad(body, k, angle) for k, angle in enumerate((math.radians(203), math.radians(-29)))]
+    crest(body)
+    marks = [pad(body, k, x, -1.75) for k, x in enumerate((-2.35, 2.35))] + campaign_marks()
     dish = radar()
     return [body, *horns(), dish, *marks]
 
@@ -69,168 +90,205 @@ def foundation(part):
                 part.cap([(-0.022, -0.27, 0), (0.022, -0.27, 0), (0.022, 0.27, 0), (-0.022, 0.27, 0)], (0, 0, 1), YELLOW_HAZARD, (0, 1, 0))
 
 
-def terrace(part, index, radius, low, top, after):
-    """One step: a wall with its plinth, bays and lip, a deck on it, and a small town along that deck."""
-    turn = math.pi / SIDES * (index % 2) + math.pi / SIDES
-    ground = polygon(radius, SIDES, turn)
-    tall = top - low
-    band = low + tall * 0.42
-    walls = {0: ("Hatches", "Windows"), 1: ("Cells", "Hatches"), 2: ("Hatches", "TallWindows"), 3: ("Vents", "Cells"), 4: ("Hatches", "Windows"),
-             5: ("Fins", "Cells")}[index]
-    part.stack(ground, [(0.035, low), (0.030, low + 0.045), (0.0, low + 0.055), (0.0, band), (0.018, band + 0.008), (0.018, band + 0.030),
-                        (-0.012, band + 0.038), (-0.012, top - 0.085), (0.030, top - 0.075), (0.030, top + 0.012), (0.012, top + 0.035),
-                        (-0.022, top + 0.035), (-0.028, top)],
-               [DARK, DARK, trim(walls[0]), PLAIN, PLAIN_LIGHT, PLAIN, trim(walls[1], "Dark" if walls[1] == "Cells" else "Armor"), DARK,
-                trim("Edge", "Light", 0.7), PLAIN_LIGHT, PLAIN, PLAIN], DECK, 0.006, 0.02)
-    apothem = math.cos(math.pi / SIDES)
-    side = 2 * radius * math.sin(math.pi / SIDES)
+def corners_of(step):
+    """The corners of a step, anticlockwise from the left end of its front: long sides with their corners cut off."""
+    w, d, cut, _ = step
+    return [(-w + cut, -d), (w - cut, -d), (w, -d + cut), (w, d - cut), (w - cut, d), (-w + cut, d), (-w, d - cut), (-w, -d + cut)]
+
+
+def on_side(corners, side, share, inset=0.0):
+    """A point on one side of a step, <share> of the way along it and <inset> in from its edge; the side's yaw and length."""
+    a, b = Vector(corners[side]), Vector(corners[(side + 1) % len(corners)])
+    way = (b - a).normalized()
+    x, y = a.lerp(b, share) + Vector((-way.y, way.x)) * inset
+    return x, y, math.atan2(way.y, way.x), (b - a).length
+
+
+def terrace(part, index, step, low):
+    """One step: a deck with a deep light lip that overhangs a dark recess, so that each step reads as one bright band over
+    one dark band from afar, and a broad bastion in the middle of its front, over the door."""
+    ground, top = corners_of(step), step[3]
+    lip, tall = top - LIP, top - low
+    part.stack(ground, [(-0.02, low), (-0.02, low + 0.05), (-0.10, low + 0.07), (-0.10, lip - 0.03), (0.0, lip), (0.0, top - 0.026), (-0.026, top)],
+               [TIER_FOOT, TIER_FOOT, TIER_WALLS[index], TIER_FOOT, TIER_LIP, EDGE], TIER_DECK, 0.006, 0.05)
     rng = part.rng
-    for k in range(SIDES):  # a bastion at every corner
-        a = turn + 2 * math.pi * k / SIDES
-        with part.at(polar(radius - 0.02, a, low), a + math.pi / 2):
-            w = 0.20 - index * 0.014
-            grown = tall + rng.choice((0.05, 0.05, 0.12, 0.18))
-            part.stack(rectangle(w, 0.16, 0.035), [(0.02, 0), (0.0, tall * 0.35), (0.0, grown - 0.05), (-0.02, grown)],
-                       [DARK_PLATES, ARMOR_SMALL, PLAIN_LIGHT], WORKS_SMALL, 0.007, 0.007)
-            with part.detail(0.4):
-                if rng.random() < 0.5:
-                    part.glow((0, -0.082, tall * 0.62), (0.05, 0.006, 0.018), WINDOW)
-                if rng.random() < 0.45:
-                    antenna(part, (0, 0, grown), rng.uniform(0.18, 0.5), rng)
-        with part.detail(0.5):  # and buttresses up the middle of every wall
-            b = a + math.pi / SIDES
-            for s in (-0.30, 0.0, 0.30):
-                foot = Vector(polar(radius * apothem, b, low)) + Vector((-math.sin(b), math.cos(b), 0)) * (s * side)
-                with part.at(foot, b + math.pi / 2):
-                    part.block((0, -0.012, 0), (0.045, 0.055, tall - 0.06), PLAIN if s else PLAIN_LIGHT, taper=0.006)
-    with part.detail(0.55):
-        town(part, index, after, radius * apothem - 0.05, top, rng)
+    x, y, yaw, _ = on_side(ground, 0, 0.5, 0.03)
+    if index != CRESTED:
+        with part.at((x, y, low), yaw):
+            part.stack(rectangle((0.66, 0.60, 0.54, 0.48)[index], 0.34, 0.09),
+                       [(0.02, 0), (0.0, 0.03), (0.0, tall * 0.40), (-0.022, tall * 0.46), (-0.022, tall * 0.56), (0.0, tall * 0.62), (0.0, tall + 0.026),
+                        (-0.022, tall + 0.05)],
+                       [TIER_FOOT, TIER_BLOCK, TIER_FOOT, TIER_FOOT, TIER_FOOT, TIER_LIP, EDGE], TIER_DECK, 0.007, 0.012)
+            for s in (-0.14, 0.14):  # its face stands before the lip, so it has lamps of its own
+                part.lamp((s, -0.27, tall * 0.92), 0.16, "Lamp", 0.03, (0, 0.6, -1))
+    for side in (7, 0, 1, 2, 6):  # what can be seen: the front, its cut corners and the flanks
+        length = on_side(ground, side, 0.5)[3]
+        count = max(2, round(length / 0.36))
+        for k in range(count):  # posts in the recess, which carry the lip, every third a pier that clasps it
+            share = (k + 0.5) / count
+            if side == 0 and abs(share - 0.5) * length < 0.38:
+                continue
+            pier = k % 3 == 1
+            x, y, yaw, _ = on_side(ground, side, share, 0.0 if pier else 0.075)
+            with part.at((x, y, low), yaw):
+                if pier:
+                    part.stack(rectangle(0.11, 0.13, 0.02), [(0.01, 0), (0.0, tall * 0.3), (0.0, tall - 0.004), (-0.014, tall + 0.010)],
+                               [TIER_BLOCK, TIER_BLOCK, EDGE], TIER_DECK, 0.004, 0.004)
+                else:
+                    with part.detail(0.45):
+                        part.crate(0.045, 0.07, tall - LIP - 0.02, TIER_BLOCK, TIER_BLOCK)
+                        if rng.random() < 0.4:
+                            part.glow((0.10, 0.0, (tall - LIP) * 0.72), (0.022, 0.030, 0.014), AMBER)
+    # The front lies in the shade, so lamps under the lip, which nobody sees, light the bays of its recess, and every second
+    # one round the corner: from afar the steps are floors with people on them, not black slabs.
+    for side, stride in ((0, 1), (1, 2), (7, 2)):
+        length = on_side(ground, side, 0.5)[3]
+        count = max(2, round(length / 0.36))
+        for k in range(1, count, stride):
+            if side or index == CRESTED or abs(k / count - 0.5) * length > 0.36:
+                x, y, yaw, _ = on_side(ground, side, k / count, 0.045)
+                part.lamp((x, y, lip - 0.035), RECESS_LAMP, "Lamp", 0.03, (-0.35 * math.sin(yaw), 0.35 * math.cos(yaw), -1))
+    with part.detail(0.5):
+        for side, share in TIER_WINDOWS[index]:  # a few bands of windows in the lips, long and gathered
+            x, y, yaw, _ = on_side(ground, side, share)
+            with part.on_wall((x, y, top - LIP * 0.55), (math.sin(yaw), -math.cos(yaw), 0)):
+                part.block((0, -0.027, -0.004), (0.40, 0.054, 0.010), DARK)
+                for j in range(5):
+                    part.glow((-0.15 + j * 0.075, 0, 0.004), (0.058, 0.026, 0.005), WINDOW)
+                part.lamp((0, 0, 0.10), 0.25 if side == 0 else 0.12, "Window", 0.05, (0, -0.6, -1))
+        for side, share, width, huts, tallest in DISTRICTS[index]:
+            x, y, yaw, _ = on_side(ground, side, share, 0.23)
+            with part.at((x, y, top), yaw):
+                district(part, width, huts, tallest, rng)
 
 
-def town(part, index, inner, outer, z, rng):
-    """Huts, tanks, vents and masts along a deck between two radii, thinner toward the edge so that people can pass."""
-    if index == len(STEPS) - 1:
-        inner = 0.98
-    width = outer - inner
-    around = 2 * math.pi * (inner + 0.1)
-    a = 0.0
-    while a < 2 * math.pi:
-        w = rng.uniform(0.09, 0.26)
-        middle = a + w / around * math.pi
-        behind = math.sin(middle) > 0.45  # out of sight behind the citadel: fewer, and plain
-        ahead = abs((middle - FRONT + math.pi) % (2 * math.pi) - math.pi) < 0.16 and index < 2  # the way to the entrance
-        if not ahead and rng.random() < (0.35 if behind else 0.92):
-            d = min(rng.uniform(0.10, 0.20), width * 0.62)
-            h = rng.uniform(0.07, 0.25) * (1.0 if index < 4 else 0.7)
-            with part.at(polar(inner + d / 2 + 0.01, middle, z), middle + math.pi / 2):
-                hut(part, w, d, h, rng)
-        a += (w + rng.uniform(0.01, 0.08)) / around * 2 * math.pi
-    # Lamps low along the parapet, facing in.
-    count = 12 if index < 3 else 8
-    for k in range(count):
-        a = 2 * math.pi * (k + 0.5) / count
-        if math.sin(a) > 0.5:
-            continue
-        with part.at(polar(outer - 0.02, a, z), a + math.pi):
-            part.block((0, 0, 0), (0.02, 0.05, 0.03), DARK)
-            part.glow((0.011, 0, 0.010), (0.004, 0.036, 0.010), AMBER)
-            part.lamp((0.06, 0, 0.06), 0.10, "Lamp", 0.03, (1, 0, -0.6))
+def district(part, width, huts, tallest, rng):
+    """A few buildings together on a step, one of them a landmark. Between the districts the decks stay bare."""
+    x = -width / 2
+    for k in range(huts):
+        w = width / huts * rng.uniform(0.62, 0.92)
+        h = tallest if k == huts // 2 else rng.uniform(0.07, 0.12)
+        with part.at((x + w / 2, rng.uniform(-0.015, 0.02), 0)):
+            hut(part, w, rng.uniform(0.13, 0.19), h, rng, k == huts // 2)
+        x += width / huts
 
 
-def hut(part, w, d, h, rng):
+def hut(part, w, d, h, rng, landmark=False):
     """One of the small buildings, its front toward -Y."""
+    if landmark:
+        part.block((0, 0, 0), (w, d, h * 0.7), trim("Hatches"), 0, TIER_DECK, 0.0)
+        part.block((0, 0.01, h * 0.7), (w * 0.6, d * 0.7, h * 0.3), TIER_BLOCK, 0, TIER_DECK)
+        part.glow((0, -d / 2 - 0.001, h * 0.5), (w * 0.6, 0.006, 0.014), WINDOW)
+        return
     kind = rng.random()
-    if kind < 0.12:
+    if kind < 0.2:
         r = min(w, d) * 0.45
-        part.drum((0, 0, 0), r, h * 0.7, rng.choice((STEEL, PLAIN, COPPER)), 14)
-        part.dome((0, 0, h * 0.7 - 0.004), r - 0.008, STEEL, 3, 14, 0, math.pi / 2, 0.5)
-    elif kind < 0.22:
-        part.block((0, 0, 0), (w, d, h * 0.5), DARK_PLATES)
-        for k in range(max(2, int(w / 0.05))):
-            part.block((-w / 2 + (k + 0.5) * 0.05, 0, h * 0.5), (0.022, d * 0.8, h * 0.4), PLAIN)
+        part.drum((0, 0, 0), r, h * 0.7, STEEL, 12)
+        part.dome((0, 0, h * 0.7 - 0.004), r - 0.008, STEEL, 2, 12, 0, math.pi / 2, 0.5)
     else:
-        look = rng.choice((trim("Hatches"), trim("Bolted"), ARMOR_SMALL, ARMOR_SMALL, trim("Vents")))
-        part.block((0, 0, 0), (w, d, h), look, 0, rng.choice((WORKS_SMALL, DECK_SMALL, PLAIN)), rng.choice((0.0, 0.0, 0.01)))
-        if rng.random() < 0.5:
-            part.block((rng.uniform(-0.2, 0.2) * w, 0, h), (w * 0.5, d * 0.6, h * rng.uniform(0.2, 0.7)), rng.choice((WORKS_SMALL, PLAIN, DARK_PLATES)))
-        if rng.random() < 0.17 and w > 0.12:  # few windows
-            part.glow((0, -d / 2 - 0.001, h * 0.55), (w * 0.6, 0.006, 0.014), WINDOW)
-        if rng.random() < 0.16:
-            antenna(part, (rng.uniform(-0.3, 0.3) * w, 0, h), rng.uniform(0.15, 0.55), rng)
+        part.block((0, 0, 0), (w, d, h), rng.choice((trim("Bolted"), TIER_BLOCK, trim("Vents"))), 0, rng.choice((WORKS_SMALL, TIER_DECK)))
+        if rng.random() < 0.6:
+            part.block((rng.uniform(-0.2, 0.2) * w, 0, h), (w * 0.5, d * 0.6, h * 0.3), rng.choice((WORKS_SMALL, TIER_BLOCK)))
 
 
-def antenna(part, foot, height, rng):
-    x, y, z = foot
-    part.beam((x, y, z), (x, y, z + height), 0.012, 0.012, STEEL, 0, False)
-    part.block((x, y, z), (0.035, 0.035, height * 0.25), DARK)
-    for k in range(rng.choice((1, 2, 3))):
-        at, w = z + height * (0.45 + 0.2 * k), 0.035 - k * 0.008
-        part.beam((x - w, y, at), (x + w, y, at), 0.006, 0.006, STEEL, 0, False)
-    if rng.random() < 0.35:
-        part.glow((x, y, z + height), (0.013, 0.013, 0.013), AMBER)
+def spires(part, x, y, z, heights):
+    """A cluster of masts on a heavy foot, each a few pieces that get thinner; the tallest stands in its middle."""
+    with part.at((x, y, z)):
+        w = 0.13 * len(heights)
+        part.stack(rectangle(0.26, w, 0.05), [(0.0, 0), (0.0, 0.10), (-0.02, 0.13)], [TIER_BLOCK, EDGE], WORKS_SMALL, 0.007)
+        for k, h in enumerate(heights):
+            y, x = (k - (len(heights) - 1) / 2) * 0.125, 0.04 * (-1) ** k
+            part.block((x, y, 0.12), (0.10, 0.10, h * 0.22), TIER_BLOCK, taper=0.010)
+            part.beam((x, y, 0.12 + h * 0.20), (x, y, 0.12 + h * 0.62), 0.050, 0.050, PLAIN, 0.006)
+            part.beam((x, y, 0.12 + h * 0.60), (x, y, 0.12 + h), 0.024, 0.024, STEEL, 0)
+            with part.detail(0.4):
+                part.block((x, y, 0.12 + h * 0.58), (0.068, 0.068, 0.035), DARK)
+                part.glow((x, y, 0.12 + h), (0.020, 0.020, 0.020), AMBER)
+
+
+def smooth_way(points, count):
+    """A smooth curve through points, as <count> + 1 points evenly spaced by the length of their first three numbers."""
+    p = np.array(points, float)
+    p = np.concatenate([[2 * p[0] - p[1]], p, [2 * p[-1] - p[-2]]])
+    fine = []
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        t = np.linspace(0, 1, 24, endpoint=False)[:, None]
+        fine.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    fine = np.concatenate([*fine, p[-2][None]])
+    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(fine[:, :3], axis=0), axis=1))])
+    even = np.linspace(0, run[-1], count + 1)
+    return np.stack([np.interp(even, run, fine[:, i]) for i in range(fine.shape[1])], 1), even
+
+
+# The tower's ribs on the way up: how far out their front is, how high, and how deep they stand out from the core.
+HEAVY_RIB = [(1.62, 1.68, 0.50), (1.34, 2.06, 0.50), (1.10, 2.48, 0.42), (0.92, 2.94, 0.36), (0.80, 3.40, 0.30), (0.76, 3.74, 0.28), (0.81, 3.96, 0.29), (0.90, 4.16, 0.28)]
+LIGHT_RIB = [(1.24, 2.06, 0.32), (1.06, 2.44, 0.32), (0.88, 2.90, 0.28), (0.76, 3.36, 0.24), (0.71, 3.62, 0.22)]
 
 
 def tower(part):
-    """The tower, drawn in at its waist and flaring to carry the bridge, with ribs up its corners."""
-    curve = [(1.03, 2.08), (0.88, 2.35), (0.74, 2.70), (0.62, 3.10), (0.545, 3.50), (0.525, 3.80), (0.56, 4.02), (0.62, 4.14)]
-    ground = polygon(1.0, SIDES, math.pi / SIDES)
-    part.stack(ground, [(r - 1.0, z) for r, z in curve], [ARMOR, ARMOR_SMALL, ARMOR_SMALL, trim("TallWindows"), ARMOR_SMALL, trim("Cells", "Dark"), DARK], None, 0.004, 0.03)
-    for z, out in ((2.72, 0.755), (3.14, 0.635), (3.78, 0.545)):  # collars round it
-        part.stack(polygon(1.0, SIDES, math.pi / SIDES), [(out - 1.0 - 0.02, z), (out - 0.985, z + 0.008), (out - 0.99, z + 0.05), (out - 1.02, z + 0.06)],
-                   [DARK, PLAIN_LIGHT, PLAIN], None, 0.004, 0.02)
-    for k in range(SIDES):
-        a = math.pi / SIDES + 2 * math.pi * k / SIDES
-        heavy = k % 2 == 0
-        ahead = Vector((math.cos(a), math.sin(a), 0))
-        across = Vector((-math.sin(a), math.cos(a), 0))
-        reach = 0.17 if heavy else 0.05
-        frames, run, last = [], 0.0, None
-        way = [(1.16 if heavy else 1.04, 2.02)] + curve[1:]
-        for i in range(len(way)):
-            r, z = way[i]
-            t = i / (len(way) - 1)
-            p = ahead * (r - 0.02) + Vector((0, 0, z))
-            before, after = way[max(i - 1, 0)], way[min(i + 1, len(way) - 1)]
-            up = (ahead * (after[0] - before[0]) + Vector((0, 0, after[1] - before[1]))).normalized()
-            out = across.cross(up)
-            out = out if out.dot(ahead) > 0 else -out
-            run += (p - last).length if last else 0.0
-            last = p
-            wide = (0.085 if heavy else 0.040) * (1 - 0.45 * t)
-            frames.append((p, -across, out, run, (wide, reach * (1 - 0.6 * t) + 0.02)))
-        side = [(-1, -0.4), (1, -0.4), (1, 0.7), (0.55, 1.0), (-0.55, 1.0), (-1, 0.7)]
-        part.sweep(frames, outline(side, [None, PLAIN, PLAIN, trim("Edge", "Light", 0.7) if heavy else PLAIN_LIGHT, PLAIN, PLAIN], 0.08))
-    with part.detail(0.6):  # a line of windows up the faces toward the front
-        for k in range(SIDES):
-            a = 2 * math.pi * k / SIDES + 2 * math.pi / SIDES
-            if math.sin(a) > 0.3:
-                continue
-            for (r0, z0), (r1, z1), count in ((curve[1], curve[2], 3), (curve[2], curve[3], 3), (curve[4], curve[5], 2)):
-                flat = math.cos(math.pi / SIDES)
-                for j in range(count):
-                    t = (j + 0.5) / count
-                    r, z = (r0 + (r1 - r0) * t) * flat, z0 + (z1 - z0) * t
-                    lean = Vector((math.cos(a) * (z1 - z0), math.sin(a) * (z1 - z0), r0 - r1))
-                    with part.on_wall(polar(r + 0.001, a, z), lean):
-                        part.block((0, -0.032, 0), (0.060, 0.064, 0.010), DARK)
-                        for s in (-0.014, 0.014):
-                            part.glow((s, -0.0, 0.008), (0.016, 0.046, 0.005), WINDOW)
+    """The tower: a dark core that steps back twice, a bundle of ribs that sweep down from under the bridge onto the
+    terraces, and a gallery round its neck."""
+    turn = math.pi / SIDES
+    ground = polygon(1.0, SIDES, turn)
+
+    def ring(points, looks, top=None):
+        part.stack(ground, [(r - 1.0, z) for r, z in points], looks, top, 0.006, 0.02)
+
+    ring([(1.00, 2.06), (0.98, 2.38), (1.04, 2.42), (1.04, 2.50), (1.018, 2.522)], [trim("TallWindows", "Dark"), TIER_FOOT, TIER_LIP, EDGE], TIER_DECK)
+    ring([(0.80, 2.50), (0.76, 2.84), (0.82, 2.88), (0.82, 2.95), (0.80, 2.97)], [trim("Cells", "Dark"), TIER_FOOT, TIER_LIP, EDGE], TIER_DECK)
+    ring([(0.60, 2.95), (0.53, 3.42)], [trim("TallWindows", "Dark")])
+    ring([(0.53, 3.40), (0.70, 3.52), (0.74, 3.53), (0.74, 3.64), (0.72, 3.66)], [WORKS_SMALL, TIER_FOOT, trim("Windows", "Dark"), EDGE], TIER_DECK)
+    ring([(0.52, 3.64), (0.52, 3.90), (0.60, 4.10)], [trim("Vents", "Dark"), DARK])
+    for k in range(6):
+        a = FRONT + 2 * math.pi * k / 6
+        rib(part, a, HEAVY_RIB[1:] if k == 0 else HEAVY_RIB, 0.17 if k == 0 else 0.10, 0.10 if k == 0 else 0.055, TIER_LIP)
+    for k in range(6):
+        a = FRONT + 2 * math.pi * (k + 0.5) / 6
+        if k in (0, 5):  # the ramps climb there
+            continue
+        rib(part, a, LIGHT_RIB, 0.060, 0.045, PLAIN)
+    with part.detail(0.6):  # lit slots between the ribs
+        for angle in (-138, -48, -132 + 180, -165, -15):
+            for z in (2.62, 2.70, 3.04, 3.12, 3.20):
+                r = np.interp(z, (2.50, 2.84, 2.95, 3.42), (0.80, 0.76, 0.60, 0.53)) * math.cos(turn)
+                with part.at(polar(r + 0.004, math.radians(angle), z), math.radians(angle) + math.pi / 2):
+                    part.glow((0, 0, 0), (0.07, 0.012, 0.030), WINDOW)
+
+
+def rib(part, angle, shape, foot, head, face):
+    """One rib: a blade that stands out from the core, <foot> and <head> its half widths."""
+    ahead, across = Vector((math.cos(angle), math.sin(angle), 0)), Vector((-math.sin(angle), math.cos(angle), 0))
+    way, run = smooth_way([(r, z, 0.0, deep) for r, z, deep in shape], 18)
+    frames = []
+    for i, (r, z, _, deep) in enumerate(way):
+        before, after = way[max(i - 1, 0)], way[min(i + 1, len(way) - 1)]
+        up = (ahead * (after[0] - before[0]) + Vector((0, 0, after[1] - before[1]))).normalized()
+        out = across.cross(up)
+        out = out if out.dot(ahead) > 0 else -out
+        t = run[i] / run[-1]
+        frames.append((ahead * r + Vector((0, 0, z)), -across, out, run[i], (foot + (head - foot) * min(t * 1.25, 1) ** 0.8, deep)))
+    part.sweep(frames, outline([(-1, -1), (1, -1), (1, -0.10), (0.80, 0.0), (-0.80, 0.0), (-1, -0.10)], [None, ARMOR_SMALL, EDGE, face, EDGE, ARMOR_SMALL], 0.0), face)
 
 
 def bridge(part):
-    """The bridge: a ring of slanted windows under a heavy roof, with the hologram's projector in its middle."""
+    """The bridge: a room behind slanted glass under a heavy roof, with the hologram's projector in its middle."""
     r, sides = 0.95, 48
-    part.stack((r, sides), [(-0.36, 4.06), (-0.20, 4.16), (-0.03, 4.235), (0.03, 4.25), (0.03, 4.285), (0.0, 4.30)],
-               [DARK_PLATES, ARMOR_SMALL, PLAIN, trim("Edge", "Light", 0.7), PLAIN_LIGHT], None, 0.006)
-    part.stack((r, sides), [(0.07, 4.445), (0.13, 4.455), (0.14, 4.50), (0.08, 4.55), (-0.12, 4.585), (-0.30, 4.60)],
-               [DARK, trim("Edge", "Light", 0.7), ARMOR_SMALL, ARMOR_SMALL, DECK_SMALL], WORKS_SMALL, 0.006)
+    floor, head = 4.325, 4.495
+    part.stack((r, sides), [(-0.36, 4.06), (-0.20, 4.14), (-0.03, 4.205), (0.03, 4.22), (0.03, 4.262), (0.006, 4.285)],
+               [DARK_PLATES, ARMOR_SMALL, PLAIN, trim("Edge", "Light", 0.7), EDGE], None, 0.006)
+    part.stack((r, sides), [(0.07, head), (0.13, head + 0.01), (0.14, 4.535), (0.10, 4.565), (-0.12, 4.592), (-0.30, 4.60)],
+               [DARK, trim("Edge", "Light", 0.7), EDGE, ARMOR_SMALL, DECK_SMALL], WORKS_SMALL, 0.006)
+    back = math.radians(28), math.radians(152)  # the side away from every view is a wall with plain windows
+    room(part, r, floor, head, back)
     panes = 24
-    for k in range(panes):  # each pane by itself, so that some rooms are brighter than others
-        a, b = 2 * math.pi * k / panes, 2 * math.pi * (k + 1) / panes
-        part.revolve([(r - 0.02, 4.295), (r + 0.055, 4.45)], WINDOW, a, b, 2, 0, closed=False)
-        foot, head = Vector(polar(r + 0.0, a, 4.295)), Vector(polar(r + 0.075, a, 4.455))
-        part.beam(foot, head, 0.018, 0.026, PLAIN_LIGHT, 0, False, (math.cos(a), math.sin(a), 0))
-    part.revolve([(r - 0.02, 4.365), (r + 0.040, 4.365), (r + 0.045, 4.376), (r - 0.02, 4.376)], [DARK, DARK, DARK, None], 0, 2 * math.pi, sides, 0)
+    for k in range(panes):
+        a = 2 * math.pi * k / panes
+        # The lit sill under the glass, by itself, so that some rooms are brighter than others.
+        part.revolve([(r, 4.285), (r + 0.018, floor)], WINDOW, a, a + 2 * math.pi / panes, 2, 0, closed=False)
+        if back[0] <= a + 0.01 < back[1]:
+            part.revolve([(r + 0.018, floor), (r + 0.07, head)], WINDOW, a, a + 2 * math.pi / panes, 2, 0, closed=False)
+        foot, top = Vector(polar(r + 0.006, a, 4.283)), Vector(polar(r + 0.080, a, head + 0.004))
+        part.beam(foot, top, 0.016, 0.026, PLAIN_LIGHT, 0, False, (math.cos(a), math.sin(a), 0))
     part.stack((0.36, 28), [(0.02, 4.595), (0.0, 4.64), (-0.06, 4.66), (-0.10, 4.70), (-0.13, 4.70)], [ARMOR_SMALL, PLAIN_LIGHT, DARK, PLAIN], None, 0.005)
     part.stack((0.23, 24), [(0.0, 4.66), (0.0, 4.685)], [ACCENT], ACCENT, 0.002)
     with part.detail(0.6):
@@ -241,28 +299,77 @@ def bridge(part):
                 part.glow((-0.052, 0, 0.03), (0.004, 0.020, 0.03), ACCENT)
         for k in range(24):  # the crown of masts and boxes along the roof's edge
             a = 2 * math.pi * k / 24
-            with part.at(polar(0.93, a, 4.563), a):
-                if k % 3 == 0:
-                    antenna(part, (0, 0, 0), part.rng.uniform(0.16, 0.34), part.rng)
-                else:
-                    part.block((0, 0, 0), (0.05, 0.07, 0.035), part.rng.choice((WORKS_SMALL, DARK, PLAIN)))
+            with part.at(polar(0.93, a, 4.578), a):
+                if k % 4 == 1:
+                    part.block((0, 0, 0), (0.045, 0.045, 0.05), PLAIN)
+                    part.beam((0, 0, 0.045), (0, 0, 0.12 + 0.06 * (k % 3)), 0.014, 0.014, STEEL, 0)
+                    part.beam((0, 0, 0.11 + 0.06 * (k % 3)), (0, 0, 0.18 + 0.10 * (k % 3)), 0.007, 0.007, STEEL, 0, False)
+                elif k % 2 == 0:
+                    part.block((0, 0, 0), (0.05, 0.10, 0.030), DARK if k % 4 else PLAIN)
         for k in range(12):
             a = 2 * math.pi * (k + 0.5) / 12
-            with part.at(polar(0.60, a, 4.592), a):
-                part.block((0, 0, 0), (0.12, 0.09, 0.04), part.rng.choice((WORKS_SMALL, PLAIN, DARK_PLATES)))
-    # The galaxy above lights the roof and the horns' tips, the windows what is right under them.
+            with part.at(polar(0.60, a, 4.596), a):
+                part.block((0, 0, 0), (0.12, 0.09, 0.035), (WORKS_SMALL, PLAIN, DARK_PLATES)[k % 3])
+    # The galaxy above lights the roof and the horns' tips, the sill what is right under it.
     part.lamp((0, 0, 5.55), 26.0, "Accent", 0.7)
     for k in range(10):
         a = 2 * math.pi * k / 10
         part.lamp(polar(1.22, a, 4.33), 0.9, "Window", 0.12, polar(-1, a, -0.9))
 
 
+def room(part, r, floor, head, back):
+    """Inside the bridge: desks along the glass, and the crew at work round a table with a small galaxy over it."""
+    full = 2 * math.pi
+    part.cap([polar(r + 0.017, full * k / 48, floor) for k in range(48)], (0, 0, 1), PLAIN_LIGHT)
+    part.cap([polar(r + 0.07, full * k / 48, head) for k in range(48)], (0, 0, -1), DARK)
+    with part.detail(1.0):
+        part.revolve([(r - 0.03, floor), (r - 0.03, head)][::-1], trim("Cells", "Dark"), *back, 16, 0, closed=False)
+        for k in range(5):  # maps on the wall at the back
+            a = back[0] + (back[1] - back[0]) * (k + 0.5) / 5
+            with part.at(polar(r - 0.034, a, floor + 0.05), a):
+                part.glow((0, 0, 0), (0.008, 0.26, 0.07), WINDOW)
+        for k in range(14):  # desks along the glass, their screens toward the room
+            a = back[1] + (full - back[1] + back[0]) * (k + 0.5) / 14
+            with part.at(polar(r - 0.065, a, floor), a):
+                part.crate(0.05, 0.19, 0.026, DARK, DARK)
+                part.glow((-0.008, 0, 0.026), (0.026, 0.15, 0.004), WINDOW)
+            if k % 2 == 0:
+                figure(part, polar(r - 0.145, a, floor), a - math.pi / 2)
+        part.drum((0, 0, floor), 0.20, 0.034, DARK_PLATES, 20, chamfer=0)
+        part.revolve([(0.182, floor + 0.0345), (0.160, floor + 0.0345)], ACCENT, 0, full, 24, 0, closed=False)
+        part.beam((0, 0, floor + 0.030), (0, 0, floor + 0.086), 0.004, 0.004, ACCENT, 0, False)
+        part.glow((0, 0, floor + 0.082), (0.034, 0.034, 0.014), WINDOW)
+        for turn in (0, math.pi):  # the galaxy in small, over the table: two arms round a bright middle
+            arm = [Vector(polar(0.012 + 0.019 * k, turn + 0.46 * k, floor + 0.089)) for k in range(9)]
+            for k, (a, b) in enumerate(zip(arm, arm[1:])):
+                part.beam(a, b, 0.018 - 0.0015 * k, 0.005, ACCENT, 0, True)
+        for k in range(9):
+            a = full * k / 9 + 0.2
+            figure(part, polar(0.24 + 0.02 * (k % 2), a, floor), a + math.pi / 2)
+    for k in range(8):
+        part.lamp(polar(0.52, full * k / 8 + 0.2, head - 0.015), 1.1, "Lamp", 0.10)
+    part.lamp((0, 0, floor + 0.12), 0.05, "Accent", 0.05)
+
+
+def figure(part, foot, yaw):
+    """Somebody of the crew, seen from afar: legs, body and head."""
+    with part.at(foot, yaw):
+        part.crate(0.017, 0.011, 0.030, PLAIN, PLAIN)
+        with part.at((0, 0, 0.030)):
+            part.crate(0.024, 0.013, 0.026, PLAIN_LIGHT, PLAIN_LIGHT)
+        with part.at((0, 0, 0.056)):
+            part.crate(0.012, 0.012, 0.014, PLAIN_LIGHT, PLAIN_LIGHT)
+
+
 def entrance(part):
     """The great door at the front, lit from inside, at the head of the way between the ramps."""
-    apothem = STEPS[0][0] * math.cos(math.pi / SIDES)
-    with part.at(polar(apothem, FRONT, 0.0), 0.0):
-        part.stack(rectangle(0.98, 0.34, 0.09), [(0.03, 0), (0.0, 0.10), (-0.01, 0.40), (-0.05, 0.47)], [DARK_PLATES, ARMOR_SMALL, PLAIN_LIGHT], DECK_SMALL, 0.008)
-        y = -0.176
+    with part.at((0, -STEPS[0][1], 0)):
+        part.stack(rectangle(1.04, 0.36, 0.09), [(0.03, 0), (0.0, 0.10), (0.0, 0.385), (0.018, 0.40), (0.018, 0.605), (-0.008, 0.64)],
+                   [DARK_PLATES, TIER_BLOCK, EDGE, TIER_LIP, EDGE], TIER_DECK, 0.008)
+        y = -0.186
+        for k in range(CAMPAIGN):  # the campaign over the door: a dark seat for every mission's lamp, which the game lights
+            with part.on_wall(campaign_seat(k) - Vector((0, -STEPS[0][1], 0)), (0, -1, 0)):
+                part.stack((CAMPAIGN_LAMP / 2 + 0.012, 24), [(0, -0.004), (0, 0.006), (-0.012, 0.007), (-0.012, 0.0015)], [STEEL, STEEL, DARK], DARK, 0)
         for s in (-1, 1):
             part.block((s * 0.27, y - 0.02, 0), (0.10, 0.12, 0.43), PLAIN_LIGHT, taper=0.012)
             part.block((s * 0.41, y - 0.05, 0), (0.09, 0.12, 0.24), ARMOR_SMALL, taper=0.010)
@@ -279,13 +386,37 @@ def entrance(part):
         part.lamp((0, y - 0.22, 0.24), 1.5, "Lamp", 0.16, (0, -1, -0.8))
 
 
-def pad(part, number, angle):
-    """A landing pad out over the side on an arm, where shuttles set down."""
-    z, reach = 0.66, 3.05
-    x, y, _ = polar(reach, angle)
-    ahead = Vector((math.cos(angle), math.sin(angle), 0))
-    part.beam(Vector((0, 0, z - 0.07)) + ahead * 2.3, Vector((0, 0, z - 0.07)) + ahead * (reach - 0.2), 0.20, 0.11, ARMOR_SMALL, 0.012)
-    part.beam(Vector((0, 0, 0.42)) + ahead * 2.55, Vector((0, 0, z - 0.10)) + ahead * (reach - 0.1), 0.07, 0.07, STEEL, 0.008)
+CAMPAIGN = 5  # missions so far; the block has room for six
+CAMPAIGN_LAMP = 0.13
+
+
+def campaign_seat(k):
+    return Vector(((k - (CAMPAIGN - 1) / 2) * 0.17, -STEPS[0][1] - 0.199, 0.505))
+
+
+def campaign_marks():
+    return [mark(f"Campaign.{k}", campaign_seat(k) + Vector((0, -0.002, 0)), (0, -1, 0)) for k in range(CAMPAIGN)]
+
+
+def crest(part):
+    """The squadron's crest at the foot of the tower, over the door: its emblem on its blue, painted on a great plate."""
+    z0, z1, front = STEPS[3][3], 2.40, -STEPS[4][1] - 0.20
+    with part.at((0, front, z0)):
+        part.stack(rectangle(0.84, 0.44, 0.11), [(0.03, 0), (0.0, 0.05), (0.0, z1 - z0 - 0.03), (-0.03, z1 - z0)], [TIER_FOOT, TIER_LIP, EDGE], TIER_DECK, 0.008, 0.012)
+    with part.on_wall((0, front - 0.22, z0 + (z1 - z0) / 2 + 0.01), (0, -1, 0)), part.detail(1.0):
+        w, h, cut = 0.29, 0.235, 0.07
+        field = [(-w + cut, -h, 0), (w - cut, -h, 0), (w, -h + cut, 0), (w, h, 0), (-w, h, 0), (-w, -h + cut, 0)]
+        with part.at((0, 0, 0.0025)):
+            part.cap(field, (0, 0, 1), SQUADRON)
+        with part.at((0, 0, 0.0045)):
+            part.emblem(0, 0.045, 0.50, PAINT)
+            part.lettering("SQD-07", 0, -0.135, 0.060, PAINT)
+        crest_lamps(part, (-0.17, 0.17), 0.300, 0.55)
+
+
+def pad(part, number, x, y):
+    """A landing pad on the second step's shoulder, a little out over its edge, where shuttles set down."""
+    z = STEPS[1][3] + 0.09
     with part.at((x, y, z)):
         part.stack((0.40, 28), [(-0.22, -0.20), (-0.06, -0.10), (0, -0.08), (0, 0.0), (-0.02, 0.012), (-0.045, 0.0)],
                    [DARK_PLATES, DARK, trim("Hazard", "Yellow", 0.9), PLAIN_LIGHT, PLAIN], DECK_SMALL, 0.005)
@@ -296,10 +427,7 @@ def pad(part, number, angle):
                 a = 2 * math.pi * k / 8
                 part.glow(polar(0.365, a, 0.002), (0.018, 0.018, 0.008), LAMP)
                 part.lamp(polar(0.34, a, 0.05), 0.04, "Lamp", 0.02)
-    mark = bpy.data.objects.new(f"Pad.{number}", None)
-    mark.location = (x, y, z)
-    bpy.context.scene.collection.objects.link(mark)
-    return mark
+    return mark(f"Pad.{number}", (x, y, z))
 
 
 def radar():
@@ -317,35 +445,34 @@ def radar():
             part.beam((x0, 0.03 - x0 * x0 * 0.8, z), (x1, 0.03 - x1 * x1 * 0.8, z), 0.008, 0.014, PLAIN_LIGHT, 0, False)
     part.beam((0, 0.02, 0.24), (0, -0.16, 0.24), 0.012, 0.012, STEEL, 0)
     part.block((0, -0.17, 0.225), (0.03, 0.03, 0.03), DARK)
-    part.home = polar(1.30, math.radians(-35), STEPS[4][1])
+    part.home = (-1.78, 0.45, STEPS[3][3])
     return part
 
 
-# Angle at the foot and at the tip, reach at the foot and at the tip, height of the tip, half width, half depth, a ramp?
+# Angle at the foot and at the tip, reach at the foot and at the tip, height of the tip, half width, half depth.
 HORNS = [
-    (188, 172, 6.7, 1.75, 4.75, 0.42, 0.40, False), (-27, 8, 6.7, 1.75, 4.75, 0.42, 0.40, False),
-    (118, 128, 5.9, 1.9, 3.9, 0.36, 0.34, False), (62, 52, 5.9, 1.9, 3.9, 0.36, 0.34, False),
-    (-113, -109, 4.9, 0.72, 4.0, 0.34, 0.16, True), (-62, -67, 4.9, 0.72, 4.0, 0.34, 0.16, True),
+    (190, 173, 6.7, 1.80, 4.78, 0.44, 0.38), (-29, 7, 6.7, 1.80, 4.78, 0.44, 0.38),
+    (128, 138, 6.2, 2.35, 3.3, 0.34, 0.30), (52, 42, 6.2, 2.35, 3.3, 0.34, 0.30),
 ]
 
 
 def horns():
-    """Each rises from the rings as a broad blade, turns as it sweeps in toward the tower and ends in a point beside the
-    bridge. The front pair climbs the tower itself, as ramps with a line of lamps."""
-    return [horn(k, *shape) for k, shape in enumerate(HORNS)]
+    """The four that crown the citadel, and the two ramps that climb the tower from the ring."""
+    return [*(horn(k, *shape) for k, shape in enumerate(HORNS)), *(ramp(k, way) for k, way in enumerate(RAMPS))]
 
 
-def horn(number, a0, a1, r0, r1, top, width, depth, ramp):
+def horn(number, a0, a1, r0, r1, top, width, depth):
+    """Rises from the rings as a broad blade, turns as it sweeps in toward the tower and ends as a spearhead beside the
+    bridge."""
     part = Part(f"Horn.{number}", 30 + number)
 
     def station(t):
-        """The frame at a share of the way up: its place, across, outward, and how wide and deep the blade is."""
+        """The frame at a share of the way up: its place, across, and how wide and deep the blade is."""
         a = math.radians(a0 + (a1 - a0) * t)
         out = Vector((math.cos(a), math.sin(a), 0))
-        reach = r0 - (r0 - r1) * (1 - (1 - t) ** 2.0)
-        at = out * reach + Vector((0, 0, -0.12 + (top + 0.12) * t ** 1.9))
-        fade = 1 - 0.55 * t if ramp else 1 - t ** 1.7
-        return at, Vector((-math.sin(a), math.cos(a), 0)), 0.010 + width * fade, 0.010 + depth * fade
+        at = out * (r1 + (r0 - r1) * (1 - t) ** 1.45) + Vector((0, 0, -0.12 + (top + 0.12) * t ** 1.9))
+        fade = 1 - t ** 3.4
+        return at, Vector((-math.sin(a), math.cos(a), 0)), 0.006 + width * fade, 0.006 + depth * fade
 
     count = 120
     line, run = [], 0.0
@@ -359,60 +486,93 @@ def horn(number, a0, a1, r0, r1, top, width, depth, ramp):
         run += (at - line[-1][0]).length if line else 0.0
         line.append((at, side, out, run, w, d))
 
-    def frames(first, last, stride, grow=0.0, share=1.0):
+    def frames(first, last, stride, grow=0.0):
         picked = list(range(first, last, stride)) + [last]
-        return [(line[i][0], -line[i][1], line[i][2], line[i][3], (line[i][4] * share + grow, line[i][5] + grow)) for i in picked]
+        return [(line[i][0], -line[i][1], line[i][2], line[i][3], (line[i][4] + grow, line[i][5] + grow)) for i in picked]
 
     # The core, dark, seen between the plates that armor it.
+    tip = 84  # from here on the spearhead, one piece with a ridge
     core = [(-0.86, -0.95), (0.86, -0.95), (0.95, -0.60), (0.95, 0.55), (0.58, 0.93), (-0.58, 0.93), (-0.95, 0.55), (-0.95, -0.60)]
-    part.sweep(frames(0, count, 4), outline(core, [None, DARK_PLATES, WORKS_SMALL, DARK, WORKS_SMALL, DARK, WORKS_SMALL, DARK_PLATES], 0.03))
-    plate = [(1.0, -0.72), (1.0, 0.60), (0.62, 1.0), (0.24, 1.0)]
-    end = count if not ramp else count - 6
+    part.sweep(frames(0, tip, 4), outline(core, [None, DARK_PLATES, WORKS_SMALL, DARK, WORKS_SMALL, DARK, WORKS_SMALL, DARK_PLATES], 0.03))
+    plate = [(1.0, -0.72), (1.0, 0.60), (0.90, 0.78), (0.62, 1.0), (0.22, 1.0)]
+    looks = [ARMOR_SMALL, EDGE, TIER_LIP, trim("Edge", "Light", 0.6)]
     at = 0
-    number_of = 0
-    total = line[-1][3]
-    while at < end - 1:  # plates two abreast with a channel between them, shorter toward the tip
-        length = 0.30 + 0.42 * (1 - at / count)
+    while at < tip - 1:  # long plates two abreast with a channel between them
         last = at
-        while last < end and line[last][3] - line[at][3] < length:
+        while last < tip and line[last][3] - line[at][3] < 1.05 - 0.45 * at / count:
             last += 1
-        light = number_of % 4 == 2
         for flip in (1, -1):
             pts = [(x * flip, y) for x, y in plate]
             pts = pts if flip > 0 else pts[::-1]
-            looks = [ARMOR_SMALL, PLAIN_LIGHT if light else PLAIN, trim("Edge", "Light" if light else "Armor", 0.6)]
-            part.sweep(frames(at, max(last - 1, at + 1), 2, 0.010), outline(pts, looks if flip > 0 else looks[::-1], 0.035, False), PLAIN)
+            part.sweep(frames(at, max(last - 1, at + 1), 3, 0.010), outline(pts, looks if flip > 0 else looks[::-1], 0.0, False), PLAIN)
         at = last
-        number_of += 1
-    # The channel between them carries pipes, or on a ramp the road with its lamps.
+    spear = [(-1.0, -0.35), (0.0, -0.9), (1.0, -0.35), (0.92, 0.0), (0.05, 1.05), (-0.05, 1.05), (-0.92, 0.0)]
+    part.sweep(frames(tip - 1, count, 3, 0.022), outline(spear, [DARK_PLATES, DARK_PLATES, EDGE, LIGHT, EDGE, LIGHT, EDGE], 0.0), DARK)
+    with part.detail(0.6):  # the channel between them carries pipes, some with a small light on their clamps
+        for x in (-0.09, 0.0, 0.09):
+            way = [line[i][0] - line[i][1] * (x * line[i][4] / width) + line[i][2] * (line[i][5] * 0.95 + 0.008) for i in range(0, tip - 2, 4)]
+            part.pipe(way, 0.016, STEEL if x else DARK, 6, 0.0)
+        for i in range(10, int(count * 0.55), 13):
+            p, side, out, _, w, d = line[i]
+            part.beam(p + out * (d * 0.95 + 0.012) - side * (w * 0.20), p + out * (d * 0.95 + 0.012) + side * (w * 0.20), 0.05, 0.05, PLAIN, 0, False, out)
+            if i % 2 == 0:
+                part.glow(p + out * (d * 0.95 + 0.036), (0.022, 0.022, 0.012), AMBER)
+    a = math.radians(a0)
+    with part.at(polar(r0 + 0.02, a, -0.62), a):  # its foot: a collar bolted to the frame under it
+        part.stack(rectangle(0.62, 1.06, 0.12), [(-0.06, 0), (0.0, 0.10), (0.0, 0.50), (-0.05, 0.60)], [DARK_PLATES, ARMOR, PLAIN_LIGHT], WORKS_SMALL, 0.012)
+        with part.detail():
+            for s in (-1, 1):
+                part.block((0.0, s * 0.40, 0.56), (0.30, 0.10, 0.10), PLAIN_LIGHT)
+                part.glow((0.20, s * 0.40, 0.605), (0.03, 0.03, 0.02), AMBER)
+    return part
+
+
+# The two roads from the ring up to the bridge: angle, reach and height of their deck, and half its width. They fly just
+# over the edge of every step, so nothing ever hides them.
+RAMPS = [
+    [(-127, 4.86, 0.025, 0.33), (-125, 4.30, 0.09, 0.33), (-122, 3.62, 0.31, 0.32), (-119.5, 3.05, 0.66, 0.30), (-117, 2.55, 1.05, 0.28),
+     (-115, 2.05, 1.48, 0.26), (-113.5, 1.62, 2.00, 0.235), (-112, 1.24, 2.64, 0.205), (-111, 0.98, 3.26, 0.18), (-111, 0.87, 3.68, 0.165), (-111, 0.85, 3.98, 0.16)],
+    [(-59.8, 4.86, 0.025, 0.33), (-60, 4.30, 0.09, 0.33), (-61, 3.62, 0.31, 0.32), (-62.5, 3.05, 0.66, 0.30), (-64, 2.55, 1.05, 0.28),
+     (-65.5, 2.05, 1.48, 0.26), (-67, 1.62, 2.00, 0.235), (-68, 1.24, 2.64, 0.205), (-69, 0.98, 3.26, 0.18), (-69, 0.87, 3.68, 0.165), (-69, 0.85, 3.98, 0.16)],
+]
+
+
+def ramp(number, points):
+    """A road between two bright kerbs, a line of lamps down its middle, from the ring to a gatehouse under the bridge."""
+    part = Part(f"Ramp.{number}", 60 + number)
+    turned = [(*polar(r, math.radians(a), z), w) for a, r, z, w in points]
+    count = 60
+    way, run = smooth_way(turned, count)
+    line = []
+    for i in range(count + 1):
+        at = Vector(way[i][:3])
+        ahead = (Vector(way[min(i + 1, count)][:3]) - Vector(way[max(i - 1, 0)][:3])).normalized()
+        side = ahead.cross(Vector((at.x, at.y, 0)).normalized() + Vector((0, 0, 1.0))).normalized()
+        line.append((at, side, side.cross(ahead), run[i], (way[i][3], 1.0)))
+    half = [(0.80, -0.36), (0.90, -0.14), (0.90, -0.055), (1.0, -0.045), (1.0, 0.030), (0.93, 0.055), (0.78, 0.055), (0.75, 0.0)]
+    looks = [WORKS_SMALL, DARK, DARK, TIER_LIP, EDGE, KERB, KERB]
+    section = [*half, *((-x, y) for x, y in half[::-1])]
+    part.sweep(line, outline(section, [*looks, RAMP_DECK, *looks[::-1], None], 0.0))
     with part.detail(0.6):
-        if ramp:
-            part.sweep(frames(0, end, 3, 0.0), outline([(0.20, 0.97), (-0.20, 0.97)], DECK_SMALL, 0, False))
-            step = 0
-            for i in range(6, end - 4, 4):
-                p, side, out, _, w, d = line[i]
-                q = line[i + 2][0]
-                lift = out * (d * 0.97 + 0.004)
-                part.beam(p + lift, q + lift, 0.028, 0.010, WINDOW, 0, True, out)
-                if step % 2 == 0:
-                    part.lamp(p + out * (d + 0.10), 0.22, "Window", 0.05, -out)
-                step += 1
-        else:
-            for x in (-0.09, 0.0, 0.09):
-                way = [line[i][0] - line[i][1] * (x * line[i][4] / width) + line[i][2] * (line[i][5] * 0.95 + 0.008) for i in range(0, count - 14, 4)]
-                part.pipe(way, 0.016, STEEL if x else DARK, 6, 0.0)
-            for i in range(10, count - 24, 13):  # clamps over the pipes, some with a small light
-                p, side, out, _, w, d = line[i]
-                ahead = line[i + 1][0] - p
-                part.beam(p + out * (d * 0.95 + 0.012) - side * (w * 0.27), p + out * (d * 0.95 + 0.012) + side * (w * 0.27), 0.05, 0.05, PLAIN, 0, False, out)
-                if i % 2 == 0:
-                    part.glow(p + out * (d * 0.95 + 0.036), (0.022, 0.022, 0.012), AMBER)
-    if not ramp:  # its foot: a collar bolted to the frame under it
-        a = math.radians(a0)
-        with part.at(polar(r0 + 0.02, a, -0.62), a):
-            part.stack(rectangle(0.62, 1.06, 0.12), [(-0.06, 0), (0.0, 0.10), (0.0, 0.50), (-0.05, 0.60)], [DARK_PLATES, ARMOR, PLAIN_LIGHT], WORKS_SMALL, 0.012)
-            with part.detail():
-                for s in (-1, 1):
-                    part.block((0.0, s * 0.40, 0.56), (0.30, 0.10, 0.10), PLAIN_LIGHT)
-                    part.glow((0.20, s * 0.40, 0.60), (0.03, 0.03, 0.02), AMBER)
+        for i in range(3, count - 2, 3):  # brackets that carry the deck
+            p, side, out, _, (w, _) = line[i]
+            for s in (-1, 1):
+                foot = p + side * (s * w * 0.90)
+                part.beam(foot - out * 0.30, foot - out * 0.06, 0.05, 0.05, TIER_BLOCK, 0, False, side)
+        at = 0.5
+        step = 0
+        while at < run[-1] - 0.35:  # the lamps
+            a, b = (Vector([np.interp(at + shift, run, way[:, k]) for k in range(3)]) for shift in (0.0, 0.15))
+            i = int(np.searchsorted(run, at))
+            out = line[i][2]
+            part.beam(a + out * 0.006, b + out * 0.006, 0.030, 0.010, ACCENT, 0, True, out)
+            if step % 2 == 0:
+                part.lamp(a + out * 0.12, 0.20, "Accent", 0.05, -out)
+            at += 0.29
+            step += 1
+    a, r, z, w = points[-1]
+    a = math.radians(a)
+    with part.at(polar(r - 0.12, a, z - 0.16), a + math.pi / 2):  # the gatehouse it runs into
+        part.stack(rectangle(2 * w + 0.10, 0.30, 0.04), [(0, 0), (0, 0.38)], [TIER_LIP], TIER_DECK, 0.007)
+        part.glow((0, -0.152, 0.215), (2 * w - 0.12, 0.006, 0.018), WINDOW)
     return part

@@ -74,24 +74,50 @@ namespace Squadra.Tests
         [Test]
         public void An_unlocked_mission_is_new_until_it_has_been_seen()
         {
-            PlaceReport unlocked = PlaceReport.ForMissions("Crossfire", true);
-            PlaceReport seen = PlaceReport.ForMissions("Crossfire", false);
+            PlaceReport unlocked = PlaceReport.ForMissions(new CampaignStanding(1, 5, "Crossfire", unlocked: true));
+            PlaceReport seen = PlaceReport.ForMissions(new CampaignStanding(1, 5, "Crossfire"));
 
             Assert.AreEqual(PlaceState.New, PlaceRules.StateOf(true, unlocked));
             Assert.IsTrue(PlaceRules.CanEnter(PlaceState.New));
-            Assert.AreEqual("New mission", PlaceRules.LineFor(PlaceState.New, unlocked));
+            Assert.AreEqual("New mission: Crossfire", PlaceRules.LineFor(PlaceState.New, unlocked));
             Assert.AreEqual(PlaceState.Open, PlaceRules.StateOf(true, seen));
             Assert.AreEqual("Next: Crossfire", PlaceRules.LineFor(PlaceState.Open, seen));
         }
 
+        [Test]
+        public void An_unlocked_mission_without_a_name_is_still_new()
+        {
+            PlaceReport report = PlaceReport.ForMissions(new CampaignStanding(1, 5, null, unlocked: true));
+
+            Assert.AreEqual("New mission", PlaceRules.LineFor(PlaceRules.StateOf(true, report), report));
+        }
+
+        [Test]
+        public void With_every_mission_there_is_won_more_are_announced()
+        {
+            AssertOpenAndSaying("More missions coming soon", new CampaignStanding(1, 5, null, moreToCome: true));
+        }
+
+        [Test]
+        public void With_the_whole_campaign_won_the_place_says_so()
+        {
+            AssertOpenAndSaying("Campaign complete", new CampaignStanding(5, 5, null));
+        }
+
         [TestCase(null)]
         [TestCase("")]
-        public void With_no_mission_left_nothing_is_said(string next)
+        public void With_no_mission_to_play_and_none_to_come_nothing_is_said(string next)
         {
-            PlaceReport report = PlaceReport.ForMissions(next, false);
+            AssertOpenAndSaying(string.Empty, new CampaignStanding(1, 2, next));
+            AssertOpenAndSaying(string.Empty, default);
+        }
+
+        static void AssertOpenAndSaying(string line, CampaignStanding campaign)
+        {
+            PlaceReport report = PlaceReport.ForMissions(campaign);
 
             Assert.AreEqual(PlaceState.Open, PlaceRules.StateOf(true, report));
-            Assert.AreEqual(string.Empty, PlaceRules.LineFor(PlaceState.Open, report));
+            Assert.AreEqual(line, PlaceRules.LineFor(PlaceState.Open, report));
         }
     }
 }

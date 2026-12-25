@@ -8,8 +8,12 @@
 > - **The arrow keys follow a rule of the base's own,** since UI Toolkit's choice left most places out of reach.
 > - **The switch over (step 6) came early:** Single Player opens the base, and missions and Dodge Practice lead back to it.
 > - **The galaxy above Command shows the campaign:** its missions are worlds along one arm, won, next or still to come.
+> - **Command never falls silent:** after an unlock its line names the new mission, and with none left to play it says "More missions coming soon" or "Campaign complete". A line under the base's name greets the commander with how the campaign stands.
+> - **What can be entered stands out:** its title is larger and has an edge in its color. On a building site's card the locked button says "Coming soon" in place of "Enter".
 > - **The lights come on from the citadel outward** when the player arrives from the main menu.
-> - **Squadrons don't pass yet.** They wait for the battlefield Dart, as step 5 says; until then shuttles are what flies near the base.
+> - **Squadrons fly here with the battlefield Dart:** a patrol of five passes in formation, a pair keeps watch from the outer platform, three stand in the Hangar, and the commander's own Dart, number 07, turns on the turntable before it. They coast, steer with nozzles and banking, and move as one.
+> - **What is built stays built:** the plates the drones weld on stay on their buildings as long as the game runs, also through a mission.
+> - **A row of lamps over Command's door** counts the campaign's missions, like the worlds in the galaxy above it.
 
 ## Problem Statement
 

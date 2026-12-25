@@ -6,21 +6,31 @@ namespace Squadra
 {
     /// <summary>
     /// The card at the edge of the screen about the highlighted place: its name, what it is for, one sentence about it,
-    /// its state, and the Enter button, locked while the place can't be entered.
+    /// its state, and the Enter button, locked while the place can't be entered. Its words ease in as it turns to another
+    /// place; its button changes at once, since the pointer may be on it.
     /// </summary>
     sealed class PlaceCard
     {
         const string HiddenClass = "hidden";
+        const string TurningClass = "place-card--turning";
+        const string NewClass = "place-card--new";
 
+        // The words have to be laid out faint once before they can ease in.
+        const long TurnMilliseconds = 16;
+
+        readonly VisualElement card;
         readonly VisualElement stripe;
         readonly Label name;
         readonly Label purpose;
         readonly Label sentence;
         readonly Label line;
         readonly Button enter;
+        readonly IVisualElementScheduledItem easeIn;
+        HomePlace shown;
 
         public PlaceCard(VisualElement card, Action onEnter)
         {
+            this.card = card;
             stripe = card.Q("placeStripe");
             name = card.Q<Label>("placeName");
             purpose = card.Q<Label>("placePurpose");
@@ -30,17 +40,30 @@ namespace Squadra
             // The keyboard enters a place from its title, so the arrow keys pass the button over.
             enter.tabIndex = -1;
             enter.clicked += onEnter;
+            easeIn = card.schedule.Execute(() => card.RemoveFromClassList(TurningClass));
+            easeIn.Pause();
         }
 
-        public void Show(HomePlace place, PlaceState state, string text)
+        public void Show(HomePlace place, PlaceState state, PlaceReport report)
         {
+            // A wait counting down changes the line every second, which is no turn to another place.
+            if (shown != null && shown != place)
+            {
+                card.AddToClassList(TurningClass);
+                easeIn.ExecuteLater(TurnMilliseconds);
+            }
+
+            shown = place;
             stripe.style.backgroundColor = place.Color;
             name.text = place.Name;
-            purpose.text = place.Purpose;
+            purpose.text = PlaceCardWording.Purpose(place.Purpose, state);
             purpose.style.color = place.Color;
             sentence.text = place.Sentence;
+            string text = PlaceCardWording.Line(state, report);
             line.text = text;
             line.EnableInClassList(HiddenClass, string.IsNullOrEmpty(text));
+            card.EnableInClassList(NewClass, state == PlaceState.New);
+            enter.text = PlaceCardWording.Button(state);
             enter.SetEnabled(PlaceRules.CanEnter(state));
         }
     }
