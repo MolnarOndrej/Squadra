@@ -5,16 +5,20 @@ import math
 import numpy as np
 from mathutils import Vector
 
+from heart import heart, keel
+from heraldry import monument, plates
 from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, DARK, DARK_PLATES, DECK, DECK_SMALL, EDGE, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, SQUADRON, STEEL,
                  WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Look, Part, crest_lamps, mark, outline, polygon, rectangle, trim)
 from layout import COMMAND, DOCKS, openings
-from wheel import ROAD_HALF, lamp_post, mast, polar
+from traffic import figure
+from wheel import ROAD_HALF, lamp_post, polar
 
 FOOT = DOCKS["Command"][2]
 SIDES = 12
 # The steps: half their width and depth, how much of their corners is cut off, and how high their deck lies.
 STEPS = [(3.20, 2.95, 1.45, 0.34), (2.90, 2.48, 0.95, 0.76), (2.50, 2.02, 0.75, 1.22), (2.05, 1.60, 0.60, 1.70), (1.55, 1.20, 0.45, 2.10)]
 LIP = 0.16
+FLOOR = 4.325  # of the bridge's room
 RECESS_LAMP = 0.22
 FRONT = -math.pi / 2
 # What the steps are made of. Their shades differ little, and lie light over dark, so that a step reads as one band.
@@ -23,12 +27,15 @@ TIER_DECK = Look("Light", "Deck", 0.6, 0.5, 0.03)
 TIER_BLOCK = Look("Armor", "Plain", 1.0, 0.7, 0.04)
 TIER_FOOT = Look("Dark", "Plain", 1.0, 0.4, 0.03)
 TIER_WALLS = [Look("Dark", name, 1.0, 0.45, 0.03) for name in ("Cells", "Hatches", "Cells", "Vents", "Cells")]
-CRESTED = 4  # the step whose middle bears the squadron's crest instead of a bastion
+CRESTED = 4  # the step whose middle bears the squadron's crest
 RAMP_DECK = Look("Deck", "Deck", 0.6, 0.35, 0.02)
 KERB = Look("Light", "Plain", 1.0, 0.9, 0.02)
+ROOM_FLOOR = Look("Deck", "Room", 1.0, 0.0, 0.04)
+ROOM_WALL = Look("Light", "Room", 1.0, 0.0, 0.03)
+ROOM_BAND = Look("Squadron", "Room", 1.0, 0.0, 0.03)
 # For every step, by its side (0 is the front, 7 and 1 the cut corners beside it, 6 and 2 the flanks): where along it a band
 # of windows sits, and its districts: where, how wide, how many huts, the height of the tallest.
-TIER_WINDOWS = [((7, 0.30), (1, 0.62)), ((0, 0.62),), ((7, 0.5), (1, 0.45)), ((0, 0.36),), ((1, 0.5),)]
+TIER_WINDOWS = [((7, 0.65), (1, 0.37)), ((0, 0.62),), ((7, 0.5), (1, 0.45)), ((0, 0.36),), ((1, 0.5),)]
 DISTRICTS = [((7, 0.62, 0.9, 5, 0.30), (1, 0.28, 0.8, 4, 0.26)), ((0, 0.93, 0.5, 3, 0.20),), ((7, 0.45, 0.6, 3, 0.26), (0, 0.66, 0.24, 2, 0.13), (1, 0.6, 0.6, 3, 0.24)),
              ((0, 0.05, 0.4, 2, 0.20), (0, 0.95, 0.4, 2, 0.24)), ()]
 # Clusters of masts on the steps' flanks: x, y and height of the deck they stand on, and the masts' heights.
@@ -39,6 +46,7 @@ SPIRES = [(-1.80, -0.42, 1.70, (0.50, 1.05, 1.50, 0.75)), (-2.27, -0.80, 1.22, (
 def build_command():
     body = Part("Citadel", 7)
     foundation(body)
+    keel(body)
     low = 0.0
     for i, step in enumerate(STEPS):
         terrace(body, i, step, low)
@@ -48,10 +56,12 @@ def build_command():
     tower(body)
     bridge(body)
     entrance(body)
+    monument(body)
+    plates(body, -STEPS[0][1] - 0.001, 0.68, 0.215, 5)
     crest(body)
     marks = [pad(body, k, x, -1.75) for k, x in enumerate((-2.35, 2.35))] + campaign_marks()
     dish = radar()
-    return [body, *horns(), dish, *marks]
+    return [body, *horns(), dish, *heart(), *marks, mark("Table", (0, 0, FLOOR + 0.089))]
 
 
 def foundation(part):
@@ -73,18 +83,15 @@ def foundation(part):
     with part.detail(0.5):
         part.stack((r - 0.55, 48), [(-0.15, -1.0), (-0.02, -0.70)], [WORKS])
         part.stack((r * 0.62, 32), [(-0.12, -1.40), (0, -0.95)], [WORKS])
-        part.stack((r * 0.40, 24), [(-0.10, -1.85), (0, -1.35)], [DARK_PLATES])
-        part.stack((r * 0.22, 16), [(-0.08, -2.35), (0, -1.80)], [WORKS])
         for _ in range(34):
             a, d, drop = part.rng.uniform(math.pi, full), part.rng.uniform(1.4, 2.8), part.rng.uniform(0.12, 0.4)
             with part.at(polar(d, a, -0.95 - drop - part.hair()), a):
                 part.block((0, 0, 0), (part.rng.uniform(0.15, 0.4), part.rng.uniform(0.15, 0.4), drop + 0.03), part.rng.choice((WORKS_SMALL, DARK_PLATES)), taper=-0.03)
-        mast(part, (0, 0, -2.3), 1.6, part.rng)
         for g in gaps:  # a gate where every road arrives
             for s in (-1, 1):
                 with part.at(polar(r - 0.07, g + s * (ROAD_HALF + 0.06) / r, 0), g):
-                    part.block((0, 0, 0), (0.16, 0.06, 0.24), PLAIN_LIGHT, taper=0.01)
-                    part.glow((0, 0, 0.24), (0.06, 0.025, 0.014), LAMP)
+                    part.block((0, 0, 0), (0.16, 0.06, 0.24 - part.hair()), PLAIN_LIGHT, taper=0.01)
+                    part.glow((0, 0, 0.226), (0.06, 0.025, 0.028), LAMP)
             part.lamp(polar(r + 0.05, g, 0.5), 1.0, "Lamp", 0.08)
             with part.at(polar(r - 0.24, g, 0.002), g):
                 part.cap([(-0.022, -0.27, 0), (0.022, -0.27, 0), (0.022, 0.27, 0), (-0.022, 0.27, 0)], (0, 0, 1), YELLOW_HAZARD, (0, 1, 0))
@@ -106,29 +113,27 @@ def on_side(corners, side, share, inset=0.0):
 
 def terrace(part, index, step, low):
     """One step: a deck with a deep light lip that overhangs a dark recess, so that each step reads as one bright band over
-    one dark band from afar, and a broad bastion in the middle of its front, over the door."""
+    one dark band from afar. The lowest has a broad bastion behind the door, on which the relief stands (heraldry.py)."""
     ground, top = corners_of(step), step[3]
     lip, tall = top - LIP, top - low
     part.stack(ground, [(-0.02, low), (-0.02, low + 0.05), (-0.10, low + 0.07), (-0.10, lip - 0.03), (0.0, lip), (0.0, top - 0.026), (-0.026, top)],
                [TIER_FOOT, TIER_FOOT, TIER_WALLS[index], TIER_FOOT, TIER_LIP, EDGE], TIER_DECK, 0.006, 0.05)
     rng = part.rng
     x, y, yaw, _ = on_side(ground, 0, 0.5, 0.03)
-    if index != CRESTED:
+    if index == 0:
         with part.at((x, y, low), yaw):
-            part.stack(rectangle((0.66, 0.60, 0.54, 0.48)[index], 0.34, 0.09),
+            part.stack(rectangle(0.66, 0.34, 0.09),
                        [(0.02, 0), (0.0, 0.03), (0.0, tall * 0.40), (-0.022, tall * 0.46), (-0.022, tall * 0.56), (0.0, tall * 0.62), (0.0, tall + 0.026),
                         (-0.022, tall + 0.05)],
                        [TIER_FOOT, TIER_BLOCK, TIER_FOOT, TIER_FOOT, TIER_FOOT, TIER_LIP, EDGE], TIER_DECK, 0.007, 0.012)
-            for s in (-0.14, 0.14):  # its face stands before the lip, so it has lamps of its own
-                part.lamp((s, -0.27, tall * 0.92), 0.16, "Lamp", 0.03, (0, 0.6, -1))
     for side in (7, 0, 1, 2, 6):  # what can be seen: the front, its cut corners and the flanks
         length = on_side(ground, side, 0.5)[3]
         count = max(2, round(length / 0.36))
         for k in range(count):  # posts in the recess, which carry the lip, every third a pier that clasps it
             share = (k + 0.5) / count
-            if side == 0 and abs(share - 0.5) * length < 0.38:
+            if side == 0 and abs(share - 0.5) * length < 0.44:
                 continue
-            pier = k % 3 == 1
+            pier = k % 3 == 1 and (index or side)  # plates hang along the front of the lowest
             x, y, yaw, _ = on_side(ground, side, share, 0.0 if pier else 0.075)
             with part.at((x, y, low), yaw):
                 if pier:
@@ -145,21 +150,41 @@ def terrace(part, index, step, low):
         length = on_side(ground, side, 0.5)[3]
         count = max(2, round(length / 0.36))
         for k in range(1, count, stride):
-            if side or index == CRESTED or abs(k / count - 0.5) * length > 0.36:
+            if side or index == CRESTED or abs(k / count - 0.5) * length > 0.44:
                 x, y, yaw, _ = on_side(ground, side, k / count, 0.045)
                 part.lamp((x, y, lip - 0.035), RECESS_LAMP, "Lamp", 0.03, (-0.35 * math.sin(yaw), 0.35 * math.cos(yaw), -1))
     with part.detail(0.5):
-        for side, share in TIER_WINDOWS[index]:  # a few bands of windows in the lips, long and gathered
+        for side, share in TIER_WINDOWS[index]:  # a few rooms in the lips, long and gathered
             x, y, yaw, _ = on_side(ground, side, share)
-            with part.on_wall((x, y, top - LIP * 0.55), (math.sin(yaw), -math.cos(yaw), 0)):
-                part.block((0, -0.027, -0.004), (0.40, 0.054, 0.010), DARK)
-                for j in range(5):
-                    part.glow((-0.15 + j * 0.075, 0, 0.004), (0.058, 0.026, 0.005), WINDOW)
-                part.lamp((0, 0, 0.10), 0.25 if side == 0 else 0.12, "Window", 0.05, (0, -0.6, -1))
+            with part.at((x, y, top - LIP), yaw):
+                loggia(part, rng, side == 0)
         for side, share, width, huts, tallest in DISTRICTS[index]:
             x, y, yaw, _ = on_side(ground, side, share, 0.23)
             with part.at((x, y, top), yaw):
                 district(part, width, huts, tallest, rng)
+
+
+def loggia(part, rng, front):
+    """A room that stands out of a step's lip, behind glass: two desks with their screens and whoever sits there. -Y is out."""
+    wide, deep, tall = 0.46, 0.135, 0.128
+    part.block((0, -deep / 2 + 0.010, -0.014), (wide + 0.03, deep + 0.02, 0.018), PLAIN_LIGHT, 0, ROOM_FLOOR)
+    part.block((0, -deep / 2 + 0.016, tall - 0.012), (wide + 0.03, deep + 0.008, 0.016), TIER_LIP, 0, TIER_DECK)
+    with part.detail(1.6):
+        for x in (-wide / 2, wide / 2):
+            part.crate_at((x, -deep / 2 + 0.010, 0.004), (0.014, deep, tall - 0.016), PLAIN_LIGHT)
+        part.crate_at((0, -0.0035, 0.004), (wide - 0.014, 0.006, tall - 0.016), ROOM_WALL)
+        for k in range(5):  # the bars of the glass, and a rail
+            part.crate_at(((k - 2) * wide / 4.6, -deep + 0.014, 0.004), (0.007, 0.007, tall - 0.016), STEEL)
+        part.crate_at((0, -deep + 0.014, 0.036), (wide - 0.014, 0.005, 0.005), STEEL)
+        part.crate_at((0, -0.0070, 0.072), (wide - 0.016, 0.002, 0.012), ROOM_BAND)
+        split = rng.uniform(-0.06, 0.06)
+        part.crate_at((split, -0.050, 0.004), (0.008, 0.090, tall - 0.016), ROOM_WALL)
+        for s in (-1, 1):
+            x = (split + s * wide / 2) / 2
+            part.crate_at((x, -0.030, 0.004), (0.120, 0.034, 0.026), DARK)
+            part.glow((x, -0.012, 0.034), (0.110, 0.006, 0.040), WINDOW)
+            figure(part, (x + rng.uniform(-0.04, 0.04), -0.066, 0.004), rng.uniform(2.6, 3.7), rng.choice((ROOM_WALL, ROOM_BAND)))
+            part.lamp((x, -0.070, tall - 0.026), 0.060 if front else 0.045, "Lamp", 0.03, (0, 0.1, -1))
 
 
 def district(part, width, huts, tallest, rng):
@@ -198,12 +223,35 @@ def spires(part, x, y, z, heights):
         part.stack(rectangle(0.26, w, 0.05), [(0.0, 0), (0.0, 0.10), (-0.02, 0.13)], [TIER_BLOCK, EDGE], WORKS_SMALL, 0.007)
         for k, h in enumerate(heights):
             y, x = (k - (len(heights) - 1) / 2) * 0.125, 0.04 * (-1) ** k
+            if h == max(heights):  # the tallest is a lattice mast, with what it is there to carry
+                lattice(part, x, y, 0.12, h)
+                continue
             part.block((x, y, 0.12), (0.10, 0.10, h * 0.22), TIER_BLOCK, taper=0.010)
             part.beam((x, y, 0.12 + h * 0.20), (x, y, 0.12 + h * 0.62), 0.050, 0.050, PLAIN, 0.006)
             part.beam((x, y, 0.12 + h * 0.60), (x, y, 0.12 + h), 0.024, 0.024, STEEL, 0)
             with part.detail(0.4):
                 part.block((x, y, 0.12 + h * 0.58), (0.068, 0.068, 0.035), DARK)
                 part.glow((x, y, 0.12 + h), (0.020, 0.020, 0.020), AMBER)
+
+
+def lattice(part, x, y, z, h):
+    """A lattice mast in three steps, with yards, two dishes and a ladder of small lights."""
+    part.block((x, y, z), (0.13, 0.13, 0.10), TIER_BLOCK, taper=0.012)
+    part.truss((x, y, z + 0.08), (x, y, z + h * 0.58), 0.076, PLAIN, 0.17, 0.09)
+    part.block((x, y, z + h * 0.57), (0.105, 0.105, 0.022), PLAIN_LIGHT)
+    part.truss((x, y, z + h * 0.58), (x, y, z + h * 0.88), 0.044, STEEL, 0.20, 0.12)
+    part.beam((x, y, z + h * 0.87), (x, y, z + h * 1.10), 0.014, 0.014, STEEL, 0)
+    with part.detail(0.4):
+        for at, wide in ((0.40, 0.30), (0.70, 0.22), (0.80, 0.15)):  # yards, one over the other
+            part.beam((x - wide / 2, y, z + h * at), (x + wide / 2, y, z + h * at), 0.014, 0.018, PLAIN, 0)
+            for s in (-1, 1):
+                part.beam((x + s * wide / 2, y, z + h * at - 0.03), (x + s * wide / 2, y, z + h * at + 0.05), 0.007, 0.007, STEEL, 0)
+        for side, at in ((-1, 0.30), (1, 0.50)):  # dishes that look down to the front
+            with part.at((x + side * 0.055, y - 0.062, z + h * at)):
+                part.beam((0, 0.030, 0), (0, -0.006, 0), 0.016, 0.016, DARK, 0)
+                part.beam((0, -0.004, 0), (0, -0.016, 0.002), 0.070, 0.070, PLAIN_LIGHT, 0.020)
+        for at in (0.58, 1.10):
+            part.glow((x, y, z + h * at + (0.024 if at < 1 else 0)), (0.018, 0.018, 0.018), AMBER)
 
 
 def smooth_way(points, count):
@@ -273,7 +321,7 @@ def rib(part, angle, shape, foot, head, face):
 def bridge(part):
     """The bridge: a room behind slanted glass under a heavy roof, with the hologram's projector in its middle."""
     r, sides = 0.95, 48
-    floor, head = 4.325, 4.495
+    floor, head = FLOOR, 4.495
     part.stack((r, sides), [(-0.36, 4.06), (-0.20, 4.14), (-0.03, 4.205), (0.03, 4.22), (0.03, 4.262), (0.006, 4.285)],
                [DARK_PLATES, ARMOR_SMALL, PLAIN, trim("Edge", "Light", 0.7), EDGE], None, 0.006)
     part.stack((r, sides), [(0.07, head), (0.13, head + 0.01), (0.14, 4.535), (0.10, 4.565), (-0.12, 4.592), (-0.30, 4.60)],
@@ -318,7 +366,8 @@ def bridge(part):
 
 
 def room(part, r, floor, head, back):
-    """Inside the bridge: desks along the glass, and the crew at work round a table with a small galaxy over it."""
+    """Inside the bridge: desks along the glass, and the crew at work round a table, over which the game hangs a small galaxy
+    (the mark "Table")."""
     full = 2 * math.pi
     part.cap([polar(r + 0.017, full * k / 48, floor) for k in range(48)], (0, 0, 1), PLAIN_LIGHT)
     part.cap([polar(r + 0.07, full * k / 48, head) for k in range(48)], (0, 0, -1), DARK)
@@ -337,28 +386,12 @@ def room(part, r, floor, head, back):
                 figure(part, polar(r - 0.145, a, floor), a - math.pi / 2)
         part.drum((0, 0, floor), 0.20, 0.034, DARK_PLATES, 20, chamfer=0)
         part.revolve([(0.182, floor + 0.0345), (0.160, floor + 0.0345)], ACCENT, 0, full, 24, 0, closed=False)
-        part.beam((0, 0, floor + 0.030), (0, 0, floor + 0.086), 0.004, 0.004, ACCENT, 0, False)
-        part.glow((0, 0, floor + 0.082), (0.034, 0.034, 0.014), WINDOW)
-        for turn in (0, math.pi):  # the galaxy in small, over the table: two arms round a bright middle
-            arm = [Vector(polar(0.012 + 0.019 * k, turn + 0.46 * k, floor + 0.089)) for k in range(9)]
-            for k, (a, b) in enumerate(zip(arm, arm[1:])):
-                part.beam(a, b, 0.018 - 0.0015 * k, 0.005, ACCENT, 0, True)
         for k in range(9):
             a = full * k / 9 + 0.2
             figure(part, polar(0.24 + 0.02 * (k % 2), a, floor), a + math.pi / 2)
     for k in range(8):
         part.lamp(polar(0.52, full * k / 8 + 0.2, head - 0.015), 1.1, "Lamp", 0.10)
     part.lamp((0, 0, floor + 0.12), 0.05, "Accent", 0.05)
-
-
-def figure(part, foot, yaw):
-    """Somebody of the crew, seen from afar: legs, body and head."""
-    with part.at(foot, yaw):
-        part.crate(0.017, 0.011, 0.030, PLAIN, PLAIN)
-        with part.at((0, 0, 0.030)):
-            part.crate(0.024, 0.013, 0.026, PLAIN_LIGHT, PLAIN_LIGHT)
-        with part.at((0, 0, 0.056)):
-            part.crate(0.012, 0.012, 0.014, PLAIN_LIGHT, PLAIN_LIGHT)
 
 
 def entrance(part):

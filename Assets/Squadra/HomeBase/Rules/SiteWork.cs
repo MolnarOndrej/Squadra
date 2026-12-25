@@ -34,13 +34,15 @@ namespace Squadra.HomeBase
 
         /// <summary>Gives a drone the next point without a plate.</summary>
         /// <param name="from">The first point to look at; after the last one it goes on from the start.</param>
-        /// <returns>False when every point has its plate or a drone that brings it.</returns>
-        public bool TryTakeBare(int from, out int point)
+        /// <param name="crew">The site's crew, if the drone, its <paramref name="number"/>, has to keep out of the others' way.</param>
+        /// <returns>False when every point has its plate, a drone that brings it, or no room beside the others.</returns>
+        public bool TryTakeBare(int from, out int point, SiteCrew crew = null, int number = 0)
         {
             for (int i = 0; i < placed.Length; i++)
             {
                 point = (from + i) % placed.Length;
                 if (placed[point] || taken[point]) continue;
+                if (crew != null && !crew.HasRoom(number, point, 0)) continue;
 
                 taken[point] = true;
                 return true;
@@ -51,13 +53,16 @@ namespace Squadra.HomeBase
         }
 
         /// <summary>Gives a drone the next plate after <paramref name="after"/> whose seams it can weld.</summary>
-        /// <returns>False while there is none, or a drone at each.</returns>
-        public bool TryTakePlaced(int after, out int point)
+        /// <param name="crew">The site's crew, if the drone, its <paramref name="number"/>, has to keep out of the others' way.</param>
+        /// <param name="seam">Which edge it welds.</param>
+        /// <returns>False while there is none, a drone at each, or no room beside the others.</returns>
+        public bool TryTakePlaced(int after, out int point, SiteCrew crew = null, int number = 0, int seam = 0)
         {
             for (int i = 1; i <= placed.Length; i++)
             {
                 point = (Math.Max(after, -1) + i) % placed.Length;
                 if (!placed[point] || taken[point] || point == after) continue;
+                if (crew != null && !crew.HasRoom(number, point, seam)) continue;
 
                 taken[point] = true;
                 return true;

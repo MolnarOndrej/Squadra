@@ -239,6 +239,164 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6258090414701486295, guid: 211df658be2299a49b5e89c50184e5d4, type: 3}
   m_PrefabInstance: {fileID: 176762157}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &184225087
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 184225089}
+  - component: {fileID: 184225088}
+  m_Layer: 0
+  m_Name: Window Drone
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &184225088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184225087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e4274241d85c874b85eb8cb4da01ac5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.WindowDrone
+  citadel: {fileID: 176762159}
+  model: {fileID: 919132149155446097, guid: f38ccd856bd4862419d29f7511d25ecc, type: 3}
+  size: 0.3
+  panesRound: 24
+  firstPane: 12
+  panes: 12
+  foot: {x: 1.075, y: 4.35}
+  head: {x: 1.095, y: 4.435}
+  wipeSeconds: 9
+  moveSeconds: 2.2
+  startsAt: 4
+  lightColor: {r: 1, g: 0.9, b: 0.74, a: 1}
+  lightStrength: 0.25
+  lightRange: 0.45
+--- !u!4 &184225089
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 184225087}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &213015342
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 213015344}
+  - component: {fileID: 213015343}
+  m_Layer: 0
+  m_Name: Heart
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &213015343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213015342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ab71c495c39c784794daadc37651d8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.BaseHeart
+  wheel: {fileID: 176762158}
+  citadel: {fileID: 176762159}
+  roadLight: {fileID: 2100000, guid: 5af7edc18bf8bcd4da94defde025522b, type: 2}
+  every: 13
+  pause: 4
+  downSeconds: 2.8
+  roadSpeed: 2.7
+  roadReach: 19
+  halfWidth: 0.25
+--- !u!4 &213015344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 213015342}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &402907546
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 402907548}
+  - component: {fileID: 402907547}
+  m_Layer: 0
+  m_Name: Star Dust
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &402907547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 402907546}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f958fb5b93840645bed1e90e82ccb07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.StarDust
+  material: {fileID: 2100000, guid: 3566574f5e3aea64a910d01dd414e823, type: 2}
+  flakes: 640
+  box: {x: 40, y: 18, z: 44}
+--- !u!4 &402907548
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 402907546}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 5, z: -2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &419785684
 GameObject:
   m_ObjectHideFlags: 0
@@ -370,6 +528,7 @@ MonoBehaviour:
     planOwnColor: 0.8
     planGlow: 0.8
     planGlowHighlighted: 1.6
+    planLuminance: 0.45
     plan: {fileID: 2100000, guid: 32f86aadc59983d48988cfb195c254d8, type: 2}
     planEdge: {fileID: 2100000, guid: 9f701f3f3c9283f4cbb6da7bd70f576f, type: 2}
     builder: {fileID: 6002857565165097155, guid: 66f3b43167bd5444b9e6978137ecfc32, type: 3}
@@ -432,7 +591,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.8, b: 0.63, a: 1}
+  m_Color: {r: 1, g: 0.84, b: 0.71, a: 1}
   m_Intensity: 10
   m_Range: 10
   m_SpotAngle: 30
@@ -710,6 +869,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1283434057}
   - component: {fileID: 1283434056}
+  - component: {fileID: 1283434058}
   m_Layer: 0
   m_Name: Squadrons
   m_TagString: Untagged
@@ -733,6 +893,7 @@ MonoBehaviour:
   dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
   farMesh: {fileID: 4300000, guid: 219709f76a3a2f94b905f20262ba5b77, type: 2}
   farMaterial: {fileID: 2100000, guid: de581368e46582f43a21e362a06610a7, type: 2}
+  lights: {fileID: 2100000, guid: e63ddcd91ecdc514eaba26059c0936e2, type: 2}
   routes:
   - from: {x: -2.4, y: -1.5, z: 27.3}
     corner: {x: -18.7, y: -0.2, z: 26.8}
@@ -755,6 +916,11 @@ MonoBehaviour:
   watchDock: Dock.Free.2
   setsOffAfter: 27
   landsAfter: 10.8
+  landsAfterSalute: 23
+  salute: {fileID: 1283434058}
+  crewMember: {fileID: 919132149155446097, guid: a0ecd537eb0178b478cb8d6a89ad11d1, type: 3}
+  cart: {fileID: 919132149155446097, guid: 28590f13cd59c1e47b649bcea7fb3b8e, type: 3}
+  crewMaterial: {fileID: 2100000, guid: 6d42e5a6c32c3d2449c273376c2da46c, type: 2}
   standsAt: 0.13
   jets: {x: 0.34, y: 2.2, z: 5}
 --- !u!4 &1283434057
@@ -772,6 +938,34 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1283434058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1283434055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43b0a88bdac7448478540dbbf5e17be8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.BaseSalute
+  dartModel: {fileID: 2158603144426110544, guid: 25c71b4ff89b40840891a8552c06bfa6, type: 3}
+  hull: {fileID: 2100000, guid: de581368e46582f43a21e362a06610a7, type: 2}
+  lights: {fileID: 2100000, guid: e63ddcd91ecdc514eaba26059c0936e2, type: 2}
+  waits: 1
+  route:
+    from: {x: 1.85, y: 6.03, z: -22.2}
+    corner: {x: -5, y: 5.2, z: -1}
+    to: {x: -46, y: 3.8, z: 30}
+    bend: 18
+  darts: 5
+  speed: 3.1
+  step: {x: 0.68, y: 0.04, z: 0.95}
+  bank: 52
+  lean: {x: 2.4, y: 0.6}
+  cascade: 0.05
+  burn: {x: 6.7, y: 2.4, z: 5}
 --- !u!1 &1469498465
 GameObject:
   m_ObjectHideFlags: 0
@@ -1006,14 +1200,15 @@ MonoBehaviour:
   padOf: {fileID: 0}
   padMark: Pad.0
   comesFrom: {x: -34, y: 6, z: 9}
-  leavesTo: {x: -30, y: 12, z: 34}
-  hoverHeight: 1
+  leavesTo: {x: -42, y: 12, z: 28}
+  hoverHeight: 3.2
   away: 34
   flight: 17
-  hover: 5
+  hover: 6
   stand: 24
-  startsAt: 42
+  startsAt: 49
   lean: 1.2
+  lightsAt: 8
   engineGlow: {r: 1.6, g: 3.6, b: 7, a: 1}
   jet: {fileID: 2100000, guid: f2db93ec435463f4ab4de11db2a4ac52, type: 2}
   puffsApart: 1.1
@@ -1341,15 +1536,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.BaseShuttle
   padOf: {fileID: 176762159}
   padMark: Pad.0
-  comesFrom: {x: -26, y: 9, z: 60}
-  leavesTo: {x: -48, y: 16, z: 52}
-  hoverHeight: 1
+  comesFrom: {x: -20, y: 12, z: 58}
+  leavesTo: {x: -40, y: 16, z: 56}
+  hoverHeight: 3.2
   away: 58
   flight: 17
-  hover: 5
+  hover: 6
   stand: 16
   startsAt: 5
   lean: 1.2
+  lightsAt: 8
   engineGlow: {r: 1.6, g: 3.6, b: 7, a: 1}
   jet: {fileID: 2100000, guid: f2db93ec435463f4ab4de11db2a4ac52, type: 2}
   puffsApart: 1.1
@@ -1370,3 +1566,6 @@ SceneRoots:
   - {fileID: 446089126}
   - {fileID: 1283434057}
   - {fileID: 891328496}
+  - {fileID: 402907548}
+  - {fileID: 213015344}
+  - {fileID: 184225089}

@@ -37,19 +37,26 @@
 }
 
 /*
- * One plate behind the way back, the name and the greeting, since the low star shines right behind them. Its edge and
- * padding leave the back button where every page has it.
+ * The way back, the name and the greeting. The low star shines right behind them, so the picture darkens softly toward
+ * this corner; the shade ends above the star, or it would turn it grey. The back button stands where every page has it.
  */
 .base-head {
     position: absolute;
-    left: 89px;
-    top: 53px;
-    height: 91px;
-    padding: 10px 38px 10px 10px;
-    background-color: rgba(7, 9, 24, 0.8);
-    border-width: 1px;
-    border-color: var(--panel-line);
-    border-radius: 45px;
+    left: 100px;
+    top: 64px;
+    height: 69px;
+}
+
+.base-head__shade {
+    position: absolute;
+    left: -200px;
+    right: 24px;
+    top: -164px;
+    bottom: 26px;
+    color: rgba(12, 8, 9, 0.8);
+    --shade-wide: 112;
+    --shade-tall: 112;
+    --shade-round: 40;
 }
 
 .base-heading {
@@ -89,9 +96,9 @@
 .place-stem__light {
     position: absolute;
     left: -1px;
-    top: -28px;
+    top: -15px;
     width: 2px;
-    height: 28px;
+    height: 15px;
 }
 
 .place-stem {
@@ -106,7 +113,7 @@
 }
 
 .place-title--lit > .place-stem__light {
-    height: 28px;
+    height: 15px;
 }
 
 .place-foot {
@@ -128,47 +135,92 @@
 }
 
 /*
- * A place that can be entered has the larger name, the plate of a highlight and, set from code, an edge in its color, so
- * that what the player can do now stands out from what is still to come.
+ * The button is only the area that can be pointed at, as large as the highlighted title and always the same. What shows is
+ * its body, laid out at full size and scaled down at rest from the point it stands on.
  */
+.place-title,
+.menu-root .place-title:hover,
+.menu-root .place-title:focus,
+.menu-root .place-title:active {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
 .place-title {
     position: absolute;
     left: 0;
-    bottom: 28px;
+    bottom: 15px;
     translate: -50% 0;
     margin: 0;
-    padding: 6px 20px 9px 20px;
+    padding: 0;
+}
+
+.place-title__body {
     align-items: center;
-    background-color: rgba(14, 19, 44, 0.9);
+    padding: 8px 23px 11px 19px;
+    transform-origin: 50% 100%;
+    scale: 0.9;
+    transition-property: scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.place-title--site > .place-title > .place-title__body {
+    padding: 6px 20px 8px 16px;
+    scale: 0.84;
+}
+
+.place-title--lit > .place-title > .place-title__body {
+    scale: 1;
+}
+
+/*
+ * Always there: at rest it carries a building site's words alone, and it lies round a plate as a soft shadow. Its color is
+ * set from code. Flat and wide like the planet's bands of cloud, it reads as one of them and not as a spot.
+ */
+.place-title__shade {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: 15px;
+    bottom: 13px;
+    --shade-wide: 96;
+    --shade-tall: 44;
+    --shade-round: 20;
+}
+
+/*
+ * The plate of a place that can be entered, with an edge in its color set from code, so that what the player can do now
+ * stands out from what is still to come. A building site has one only while it is highlighted.
+ */
+.place-title__plate {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(14, 19, 44, 0.8);
     border-width: 2px;
     border-radius: 20px;
-    transition-property: background-color, border-color;
-    transition-duration: 0.14s;
+    transition-property: opacity, background-color, border-color;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
 }
 
-.menu-root .place-title:hover,
-.menu-root .place-title:focus {
-    background-color: rgba(14, 19, 44, 0.9);
+.place-title--site > .place-title > .place-title__body > .place-title__plate {
+    opacity: 0;
 }
 
-.place-title__name {
-    margin: 0;
-    padding: 0;
-    font-size: 26px;
-    -unity-font-definition: var(--font-bold);
-    white-space: nowrap;
+.place-title--lit > .place-title > .place-title__body > .place-title__plate {
+    opacity: 1;
+    background-color: rgba(14, 19, 44, 0.94);
 }
 
-.place-title__line {
-    margin: 0;
-    padding: 0;
-    font-size: 18px;
-    white-space: nowrap;
-    color: var(--text);
-}
-
-.place-title__line--empty {
-    display: none;
+.place-title:active > .place-title__body > .place-title__plate,
+.place-title.disabled-press > .place-title__body > .place-title__plate,
+.place-title--lit > .place-title:active > .place-title__body > .place-title__plate,
+.place-title--lit > .place-title.disabled-press > .place-title__body > .place-title__plate {
+    background-color: var(--accent-press);
 }
 
 /* The halo every focused control of the menus has, in the place's color. */
@@ -182,54 +234,72 @@
     border-radius: 25px;
     opacity: 0;
     transition-property: opacity;
-    transition-duration: 0.14s;
+    transition-duration: 0.18s;
 }
 
-.place-title--lit > .place-title > .place-title__halo {
+.place-title--lit > .place-title > .place-title__body > .place-title__plate > .place-title__halo {
     opacity: 0.16;
 }
 
-/* A building site: smaller and calmer. Its plate stays dense, since the words need it to read over the busy
-   base, and it is dimmed by its colors, not by its opacity. */
-.place-title--site > .place-title {
-    padding: 6px 16px 7px 16px;
-    border-radius: 18px;
+.place-title__row {
+    flex-direction: row;
+    align-items: center;
 }
 
-.menu-root .place-title--site > .place-title,
-.menu-root .place-title--site > .place-title:hover,
-.menu-root .place-title--site > .place-title:focus {
-    background-color: rgba(7, 9, 24, 0.92);
+.place-title__emblem {
+    width: 28px;
+    height: 28px;
+    margin-right: 9px;
 }
 
-.place-title--site > .place-title > .place-title__name {
-    font-size: 20px;
+.place-title__name {
+    margin: 0;
+    padding: 0;
+    font-size: 25px;
+    -unity-font-definition: var(--font-bold);
+    white-space: nowrap;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 1px 8px rgba(5, 5, 11, 0.9);
 }
 
-.place-title--site > .place-title > .place-title__line {
-    color: var(--text-dim);
+/* The mark of a building site before its line, drawn like the stripes of a barrier. */
+.place-title__works {
+    display: none;
+    width: 16px;
+    height: 16px;
+    margin-right: 7px;
+    color: rgb(222, 228, 246);
 }
 
-.menu-root .place-title--lit > .place-title,
-.menu-root .place-title--lit > .place-title:hover,
-.menu-root .place-title--lit > .place-title:focus {
-    background-color: rgba(14, 19, 44, 0.94);
+.place-title--site > .place-title > .place-title__body > .place-title__row > .place-title__works {
+    display: flex;
 }
 
-.place-title--lit > .place-title > .place-title__line {
+.place-title__line {
+    margin: 0;
+    padding: 0;
+    font-size: 18.5px;
+    white-space: nowrap;
+    color: var(--text);
+    text-shadow: 0 1px 8px rgba(5, 5, 11, 0.9);
+}
+
+.place-title__line--empty {
+    display: none;
+}
+
+/* Quiet by its size and weight alone: a dimmer color would need a far darker shade behind it. */
+.place-title--site > .place-title > .place-title__body > .place-title__row > .place-title__line {
+    color: rgb(222, 228, 246);
+}
+
+.place-title--lit > .place-title > .place-title__body > .place-title__row > .place-title__line {
     color: var(--text);
 }
 
-.place-title--new > .place-title > .place-title__line {
+.place-title--new > .place-title > .place-title__body > .place-title__row > .place-title__line {
     -unity-font-definition: var(--font-bold);
     color: var(--gold);
-}
-
-.menu-root .place-title:active,
-.menu-root .place-title.disabled-press,
-.menu-root .place-title--lit > .place-title:active,
-.menu-root .place-title--lit > .place-title.disabled-press {
-    background-color: var(--accent-press);
 }
 
 /* ------------------------------------------------------------------ card */
@@ -238,61 +308,83 @@
     position: absolute;
     left: 60px;
     bottom: 48px;
-    width: 468px;
-    padding: 24px 30px 26px 36px;
-    background-color: rgba(10, 13, 32, 0.86);
+    width: 456px;
+    padding: 22px 28px 24px 28px;
+    background-color: rgba(10, 13, 32, 0.9);
     border-width: 1px;
     border-color: var(--panel-line);
     border-radius: 28px;
 }
 
-.place-card__stripe {
-    position: absolute;
-    left: 16px;
-    top: 28px;
-    bottom: 28px;
-    width: 4px;
-    border-radius: 2px;
-    transition-property: background-color;
-    transition-duration: 0.15s;
+.place-card__head {
+    flex-direction: row;
+    align-items: center;
 }
 
-/* The words ease in as the card turns to another place. The card itself keeps its place and its size. */
+.place-card__tile {
+    width: 62px;
+    height: 62px;
+    margin-right: 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    transition-property: background-color;
+    transition-duration: 0.18s;
+}
+
+.place-card__emblem {
+    width: 40px;
+    height: 40px;
+}
+
+/* The words and the emblem fade in as the card turns to another place. The card keeps its place and its size. */
 .place-card__words,
+.place-card__emblem,
+.place-card__sentence,
 .place-card__line {
-    transition-property: opacity, translate;
-    transition-duration: 0.15s;
+    transition-property: opacity;
+    transition-duration: 0.2s;
     transition-timing-function: ease-out;
 }
 
-.place-card--turning > .place-card__words,
+.place-card--turning > .place-card__head > .place-card__words,
+.place-card--turning > .place-card__head > .place-card__tile > .place-card__emblem,
+.place-card--turning > .place-card__sentence,
 .place-card--turning > .place-card__foot > .place-card__line {
-    opacity: 0.2;
-    translate: 0 5px;
+    opacity: 0.1;
     transition-duration: 0s;
 }
 
 .place-card__purpose {
     margin: 0;
     padding: 0;
-    font-size: 18px;
+    font-size: 16px;
     -unity-font-definition: var(--font-semibold);
     white-space: nowrap;
 }
 
 .place-card__name {
-    margin: 4px 0 6px 0;
+    margin: 0;
     padding: 0;
-    font-size: 36px;
+    font-size: 32px;
     -unity-font-definition: var(--font-bold);
+}
+
+.place-card__divider {
+    height: 2px;
+    margin: 14px 0 12px 0;
+    border-radius: 1px;
+    opacity: 0.45;
+    transition-property: background-color;
+    transition-duration: 0.18s;
 }
 
 /* As tall as two lines, so that a short sentence doesn't make the card jump. */
 .place-card__sentence {
-    min-height: 52px;
-    margin: 0 0 18px 0;
+    min-height: 50px;
+    margin: 0 0 16px 0;
     padding: 0;
-    font-size: 20px;
+    font-size: 19px;
     white-space: normal;
     color: var(--text-dim);
 }
@@ -303,10 +395,10 @@
 }
 
 .place-card__enter {
-    height: 54px;
-    padding: 0 30px;
-    font-size: 19px;
-    border-radius: 27px;
+    height: 50px;
+    padding: 0 28px;
+    font-size: 18px;
+    border-radius: 25px;
 }
 
 /* Locked, its caption still has something to tell: when the place opens. */

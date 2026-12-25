@@ -172,7 +172,8 @@ namespace Squadra
             return parts;
         }
 
-        // A drone for every two points of work, from the marks in the model. A model without marks gets none.
+        // A drone for every two points of work that there is room for, from the marks in the model. A model without marks gets
+        // none.
         void SendBuilders()
         {
             SortedList<int, Transform> stock = Marks(StockPrefix);
@@ -181,14 +182,21 @@ namespace Squadra
 
             Vector3 heap = transform.InverseTransformPoint(stock.Values[0].position);
             points = new Pose[marks.Count];
-            for (int i = 0; i < points.Length; i++) points[i] = Seen(marks.Values[i]);
+            var workPoints = new WorkPoint[points.Length];
+            for (int i = 0; i < points.Length; i++)
+            {
+                points[i] = Seen(marks.Values[i]);
+                workPoints[i] = new WorkPoint(BuilderDrone.Rules(points[i].position), BuilderDrone.Rules(points[i].forward), BuilderDrone.Rules(points[i].up));
+            }
+
             work = SiteProgress.At(Place.Id, points.Length);
             plates = new Matrix4x4[points.Length];
 
             // The sites' shares lie well apart, whatever the wheel's docks are, and so do the drones' of one site.
             Vector3 stands = transform.position;
             float share = Mathf.Repeat(stands.x * 0.98f + stands.z * 0.72f, 1f);
-            crew = new BuilderDrone[Mathf.Clamp(points.Length / 2, 1, LargestCrew)];
+            crew = new BuilderDrone[SiteCrew.Fitting(workPoints, Mathf.Clamp(points.Length / 2, 1, LargestCrew))];
+            var plan = new SiteCrew(work, workPoints, BuilderDrone.Rules(Place.LightPoint));
             for (int i = 0; i < crew.Length; i++)
             {
                 // Round the pile, each from a side of its own, looking down at it.
@@ -197,7 +205,9 @@ namespace Squadra
                 var pile = new Pose(heap - facing * Vector3.forward * 0.24f, facing);
                 float own = Mathf.Repeat(share + i * 0.41f, 1f);
                 crew[i] = Instantiate(style.builder, transform);
-                crew[i].Begin(work, points, pile, Place.LightPoint, i, i * points.Length / crew.Length, own, Mathf.Lerp(0.85f, 1.15f, Mathf.Repeat(own * 7f, 1f)));
+                float pace = Mathf.Lerp(0.85f, 1.15f, Mathf.Repeat(own * 7f, 1f));
+                CrewDrone member = plan.Add(BuilderDrone.Rules(pile.position), BuilderDrone.Rules(facing * Vector3.forward), i * points.Length / crew.Length, own, pace);
+                crew[i].Begin(work, member, points, pile);
             }
 
             plate = crew[0].Plate;

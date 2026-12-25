@@ -6,10 +6,11 @@ namespace Squadra
 {
     /// <summary>
     /// A shuttle that keeps coming to the pad it is placed on: it glides in from far away, slows, sinks onto the pad,
-    /// stands a while, rises, turns and leaves. Gently all the way, since nothing in orbit has a reason to hurry. Its
-    /// engines burn as it sets off, and it coasts on dark; it brakes with short puffs from its nose. Jets in its belly and
-    /// on its back lift it, stop it and catch it. While it comes in, the lamps of its pad run round. Runs on real time. Its
-    /// front is Z.
+    /// stands a while, rises, turns and leaves. Gently all the way, since nothing in orbit has a reason to hurry. It comes
+    /// and goes high over the decks, where people and drones work, and lights its engines only once it is clear of them;
+    /// then it coasts on dark. Until then short puffs from its tail push it off, as others from its nose brake it, and jets
+    /// in its belly and on its back lift it, stop it and catch it. While it comes in, the lamps of its pad run round. Runs
+    /// on real time. Its front is Z.
     /// </summary>
     // After HomeBaseScreen, which stands the places up: the pad's mark may be in the model of one.
     [DefaultExecutionOrder(10)]
@@ -23,9 +24,9 @@ namespace Squadra
         [Header("Its ways, seen from the pad, in the scene's directions")]
         [SerializeField] Vector3 comesFrom = new Vector3(-40f, 9f, 12f);
         [SerializeField] Vector3 leavesTo = new Vector3(-34f, 14f, 34f);
-        [Tooltip("How high over the pad it stops, and starts off from.")]
+        [Tooltip("How high over the pad it stops, and starts off from: over all it passes.")]
         [Min(0.1f)]
-        [SerializeField] float hoverHeight = 1f;
+        [SerializeField] float hoverHeight = 3.2f;
 
         [Header("Its round, in seconds")]
         [Min(0f)]
@@ -33,7 +34,7 @@ namespace Squadra
         [Min(1f)]
         [SerializeField] float flight = 17f;
         [Min(1f)]
-        [SerializeField] float hover = 5f;
+        [SerializeField] float hover = 6f;
         [Min(0f)]
         [SerializeField] float stand = 16f;
         [Tooltip("How far into its round it is as the base opens.")]
@@ -44,6 +45,9 @@ namespace Squadra
         [SerializeField] float lean = 1.2f;
 
         [Header("Its engines and jets")]
+        [Tooltip("How far from its pad it lights its engines: clear of every deck.")]
+        [Min(0f)]
+        [SerializeField] float lightsAt = 8f;
         [ColorUsage(false, true)]
         [SerializeField] Color engineGlow = new Color(1.6f, 3.6f, 7f);
         [Tooltip("The gas of its jets: the Dart's.")]
@@ -68,10 +72,17 @@ namespace Squadra
         const float JetWidth = 2.6f;
         const float JetBrightness = 5f;
 
-        // A puff is this long; the jets are at the sides of the nose (Art/HomeBase/traffic.py).
+        // Its engines swell over the first of these units of its way, burn for the second, and die down over the third.
+        const float Swells = 2f;
+        const float Burns = 14f;
+        const float DiesDown = 8f;
+
+        // A puff is this long; the jets are at the sides of the nose, and between the engines (Art/HomeBase/traffic.py).
         const float PuffSeconds = 0.2f;
         static readonly Vector3 Nose = new Vector3(0.062f, 0.105f, 0.205f);
         static readonly Vector3 Brakes = new Vector3(0.6f, 0.2f, 0.77f);
+        static readonly Vector3 Tail = new Vector3(0.05f, 0.105f, -0.175f);
+        static readonly Vector3 PushesOff = new Vector3(0.25f, 0f, -0.97f);
 
         // Up and down it is pushed for longer, by four jets in its belly and four on its back: at the start of the lift
         // twice from below, before its end once from above, and once more from below right before it touches down.
@@ -140,7 +151,6 @@ namespace Squadra
         {
             ShuttleState state = round.At(clock, out float share);
             Show(state != ShuttleState.Away);
-            Burn(state, share);
             Call(state, share);
             Quaternion off = Quaternion.LookRotation(Flat(leavesTo));
             float eased = Mathf.SmoothStep(0f, 1f, share);
@@ -150,7 +160,7 @@ namespace Squadra
                     // Fast far out, and slower the nearer it is.
                     Along(comesFrom, Mathf.Pow(1f - share, 2.4f), -1f);
                     // Far out nobody would see its jets.
-                    if (share > 0.45f) Puff(share * flight);
+                    if (share > 0.45f) Puff(share * flight, Nose, Brakes);
                     break;
                 case ShuttleState.Landing:
                     transform.SetPositionAndRotation(pad + Vector3.up * (hoverHeight * (1f - eased)), landed);
@@ -168,8 +178,11 @@ namespace Squadra
                     break;
                 case ShuttleState.Leaving:
                     Along(leavesTo, Mathf.Pow(share, 2.4f), 1f);
+                    if (Clear < 0f) Puff(share * flight, Tail, PushesOff);
                     break;
             }
+
+            Burn(state == ShuttleState.Leaving ? Clear : -1f);
         }
 
         // On its way between the point over the pad (0) and far away (1): level near the pad, then a long climb.
@@ -187,11 +200,12 @@ namespace Squadra
             transform.rotation = Quaternion.LookRotation(heading) * Quaternion.Euler(0f, 0f, Mathf.Clamp(-turn * lean * 6f, -20f, 20f));
         }
 
-        // The engines come up as it turns to leave, push it off and go out; the rest of its way it coasts.
-        void Burn(ShuttleState state, float share)
+        // How far it is past the point from which it may burn.
+        float Clear => Vector3.Distance(transform.position, pad) - lightsAt;
+
+        void Burn(float clear)
         {
-            float burns = state == ShuttleState.Lifting ? 0.3f * Mathf.SmoothStep(0f, 1f, share * 4f - 3f)
-                : state == ShuttleState.Leaving ? Mathf.Lerp(0.3f, 1f, share * 8f) * (1f - Mathf.SmoothStep(0f, 1f, (share - 0.4f) * 5f)) : 0f;
+            float burns = Mathf.SmoothStep(0f, 1f, clear / Swells) * (1f - Mathf.SmoothStep(0f, 1f, (clear - Burns) / DiesDown));
             if (Mathf.Approximately(burns, burning)) return;
 
             burning = burns;
@@ -206,7 +220,8 @@ namespace Squadra
             if (calls > 0f || call >= 0) call = PadCalls.Show(call, pad, calls);
         }
 
-        void Puff(float seconds)
+        // From jets on either side; the port and the way of the gas are those of the right one.
+        void Puff(float seconds, Vector3 port, Vector3 way)
         {
             float gone = Mathf.Repeat(seconds, puffsApart) / PuffSeconds;
             if (gone >= 1f) return;
@@ -218,7 +233,7 @@ namespace Squadra
             {
                 if (number % 3 == 1 && side > 0) continue;
 
-                Fire(new Vector3(Nose.x * side, Nose.y, Nose.z), new Vector3(Brakes.x * side, Brakes.y, Brakes.z), burns, side);
+                Fire(new Vector3(port.x * side, port.y, port.z), new Vector3(way.x * side, way.y, way.z), burns, side);
             }
         }
 

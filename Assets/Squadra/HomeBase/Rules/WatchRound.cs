@@ -30,6 +30,8 @@ namespace Squadra.HomeBase
         readonly NozzleMove over;
         readonly NozzleMove roll;
         readonly NozzleMove sink;
+        readonly EngineBurn leaving;
+        readonly EngineBurn braking;
         readonly Vector3 hover;
         readonly Vector3 leaves;
         readonly Vector3 comes;
@@ -52,6 +54,8 @@ namespace Squadra.HomeBase
             over = new NozzleMove(0.72f * plan.FlipSeconds, plan.Burst);
             roll = new NozzleMove(0.62f * plan.FlipSeconds, plan.Burst);
             sink = new NozzleMove(plan.SinkSeconds, plan.Burst);
+            leaving = new EngineBurn(plan.BurnSeconds, plan.LeaveSpeed);
+            braking = new EngineBurn(plan.BrakeSeconds, plan.ComeSpeed);
             hover = plan.Spot + Vector3.UnitY * plan.Rise;
             leaves = Way(plan.LeaveHeading, plan.LeaveClimb);
             comes = Way(plan.ComeHeading, plan.ComeClimb);
@@ -100,12 +104,8 @@ namespace Squadra.HomeBase
                 Share(twist.Z / FullTurn), Share(-twist.X / FullTurn));
         }
 
-        // The engine's push, from how it speeds them up or slows them down.
-        float Burn(double at)
-        {
-            double share = at < goneAt ? (at - burnsAt) / plan.BurnSeconds : (at - brakesAt) / plan.BrakeSeconds;
-            return share > 0.0 && share < 1.0 ? (float)(4.0 * share * (1.0 - share)) : 0f;
-        }
+        // Braking they burn as if they set off from their platform backward in time.
+        float Burn(double at) => at < goneAt ? leaving.PushAt(at - burnsAt) : braking.PushAt(stopsAt - at);
 
         // What it takes to hold them steady is not worth a jet.
         static float Share(double push) => Math.Abs(push) < 0.03 ? 0f : (float)Math.Clamp(push, -1.0, 1.0);
@@ -114,8 +114,8 @@ namespace Squadra.HomeBase
         {
             double left;
             if (at < burnsAt || at > stopsAt) return 1f;
-            if (at < goneAt) left = plan.LeaveDistance - Flown(at - burnsAt, plan.BurnSeconds, plan.LeaveSpeed);
-            else if (at > comesAt) left = plan.ComeDistance - Flown(stopsAt - at, plan.BrakeSeconds, plan.ComeSpeed);
+            if (at < goneAt) left = plan.LeaveDistance - leaving.Flown(at - burnsAt);
+            else if (at > comesAt) left = plan.ComeDistance - braking.Flown(stopsAt - at);
             else return 0f;
 
             double share = Math.Clamp(left / Growing, 0.0, 1.0);
@@ -139,14 +139,14 @@ namespace Squadra.HomeBase
             double share = turn.At(at - turnsAt);
             heading = Degree * (plan.Heading + By(plan.Heading, plan.LeaveHeading) * share);
             attitude = Attitudes.Of(heading, Degree * plan.LeaveClimb * share, Leaning(share, By(plan.Heading, plan.LeaveHeading)));
-            middle = Vector3.UnitY * (float)(plan.Rise * rise.At(at)) + leaves * (float)Flown(at - burnsAt, plan.BurnSeconds, plan.LeaveSpeed);
+            middle = Vector3.UnitY * (float)(plan.Rise * rise.At(at)) + leaves * (float)leaving.Flown(at - burnsAt);
         }
 
         void Come(double at, out Vector3 middle, out double heading, out Quaternion attitude)
         {
             // Side by side they keep to the places they have tail first, whichever way they lie.
             heading = Degree * (plan.ComeHeading + 180.0);
-            middle = hover - plan.Spot - comes * (float)Flown(stopsAt - at, plan.BrakeSeconds, plan.ComeSpeed);
+            middle = hover - plan.Spot - comes * (float)braking.Flown(stopsAt - at);
             attitude = Attitudes.Of(Degree * plan.ComeHeading, Degree * plan.ComeClimb, 0.0)
                 * Attitudes.About(Vector3.UnitX, -Math.PI * over.At(at - flipsAt))
                 * Attitudes.About(Vector3.UnitZ, -Math.PI * roll.At(at - (flipsAt + plan.FlipSeconds - roll.Seconds)));
@@ -163,17 +163,6 @@ namespace Squadra.HomeBase
 
         // Into the turn and out of it again.
         double Leaning(double share, double way) => Degree * plan.Lean * Math.Sign(way) * 4.0 * share * (1.0 - share);
-
-        // How far they are after a time under way, when a burn has brought them from rest up to a speed. The other way
-        // round, how far they still have to go when that burn is to stop them.
-        static double Flown(double time, double burn, double speed)
-        {
-            if (time <= 0.0) return 0.0;
-            if (time >= burn) return speed * (time - 0.5 * burn);
-
-            double share = time / burn;
-            return speed * burn * share * share * share * (1.0 - 0.5 * share);
-        }
 
         // The shorter way round, in degrees.
         static double By(double from, double to) => Math.IEEERemainder(to - from, 360.0);

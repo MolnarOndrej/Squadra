@@ -31,7 +31,7 @@ SURFACES = ["Plating", "Deck", "Machinery", "Trim", "Ribbed", "Plain"]
 
 # The strips of the Trim surface, from its foot up: name and height in units.
 _STRIPS = [("Vents", 0.16), ("Pipes", 0.22), ("Windows", 0.10), ("Bolted", 0.12), ("Hazard", 0.08), ("Hatches", 0.30),
-           ("Cells", 0.30), ("Fins", 0.20), ("TallWindows", 0.20), ("Cables", 0.14), ("Edge", 0.18)]
+           ("Cells", 0.30), ("Fins", 0.20), ("TallWindows", 0.20), ("Solar", 0.09), ("Room", 0.05), ("Edge", 0.18)]
 TRIMS = {}
 _at = 0.0
 for _name, _height in _STRIPS:
@@ -427,19 +427,62 @@ def trim():
             for low, high in ((a + 0.026, a + 0.092), (a + 0.108, b - 0.026)):
                 s.pane(x - 0.014, low, x + 0.014, high, rng.uniform(0.4, 1.0) if lit and rng.random() < 0.75 else 0.03)
 
-    a, b = rows("Cables")
-    s.step(0, a + 0.010, TILE, b - 0.010, -0.020, 0.005, 0.0, 0.15)
-    for k in range(6):
-        y = a + 0.022 + k * 0.019
-        s.tube(0, y - 0.0085, TILE, y + 0.0085, 0.0085, -0.018)
-    for x0, x1 in spans((0.25, 0.375)):
-        s.step(x0, a + 0.008, x0 + 0.022, b - 0.008, 0.026, 0.004, 0.0, 0.65)
-
+    # Two strips drawn further down took the place of one that is gone. What it drew from the dice is still drawn, so that
+    # the strips after it stay as they were.
+    rows("Solar")
+    spans((0.25, 0.375))
     a, b = rows("Edge")  # a plain armored lip, its plates long
     for x0, x1 in spans((0.5, 1.0)):
         s.panel(x0, a, x1, b, 0.010, 0.011, 0.005, 0.0, 0.0, rng.uniform(0.4, 0.65))
         s.step(x0 + 0.03, a + 0.055, x1 - 0.03, a + 0.063, -0.006, 0.002)
-    return s.maps(1.0, 0.9)
+    solar(s)
+    room(s)
+    shape, tone = s.maps(1.0, 0.9)
+    for name in ("Solar", "Room"):  # nobody's boots and no dust get to these two
+        where, xs, _ = s.window(0, TRIMS[name][0], TILE, sum(TRIMS[name]))
+        tone[where + (1,)] = s.gloss[where]
+        tone[where + (2,)] = 0.0
+        shape[where + (3,)] = 0.0
+        if name == "Solar":  # the pale leads between the cells, broader between strings of eight
+            down = np.arange(xs.shape[1]) % (CELL * 8)
+            up = np.arange(shape[where].shape[0])[:, None] % CELL
+            shape[where + (3,)] = np.maximum(np.where((down % CELL == 0) | (up == 0), 0.22, 0.0), np.where(down < 2, 0.42, 0.0))
+    return shape, tone
+
+
+CELL = 16  # pixels of HullShape a solar cell is wide
+
+
+def solar(s):
+    """Solar cells, six in a row across the strip. No two shine quite alike, and every string of eight lies a little
+    differently, so a low light runs along them in glints."""
+    rng = np.random.default_rng(21)
+    (rows, _), _, _ = s.window(0, TRIMS["Solar"][0], TILE, sum(TRIMS["Solar"]))
+    for i in range(s.size // CELL):
+        if i % 8 == 0:
+            string = rng.uniform(-0.035, 0.035, 2)
+        for low in range(rows.start, rows.stop, CELL):
+            high = min(low + CELL, rows.stop)
+            where = slice(low, high), slice(i * CELL, (i + 1) * CELL)
+            lean = string + rng.uniform(-0.018, 0.018, 2)
+            across, up = np.arange(CELL)[None, :] - CELL / 2, np.arange(high - low)[:, None] - CELL / 2
+            s.height[where] = (across * lean[0] + up * lean[1]) / s.unit
+            s.tone[where] = rng.uniform(0.30, 0.70)
+            s.gloss[where] = rng.uniform(0.80, 1.0)
+
+
+def room(s):
+    """The smooth panels inside a room, for walls and floors alike: a joint now and then, and a line along both edges."""
+    rng = np.random.default_rng(22)
+    low, height = TRIMS["Room"]
+    where, _, _ = s.window(0, low, TILE, low + height)
+    s.height[where], s.gloss[where] = 0.0, 0.55
+    for x in np.arange(0, TILE, 0.0625):
+        s.panel(x, low, x + 0.0625, low + height, 0.0020, 0.0005, 0.0010)
+        panel = s.window(x, low, x + 0.0625, low + height)[0]
+        s.tone[panel], s.gloss[panel] = rng.uniform(0.46, 0.54), rng.uniform(0.50, 0.62)
+    for y in (low + height * 0.13, low + height * 0.87):
+        s.step(0, y - 0.0010, TILE, y + 0.0010, -0.0004, 0.0008)
 
 
 def ribbed():

@@ -132,6 +132,39 @@ def bake(objects, target, size, lamps):
     return np.stack([np.clip(occlusion, 0, 1), packed(own), packed(white), packed(star)], -1)
 
 
+def settled(pixels, places):
+    """Takes the grain out of a map, which on calm walls looks like rough stone: Cycles doesn't denoise what it bakes. Every
+    point becomes the mean of those around it that are about as bright, so the edges of shadows stay, and only of its own
+    patch (<places>, from kit.pack), since the next one in the map lies somewhere else on the model."""
+    size = pixels.shape[0]
+    owner = np.full((size, size), -1, np.int32)
+    for i, (x, y, w, h) in enumerate(places):
+        owner[y:y + h, x:x + w] = i
+    alike = np.array([0.055, 0.020, 0.020, 0.020], np.float32)  # what counts as about as bright, by channel
+    pixels = pixels.astype(np.float32)
+
+    def shifted(a, dx, dy):
+        return np.roll(a, (dy, dx), (0, 1))
+
+    def around(step):
+        return [(dx * step, dy * step) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
+
+    for step in (1, 2, 4):
+        guide, count = pixels.copy(), np.ones((size, size, 1), np.float32)  # judged by the mean of nine, which is calmer
+        for dx, dy in around(1):
+            same = (shifted(owner, dx, dy) == owner)[..., None]
+            guide += shifted(pixels, dx, dy) * same
+            count += same
+        guide /= count
+        total, weights = pixels.copy(), np.ones_like(pixels)
+        for dx, dy in around(step):
+            weight = 0.8 * np.exp(-0.5 * ((shifted(guide, dx, dy) - guide) / alike) ** 2) * (shifted(owner, dx, dy) == owner)[..., None]
+            total += shifted(pixels, dx, dy) * weight
+            weights += weight
+        pixels = total / weights
+    return pixels
+
+
 def save(pixels, path):
     size = pixels.shape[0]
     image = bpy.data.images.new("Out", size, size, alpha=True, is_data=True)

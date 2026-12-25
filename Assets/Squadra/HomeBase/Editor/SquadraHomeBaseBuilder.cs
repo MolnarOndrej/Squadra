@@ -79,12 +79,39 @@ namespace Squadra.EditorTools
             Wire(delivery, "stock", wheel.transform.Find("Dock.ShieldLab"));
             Wire(delivery, "container", HomeBaseAssets.LoadModel("Container"));
             Wire(delivery, "porter", HomeBaseAssets.LoadModel(HomeBaseAssets.BuilderModel));
+            StarDust dust = Object.FindAnyObjectByType<StarDust>();
+            if (dust == null)
+            {
+                dust = new GameObject("Star Dust").AddComponent<StarDust>();
+                dust.transform.position = new Vector3(0f, 5f, -2f);
+            }
+
+            Wire(dust, "material", HomeBaseAssets.LoadMaterial("StarDust"));
+            Transform citadel = wheel.transform.Find("Dock.Command");
+            BaseHeart heart = Object.FindAnyObjectByType<BaseHeart>();
+            if (heart == null) heart = new GameObject("Heart").AddComponent<BaseHeart>();
+            Wire(heart, "wheel", wheel.transform);
+            Wire(heart, "citadel", citadel);
+            Wire(heart, "roadLight", HomeBaseAssets.LoadMaterial("RoadLight"));
+            WindowDrone windows = Object.FindAnyObjectByType<WindowDrone>();
+            if (windows == null) windows = new GameObject("Window Drone").AddComponent<WindowDrone>();
+            Wire(windows, "citadel", citadel);
+            Wire(windows, "model", HomeBaseAssets.LoadModel(HomeBaseAssets.BuilderModel));
             BaseSquadrons squadrons = Object.FindAnyObjectByType<BaseSquadrons>();
             if (squadrons == null) squadrons = new GameObject("Squadrons").AddComponent<BaseSquadrons>();
             Wire(squadrons, "wheel", wheel.transform);
             Wire(squadrons, "dartModel", Load<GameObject>(DartLookAsset.PrefabPath));
             Wire(squadrons, "farMesh", Load<Mesh>(SquadronDartAsset.MeshPath));
             Wire(squadrons, "farMaterial", Load<Material>(SquadronDartAsset.MaterialPath));
+            Wire(squadrons, "lights", Load<Material>(SquadronDartAsset.LightsPath));
+            Wire(squadrons, "crewMember", HomeBaseAssets.LoadModel("Crew"));
+            Wire(squadrons, "cart", HomeBaseAssets.LoadModel("Cart"));
+            Wire(squadrons, "crewMaterial", HomeBaseAssets.LoadHull());
+            if (!squadrons.TryGetComponent(out BaseSalute salute)) salute = squadrons.gameObject.AddComponent<BaseSalute>();
+            Wire(salute, "dartModel", Load<GameObject>(DartLookAsset.PrefabPath));
+            Wire(salute, "hull", Load<Material>(SquadronDartAsset.MaterialPath));
+            Wire(salute, "lights", Load<Material>(SquadronDartAsset.LightsPath));
+            Wire(squadrons, "salute", salute);
             BaseWaking waking = Object.FindAnyObjectByType<BaseWaking>();
             if (waking == null) waking = new GameObject("Waking").AddComponent<BaseWaking>();
 
@@ -151,13 +178,15 @@ namespace Squadra.EditorTools
 
         // One on the free platform on the left, coming from its own side, and one on the citadel, coming from behind. The
         // free platform on the right is the watch's (BaseSquadrons). Their rounds are set apart, so mostly one is on its way.
+        // Both leave between the decks and past the Flight Range's course, and the left one is as good as down when a
+        // squadron salutes the player who comes home (BaseSalute).
         static void BuildShuttles(Transform wheel)
         {
             var root = new GameObject("Shuttles").transform;
             Vector3 deck = Vector3.up * 0.032f;
-            AddShuttle(root, "Left", wheel.Find("Dock.Free.1").position + deck, new Vector3(-34f, 6f, 9f), new Vector3(-30f, 12f, 34f), 34f, 24f, 42f);
+            AddShuttle(root, "Left", wheel.Find("Dock.Free.1").position + deck, new Vector3(-34f, 6f, 9f), new Vector3(-42f, 12f, 28f), 34f, 24f, 49f);
             Vector3 pad = wheel.Find("Dock.Command").position + HomeBaseAssets.LoadModel("Command").transform.Find("Pad.0").localPosition;
-            BaseShuttle citadel = AddShuttle(root, "Citadel", pad, new Vector3(-26f, 9f, 60f), new Vector3(-48f, 16f, 52f), 58f, 16f, 5f);
+            BaseShuttle citadel = AddShuttle(root, "Citadel", pad, new Vector3(-20f, 12f, 58f), new Vector3(-40f, 16f, 56f), 58f, 16f, 5f);
             Wire(citadel, "padOf", wheel.Find("Dock.Command"));
         }
 
@@ -185,7 +214,7 @@ namespace Squadra.EditorTools
         static void BuildLights()
         {
             var root = new GameObject("Lights").transform;
-            Light star = AddLight(root, "Star Light", new Vector3(0.90f, -0.42f, -0.06f), new Color(1f, 0.80f, 0.63f), 10f);
+            Light star = AddLight(root, "Star Light", new Vector3(0.90f, -0.42f, -0.06f), new Color(1f, 0.84f, 0.71f), 10f);
             star.shadows = LightShadows.Soft;
             RenderSettings.sun = star;
             AddLight(root, "Rim Light", new Vector3(-0.50f, -0.10f, -0.86f), new Color(0.55f, 0.68f, 1f), 1.3f);

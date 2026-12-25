@@ -8,11 +8,15 @@ import math
 
 from mathutils import Vector
 
+import galleries
+
 from kit import (ACCENT, AMBER, ARMOR, ARMOR_SMALL, DARK, DARK_PLATES, DECK, DECK_SMALL, EDGE, LAMP, LIGHT, PAINT, PLAIN, PLAIN_LIGHT, RIBBED,
-                 SQUADRON, STEEL, WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Part, crest_lamps, mark, outline, rectangle, trim)
+                 SQUADRON, STEEL, WINDOW, WORKS, WORKS_SMALL, YELLOW, YELLOW_HAZARD, Look, Part, crest_lamps, mark, outline, rectangle, trim)
+from sails import WINGS, sails
 from layout import (CITADEL_RING, CITADEL_RING_HALF, COMMAND, DECK_HEIGHT, DOCKS, FLOOR_HEIGHT, RIM, RING_INNER, RING_SECTORS, arcs_between,
                     openings, road_pieces, under_platforms)
 
+WORN = Look("Deck", "Deck", 0.6, 0.2, 0.42)
 BAYS = 4  # of a sector of the outer ring, between its ribs
 ROAD_HALF = 0.31
 TRACK = 9.375  # the middle of the tram's channel in the ring's deck
@@ -21,7 +25,7 @@ TRACK_HEIGHT = -0.02
 
 def build_wheel():
     parts = [ring_sector(i) for i in range(RING_SECTORS)]
-    parts += [citadel_ring(), roads()]
+    parts += [citadel_ring(), roads(), sails()]
     parts += [platform(name) for name in DOCKS if name != "Command"]
     return parts
 
@@ -82,7 +86,10 @@ def ring_sector(index):
     rng = part.rng
     corners = [c for c, _ in RING_BODY]
     part.weight = 0.9
-    part.revolve(corners, [look for _, look in RING_BODY], a0, a1, 16, 0.012)
+    looks = [look for _, look in RING_BODY]
+    cut = [None if i in (2, 4) else look for i, look in enumerate(looks)]  # where rooms go into the wall and the recess under it
+    for k in range(BAYS):
+        part.revolve(corners, cut if (index, k) in galleries.OPEN else looks, a0 + k * step / BAYS, a0 + (k + 1) * step / BAYS, 4, 0.012)
     outer_gaps, inner_gaps = openings((0, 0), 10.0), openings((0, 0), 8.75)
     half = (ROAD_HALF + 0.05) / 9.3
     face = trim("Edge", "Light", 0.7)
@@ -115,7 +122,10 @@ def ring_sector(index):
     for k in range(BAYS):
         b0, b1 = a0 + k * bay + rib, a0 + (k + 1) * bay - rib
         middle = (b0 + b1) / 2
-        wall_bay(part, b0, b1, middle, 1, rng, index, k)
+        if (index, k) in galleries.ROOMS:
+            galleries.room(part, (index, k), b0, b1, rng)
+        if (index, k) not in galleries.OPEN:
+            wall_bay(part, b0, b1, middle, 1, rng, index, k)
         wall_bay(part, b0, b1, middle, -1, rng, index, k)
         with part.detail(0.5):
             underside(part, b0, b1, rng, index, k)
@@ -150,12 +160,18 @@ def wall_bay(part, b0, b1, middle, side, rng, index, k):
         part.lamp(polar(face + side * 0.10, middle, -0.17), 0.35, "Window", 0.25, polar(side, middle))
         return
     strip([(face, -0.29), (face, -0.06)], trim(kind, "Armor"))
+    out, sign_at = face + side * 0.0022, b0 + 0.016
     if rng.random() < 0.6:  # an armor plate bolted over a part of it
         w = (b1 - b0) * rng.uniform(0.25, 0.42)
         a = rng.uniform(b0 + 0.004, b1 - w - 0.004)
         r0, r1 = (face - 0.01, face + 0.028) if side > 0 else (face - 0.028, face + 0.01)
+        if a < sign_at + 0.012:
+            out, sign_at = r1 + side * 0.0022, a + w / 2
         part.revolve([(r0, -0.265), (r1, -0.265), (r1, -0.085), (r0, -0.085)], trim("Edge", "Light" if rng.random() < 0.3 else "Armor", 0.7),
                      a, a + w, 2, 0.008, ends=PLAIN)
+    if side > 0 and math.sin(middle) < 0.2:  # the bay's number, where the player can see it
+        with part.detail(1.0), part.on_wall(polar(out, sign_at, -0.175), polar(1, sign_at)):
+            part.lettering(f"{index * BAYS + k + 1:02d}", 0, 0, 0.075, PAINT)
     with part.detail(0.5):
         for j in range(rng.choice((1, 2, 3))):  # boxes and pipes in the recess under it, no two as tall or as deep
             a = rng.uniform(b0 + 0.01, b1 - 0.02)
@@ -184,26 +200,20 @@ def underside(part, b0, b1, rng, index, k):
     """What hangs under the ring: its keel's machinery, cooling fins and masts."""
     middle = (b0 + b1) / 2
     front = math.sin(middle) < 0.35  # hidden behind the ring otherwise
-    if not front:
+    if not front or (index, k) in WINGS:
         return
-    for j in range(3):  # no two neighbors as tall
-        a = rng.uniform(b0, b1)
-        r = rng.uniform(9.25, 9.62)
+    for j in range(3):  # no two neighbors as tall, nor their fronts as far out
+        a, wide = b0 + (b1 - b0) * (j + rng.uniform(0.2, 0.8)) / 3, 0.20 + 0.08 * j + rng.uniform(0, 0.05)
+        r = 9.71 - wide / 2 - j * 0.07 - rng.uniform(0, 0.05)
         drop = rng.uniform(0.10, 0.34)
-        with part.at(polar(r, a, -0.80 - drop - ((index * BAYS + k) * 3 + j) % 11 * 0.0011), a):
-            part.block((0, 0, 0), (rng.uniform(0.2, 0.42), rng.uniform(0.18, 0.55), drop + 0.03), rng.choice((WORKS, WORKS_SMALL, DARK_PLATES)),
-                       taper=-rng.uniform(0.0, 0.05))
-    if rng.random() < 0.38:  # cooling fins, edge on to the star
-        a = rng.uniform(b0, b1)
-        for j in range(5):
-            with part.at(polar(9.52, a + (j - 2) * 0.0085, -1.145), a):
-                part.block((0, 0, 0), (0.30, 0.016, 0.36), RIBBED)
+        with part.at(polar(r, a, -0.80 - drop - part.hair()), a + j * 0.004):
+            part.block((0, 0, 0), (wide, rng.uniform(0.18, 0.55), drop + 0.03), rng.choice((WORKS, WORKS_SMALL, DARK_PLATES)), taper=-0.012 * (j + 1))
     for _ in range(rng.choice((0, 1, 1))):
         a = rng.uniform(b0, b1)
         mast(part, polar(rng.uniform(9.3, 9.6), a, -0.80), rng.uniform(0.7, 1.7), rng)
     # One heavy keel, where the picture shows all of it, and shallow ones under the front, whose feet it would cut off.
-    keel = {(10, 0): ((1.15, -0.78, 0.30), (0.84, -1.06, 0.34), (0.54, -1.38, 0.34), (0.28, -1.70, 0.40)),
-            (8, 3): ((1.00, -0.78, 0.22), (0.66, -0.98, 0.27)), (9, 1): ((1.00, -0.78, 0.22), (0.66, -0.98, 0.27))}.get((index, k), ())
+    keel = {(10, 0): ((1.15, -0.763, 0.317), (0.84, -1.06, 0.34), (0.54, -1.38, 0.34), (0.28, -1.70, 0.40)),
+            (8, 3): ((1.00, -0.763, 0.237), (0.66, -0.98, 0.27)), (9, 1): ((1.00, -0.763, 0.237), (0.66, -0.98, 0.27))}.get((index, k), ())
     for size, top, drop in keel:
         with part.at(polar(9.4, middle, top - drop), middle):
             part.block((0, 0, 0), (min(size, 0.7), size, drop), WORKS, taper=-0.05, cut=0.06)
@@ -238,6 +248,10 @@ def deck_furniture(part, a0, a1, outer_gaps, inner_gaps, rng, index):
         for k in range(count):
             a = a0 + (k + 0.25) * (a1 - a0) / count
             part.revolve([(r - 0.006, 0.0025), (r + 0.006, 0.0025)][::-1], PAINT, a, a + (a1 - a0) / count * 0.45, 1, 0.0, closed=False)
+    part.tint = -0.75
+    for r in (9.161, 9.205, 9.543, 9.587):  # what the carts have worn into their lanes
+        part.revolve([(r - 0.011, 0.0012), (r + 0.011, 0.0012)][::-1], WORN, a0, a1, 16, 0.0, closed=False)
+    part.tint = None
     for r in (9.235, 9.505):  # and a line along the tram's bed
         part.revolve([(r - 0.007, 0.0025), (r + 0.007, 0.0025)][::-1], YELLOW, a0, a1, 16, 0.0, closed=False)
 
@@ -263,6 +277,9 @@ def deck_furniture(part, a0, a1, outer_gaps, inner_gaps, rng, index):
             part.cap([(-0.02, -0.27, 0), (0.02, -0.27, 0), (0.02, 0.27, 0), (-0.02, 0.27, 0)], (0, 0, 1), YELLOW_HAZARD, (0, 1, 0))
         part.lamp(polar(r, g, 0.42), 0.8, "Lamp", 0.08)
     taken = []
+    if a0 <= galleries.SHELTER[0] % (2 * math.pi) < a1:
+        galleries.cart_shelter(part, *galleries.SHELTER)
+        taken.append((9.03, galleries.SHELTER[0] % (2 * math.pi)))
     for g in inner_gaps:
         if a0 <= g < a1:
             stop(part, g)
@@ -336,7 +353,7 @@ def citadel_sector(part, index):
     a0, a1 = index * step, (index + 1) * step
     rng = part.rng
     m, h = CITADEL_RING, CITADEL_RING_HALF
-    body = [((m - 0.16, -0.50), None), ((m + 0.16, -0.50), WORKS), ((m + h - 0.05, -0.33), None), ((m + h - 0.05, -0.18), None),
+    body = [((m - 0.16, -0.50), DARK_PLATES), ((m + 0.16, -0.50), WORKS), ((m + h - 0.05, -0.33), None), ((m + h - 0.05, -0.18), None),
             ((m + h, -0.17), trim("Edge")), ((m + h, -0.03), ARMOR), ((m + h - 0.03, 0.0), DECK_SMALL), ((m - h + 0.03, 0.0), ARMOR),
             ((m - h, -0.03), trim("Edge")), ((m - h, -0.17), None), ((m - h + 0.05, -0.18), None), ((m - h + 0.05, -0.33), WORKS)]
     # Where the ring runs through a platform, that platform's floor covers its deck; what stands on it would poke through.
@@ -436,12 +453,17 @@ def road(part, start, end):
                     for s in (-0.12, 0.12):
                         part.beam((x0, s, -0.40), ((x0 + x1) / 2, 0, lower), 0.022, 0.022, STEEL, 0, False)
                         part.beam(((x0 + x1) / 2, 0, lower), (x1, s, -0.40), 0.022, 0.022, STEEL, 0, False)
-            for _ in range(int(length / 0.9)):
-                x, drop = rng.uniform(0.2, length - 0.2), rng.uniform(0.06, 0.16)
-                part.block((x, 0, -0.40 - drop), (rng.uniform(0.14, 0.3), rng.uniform(0.16, 0.26), drop + 0.02), WORKS_SMALL, taper=-0.02)
+            boxes = int(length / 0.9)
+            for k in range(boxes):  # each in a stretch of its own, so that no two run into each other
+                x, drop = (k + rng.uniform(0.3, 0.7)) * length / boxes, rng.uniform(0.06, 0.16)
+                part.block((x, 0, -0.40 - drop - part.hair()), (rng.uniform(0.14, 0.3), rng.uniform(0.29, 0.33), drop + 0.02), WORKS_SMALL, taper=-0.02)
             for k in range(int(length / 0.14)):  # the line down its middle
                 x = (k + 0.3) * 0.14
-                part.cap([(x, -0.005, 0.0005), (x + 0.07, -0.005, 0.0005), (x + 0.07, 0.005, 0.0005), (x, 0.005, 0.0005)], (0, 0, 1), PAINT)
+                part.cap([(x, -0.007, 0.0012), (x + 0.07, -0.007, 0.0012), (x + 0.07, 0.007, 0.0012), (x, 0.007, 0.0012)], (0, 0, 1), PAINT)
+            part.tint = -0.75
+            for y in (-0.152, -0.108, 0.108, 0.152):  # what years of carts have worn into both lanes
+                part.cap([(0, y - 0.011, -0.0022), (length, y - 0.011, -0.0022), (length, y + 0.011, -0.0022), (0, y + 0.011, -0.0022)], (0, 0, 1), WORN)
+            part.tint = None
             if length > 1.2:
                 for k in range(max(1, round(length / 1.7))):
                     x = (k + 0.5) * length / max(1, round(length / 1.7))

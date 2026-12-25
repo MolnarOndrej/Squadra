@@ -6,7 +6,8 @@ namespace Squadra
 {
     /// <summary>
     /// The arc of a builder drone's weld: a small bright point, sparks that fly off it and the light it throws on what is
-    /// near. <c>WeldSpark.shader</c> moves the sparks; this only says where the arc is and how brightly it burns.
+    /// near. <c>WeldSpark.shader</c> moves the sparks, which go on falling a while after the arc is out, also once it burns
+    /// again; this only says where the arc is, how it moves and when it burned.
     /// </summary>
     [NoAutoStaticsCleanup]
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
@@ -14,11 +15,17 @@ namespace Squadra
     {
         static readonly int ArcId = Shader.PropertyToID("_Arc");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
+        static readonly int SinceId = Shader.PropertyToID("_Since");
+        static readonly int MovesId = Shader.PropertyToID("_Moves");
+        static readonly int BeforeId = Shader.PropertyToID("_Before");
+        static readonly int BeforeMovesId = Shader.PropertyToID("_BeforeMoves");
 
         // The arc's own point and the sparks round it.
-        const int Quads = 15;
+        const int Quads = 25;
         // How far a spark can get from the arc, in units.
-        const float Reach = 0.4f;
+        const float Reach = 1f;
+        // No spark lasts longer than this: the most in the material's _SparkSeconds.
+        const float SparkSeconds = 1.3f;
 
         [Tooltip("The light it throws round it.")]
         [ColorUsage(false)]
@@ -34,11 +41,24 @@ namespace Squadra
         MeshRenderer drawn;
         Light thrown;
         MaterialPropertyBlock block;
-        float shown = -1f;
+        Vector3 at;
+        Quaternion turn;
+        Vector3 moves;
+        float burning;
+        float lit;
+        float gone = SparkSeconds;
+        // Of the burn before this one, whose sparks may still be falling: where it ended, how the arc moved then, and how long
+        // ago it went out and had lit up. No spark lasts through a third.
+        Vector3 burnedAt;
+        Vector3 burnedMoves;
+        Vector3 beforeAt;
+        Vector3 beforeMoves;
+        float beforeGone = SparkSeconds;
+        float beforeLit = SparkSeconds;
 
         void Awake()
         {
-            if (quads == null) quads = Make();
+            if (quads == null) quads = NumberedQuads.Make("Weld Spark", Quads, new Bounds(Vector3.zero, 2f * Reach * Vector3.one));
             GetComponent<MeshFilter>().sharedMesh = quads;
             drawn = GetComponent<MeshRenderer>();
             drawn.shadowCastingMode = ShadowCastingMode.Off;
@@ -53,53 +73,61 @@ namespace Squadra
 
             block = new MaterialPropertyBlock();
             block.SetFloat(SeedId, Random.Range(1f, 100f));
-            Burn(0f);
+            drawn.enabled = thrown.enabled = false;
         }
 
+        /// <summary>Puts the arc where the torch is, in the scene, its front out of what it burns on.</summary>
+        public void MoveTo(Vector3 point, Quaternion facing)
+        {
+            // The sparks that are flying keep to where they came from.
+            float step = Time.unscaledDeltaTime;
+            moves = burning > 0f && lit > 0f && step > 0f ? Vector3.Lerp(moves, (point - at) / step, 0.3f) : Vector3.zero;
+            at = point;
+            turn = facing;
+        }
+
+        /// <summary>Call once a frame, after it was moved.</summary>
         /// <param name="arc">How brightly it burns, from 0, when it is out, to 1.</param>
         public void Burn(float arc)
         {
-            if (Mathf.Approximately(arc, shown)) return;
-
-            shown = arc;
-            bool burns = arc > 0f;
-            if (drawn.enabled != burns) drawn.enabled = burns;
-            if (thrown.enabled != burns) thrown.enabled = burns;
-            if (!burns) return;
-
-            thrown.intensity = lightStrength * arc;
-            block.SetFloat(ArcId, arc);
-            drawn.SetPropertyBlock(block);
-        }
-
-        // Every quad lies on its point; its corners and its number are in the texture coordinates.
-        static Mesh Make()
-        {
-            var points = new Vector3[Quads * 4];
-            var corners = new Vector3[Quads * 4];
-            var triangles = new int[Quads * 6];
-            for (int i = 0; i < Quads; i++)
+            float step = Time.unscaledDeltaTime;
+            beforeGone = Mathf.Min(beforeGone + step, SparkSeconds);
+            beforeLit = Mathf.Min(beforeLit + step, SparkSeconds);
+            if (arc > 0f)
             {
-                int v = i * 4;
-                corners[v] = new Vector3(-1f, -1f, i);
-                corners[v + 1] = new Vector3(-1f, 1f, i);
-                corners[v + 2] = new Vector3(1f, 1f, i);
-                corners[v + 3] = new Vector3(1f, -1f, i);
-                int t = i * 6;
-                triangles[t] = v;
-                triangles[t + 1] = v + 1;
-                triangles[t + 2] = v + 2;
-                triangles[t + 3] = v;
-                triangles[t + 4] = v + 2;
-                triangles[t + 5] = v + 3;
+                if (burning <= 0f)
+                {
+                    (beforeAt, beforeMoves) = (burnedAt, burnedMoves);
+                    beforeGone = Mathf.Min(gone + step, SparkSeconds);
+                    beforeLit = Mathf.Min(lit + step, SparkSeconds);
+                    lit = 0f;
+                }
+
+                gone = 0f;
+                burnedAt = at;
+                burnedMoves = moves;
+            }
+            else
+            {
+                gone = Mathf.Min(gone + step, SparkSeconds);
             }
 
-            var mesh = new Mesh { name = "Weld Spark", hideFlags = HideFlags.DontSave, vertices = points };
-            mesh.SetUVs(0, corners);
-            mesh.SetTriangles(triangles, 0, false);
-            // The shader places the corners, so what they cover is said here.
-            mesh.bounds = new Bounds(Vector3.zero, 2f * Reach * Vector3.one);
-            return mesh;
+            burning = arc;
+            lit += step;
+            bool seen = gone < SparkSeconds;
+            if (drawn.enabled != seen) drawn.enabled = seen;
+            if (thrown.enabled != arc > 0f) thrown.enabled = arc > 0f;
+            if (!seen) return;
+
+            // The drone flies on while its last sparks still fall.
+            transform.SetPositionAndRotation(at, turn);
+            thrown.intensity = lightStrength * arc;
+            block.SetFloat(ArcId, arc);
+            block.SetVector(SinceId, new Vector4(lit, gone, beforeGone, beforeLit));
+            block.SetVector(MovesId, moves);
+            block.SetVector(BeforeId, beforeAt - at);
+            block.SetVector(BeforeMovesId, beforeMoves);
+            drawn.SetPropertyBlock(block);
         }
     }
 }

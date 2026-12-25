@@ -29,39 +29,59 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _CloudBlur: 0.0002
-    - _CloudBrightness: 0.69
-    - _CloudFine: 0.15
+    - _CloudBlur: 0.0001
+    - _CloudBrightness: 0.665
+    - _CloudFine: 0.22
     - _CloudRelief: 3.5
-    - _CloudSoftness: 3.2
+    - _CloudSoftness: 3
     - _Drift: 0.00012
     - _HazeHeight: 0.0026
     - _HazeReach: 7
-    - _LimbFire: 2.5
+    - _LightningShare: 0.22
+    - _LimbFire: 1.3
     - _Orbit: 0.00011
     - _PlanetRadius: 6000
-    - _RingInner: 1.648
-    - _RingOuter: 1.676
+    - _RingInner: 1.3
+    - _RingOuter: 1.452
     - _StarGlow: 0.8
-    - _StarSize: 0.55
+    - _StarSize: 0.44
     - _StarsBrightness: 1
     m_Colors:
+    - _Amber: {r: 0.82, g: 0.54499996, b: 0.32999995, a: 1}
+    - _Aurora: {r: 0.045, g: 0.17, b: 0.15, a: 1}
+    - _AuroraPlace: {r: 0.4, g: 0.27, b: 0.0036, a: 0}
+    - _AuroraTop: {r: 0.045, g: 0.045, b: 0.12, a: 1}
     - _BandAxis: {r: 0.5, g: 0.1, b: 0.86, a: 0}
     - _CloudShift: {r: 0.1, g: 0.5, b: 0, a: 0}
     - _CloudTile: {r: 0.23, g: 0.052, b: 0, a: 0}
-    - _Cream: {r: 1, g: 0.78, b: 0.67, a: 1}
+    - _Cream: {r: 1, g: 0.87, b: 0.73, a: 1}
+    - _Dusk: {r: -0.08, g: 0.27, b: 0.7, a: 0}
     - _Haze: {r: 1.15, g: 0.6, b: 0.3, a: 1}
-    - _Night: {r: 0.02, g: 0.022, b: 0.04, a: 1}
+    - _HazeCool: {r: 0.054999955, g: 0.084999956, b: 0.14999995, a: 1}
+    - _Lightning: {r: 0.8, g: 0.9, b: 1.45, a: 1}
+    - _Moon: {r: 0.2842, g: -0.1888, b: 0.94, a: 0.72}
+    - _MoonColor: {r: 0.74, g: 0.68, b: 0.61, a: 1}
+    - _MoonShadow: {r: -0.0255, g: 0.215, b: 0.0023, a: 0.72}
+    - _MoonShine: {r: 0.23999992, g: 0.16999993, b: 0.11999992, a: 1}
+    - _Night: {r: 0.02, g: 0.03, b: 0.059999943, a: 1}
     - _PlanetCentre: {r: -754.4, g: -6133.8, b: -25.4, a: 0}
-    - _RingAxis: {r: 0.1002, g: 0.8568, b: -0.5058, a: 0}
-    - _RingColor: {r: 0.82, g: 0.73, b: 0.63, a: 0.55}
+    - _RingAxis: {r: 0.3274, g: 0.5686, b: -0.7546, a: 0}
+    - _RingColor: {r: 0.92, g: 0.8, b: 0.65999997, a: 0.85}
+    - _RingLight: {r: 0.36, g: 2.4, b: 0.016, a: 0}
+    - _RingSun: {r: -0.915, g: -0.174, b: -0.365, a: 0}
+    - _RiverAxis: {r: 0.83, g: 0.42, b: -0.1, a: 0}
+    - _RiverColor: {r: 0.10499994, g: 0.09499993, b: 0.12499995, a: 0.16}
+    - _Rose: {r: 0.8, g: 0.45, b: 0.41499993, a: 1}
     - _SkyColor: {r: 0.008, g: 0.009, b: 0.02, a: 1}
+    - _Slate: {r: 0.12999994, g: 0.27999994, b: 0.45, a: 1}
+    - _SmallMoon: {r: 0.0925, g: -0.0885, b: 0.9918, a: 0.2}
     - _StarColor: {r: 1, g: 0.46, b: 0.17, a: 1}
     - _StarDirection: {r: -0.422, g: -0.168, b: 0.898, a: 0}
+    - _StarDisc: {r: 8, g: 6.9, b: 5.3, a: 1}
     - _Storms: {r: 0.055, g: 0.029, b: 3.3, a: 0.6}
     - _SunDirection: {r: -0.97, g: 0.2, b: 0.2, a: 0}
     - _Tan: {r: 0.71, g: 0.5, b: 0.42999992, a: 1}
-    - _Umber: {r: 0.3199999, g: 0.20499992, b: 0.19999993, a: 1}
+    - _Umber: {r: 0.29999995, g: 0.16999993, b: 0.14999995, a: 1}
     - _Veil: {r: 0.62, g: 0.43999994, b: 0.38999993, a: 0.12}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

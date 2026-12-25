@@ -92,5 +92,36 @@ namespace Squadra.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new RingLine(new[] { 1f, 2f }, Radius, 0f, 3f, 5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new RingLine(new[] { 1f, 2f }, Radius, 1f, 0f, 5f));
         }
+
+        [Test]
+        public void A_stop_expects_a_tram_as_it_slows_down_and_lets_go_of_it_as_it_leaves()
+        {
+            var stops = new[] { 0f, 2f, 4f };
+            var line = new RingLine(stops, 9f, 0.75f, 3f, 5f);
+
+            float before = 1f;
+            for (double t = 0.0; t < line.RoundSeconds; t += 0.05)
+            {
+                float stop = line.StopNear(t, out float there);
+                Assert.AreEqual(before, there, 0.03f, "at " + t);
+                before = there;
+                CollectionAssert.Contains(stops, stop);
+                if (there <= 0f) continue;
+
+                float off = Math.Abs(line.At(t) - stop);
+                Assert.Less(Math.Min(off, 2f * (float)Math.PI - off) * 9f, 0.5f * 0.75f * 3f + 0.01f);
+            }
+        }
+
+        [Test]
+        public void A_stop_is_lit_fully_while_the_tram_stands_there()
+        {
+            var line = new RingLine(new[] { 0f, 2f, 4f }, 9f, 0.75f, 3f, 5f);
+
+            Assert.AreEqual(0f, line.StopNear(2.5, out float there));
+            Assert.AreEqual(1f, there);
+            line.StopNear(5.0 + 3.0, out there);
+            Assert.AreEqual(0f, there, 1e-5f);
+        }
     }
 }

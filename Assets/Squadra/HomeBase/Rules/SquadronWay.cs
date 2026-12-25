@@ -119,6 +119,26 @@ namespace Squadra.HomeBase
             return lean.PushAt(at) - lean.PushAt(at - (bend - lean.Seconds));
         }
 
+        /// <summary>
+        /// How a Dart lies on the way at a distance, its nose the way it goes, leaning into the bend as far as one does at
+        /// <paramref name="leaningAt"/>, and what its nozzles do for that. They lean by those at the wings. As the bend
+        /// begins all three push up into it, and as it ends down, out of it.
+        /// </summary>
+        /// <param name="leaningAt">Another distance than the first for a Dart that leans with its leader.</param>
+        /// <param name="bank">How far it leans in the middle of the bend, in radians.</param>
+        /// <param name="right">Level, to the right of the way.</param>
+        public void Lie(double distance, double leaningAt, double bank, out Vector3 point, out Vector3 right, out Quaternion attitude,
+            out float lift, out float roll)
+        {
+            At(distance, out point, out Vector3 nose);
+            right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, nose));
+            attitude = Attitudes.Of(Attitudes.HeadingOf(nose), Attitudes.ClimbOf(nose), bank * Side * BendAt(leaningAt));
+            double leaning = LeaningAt(leaningAt);
+            double begins = leaningAt < 0.5 * (BendStart + BendEnd) ? 1.0 : -1.0;
+            lift = (float)(begins * Math.Max(0.0, begins * leaning));
+            roll = (float)(-Side * leaning);
+        }
+
         double Shape(double at) => lean.At(at) - lean.At(at - (bend - lean.Seconds));
 
         static NozzleMove Lean(float bend, float lean, float burst)

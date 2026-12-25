@@ -44,7 +44,7 @@ namespace Squadra.HomeBase
             this.beside = beside * -way.Side;
             this.above = above;
             this.cascade = cascade;
-            this.bank = bank * Math.PI / 180.0 * way.Side;
+            this.bank = bank * Math.PI / 180.0;
         }
 
         public int Count { get; }
@@ -62,18 +62,11 @@ namespace Squadra.HomeBase
             double size = Math.Min(Math.Min(flown, way.Length - flown) / Growing, 1.0);
             if (size <= 0.0) return default;
 
-            way.At(flown, out Vector3 point, out Vector3 ahead);
-            Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, ahead));
-            // What the leader did a moment ago, wherever this one is by now.
-            double leader = speed * (seconds - cascade * dart);
-            double leaning = way.LeaningAt(leader);
-            Quaternion attitude = Attitudes.Of(Attitudes.HeadingOf(ahead), Attitudes.ClimbOf(ahead), bank * way.BendAt(leader));
-            // They lean by the wing nozzles. As the bend begins all three push up into it, and as it ends down, out of it.
-            double begins = leader < 0.5 * (way.BendStart + way.BendEnd) ? 1.0 : -1.0;
-            double lift = begins * Math.Max(0.0, begins * leaning);
+            // It leans as the leader did a moment ago, wherever this one is by now.
+            way.Lie(flown, speed * (seconds - cascade * dart), bank, out Vector3 point, out Vector3 right, out Quaternion attitude,
+                out float lift, out float roll);
             Vector3 place = point + right * (float)(beside * dart) + Vector3.UnitY * (float)(above * dart);
-            return new SquadronDart(place, attitude, (float)(size * size * (3.0 - 2.0 * size)), lift: (float)lift,
-                roll: (float)(-way.Side * leaning));
+            return new SquadronDart(place, attitude, (float)(size * size * (3.0 - 2.0 * size)), lift: lift, roll: roll);
         }
     }
 }

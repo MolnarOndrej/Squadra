@@ -17,6 +17,8 @@ namespace Squadra
         [Tooltip("The color of its title, its outline and its light. Never red, which is the enemy's.")]
         [ColorUsage(false)]
         [SerializeField] Color color = Color.white;
+        [Tooltip("The sign beside its name.")]
+        [SerializeField] PlaceSignKind emblem;
         [Tooltip("What it is for, in a few words, shown on the card.")]
         [SerializeField] string purpose = "";
         [Tooltip("One sentence about it, shown on the card.")]
@@ -28,6 +30,12 @@ namespace Squadra
         [SerializeField] string dock = "";
         [Tooltip("The point its title stands on.")]
         [SerializeField] Vector3 titlePoint = new Vector3(0f, 1.5f, 0f);
+        [Tooltip("The shade behind its title: a dark tone of what lies behind it, so that it looks like a part of the picture. "
+            + "Its alpha says how dense it is; over a bright cloud the words need more of it than over dark space.")]
+        [SerializeField] Color titleShade = new Color(0.1f, 0.07f, 0.06f, 0.8f);
+        [Tooltip("How far that shade fades out to the sides and above the title, in units of the panel. Over the planet it is wide "
+            + "like a band of cloud, and right under a bright horizon it is low: over the glow it would look like a spot of dirt.")]
+        [SerializeField] Vector2 titleShadeReach = new Vector2(96f, 44f);
         [Tooltip("Where its light hangs.")]
         [SerializeField] Vector3 lightPoint = new Vector3(0f, 1.6f, -0.4f);
         [Min(0.1f)]
@@ -62,10 +70,13 @@ namespace Squadra
         public string Id => id;
         public string Name => name;
         public Color Color => color;
+        public PlaceSignKind Emblem => emblem;
         public string Purpose => purpose;
         public string Sentence => sentence;
         public string Dock => dock;
         public Vector3 TitlePoint => titlePoint;
+        public Color TitleShade => titleShade;
+        public Vector2 TitleShadeReach => titleShadeReach;
         public Vector3 LightPoint => lightPoint;
         public float LightRange => lightRange;
         public float PointMargin => pointMargin;

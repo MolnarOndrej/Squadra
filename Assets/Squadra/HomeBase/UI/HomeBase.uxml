@@ -10,6 +10,7 @@
             <ui:VisualElement name="titles" picking-mode="Ignore" class="base-titles" />
 
             <ui:VisualElement picking-mode="Ignore" class="screen-head base-head">
+                <Squadra.SoftShade class="base-head__shade" />
                 <Squadra.BackButton name="baseBackButton" />
                 <ui:VisualElement picking-mode="Ignore">
                     <ui:Label text="Base of Operations" picking-mode="Ignore" class="base-heading" />
@@ -18,12 +19,17 @@
             </ui:VisualElement>
 
             <ui:VisualElement name="placeCard" class="place-card">
-                <ui:VisualElement name="placeStripe" class="place-card__stripe" />
-                <ui:VisualElement class="place-card__words">
-                    <ui:Label name="placePurpose" class="place-card__purpose" />
-                    <ui:Label name="placeName" class="place-card__name" />
-                    <ui:Label name="placeSentence" class="place-card__sentence" />
+                <ui:VisualElement class="place-card__head">
+                    <ui:VisualElement name="placeTile" class="place-card__tile">
+                        <Squadra.PlaceSign name="placeEmblem" class="place-card__emblem" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="place-card__words">
+                        <ui:Label name="placePurpose" class="place-card__purpose" />
+                        <ui:Label name="placeName" class="place-card__name" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:VisualElement name="placeDivider" class="place-card__divider" />
+                <ui:Label name="placeSentence" class="place-card__sentence" />
                 <ui:VisualElement class="place-card__foot">
                     <ui:Button name="enterButton" text="Enter" class="pill-button pill-button--filled place-card__enter" />
                     <ui:Label name="placeLine" class="place-card__line" />

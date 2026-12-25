@@ -37,9 +37,16 @@ def tram():
 def cart():
     """A small cargo cart, with a container on its bed."""
     part = Part("Cart", 52)
+    draw_cart(part, True)
+    return [part]
+
+
+def draw_cart(part, loaded):
+    """The cart, also for those that stand parked in a model."""
     part.block((0, 0, 0.012), (0.062, 0.17, 0.018), DARK)
     part.block((0, 0.065, 0.028), (0.058, 0.040, 0.036), YELLOW, taper=0.005, chamfer=0.005)
-    part.block((0, -0.025, 0.030), (0.054, 0.105, 0.046), RIBBED, chamfer=0.004)
+    if loaded:
+        part.block((0, -0.025, 0.030), (0.054, 0.105, 0.046), RIBBED, chamfer=0.004)
     with part.detail():
         for x in (-0.026, 0.026):
             for y in (-0.055, 0.0, 0.060):
@@ -47,7 +54,14 @@ def cart():
             part.glow((x * 0.7, 0.087, 0.030), (0.010, 0.004, 0.008), LAMP)
         part.glow((0, 0.082, 0.052), (0.044, 0.010, 0.010), WINDOW)
         part.glow((0, 0.055, 0.064), (0.010, 0.010, 0.008), AMBER)
-    return [part]
+
+
+def figure(part, foot, yaw, look=PLAIN_LIGHT):
+    """Somebody of the crew who stands in a model, seen from afar: legs, body and head."""
+    with part.at(foot, yaw):
+        part.crate(0.017, 0.011, 0.030, DARK, DARK)
+        part.crate_at((0, 0, 0.030), (0.024, 0.013, 0.026), look)
+        part.crate_at((0, 0, 0.056), (0.012, 0.012, 0.014), PLAIN_LIGHT)
 
 
 def shuttle():

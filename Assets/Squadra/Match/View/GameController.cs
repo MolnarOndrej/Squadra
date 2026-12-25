@@ -322,6 +322,7 @@ namespace Squadra
         public void Restart()
         {
             EndRun();
+            CampaignSession.StartOver();
             SceneManager.LoadScene(gameObject.scene.name);
         }
 

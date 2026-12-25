@@ -6,8 +6,14 @@ namespace Squadra.HomeBase
     /// </summary>
     public static class CommanderGreeting
     {
-        public static string For(CampaignStanding campaign)
+        /// <param name="saluted">True as they come home from the first win of a mission and the squadron salutes them, which
+        /// the line then explains.</param>
+        public static string For(CampaignStanding campaign, bool saluted = false)
         {
+            if (saluted)
+                return campaign.Unlocked || !string.IsNullOrEmpty(campaign.NextMission)
+                    ? "Mission won, Commander. The next one is ready."
+                    : "Mission won, Commander.";
             if (campaign.Unlocked) return "Commander, a new mission is ready.";
             if (campaign.Won > 0)
                 return "Commander, " + campaign.Won + " of " + campaign.Total + (campaign.Total == 1 ? " mission" : " missions")

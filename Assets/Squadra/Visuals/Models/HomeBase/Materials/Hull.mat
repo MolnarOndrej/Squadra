@@ -37,6 +37,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _DarkRooms: 0
     - _Grime: 0.5
     - _NormalDepth: 1
     - _Occlusion: 1
@@ -50,13 +51,20 @@ Material:
     - _Copper: {r: 0.74, g: 0.6, b: 0.34, a: 0.62}
     - _Dark: {r: 0.33499998, g: 0.33999997, b: 0.37499997, a: 0.45}
     - _Deck: {r: 0.4699999, g: 0.4699999, b: 0.5, a: 0.48}
+    - _Dust: {r: 0.35999998, g: 0.26999995, b: 0.24999997, a: 0.1}
     - _GrimeColor: {r: 0.65999997, g: 0.61, b: 0.56, a: 1}
     - _LampGlow: {r: 3, g: 2.5, b: 1.9, a: 1}
     - _LampLight: {r: 3, g: 2.3, b: 1.6, a: 1}
     - _Light: {r: 0.7, g: 0.69, b: 0.7, a: 0.52}
+    - _OwnAxes: {r: 0, g: 1, b: 0, a: 0.5}
     - _OwnLight: {r: 0.35, g: 0.66, b: 1, a: 1}
+    - _OwnLook: {r: 0, g: 0, b: 0, a: 0}
+    - _OwnPulse: {r: 0, g: 0, b: 0, a: 0}
     - _Paint: {r: 0.8, g: 0.8, b: 0.8, a: 0.35}
+    - _Squadron: {r: 0.15999997, g: 0.34999996, b: 0.82, a: 0.42}
     - _StarBounce: {r: 1, g: 0.8, b: 0.62, a: 1}
+    - _StarRim: {r: 0.5, g: 0.28, b: 0.135, a: 1}
+    - _StarRimFrom: {r: -0.55, g: 0.28, b: 0.79, a: 0}
     - _Steel: {r: 0.62, g: 0.59, b: 0.56, a: 0.55}
     - _WindowGlow: {r: 0.6, g: 1.7, b: 3.9, a: 1}
     - _WornColor: {r: 0.8, g: 0.75, b: 0.7, a: 1}

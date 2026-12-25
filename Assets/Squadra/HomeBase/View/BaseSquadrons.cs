@@ -14,6 +14,8 @@ namespace Squadra
     /// </summary>
     public sealed class BaseSquadrons : MonoBehaviour
     {
+        const string DockPrefix = "Dock.";
+        const string WalkPrefix = "Walk.";
         const string BayPrefix = "Bay.";
         // The lead's mark tells how high the cradle's four pads are, not the floor. A Dart's middle is this far above them.
         const float OverCradle = 0.015f;
@@ -30,6 +32,8 @@ namespace Squadra
         [SerializeField] Mesh farMesh;
         [Tooltip("What that and the hull of the commander's are made of; it has to allow GPU instancing.")]
         [SerializeField] Material farMaterial;
+        [Tooltip("The position lights of those that fly or stand by; it has to allow GPU instancing.")]
+        [SerializeField] Material lights;
 
         [Header("The patrols")]
         [Tooltip("Flown in turn.")]
@@ -66,6 +70,14 @@ namespace Squadra
         [Tooltip("Seconds from the player's coming back to the pair's touching down.")]
         [Min(1f)]
         [SerializeField] float landsAfter = 10.8f;
+        [Tooltip("The same when the squadron salutes the player: once it is gone.")]
+        [Min(1f)]
+        [SerializeField] float landsAfterSalute = 23f;
+        [SerializeField] BaseSalute salute;
+        [Tooltip("The two who look after them, their cart, and what all three are made of.")]
+        [SerializeField] GameObject crewMember;
+        [SerializeField] GameObject cart;
+        [SerializeField] Material crewMaterial;
 
         [Header("Standing")]
         [Tooltip("The height of a Dart's middle above the floor under it.")]
@@ -80,29 +92,36 @@ namespace Squadra
         SquadronBatch far;
         SquadronBatch near;
         SquadronJets nozzles;
+        SquadronLights shine;
+        WatchCrew crew;
         MaterialPropertyBlock paint;
         Quaternion turn;
         double clock;
-        bool comesHome;
+        // Seconds from the player's coming back to the pair's touching down; 0 if they didn't come back from a mission.
+        float comesHomeAfter;
         bool lookedForBays;
 
         /// <summary>
         /// Lets the pair on watch come home now, touching down a few seconds later, as when the player comes back from a
         /// mission. It may be called before the base has started.
         /// </summary>
-        public void ComeHome()
+        /// <param name="saluted">Whether the squadron salutes them first.</param>
+        public void ComeHome(bool saluted)
         {
-            comesHome = true;
-            if (watch != null) clock = watch.LandedAt - landsAfter;
+            comesHomeAfter = saluted ? landsAfterSalute : landsAfter;
+            if (watch != null) clock = watch.LandedAt - comesHomeAfter;
+            // Start reports a missing one.
+            if (saluted && salute != null) salute.Begin();
         }
 
         void Start()
         {
             var model = dartModel != null ? dartModel.GetComponent<DartCloseUp>() : null;
             Transform dock = wheel != null ? wheel.Find(watchDock) : null;
-            if (model == null || dock == null || farMesh == null || farMaterial == null)
+            if (model == null || dock == null || farMesh == null || farMaterial == null || lights == null || salute == null
+                || crewMember == null || cart == null || crewMaterial == null)
             {
-                Debug.LogError("Squadra: the base's Darts lack their model or their platform. Run Squadra > Build Base of Operations Scene.", this);
+                Debug.LogError("Squadra: the base's Darts lack their model, their platform or their salute. Run Squadra > Build Base of Operations Scene.", this);
                 enabled = false;
                 return;
             }
@@ -112,7 +131,7 @@ namespace Squadra
             Vector3 spot = dock.position + Vector3.up * standsAt;
             watch = new WatchRound(new WatchPlan { Spot = new System.Numerics.Vector3(spot.x, spot.y, spot.z), Cascade = cascade });
             LayPatrols();
-            clock = comesHome ? watch.LandedAt - landsAfter : RoundsInTimetable * watch.Seconds - setsOffAfter;
+            clock = comesHomeAfter > 0f ? watch.LandedAt - comesHomeAfter : RoundsInTimetable * watch.Seconds - setsOffAfter;
 
             Color owner = Palette.Of(Faction.Blue);
             paint = new MaterialPropertyBlock();
@@ -120,8 +139,19 @@ namespace Squadra
             var within = new Bounds(wheel.position, Vector3.one * 120f);
             far = new SquadronBatch(farMesh, farMaterial, paint, patrolDarts, within, false);
             nozzles = new SquadronJets(model, turn, owner, jets.x, jets.y, jets.z, within);
+            shine = new SquadronLights(lights, patrolDarts + WatchRound.Darts, within);
+            StandCrew(dock.position, within);
             Vector3 nozzle = NozzleOf(model);
             for (int i = 0; i < engines.Length; i++) engines[i] = new SquadronEngine(transform, model.Look, nozzle, turn, owner, 0.37f + i);
+        }
+
+        void StandCrew(Vector3 middle, Bounds within)
+        {
+            // The mark is at the height of the floor there.
+            Transform walk = wheel.Find(WalkPrefix + watchDock.Substring(DockPrefix.Length));
+            var floor = new Vector3(middle.x, walk != null ? walk.position.y : middle.y, middle.z);
+            Matrix4x4 leader = SquadronBatch.PlaceOf(watch.At(0, watch.LandedAt));
+            crew = new WatchCrew(crewMember, cart, crewMaterial, floor, leader.rotation * Vector3.forward, watch.Seconds - watch.LandedAt, within);
         }
 
         void LayPatrols()
@@ -177,24 +207,7 @@ namespace Squadra
         // The commander's own is seen from nearer than the others, so it is the close-up model, its engine dark for good.
         void ParkLead(Vector3 point, Quaternion lies, Transform on)
         {
-            GameObject lead = Instantiate(dartModel, point, lies * turn);
-            lead.transform.SetParent(on, true);
-            lead.name = "Dart 07";
-            var model = lead.GetComponent<DartCloseUp>();
-            model.Paint = Palette.Of(Faction.Blue);
-            model.ShowThrust(new DartThrust(0, 0, 0), 0f);
-            model.TakeClock();
-            // In the same paint as its wing, which is made for the base's harsher light.
-            Material hull = model.Look.Hull;
-            foreach (Renderer part in lead.GetComponentsInChildren<Renderer>())
-            {
-                Material[] materials = part.sharedMaterials;
-                if (System.Array.IndexOf(materials, hull) < 0) continue;
-
-                for (int i = 0; i < materials.Length; i++)
-                    if (materials[i] == hull) materials[i] = farMaterial;
-                part.sharedMaterials = materials;
-            }
+            CloseDart.Make(dartModel, farMaterial, point, lies * turn, "Dart 07").transform.SetParent(on, true);
         }
 
         void Update()
@@ -207,6 +220,8 @@ namespace Squadra
             for (int i = 0; i < parked.Length; i++) near.Add(parked[i]);
             far.Draw();
             near.Draw();
+            shine.Draw();
+            crew.Draw(clock % watch.Seconds - watch.LandedAt);
         }
 
         void FlyPatrol()
@@ -220,6 +235,7 @@ namespace Squadra
             {
                 SquadronDart dart = pass.At(i, seconds);
                 far.Add(dart);
+                shine.Add(dart);
                 nozzles.Draw(dart, WatchRound.Darts + i);
             }
         }
@@ -230,6 +246,7 @@ namespace Squadra
             {
                 SquadronDart dart = watch.At(i, clock);
                 near.Add(dart);
+                shine.Add(dart);
                 nozzles.Draw(dart, i);
                 engines[i].Draw(dart, (float)(clock % 1000.0));
             }
@@ -238,6 +255,7 @@ namespace Squadra
         void OnDestroy()
         {
             foreach (SquadronEngine engine in engines) engine?.Destroy();
+            shine?.Destroy();
         }
     }
 }

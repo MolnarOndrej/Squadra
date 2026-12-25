@@ -40,6 +40,8 @@ Shader "Squadra/HomeBaseHull"
         [HDR] _OwnLight ("Light of the lamps in the place's color", Color) = (0.35, 0.66, 1, 1)
         [HDR] _LampLight ("Light of the white lamps", Color) = (3.0, 2.3, 1.6, 1)
         _Dust ("Thin dust in the star's light (alpha: how much of it at the far side)", Color) = (0.36, 0.27, 0.25, 0.10)
+        [HDR] _StarRim ("The star behind the base catches its edges", Color) = (0.50, 0.28, 0.135, 1)
+        _StarRimFrom ("Where that light comes from", Vector) = (-0.55, 0.28, 0.79, 0)
 
         [Header(Glow)]
         [HDR] _WindowGlow ("Windows", Color) = (0.60, 1.7, 3.9, 1)
@@ -71,6 +73,8 @@ Shader "Squadra/HomeBaseHull"
         half4 _OwnLight;
         half4 _LampLight;
         half4 _Dust;
+        half4 _StarRim;
+        half4 _StarRimFrom;
         half4 _WindowGlow;
         half4 _AccentGlow;
         half4 _LampGlow;
@@ -109,6 +113,8 @@ Shader "Squadra/HomeBaseHull"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/Squadra/HomeBase/Shaders/BaseWaking.hlsl"
             #include "Assets/Squadra/HomeBase/Shaders/PlacePulse.hlsl"
+            #include "Assets/Squadra/HomeBase/Shaders/HeartPulse.hlsl"
+            #include "Assets/Squadra/HomeBase/Shaders/RoomLight.hlsl"
 
             // As in bake.py.
             #define LIGHT_RANGE 4.0
@@ -202,6 +208,23 @@ Shader "Squadra/HomeBaseHull"
                 return calling;
             }
 
+            // Of every tram: the stop it is at or near, and how much that expects it (BaseTraffic.cs).
+            #define TRAMS 6
+            float4 _TramStops[TRAMS];
+
+            // The lamps of a stop come up as a tram slows down for it, and go back once it is off again.
+            half Greeting(float3 positionWS)
+            {
+                half greeting = 1.0;
+                for (int i = 0; i < TRAMS; i++)
+                {
+                    float2 away = positionWS.xz - _TramStops[i].xz;
+                    greeting += 1.5 * _TramStops[i].w * saturate(1.6 - dot(away, away));
+                }
+
+                return greeting;
+            }
+
             // What a glowing part gives off: its own color, and what the place's light brings through it.
             half3 Glowing(uint kind, half shade, float3 positionWS)
             {
@@ -209,8 +232,8 @@ Shader "Squadra/HomeBaseHull"
                 half3 glow = glows[min(kind, 3u)].rgb * lerp(0.72, 1.28, shade);
                 half power = Pulse(positionWS - _OwnPulse.xyz, _OwnAxes.xyz, _OwnPulse.w, _OwnAxes.w, 0.0) * _OwnLook.x;
                 if (kind == 0) glow *= Occupied(shade) * (1.0 + 0.45 * power);
-                else if (kind == 1) glow *= 1.0 + 1.3 * power;
-                else if (kind == 2) glow *= Calling(positionWS);
+                else if (kind == 1) glow *= (1.0 + 1.3 * power) * HeartGlow(positionWS);
+                else if (kind == 2) glow *= Calling(positionWS) * Greeting(positionWS);
                 // The marker lights run round the base in slow waves.
                 else if (kind == 3)
                 {
@@ -273,8 +296,10 @@ Shader "Squadra/HomeBaseHull"
                 made.occlusion = open * cavity;
                 made.alpha = 1.0;
                 // What the baked lamps and the bounced starlight throw back.
-                half3 lamps = lit.x * _OwnLight.rgb + lit.y * _LampLight.rgb * Calling(input.positionWS);
-                made.emission = albedo * (1.0 - metallic * 0.5) * cavity * (lamps * awake + lit.z * _StarBounce.rgb);
+                // What the heart throws on its own fins and hoops comes and goes with it.
+                half3 lamps = lit.x * _OwnLight.rgb * lerp(1.0, HeartGlow(input.positionWS), 0.6);
+                if (lit.y > 0.002) lamps += lit.y * _LampLight.rgb * (Calling(input.positionWS) * Greeting(input.positionWS));
+                made.emission = albedo * (1.0 - metallic * 0.5) * cavity * ((lamps + RoomLight(input.positionWS, normalWS)) * awake + lit.z * _StarBounce.rgb);
                 // Windows drawn on the surface itself.
                 made.emission += tone.a * tone.a * _WindowGlow.rgb * awake;
 
@@ -288,6 +313,11 @@ Shader "Squadra/HomeBaseHull"
                 place.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 place.shadowMask = half4(1, 1, 1, 1);
                 half3 seen = UniversalFragmentPBR(place, made).rgb;
+                // The visible star stands low behind the base. What it would catch is the slanted top edges, so those get a
+                // warm line, brightest on the star's side; flat decks and upright walls, which it only grazes, get none.
+                half slant = normal.y > 0.0 ? saturate(4.4 * normal.y * normal.y * (1.0 - normal.y * normal.y) - 0.3) : 0.0;
+                half rim = slant * saturate(0.5 + 0.5 * dot(normal.xz, _StarRimFrom.xz));
+                seen += _StarRim.rgb * (rim * open * cavity);
                 // What works close by a place's light would burn out to plain white: over 1 the light rises ever slower, up to
                 // 2, and keeps its color.
                 half peak = max(seen.r, max(seen.g, seen.b));

@@ -48,10 +48,13 @@ namespace Squadra.EditorTools
             public string Id;
             public string Name;
             public int Color;
+            public PlaceSignKind Emblem;
             public string Purpose;
             public string Sentence;
             public string Dock;
             public Vector3 Title;
+            public Color32 Shade;
+            public Vector2 ShadeReach = new Vector2(96f, 44f);
             public Vector3 Light;
             public float Range;
             public Vector3 From;
@@ -86,6 +89,7 @@ namespace Squadra.EditorTools
             {
                 Id = "command", Name = "Command", Color = 0x5AA9FF, Purpose = "Missions",
                 Sentence = "Choose the next world to fight for and send your fleets.",
+                Emblem = PlaceSignKind.CrownedStar, Shade = new Color32(5, 5, 11, 153),
                 Dock = "Command", Title = new Vector3(0f, 6.45f, 0f),
                 Light = new Vector3(0f, 5.4f, -1.7f), Range = 9f,
                 From = new Vector3(0.5f, 4.68f, -4.6f), At = new Vector3(0f, 4.95f, 0f),
@@ -100,6 +104,7 @@ namespace Squadra.EditorTools
             {
                 Id = "evasion-field", Name = "Evasion Field", Color = 0xFF94CF, Purpose = "Dodging training",
                 Sentence = "Fly a Dart through the drill and learn to slip whatever comes at you.",
+                Emblem = PlaceSignKind.Slip, Shade = new Color32(8, 6, 8, 235), ShadeReach = new Vector2(104f, 48f),
                 Dock = "EvasionField", Title = new Vector3(0.42f, 1.8f, 0.35f),
                 Light = new Vector3(-1.1f, 1.3f, -0.9f), Range = 5f,
                 From = new Vector3(-0.2f, 2.5f, -5.6f), At = new Vector3(-1.5f, 1f, 0f),
@@ -115,6 +120,7 @@ namespace Squadra.EditorTools
             {
                 Id = "hangar", Name = "Hangar", Color = 0xFFD9A0, Purpose = "Dart upgrades",
                 Sentence = "Better weapons, health, shields and fuel tanks for your Darts.",
+                Emblem = PlaceSignKind.Hangar, Shade = new Color32(22, 16, 15, 214),
                 Dock = "Hangar", Title = new Vector3(-0.2f, 2.1f, 1.88f),
                 Light = new Vector3(0.1f, 1.6f, -1.9f), Range = 6f,
                 From = new Vector3(0f, 3.15f, -7.2f), At = new Vector3(-0.15f, 0.75f, 0f),
@@ -128,6 +134,7 @@ namespace Squadra.EditorTools
             {
                 Id = "flight-range", Name = "Flight Range", Color = 0x5EE6C1, Purpose = "Speed training",
                 Sentence = "Race a Dart through the gates and learn to fly faster.",
+                Emblem = PlaceSignKind.Gates, Shade = new Color32(108, 60, 30, 238), ShadeReach = new Vector2(200f, 18f),
                 Dock = "FlightRange", Title = new Vector3(-0.2f, 2.17f, 0.19f),
                 Light = new Vector3(0f, 1.8f, -0.8f), Range = 5f,
                 From = new Vector3(-1.2f, 1.45f, -6.2f), At = new Vector3(-0.7f, 1.3f, 0f),
@@ -141,6 +148,7 @@ namespace Squadra.EditorTools
             {
                 Id = "gunnery-range", Name = "Gunnery Range", Color = 0xFFB84D, Purpose = "Aim training",
                 Sentence = "Hit the targets from a moving Dart and learn to aim.",
+                Emblem = PlaceSignKind.Target, Shade = new Color32(5, 5, 11, 70),
                 Dock = "GunneryRange", Title = new Vector3(-0.05f, 1.02f, 0.03f),
                 Light = new Vector3(0f, 1.4f, -0.6f), Range = 4f,
                 From = new Vector3(0.4f, 2f, -5.6f), At = new Vector3(0.85f, 0.75f, 0f),
@@ -154,6 +162,7 @@ namespace Squadra.EditorTools
             {
                 Id = "shield-lab", Name = "Shield Lab", Color = 0xA592FF, Purpose = "Shield training",
                 Sentence = "Take test shots and make every charge of the shield last longer.",
+                Emblem = PlaceSignKind.Dome, Shade = new Color32(22, 16, 15, 204),
                 Dock = "ShieldLab", Title = new Vector3(0.1f, 1f, 0.2f),
                 Light = new Vector3(0f, 1.5f, -0.6f), Range = 5f,
                 From = new Vector3(0f, 2.184f, -5.2f), At = new Vector3(0f, 0.7f, 0f),
@@ -171,6 +180,7 @@ namespace Squadra.EditorTools
             {
                 Id = "fuel-depot", Name = "Fuel Depot", Color = 0x7BE37B, Purpose = "Fuel training",
                 Sentence = "Fly further on the same tank.",
+                Emblem = PlaceSignKind.Drop, Shade = new Color32(10, 7, 8, 150),
                 Dock = "FuelDepot", Title = new Vector3(0.89f, 1.4f, 0.27f),
                 Light = new Vector3(0.2f, 1.9f, -0.7f), Range = 5f,
                 From = new Vector3(0f, 2.436f, -5.8f), At = new Vector3(0f, 0.7f, 0f),
@@ -184,6 +194,7 @@ namespace Squadra.EditorTools
             {
                 Id = "repair-dock", Name = "Repair Dock", Color = 0xE9F1FF, Purpose = "Repair training",
                 Sentence = "Bring damaged Darts home and get them flying again sooner.",
+                Emblem = PlaceSignKind.Wrench, Shade = new Color32(62, 35, 24, 205), ShadeReach = new Vector2(170f, 44f),
                 Dock = "RepairDock", Title = new Vector3(-0.1f, 1.44f, 0.62f),
                 Light = new Vector3(0f, 1.5f, -1.4f), Range = 5f,
                 From = new Vector3(0f, 2.352f, -5.6f), At = new Vector3(0f, 0.7f, 0f),
@@ -221,7 +232,7 @@ namespace Squadra.EditorTools
             }
 
             ImportMap(CloudsPath, TextureWrapMode.Repeat, 16);
-            foreach (string name in new[] { "OrbitSky", "HoloGalaxy", "GalaxyBeam", "LaneBeam", "MeteorRock", "Spark", "PlaceMask", "PlaceOutline" })
+            foreach (string name in new[] { "OrbitSky", "HoloGalaxy", "GalaxyBeam", "LaneBeam", "MeteorRock", "Spark", "WeldSeam", "StarDust", "RoadLight", "PlaceMask", "PlaceOutline" })
                 EnsureMaterial(name);
             DartLookAsset.Ensure();
             SquadronDartAsset.Ensure();
@@ -390,12 +401,18 @@ namespace Squadra.EditorTools
                     // The practice's haze starts a few units from its close camera; here the whole base is further than that.
                     made.SetFloat("_HazeStart", 34f);
                     made.SetFloat("_HazeEnd", 120f);
+                    // And its cold rim, meant for a dark backdrop, would outshine the warm star here.
+                    made.SetColor("_RimColor", new Color(0.035f, 0.055f, 0.095f));
+                    made.SetFloat("_RimPower", 4f);
                     return made;
                 case "Spark":
-                    made = Made("Squadra/WeldSpark");
-                    made.SetVector("_SparkSpeed", new Vector4(0.35f, 0.8f, 0f, 0f));
-                    made.SetFloat("_SparkLength", 0.045f);
-                    return made;
+                    return Made("Squadra/WeldSpark");
+                case "WeldSeam":
+                    return Made("Squadra/WeldSeam");
+                case "StarDust":
+                    return Made("Squadra/StarDust");
+                case "RoadLight":
+                    return Made("Squadra/RoadLight");
                 case "PlaceMask":
                     return Made("Squadra/PlaceMask");
                 case "PlaceOutline":
@@ -449,6 +466,7 @@ namespace Squadra.EditorTools
             root.transform.GetChild(0).Find("Radar").gameObject.AddComponent<TurningDish>();
             Beam(root, "Projector", new Vector3(0f, 4.68f, 0f), LoadMaterial("GalaxyBeam"), 0.2f, 1.6f, 1.15f, 0.3f, 0.7f);
             Wire(galaxy.GetComponent<HoloGalaxy>(), "beam", root.transform.Find("Projector").GetComponent<LightBeam>());
+            Wire(root.AddComponent<WarRoom>(), "galaxy", LoadMaterial("HoloGalaxy"));
             return root;
         }
 
@@ -488,6 +506,7 @@ namespace Squadra.EditorTools
             var drone = root.AddComponent<BuilderDrone>();
             Wire(drone, "part", model.Find("Part"));
             Wire(drone, "spark", spark.GetComponent<MeshRenderer>());
+            Wire(drone, "hotSeam", LoadMaterial("WeldSeam"));
             return root;
         }
 
@@ -553,10 +572,13 @@ namespace Squadra.EditorTools
             Of("id").stringValue = entry.Id;
             Of("name").stringValue = entry.Name;
             Of("color").colorValue = Hex(entry.Color);
+            Of("emblem").intValue = (int)entry.Emblem;
             Of("purpose").stringValue = entry.Purpose;
             Of("sentence").stringValue = entry.Sentence;
             Of("dock").stringValue = entry.Dock;
             Of("titlePoint").vector3Value = entry.Title;
+            Of("titleShade").colorValue = entry.Shade;
+            Of("titleShadeReach").vector2Value = entry.ShadeReach;
             Of("lightPoint").vector3Value = entry.Light;
             Of("lightRange").floatValue = entry.Range;
             Of("pointMargin").floatValue = entry.Margin;

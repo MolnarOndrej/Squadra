@@ -229,6 +229,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6447798752333487871}
+  - component: {fileID: 2822567231649968457}
   m_Layer: 0
   m_Name: Command
   m_TagString: Untagged
@@ -254,6 +255,25 @@ Transform:
   - {fileID: 2568742179893170361}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2822567231649968457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6144775246102782087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85a697fc7c8a777488e03513f81fecb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.WarRoom
+  galaxy: {fileID: 2100000, guid: 2f8c30520cc96824a9f39dc284b1389c, type: 2}
+  size: 0.46
+  turnSpeed: 13
+  brightness: 1.9
+  glow: {r: 4.2, g: 3.6, b: 10, a: 1}
+  reach: 1.02
+  highlighted: 1.5
 --- !u!1001 &8775592684011787523
 PrefabInstance:
   m_ObjectHideFlags: 0

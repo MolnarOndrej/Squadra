@@ -9,8 +9,8 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// The Dart as the base's squadrons are drawn (<see cref="BaseSquadrons"/>): the hull parts of the close-up model as one
-    /// mesh with a tenth of its triangles, front along +Z and top up, and the hull's own material made to be drawn many at
-    /// once. Made here when missing; to follow a new export of the model, delete the mesh and run
+    /// mesh with a tenth of its triangles, front along +Z and top up, the hull's own material made to be drawn many at once,
+    /// and the material of their position lights. Made here when missing; to follow a new export of the model, delete the mesh and run
     /// <c>Squadra &gt; Build Base of Operations Scene</c>.
     /// </summary>
     // Its table never changes, so there is nothing to reset between play sessions.
@@ -19,6 +19,7 @@ namespace Squadra.EditorTools
     {
         internal const string MeshPath = HomeBaseAssets.Folder + "/Meshes/SquadronDart.asset";
         internal const string MaterialPath = HomeBaseAssets.Folder + "/Materials/SquadronDart.mat";
+        internal const string LightsPath = HomeBaseAssets.Folder + "/Materials/SquadronLights.mat";
 
         // About forty to seventy pixels long on a full HD screen, and twice that at 4K.
         const int MostTriangles = 6000;
@@ -37,6 +38,7 @@ namespace Squadra.EditorTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DartLookAsset.PrefabPath);
             Material hull = prefab.GetComponent<DartCloseUp>().Look.Hull;
             if (AssetDatabase.LoadAssetAtPath<Material>(MaterialPath) == null) AssetDatabase.CreateAsset(MakeMaterial(hull), MaterialPath);
+            if (AssetDatabase.LoadAssetAtPath<Material>(LightsPath) == null) AssetDatabase.CreateAsset(MakeLights(), LightsPath);
             if (AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath) != null) return;
 
             Directory.CreateDirectory(Path.GetDirectoryName(MeshPath));
@@ -51,6 +53,9 @@ namespace Squadra.EditorTools
             foreach ((string name, float value) in Paint) material.SetFloat(name, value);
             return material;
         }
+
+        static Material MakeLights() =>
+            new Material(Shader.Find("Squadra/SquadronLights")) { name = "SquadronLights", enableInstancing = true };
 
         static Mesh Merge(GameObject prefab, Material hull)
         {

@@ -1,13 +1,14 @@
 using System;
 using Squadra.HomeBase;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Squadra
 {
     /// <summary>
-    /// The card at the edge of the screen about the highlighted place: its name, what it is for, one sentence about it,
-    /// its state, and the Enter button, locked while the place can't be entered. Its words ease in as it turns to another
-    /// place; its button changes at once, since the pointer may be on it.
+    /// The card at the edge of the screen about the highlighted place: its emblem and name, what it is for, one sentence
+    /// about it, its state, and the Enter button, locked while the place can't be entered. Its words and its emblem fade in
+    /// as it turns to another place; its button changes at once, since the pointer may be on it.
     /// </summary>
     sealed class PlaceCard
     {
@@ -15,11 +16,16 @@ namespace Squadra
         const string TurningClass = "place-card--turning";
         const string NewClass = "place-card--new";
 
+        // How much of the place's color the tile behind its emblem takes.
+        const float TileTint = 0.13f;
+
         // The words have to be laid out faint once before they can ease in.
         const long TurnMilliseconds = 16;
 
         readonly VisualElement card;
-        readonly VisualElement stripe;
+        readonly VisualElement tile;
+        readonly PlaceSign emblem;
+        readonly VisualElement divider;
         readonly Label name;
         readonly Label purpose;
         readonly Label sentence;
@@ -31,7 +37,9 @@ namespace Squadra
         public PlaceCard(VisualElement card, Action onEnter)
         {
             this.card = card;
-            stripe = card.Q("placeStripe");
+            tile = card.Q("placeTile");
+            emblem = card.Q<PlaceSign>("placeEmblem");
+            divider = card.Q("placeDivider");
             name = card.Q<Label>("placeName");
             purpose = card.Q<Label>("placePurpose");
             sentence = card.Q<Label>("placeSentence");
@@ -54,7 +62,11 @@ namespace Squadra
             }
 
             shown = place;
-            stripe.style.backgroundColor = place.Color;
+            tile.style.backgroundColor = new Color(place.Color.r, place.Color.g, place.Color.b, TileTint);
+            tile.style.display = place.Emblem == PlaceSignKind.None ? DisplayStyle.None : DisplayStyle.Flex;
+            emblem.Kind = place.Emblem;
+            emblem.style.color = place.Color;
+            divider.style.backgroundColor = place.Color;
             name.text = place.Name;
             purpose.text = PlaceCardWording.Purpose(place.Purpose, state);
             purpose.style.color = place.Color;

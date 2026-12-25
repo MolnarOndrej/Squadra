@@ -6,8 +6,8 @@ namespace Squadra
 {
     /// <summary>
     /// The hologram of a galaxy above Command, turning slowly. As Command is highlighted or chosen it gathers way and
-    /// brightens for a moment, and then settles a little brighter and faster than at rest. As the base wakes it unfolds
-    /// last of all, thrown up by its beam. The campaign's worlds lie along one of its arms, from its rim toward its heart, so the way the player has come and
+    /// brightens for a moment, and then settles a little brighter and faster than at rest. As the base wakes it is what
+    /// lights up first, thrown up by its beam, and the title of its place comes up with it. The campaign's worlds lie along one of its arms, from its rim toward its heart, so the way the player has come and
     /// where it goes on can be seen from the base.
     /// </summary>
     [RequireComponent(typeof(Renderer))]
@@ -24,10 +24,10 @@ namespace Squadra
 
         // As the base wakes: when the beam starts up and when it is there, and the same for the disc, which grows from a
         // small one and slows as it spreads.
-        const float BeamFrom = 1f;
-        const float BeamUntil = 1.3f;
-        const float DiscFrom = 1.2f;
-        const float DiscUntil = 2.2f;
+        const float BeamFrom = 0.6f;
+        const float BeamUntil = 0.85f;
+        const float DiscFrom = 0.75f;
+        const float DiscUntil = 1.6f;
         const float SmallDisc = 0.15f;
 
         [Tooltip("Degrees it turns a second: at rest, as it is highlighted, and settled after that.")]

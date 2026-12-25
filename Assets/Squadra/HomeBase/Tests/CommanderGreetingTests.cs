@@ -27,6 +27,23 @@ namespace Squadra.Tests
             Assert.AreEqual(line, CommanderGreeting.For(new CampaignStanding(won, total, null)));
         }
 
+        [TestCase("Crossfire", true)]
+        [TestCase("Crossfire", false)]
+        [TestCase(null, true)]
+        public void A_saluted_commander_is_told_why_and_that_the_next_mission_is_ready(string next, bool unlocked)
+        {
+            Assert.AreEqual("Mission won, Commander. The next one is ready.",
+                CommanderGreeting.For(new CampaignStanding(1, 5, next, unlocked, moreToCome: true), saluted: true));
+        }
+
+        [TestCase(2, true)]
+        [TestCase(5, false)]
+        public void A_saluted_commander_with_no_mission_left_is_promised_none(int won, bool moreToCome)
+        {
+            Assert.AreEqual("Mission won, Commander.",
+                CommanderGreeting.For(new CampaignStanding(won, 5, null, moreToCome: moreToCome), saluted: true));
+        }
+
         [Test]
         public void Without_a_mission_to_play_nothing_is_promised()
         {

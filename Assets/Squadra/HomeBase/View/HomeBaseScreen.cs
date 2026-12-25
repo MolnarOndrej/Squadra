@@ -38,6 +38,10 @@ namespace Squadra
         // the titles of all the others crowd at the screen's edges, over each other and over the card.
         const float ClearFrom = 0.4f;
 
+        // As the base wakes no title comes up before this many seconds: Command's stands on the galaxy (HoloGalaxy), and
+        // would hang in the empty sky until its light is there.
+        const float TitlesFrom = 0.95f;
+
         [SerializeField] UIDocument document;
         [SerializeField] HomePlaces places;
         [Tooltip("The rings, spokes, platforms and docks the places stand on.")]
@@ -263,6 +267,8 @@ namespace Squadra
         // from a mission or a training, the camera starts at the place the player left from and draws away.
         void Arrive(string leftScene, bool onMap)
         {
+            // Asked for on every way in, so that it isn't left over for a later one.
+            bool saluted = CampaignSession.ConsumeSalute();
             int at = onMap || leftScene != null ? PlaceOf(leftScene) : -1;
             Light(Mathf.Max(at, 0));
             if (at < 0)
@@ -275,7 +281,11 @@ namespace Squadra
                 return;
             }
 
-            if (leftScene != null && sites[at].Place.LeadsTo == PlaceDestination.MissionMap) squadrons.ComeHome();
+            if (leftScene != null && sites[at].Place.LeadsTo == PlaceDestination.MissionMap)
+            {
+                squadrons.ComeHome(saluted);
+                Greet(saluted);
+            }
 
             Vector3 dock = sites[at].transform.position;
             view.StandAt(dock + sites[at].Place.ViewFrom, dock + sites[at].Place.ViewAt);
@@ -349,9 +359,9 @@ namespace Squadra
             card.Show(place, states[highlighted], reports.For(place));
         }
 
-        void Greet()
+        void Greet(bool saluted = false)
         {
-            greeting.text = CommanderGreeting.For(reports.Standing());
+            greeting.text = CommanderGreeting.For(reports.Standing(), saluted);
         }
 
         // ------------------------------------------------------------------ moving between the places with the keys
@@ -473,6 +483,8 @@ namespace Squadra
         // waking every place counts as lit.
         void ShowTitles()
         {
+            if (BaseWaking.Seconds < TitlesFrom) return;
+
             for (int i = 0; i < titles.Count; i++)
                 if (BaseWaking.LitAt(sites[i].transform.position) > 0f) titles[i].Appear();
         }

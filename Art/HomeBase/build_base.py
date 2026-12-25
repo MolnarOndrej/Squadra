@@ -11,6 +11,8 @@ that float (check.py), and ends with an error if there are any. The surfaces com
     kit.py       the ways to make a part, with its texture coordinates and normals
     plan.py      the holograms of what is still to be built
     wheel.py, citadel.py, places.py, traffic.py    the models
+    galleries.py, sails.py    the rooms in the ring's front, and what hangs from the ring
+    heart.py, heraldry.py    the keel under the citadel, and the relief and plates on its front
     bake.py      their baked light
 
 The wheel is one model with an empty called "Dock.<name>" for every platform; each place is a model of its own, built
@@ -83,7 +85,7 @@ class Model:
         self.meshes = [o for o in self.objects if o.type == "MESH" and o.data.name in kit.CHARTS]
         self.scale = self.used = 0
         if self.size:
-            self.scale, self.used = kit.pack(self.meshes, self.size)
+            self.scale, self.used, self.places = kit.pack(self.meshes, self.size)
 
     def triangles(self):
         return sum(len(p.vertices) - 2 for o in self.objects if o.type == "MESH" for p in o.data.polygons)
@@ -160,7 +162,7 @@ def bake_all(models, wanted, draft):
             obj.hide_render = name == "EvasionField"
         start = time.time()
         size = model.size // 2 if draft else model.size
-        pixels = bake.bake(model.meshes, target, size, lamps)
+        pixels = bake.settled(bake.bake(model.meshes, target, size, lamps), model.places // (model.size // size))
         bake.save(pixels, os.path.join(EXPORT_DIR, "Textures", name + "Light.png"))
         print(f"baked {name} at {size} in {time.time() - start:.1f} s", flush=True)
 

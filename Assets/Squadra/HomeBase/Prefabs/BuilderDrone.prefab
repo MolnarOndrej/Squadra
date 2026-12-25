@@ -48,6 +48,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.BuilderDrone
   part: {fileID: 1665745649950448005}
   spark: {fileID: 2725730417300305958}
+  hotSeam: {fileID: 2100000, guid: 3e03a376c97acb04eb8b0e8b2cda878d, type: 2}
   paceAtRest: 0.4
   lean: 14
 --- !u!1 &9123025648599991507

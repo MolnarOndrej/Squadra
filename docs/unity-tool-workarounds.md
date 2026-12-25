@@ -104,6 +104,8 @@ What Unity does that a driving tool could absorb but does not yet.
   Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-12-21.
 - **A shader drawn for the first time shows as flat cyan** until its compile in the background finishes, so a capture right after opening a scene or importing a shader can catch the placeholder. Call `ShaderUtil.CompilePass(material, 0, true)` for the material first, or capture again a moment later.
   Check: change a shader, open a scene that uses it and capture the Game view at once; cyan in place of the material = still true. Seen 2026-12-21.
+- **A scene started directly in Play Mode can have about a third of its ambient light.** With gradient (Trilight) ambient, `RenderSettings.ambientProbe` of the Base of Operations came out 0.32 times as bright when Play Mode started in that scene as when it was loaded from the main menu. Judge such a scene's light, and take its pictures, after entering it from another scene.
+  Check: start Play Mode in `HomeBase.unity` and evaluate `RenderSettings.ambientProbe` upward, then load `MainMenu`, load `HomeBase` again and compare; different values = still true. Seen 2026-12-25.
 
 ### Headless (`-batchmode`)
 

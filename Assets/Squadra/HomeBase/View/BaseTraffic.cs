@@ -19,6 +19,9 @@ namespace Squadra
         const string StopPrefix = "Stop.";
         const string WalkPrefix = "Walk.";
         const float FullTurn = 2f * Mathf.PI;
+        static readonly int TramStopsId = Shader.PropertyToID("_TramStops");
+        // The most trams, as in HomeBaseHull.shader.
+        const int MostTrams = 6;
         static readonly Matrix4x4 Outward = Matrix4x4.Rotate(Quaternion.Euler(0f, 90f, 0f));
 
         // How far before a road's end a cart climbs from the road onto the platform's floor, as a share of the road.
@@ -54,7 +57,7 @@ namespace Squadra
 
         [Header("Trams on the ring")]
         [SerializeField] GameObject tramCar;
-        [Range(0, 6)]
+        [Range(0, MostTrams)]
         [SerializeField] int trams = 3;
         [Range(1, 8)]
         [SerializeField] int carsInTram = 4;
@@ -103,6 +106,8 @@ namespace Squadra
 
         readonly List<Walker> walkers = new List<Walker>();
         readonly List<RoadCart> roadCarts = new List<RoadCart>();
+        // The stops that expect a tram, and how much: their lamps light up for it.
+        readonly Vector4[] tramStops = new Vector4[MostTrams];
         TrafficBatch tramBatch;
         TrafficBatch cartBatch;
         TrafficBatch crewBatch;
@@ -258,10 +263,23 @@ namespace Squadra
         {
             for (int t = 0; t < trams; t++)
             {
-                float head = line.At(clock + t * line.RoundSeconds / trams);
+                double now = clock + t * line.RoundSeconds / trams;
+                float head = line.At(now);
+                float stop = line.StopNear(now, out float there);
+                tramStops[t] = at.MultiplyPoint3x4(new Vector3(Mathf.Cos(stop) * trackRadius, 0f, Mathf.Sin(stop) * trackRadius));
+                tramStops[t].w = there;
                 for (int c = 0; c < carsInTram; c++)
                     tramBatch.Places[t * carsInTram + c] = at * OnCircle(trackRadius, trackHeight, head - c * carSpacing / trackRadius, 1f);
             }
+
+            Shader.SetGlobalVectorArray(TramStopsId, tramStops);
+        }
+
+        void OnDestroy()
+        {
+            // Other scenes draw the same hull.
+            System.Array.Clear(tramStops, 0, tramStops.Length);
+            Shader.SetGlobalVectorArray(TramStopsId, tramStops);
         }
 
         void DriveCarts(Matrix4x4 at)

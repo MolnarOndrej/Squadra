@@ -393,6 +393,11 @@ class Part:
         self.patch(p.reshape(-1, 3), n.reshape(-1, 3), uv, faces, look, (run, h))
         self.cap(p[[0, 2, 4, 6], 1], (0, 0, 1), top)
 
+    def crate_at(self, foot, size, look, top=None):
+        """A box with plain edges, for what is too small for them to be seen."""
+        with self.at(foot):
+            self.crate(*size, look, top or look)
+
     def beam(self, a, b, width, height, look=STEEL, chamfer=0.0, ends=True, up=(0, 0, 1)):
         """A bar from <a> to <b>, its middle on the line."""
         a, b = Vector(a), Vector(b)
@@ -614,7 +619,8 @@ def hull_material(name="Hull"):
 
 
 def pack(objects, size, padding=2):
-    """Lays the patches of a model's objects out in one square map of <size> pixels, all at one scale."""
+    """Lays the patches of a model's objects out in one square map of <size> pixels, all at one scale. Returns that scale,
+    how much of the map is used, and every patch's place in it: its left and lower edge, width and height in pixels."""
     charts = [(obj, *CHARTS[obj.data.name]) for obj in objects if obj.data.name in CHARTS]
     sizes = np.concatenate([s * w[:, None] for _, _, _, s, w in charts])
     tall = sizes[:, 1] > sizes[:, 0]
@@ -661,4 +667,5 @@ def pack(objects, size, padding=2):
         uv = (places[mine][owner] + padding / 2 + 0.5 + share * inner) / size
         obj.data.uv_layers["Light"].data.foreach_set("uv", uv.astype(np.float32).ravel())
     used = (wide.prod(1) * scale * scale).sum() / size ** 2
-    return scale, used
+    room = np.maximum(np.ceil(wide * scale), 2) + padding
+    return scale, used, np.concatenate([places, room], 1).astype(int)

@@ -6,10 +6,13 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// The title over a place: its name in its color and the short line for its state, on a thin stem whose foot stands on
-    /// the place. It is the control the player points at and the keyboard moves between. A place that can't be entered
-    /// keeps a working title, so it can still be highlighted; only choosing it does nothing. It has no edge of its own, and
-    /// a building site's is smaller too.
+    /// The title over a place: its emblem in its color, its name and the short line for its state, on a thin stem whose foot
+    /// stands on the place. It is the control the player points at and the keyboard moves between. A place that can't be
+    /// entered keeps a working title, so it can still be highlighted; only choosing it does nothing.
+    ///
+    /// At rest it lies lightly over the picture: a building site's is small, on a soft shade alone. Highlighted, it grows
+    /// to its full size on a plate. It grows as a whole, by its scale, so its text never moves within it, and the button
+    /// round it keeps its size, so the pointer never falls off a title that shrinks.
     /// </summary>
     sealed class PlaceTitle
     {
@@ -25,6 +28,7 @@ namespace Squadra
         const float OpenEdge = 0.4f;
 
         readonly VisualElement anchor;
+        readonly VisualElement plate;
         readonly Label line;
         readonly Color color;
         Vector2 placed = new Vector2(float.NaN, float.NaN);
@@ -41,14 +45,37 @@ namespace Squadra
             anchor.AddToClassList("place-anchor");
             Button = new Button { name = "title-" + place.Id, text = string.Empty, tabIndex = order + 1 };
             Button.AddToClassList("place-title");
-            Button.Add(Part("place-title__halo", color, true));
+
+            VisualElement body = Box("place-title__body");
+            var shade = new SoftShade { Reach = place.TitleShadeReach };
+            shade.AddToClassList("place-title__shade");
+            shade.style.color = place.TitleShade;
+            body.Add(shade);
+            plate = Box("place-title__plate");
+            plate.Add(Part("place-title__halo", color, true));
+            body.Add(plate);
+
+            VisualElement head = Box("place-title__row");
+            if (place.Emblem != PlaceSignKind.None)
+            {
+                PlaceSign emblem = Sign(place.Emblem, "place-title__emblem");
+                emblem.style.color = color;
+                head.Add(emblem);
+            }
+
             var name = new Label(place.Name) { pickingMode = PickingMode.Ignore };
             name.AddToClassList("place-title__name");
-            name.style.color = color;
+            head.Add(name);
+            body.Add(head);
+
+            VisualElement foot = Box("place-title__row");
+            foot.Add(Sign(PlaceSignKind.Works, "place-title__works"));
             line = new Label { pickingMode = PickingMode.Ignore };
             line.AddToClassList("place-title__line");
-            Button.Add(name);
-            Button.Add(line);
+            foot.Add(line);
+            body.Add(foot);
+            Button.Add(body);
+
             anchor.Add(Part("place-stem", color, false));
             anchor.Add(Part("place-stem__light", color, false));
             anchor.Add(Part("place-foot", color, false));
@@ -104,14 +131,27 @@ namespace Squadra
 
         void ShowEdge()
         {
-            SetEdge(Button, new Color(color.r, color.g, color.b, lit ? LitEdge : open ? OpenEdge : 0f));
+            SetEdge(plate, new Color(color.r, color.g, color.b, lit ? LitEdge : open ? OpenEdge : 0f));
+        }
+
+        static VisualElement Box(string style)
+        {
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.AddToClassList(style);
+            return box;
+        }
+
+        static PlaceSign Sign(PlaceSignKind kind, string style)
+        {
+            var sign = new PlaceSign { Kind = kind };
+            sign.AddToClassList(style);
+            return sign;
         }
 
         // A part in the place's color, filled with it or only edged.
         static VisualElement Part(string style, Color color, bool edged)
         {
-            var part = new VisualElement { pickingMode = PickingMode.Ignore };
-            part.AddToClassList(style);
+            VisualElement part = Box(style);
             if (edged) SetEdge(part, color);
             else part.style.backgroundColor = color;
             return part;
