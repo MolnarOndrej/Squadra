@@ -1,0 +1,905 @@
+fileFormatVersion: 2
+guid: 6b2d144cecb8d754288bb3ea1e7d7bbd
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3295456577272322118
+    second: EvasionFieldLight_0
+  - first:
+      213: 8745872301653330561
+    second: EvasionFieldLight_1
+  - first:
+      213: -762508253081029517
+    second: EvasionFieldLight_2
+  - first:
+      213: 6002156356453856008
+    second: EvasionFieldLight_3
+  - first:
+      213: 7142536326775963604
+    second: EvasionFieldLight_4
+  - first:
+      213: -5653972798422268220
+    second: EvasionFieldLight_5
+  - first:
+      213: -5550007661138705209
+    second: EvasionFieldLight_6
+  - first:
+      213: -6717671188838755296
+    second: EvasionFieldLight_7
+  - first:
+      213: -3888895775376173038
+    second: EvasionFieldLight_8
+  - first:
+      213: 417413520702417859
+    second: EvasionFieldLight_9
+  - first:
+      213: -8133156061936684757
+    second: EvasionFieldLight_10
+  - first:
+      213: -6780061520482128718
+    second: EvasionFieldLight_11
+  - first:
+      213: 352835392136712455
+    second: EvasionFieldLight_12
+  - first:
+      213: -4650082841548684407
+    second: EvasionFieldLight_13
+  - first:
+      213: 5978595021276117513
+    second: EvasionFieldLight_14
+  - first:
+      213: -5432043044107022753
+    second: EvasionFieldLight_15
+  - first:
+      213: 5389180503430849825
+    second: EvasionFieldLight_16
+  - first:
+      213: -5372461701132552299
+    second: EvasionFieldLight_17
+  - first:
+      213: 5975640699840813735
+    second: EvasionFieldLight_18
+  - first:
+      213: 3324004719144307475
+    second: EvasionFieldLight_19
+  - first:
+      213: 429975159917737367
+    second: EvasionFieldLight_20
+  - first:
+      213: 3000455621330893080
+    second: EvasionFieldLight_21
+  - first:
+      213: -2328249862967264348
+    second: EvasionFieldLight_22
+  - first:
+      213: 1768657642904473576
+    second: EvasionFieldLight_23
+  - first:
+      213: 7089376931409590743
+    second: EvasionFieldLight_24
+  - first:
+      213: 8017234391262029244
+    second: EvasionFieldLight_25
+  - first:
+      213: 6732333852478195742
+    second: EvasionFieldLight_26
+  - first:
+      213: 3973569611665572834
+    second: EvasionFieldLight_27
+  - first:
+      213: -355526692163036749
+    second: EvasionFieldLight_28
+  - first:
+      213: -6058867987482971510
+    second: EvasionFieldLight_29
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 4
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: EvasionFieldLight_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 380
+        width: 512
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6489a050c40dbbd20800000000000000
+      internalID: 3295456577272322118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 311
+        width: 512
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18a89fe45849f5970800000000000000
+      internalID: 8745872301653330561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_2
+      rect:
+        serializedVersion: 2
+        x: 372
+        y: 379
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3743dc4a8c60b65f0800000000000000
+      internalID: -762508253081029517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 300
+        width: 261
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 803f8c8c761fb4350800000000000000
+      internalID: 6002156356453856008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_4
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 335
+        width: 16
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4dffdc842f26f1360800000000000000
+      internalID: 7142536326775963604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_5
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 335
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c6c15422bd0981b0800000000000000
+      internalID: -5653972798422268220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_6
+      rect:
+        serializedVersion: 2
+        x: 342
+        y: 335
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c48129ff696af2b0800000000000000
+      internalID: -5550007661138705209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_7
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 311
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 024d36f35a906c2a0800000000000000
+      internalID: -6717671188838755296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_8
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 323
+        width: 21
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2189f2485edd70ac0800000000000000
+      internalID: -3888895775376173038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_9
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 322
+        width: 12
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3cba9e1b263fac500800000000000000
+      internalID: 417413520702417859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_10
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 322
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b21f27927a9312f80800000000000000
+      internalID: -8133156061936684757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_11
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 323
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bc2e5c28f168e1a0800000000000000
+      internalID: -6780061520482128718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_12
+      rect:
+        serializedVersion: 2
+        x: 395
+        y: 323
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7019e747be585e400800000000000000
+      internalID: 352835392136712455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_13
+      rect:
+        serializedVersion: 2
+        x: 411
+        y: 322
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9830a55fa46977fb0800000000000000
+      internalID: -4650082841548684407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_14
+      rect:
+        serializedVersion: 2
+        x: 420
+        y: 307
+        width: 92
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90af413fe7c38f250800000000000000
+      internalID: 5978595021276117513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_15
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 307
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5e8e5fa1a18d94b0800000000000000
+      internalID: -5432043044107022753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_16
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 307
+        width: 20
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 125e4716d173aca40800000000000000
+      internalID: 5389180503430849825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_17
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 307
+        width: 24
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5977a9e1c8e2175b0800000000000000
+      internalID: -5372461701132552299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_18
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 307
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7aad0636e8dbde250800000000000000
+      internalID: 5975640699840813735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_19
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 134
+        width: 512
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31b81544eac312e20800000000000000
+      internalID: 3324004719144307475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_20
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 404
+        height: 138
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 795732d312497f500800000000000000
+      internalID: 429975159917737367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_21
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 132
+        width: 13
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81970c19d72c3a920800000000000000
+      internalID: 3000455621330893080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_22
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 136
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4abfb71d51560bfd0800000000000000
+      internalID: -2328249862967264348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_23
+      rect:
+        serializedVersion: 2
+        x: 57
+        y: 134
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8efc99661c88b8810800000000000000
+      internalID: 1768657642904473576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_24
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 138
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d9748b02c6826260800000000000000
+      internalID: 7089376931409590743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_25
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 132
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb5e734a330f24f60800000000000000
+      internalID: 8017234391262029244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_26
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 138
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e18cc4a28fd0e6d50800000000000000
+      internalID: 6732333852478195742
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_27
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 103
+        width: 15
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e30d994284f42730800000000000000
+      internalID: 3973569611665572834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_28
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 90
+        width: 63
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b9d37d6b5ae01bf0800000000000000
+      internalID: -355526692163036749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EvasionFieldLight_29
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 96
+        width: 17
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a827719aaa39aeba0800000000000000
+      internalID: -6058867987482971510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      EvasionFieldLight_0: 3295456577272322118
+      EvasionFieldLight_1: 8745872301653330561
+      EvasionFieldLight_10: -8133156061936684757
+      EvasionFieldLight_11: -6780061520482128718
+      EvasionFieldLight_12: 352835392136712455
+      EvasionFieldLight_13: -4650082841548684407
+      EvasionFieldLight_14: 5978595021276117513
+      EvasionFieldLight_15: -5432043044107022753
+      EvasionFieldLight_16: 5389180503430849825
+      EvasionFieldLight_17: -5372461701132552299
+      EvasionFieldLight_18: 5975640699840813735
+      EvasionFieldLight_19: 3324004719144307475
+      EvasionFieldLight_2: -762508253081029517
+      EvasionFieldLight_20: 429975159917737367
+      EvasionFieldLight_21: 3000455621330893080
+      EvasionFieldLight_22: -2328249862967264348
+      EvasionFieldLight_23: 1768657642904473576
+      EvasionFieldLight_24: 7089376931409590743
+      EvasionFieldLight_25: 8017234391262029244
+      EvasionFieldLight_26: 6732333852478195742
+      EvasionFieldLight_27: 3973569611665572834
+      EvasionFieldLight_28: -355526692163036749
+      EvasionFieldLight_29: -6058867987482971510
+      EvasionFieldLight_3: 6002156356453856008
+      EvasionFieldLight_4: 7142536326775963604
+      EvasionFieldLight_5: -5653972798422268220
+      EvasionFieldLight_6: -5550007661138705209
+      EvasionFieldLight_7: -6717671188838755296
+      EvasionFieldLight_8: -3888895775376173038
+      EvasionFieldLight_9: 417413520702417859
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

@@ -1,0 +1,2595 @@
+fileFormatVersion: 2
+guid: 1443e13361dd7df41ab48b716c3049ac
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 511745921189800352
+    second: HullShape_0
+  - first:
+      213: 7560733697560621420
+    second: HullShape_1
+  - first:
+      213: -2592740504706447794
+    second: HullShape_2
+  - first:
+      213: 9140771003673676254
+    second: HullShape_3
+  - first:
+      213: 8597019542194419427
+    second: HullShape_4
+  - first:
+      213: 3737440004541432534
+    second: HullShape_5
+  - first:
+      213: 4092325401843736950
+    second: HullShape_6
+  - first:
+      213: -2005394847280263457
+    second: HullShape_7
+  - first:
+      213: -7440405785832932662
+    second: HullShape_8
+  - first:
+      213: 2762476168498672191
+    second: HullShape_9
+  - first:
+      213: -1026495894129698907
+    second: HullShape_10
+  - first:
+      213: -842072189600886017
+    second: HullShape_11
+  - first:
+      213: 1821325297187654283
+    second: HullShape_12
+  - first:
+      213: -959493977346362308
+    second: HullShape_13
+  - first:
+      213: -1785341478994847836
+    second: HullShape_14
+  - first:
+      213: 6445922649100566769
+    second: HullShape_15
+  - first:
+      213: 5206111099485967980
+    second: HullShape_16
+  - first:
+      213: -8939053331362218219
+    second: HullShape_17
+  - first:
+      213: 6144162592900790927
+    second: HullShape_18
+  - first:
+      213: -3663778355355862654
+    second: HullShape_19
+  - first:
+      213: -3095584656751289085
+    second: HullShape_20
+  - first:
+      213: -2060464029823731730
+    second: HullShape_21
+  - first:
+      213: -2286392027170761558
+    second: HullShape_22
+  - first:
+      213: -6309166071922648940
+    second: HullShape_23
+  - first:
+      213: 4405091104338459414
+    second: HullShape_24
+  - first:
+      213: 5125073430710146109
+    second: HullShape_25
+  - first:
+      213: 1663002161636417538
+    second: HullShape_26
+  - first:
+      213: -6601957875435747064
+    second: HullShape_27
+  - first:
+      213: -4177452502656713719
+    second: HullShape_28
+  - first:
+      213: 3639880993087365862
+    second: HullShape_29
+  - first:
+      213: 2704387996493707253
+    second: HullShape_30
+  - first:
+      213: 9135002889190106759
+    second: HullShape_31
+  - first:
+      213: -7946632637028351227
+    second: HullShape_32
+  - first:
+      213: 1076919250401661374
+    second: HullShape_33
+  - first:
+      213: -3745301280631540282
+    second: HullShape_34
+  - first:
+      213: -8768294777378414318
+    second: HullShape_35
+  - first:
+      213: -7023143825390068335
+    second: HullShape_36
+  - first:
+      213: -6810458910136729191
+    second: HullShape_37
+  - first:
+      213: 8036337735999715074
+    second: HullShape_38
+  - first:
+      213: 1086326060518090664
+    second: HullShape_39
+  - first:
+      213: -3533213522960474421
+    second: HullShape_40
+  - first:
+      213: -1183284204583048455
+    second: HullShape_41
+  - first:
+      213: -7860319208672457106
+    second: HullShape_42
+  - first:
+      213: 3584584804745326037
+    second: HullShape_43
+  - first:
+      213: -7168405445502872920
+    second: HullShape_44
+  - first:
+      213: -6878139554794833189
+    second: HullShape_45
+  - first:
+      213: -2555939487071648860
+    second: HullShape_46
+  - first:
+      213: -2930986776794740991
+    second: HullShape_47
+  - first:
+      213: -4014408110437751964
+    second: HullShape_48
+  - first:
+      213: 2677080424076083039
+    second: HullShape_49
+  - first:
+      213: -2110202047560184312
+    second: HullShape_50
+  - first:
+      213: 3446695885862935211
+    second: HullShape_51
+  - first:
+      213: -2723582204266404858
+    second: HullShape_52
+  - first:
+      213: -8556879146206138758
+    second: HullShape_53
+  - first:
+      213: 8641993914314138108
+    second: HullShape_54
+  - first:
+      213: -2281391980859355186
+    second: HullShape_55
+  - first:
+      213: 7796652211468245281
+    second: HullShape_56
+  - first:
+      213: 2711175935699843942
+    second: HullShape_57
+  - first:
+      213: -2310465694655700653
+    second: HullShape_58
+  - first:
+      213: -1678788889039020571
+    second: HullShape_59
+  - first:
+      213: 4563139924907574904
+    second: HullShape_60
+  - first:
+      213: -7903676996789571640
+    second: HullShape_61
+  - first:
+      213: -7188211847567165991
+    second: HullShape_62
+  - first:
+      213: -1917926179383310256
+    second: HullShape_63
+  - first:
+      213: 5762700274475152139
+    second: HullShape_64
+  - first:
+      213: -5504359449260610425
+    second: HullShape_65
+  - first:
+      213: -7169567306190120862
+    second: HullShape_66
+  - first:
+      213: -9089029520204346239
+    second: HullShape_67
+  - first:
+      213: -925873939382338394
+    second: HullShape_68
+  - first:
+      213: -3774849441361980583
+    second: HullShape_69
+  - first:
+      213: 23722615612172541
+    second: HullShape_70
+  - first:
+      213: -4582565076073727362
+    second: HullShape_71
+  - first:
+      213: 2148149529926158705
+    second: HullShape_72
+  - first:
+      213: 3570431754998796170
+    second: HullShape_73
+  - first:
+      213: 3280747652572540375
+    second: HullShape_74
+  - first:
+      213: -1444290907780768514
+    second: HullShape_75
+  - first:
+      213: 922274351426783756
+    second: HullShape_76
+  - first:
+      213: 2335994130523435704
+    second: HullShape_77
+  - first:
+      213: 5756698479256479816
+    second: HullShape_78
+  - first:
+      213: 8105671951794612094
+    second: HullShape_79
+  - first:
+      213: -9199099108305318146
+    second: HullShape_80
+  - first:
+      213: -3132540872387722782
+    second: HullShape_81
+  - first:
+      213: -7932286669513552373
+    second: HullShape_82
+  - first:
+      213: -5797951897187537535
+    second: HullShape_83
+  - first:
+      213: 1731337339483821195
+    second: HullShape_84
+  - first:
+      213: 2805283743075625387
+    second: HullShape_85
+  - first:
+      213: 3221363289729950416
+    second: HullShape_86
+  - first:
+      213: -3718042340549831156
+    second: HullShape_87
+  - first:
+      213: -6482389693474090000
+    second: HullShape_88
+  - first:
+      213: 5594713609096997276
+    second: HullShape_89
+  - first:
+      213: 4923106521351351690
+    second: HullShape_90
+  - first:
+      213: 230156604810749110
+    second: HullShape_91
+  - first:
+      213: -9125423902863536944
+    second: HullShape_92
+  - first:
+      213: -2930590695214219807
+    second: HullShape_93
+  - first:
+      213: -4519428757193482024
+    second: HullShape_94
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 8
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 4
+  singleChannelComponent: 0
+  flipbookRows: 2
+  flipbookColumns: 3
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 8192
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: HullShape_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 3089
+        height: 4096
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0a9e5c734361a1700800000000000000
+      internalID: 511745921189800352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3590
+        width: 902
+        height: 506
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c613d6c4d3f1de860800000000000000
+      internalID: 7560733697560621420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_2
+      rect:
+        serializedVersion: 2
+        x: 1438
+        y: 4089
+        width: 16
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4684367f3cb40cd0800000000000000
+      internalID: -2592740504706447794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_3
+      rect:
+        serializedVersion: 2
+        x: 1883
+        y: 4090
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed909274cca8ade70800000000000000
+      internalID: 9140771003673676254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_4
+      rect:
+        serializedVersion: 2
+        x: 2047
+        y: 3330
+        width: 2050
+        height: 766
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e6f69389bfbe4770800000000000000
+      internalID: 8597019542194419427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_5
+      rect:
+        serializedVersion: 2
+        x: 4105
+        y: 3758
+        width: 37
+        height: 333
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d2c600e1ed0ed330800000000000000
+      internalID: 3737440004541432534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_6
+      rect:
+        serializedVersion: 2
+        x: 4148
+        y: 3989
+        width: 37
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 671243a554cdac830800000000000000
+      internalID: 4092325401843736950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_7
+      rect:
+        serializedVersion: 2
+        x: 4191
+        y: 3989
+        width: 37
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fde067de2086b24e0800000000000000
+      internalID: -2005394847280263457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_8
+      rect:
+        serializedVersion: 2
+        x: 4234
+        y: 3758
+        width: 38
+        height: 333
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acabaa6db5e5eb890800000000000000
+      internalID: -7440405785832932662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_9
+      rect:
+        serializedVersion: 2
+        x: 4427
+        y: 3761
+        width: 493
+        height: 335
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3278d36079465620800000000000000
+      internalID: 2762476168498672191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_10
+      rect:
+        serializedVersion: 2
+        x: 4740
+        y: 3012
+        width: 1198
+        height: 1084
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a790034c6721c1f0800000000000000
+      internalID: -1026495894129698907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_11
+      rect:
+        serializedVersion: 2
+        x: 4148
+        y: 3971
+        width: 37
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff29a971ecb5054f0800000000000000
+      internalID: -842072189600886017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_12
+      rect:
+        serializedVersion: 2
+        x: 4191
+        y: 3971
+        width: 37
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8a8d4f35b5a64910800000000000000
+      internalID: 1821325297187654283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_13
+      rect:
+        serializedVersion: 2
+        x: 4288
+        y: 3761
+        width: 123
+        height: 327
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c34b42caf413fa2f0800000000000000
+      internalID: -959493977346362308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_14
+      rect:
+        serializedVersion: 2
+        x: 5901
+        y: 3807
+        width: 235
+        height: 281
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a7ddbd42613937e0800000000000000
+      internalID: -1785341478994847836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_15
+      rect:
+        serializedVersion: 2
+        x: 4150
+        y: 3879
+        width: 33
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f0c8455f74847950800000000000000
+      internalID: 6445922649100566769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_16
+      rect:
+        serializedVersion: 2
+        x: 4193
+        y: 3879
+        width: 33
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c66541a3672df3840800000000000000
+      internalID: 5206111099485967980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_17
+      rect:
+        serializedVersion: 2
+        x: 4148
+        y: 3861
+        width: 37
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51ff1e33b5a12f380800000000000000
+      internalID: -8939053331362218219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_18
+      rect:
+        serializedVersion: 2
+        x: 4191
+        y: 3861
+        width: 37
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8a38183353744550800000000000000
+      internalID: 6144162592900790927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_19
+      rect:
+        serializedVersion: 2
+        x: 4148
+        y: 3758
+        width: 37
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 289bf315ff4a72dc0800000000000000
+      internalID: -3663778355355862654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_20
+      rect:
+        serializedVersion: 2
+        x: 4191
+        y: 3758
+        width: 37
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30d9032e7264a05d0800000000000000
+      internalID: -3095584656751289085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_21
+      rect:
+        serializedVersion: 2
+        x: 5760
+        y: 3504
+        width: 179
+        height: 265
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee7f2e5b1e2c763e0800000000000000
+      internalID: -2060464029823731730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_22
+      rect:
+        serializedVersion: 2
+        x: 5948
+        y: 3716
+        width: 74
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa4933ba09a1540e0800000000000000
+      internalID: -2286392027170761558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_23
+      rect:
+        serializedVersion: 2
+        x: 6039
+        y: 3576
+        width: 97
+        height: 215
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4989a1e82e65178a0800000000000000
+      internalID: -6309166071922648940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_24
+      rect:
+        serializedVersion: 2
+        x: 4104
+        y: 3576
+        width: 307
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61bb35d2507022d30800000000000000
+      internalID: 4405091104338459414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_25
+      rect:
+        serializedVersion: 2
+        x: 4427
+        y: 3566
+        width: 168
+        height: 179
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d345545a12bef1740800000000000000
+      internalID: 5125073430710146109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_26
+      rect:
+        serializedVersion: 2
+        x: 4608
+        y: 3706
+        width: 174
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 200ab01b7ab241710800000000000000
+      internalID: 1663002161636417538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_27
+      rect:
+        serializedVersion: 2
+        x: 4608
+        y: 3663
+        width: 49
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8094f8c7a422164a0800000000000000
+      internalID: -6601957875435747064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_28
+      rect:
+        serializedVersion: 2
+        x: 4658
+        y: 3664
+        width: 17
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90c7419f415b606c0800000000000000
+      internalID: -4177452502656713719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_29
+      rect:
+        serializedVersion: 2
+        x: 4676
+        y: 3666
+        width: 39
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e22ba17a74738230800000000000000
+      internalID: 3639880993087365862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_30
+      rect:
+        serializedVersion: 2
+        x: 4715
+        y: 3664
+        width: 17
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f776d9ed8ae78520800000000000000
+      internalID: 2704387996493707253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_31
+      rect:
+        serializedVersion: 2
+        x: 4733
+        y: 3663
+        width: 49
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 786e7587abc06ce70800000000000000
+      internalID: 9135002889190106759
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_32
+      rect:
+        serializedVersion: 2
+        x: 5947
+        y: 3564
+        width: 76
+        height: 135
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 503466d38b3e7b190800000000000000
+      internalID: -7946632637028351227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_33
+      rect:
+        serializedVersion: 2
+        x: 4608
+        y: 3620
+        width: 49
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb198fb3a5cf1fe00800000000000000
+      internalID: 1076919250401661374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_34
+      rect:
+        serializedVersion: 2
+        x: 4658
+        y: 3621
+        width: 17
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c534272454060cc0800000000000000
+      internalID: -3745301280631540282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_35
+      rect:
+        serializedVersion: 2
+        x: 4676
+        y: 3623
+        width: 39
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 211627c3b52c05680800000000000000
+      internalID: -8768294777378414318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_36
+      rect:
+        serializedVersion: 2
+        x: 4715
+        y: 3621
+        width: 17
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19d9529a6e7c88e90800000000000000
+      internalID: -7023143825390068335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_37
+      rect:
+        serializedVersion: 2
+        x: 4733
+        y: 3620
+        width: 49
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99108ef54b36c71a0800000000000000
+      internalID: -6810458910136729191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_38
+      rect:
+        serializedVersion: 2
+        x: 2309
+        y: 2565
+        width: 1269
+        height: 1024
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2077451b79ec68f60800000000000000
+      internalID: 8036337735999715074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_39
+      rect:
+        serializedVersion: 2
+        x: 3328
+        y: 2047
+        width: 777
+        height: 1534
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a72e63ebc7631f00800000000000000
+      internalID: 1086326060518090664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_40
+      rect:
+        serializedVersion: 2
+        x: 4608
+        y: 3577
+        width: 174
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bce9558450187fec0800000000000000
+      internalID: -3533213522960474421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_41
+      rect:
+        serializedVersion: 2
+        x: 4105
+        y: 2839
+        width: 702
+        height: 730
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fa2f750941249fe0800000000000000
+      internalID: -1183284204583048455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_42
+      rect:
+        serializedVersion: 2
+        x: 4428
+        y: 3560
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6e06e153598ae290800000000000000
+      internalID: -7860319208672457106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_43
+      rect:
+        serializedVersion: 2
+        x: 4440
+        y: 3562
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ddab1253e00fb130800000000000000
+      internalID: 3584584804745326037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_44
+      rect:
+        serializedVersion: 2
+        x: 4456
+        y: 3566
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a253d62a35b48c90800000000000000
+      internalID: -7168405445502872920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_45
+      rect:
+        serializedVersion: 2
+        x: 4514
+        y: 3560
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdaf3e05480fb80a0800000000000000
+      internalID: -6878139554794833189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_46
+      rect:
+        serializedVersion: 2
+        x: 4580
+        y: 3562
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a343b5149a778cd0800000000000000
+      internalID: -2555939487071648860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_47
+      rect:
+        serializedVersion: 2
+        x: 4585
+        y: 3560
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10748c73e0b0357d0800000000000000
+      internalID: -2930986776794740991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_48
+      rect:
+        serializedVersion: 2
+        x: 4600
+        y: 3562
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46329e1c715f948c0800000000000000
+      internalID: -4014408110437751964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_49
+      rect:
+        serializedVersion: 2
+        x: 5981
+        y: 3559
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5ff4304676e62520800000000000000
+      internalID: 2677080424076083039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_50
+      rect:
+        serializedVersion: 2
+        x: 5929
+        y: 3539
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80e8fd60b6e07b2e0800000000000000
+      internalID: -2110202047560184312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_51
+      rect:
+        serializedVersion: 2
+        x: 5933
+        y: 3334
+        width: 110
+        height: 229
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: baa19a595af15df20800000000000000
+      internalID: 3446695885862935211
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_52
+      rect:
+        serializedVersion: 2
+        x: 5938
+        y: 3534
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60420265a64e33ad0800000000000000
+      internalID: -2723582204266404858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_53
+      rect:
+        serializedVersion: 2
+        x: 6034
+        y: 3525
+        width: 105
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7e6f68b0cbdf3980800000000000000
+      internalID: -8556879146206138758
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_54
+      rect:
+        serializedVersion: 2
+        x: 5938
+        y: 3516
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf128c58da78ee770800000000000000
+      internalID: 8641993914314138108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_55
+      rect:
+        serializedVersion: 2
+        x: 6032
+        y: 3521
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecf047ba41ed650e0800000000000000
+      internalID: -2281391980859355186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_56
+      rect:
+        serializedVersion: 2
+        x: 6037
+        y: 3468
+        width: 102
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12914ddb0e5433c60800000000000000
+      internalID: 7796652211468245281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_57
+      rect:
+        serializedVersion: 2
+        x: 5917
+        y: 3486
+        width: 25
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66bf9fa262800a520800000000000000
+      internalID: 2711175935699843942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_58
+      rect:
+        serializedVersion: 2
+        x: 5931
+        y: 3504
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 351225c21b39fefd0800000000000000
+      internalID: -2310465694655700653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_59
+      rect:
+        serializedVersion: 2
+        x: 5926
+        y: 3480
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5edd4f7666eb3b8e0800000000000000
+      internalID: -1678788889039020571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_60
+      rect:
+        serializedVersion: 2
+        x: 5936
+        y: 3483
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 876c48cc597835f30800000000000000
+      internalID: 4563139924907574904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_61
+      rect:
+        serializedVersion: 2
+        x: 6029
+        y: 3435
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cf6eea95af705290800000000000000
+      internalID: -7903676996789571640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_62
+      rect:
+        serializedVersion: 2
+        x: 6037
+        y: 3344
+        width: 98
+        height: 125
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d5318fc8675e3c90800000000000000
+      internalID: -7188211847567165991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_63
+      rect:
+        serializedVersion: 2
+        x: 6036
+        y: 3385
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0588f6c2d482265e0800000000000000
+      internalID: -1917926179383310256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_64
+      rect:
+        serializedVersion: 2
+        x: 4098
+        y: 2655
+        width: 404
+        height: 489
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0333271e5939ff40800000000000000
+      internalID: 5762700274475152139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_65
+      rect:
+        serializedVersion: 2
+        x: 4104
+        y: 3113
+        width: 36
+        height: 220
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78ca1c68e369c93b0800000000000000
+      internalID: -5504359449260610425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_66
+      rect:
+        serializedVersion: 2
+        x: 5838
+        y: 3093
+        width: 298
+        height: 258
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26898416584908c90800000000000000
+      internalID: -7169567306190120862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_67
+      rect:
+        serializedVersion: 2
+        x: 5897
+        y: 3014
+        width: 247
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18c4e2f9ec74dd180800000000000000
+      internalID: -9089029520204346239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_68
+      rect:
+        serializedVersion: 2
+        x: 4790
+        y: 2959
+        width: 269
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6acf250ce82a623f0800000000000000
+      internalID: -925873939382338394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_69
+      rect:
+        serializedVersion: 2
+        x: 5394
+        y: 2839
+        width: 215
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 953990fde6a0d9bc0800000000000000
+      internalID: -3774849441361980583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_70
+      rect:
+        serializedVersion: 2
+        x: 5625
+        y: 2921
+        width: 279
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df8e4bcd797445000800000000000000
+      internalID: 23722615612172541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_71
+      rect:
+        serializedVersion: 2
+        x: 5889
+        y: 2921
+        width: 255
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7ab380c7557760c0800000000000000
+      internalID: -4582565076073727362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_72
+      rect:
+        serializedVersion: 2
+        x: 5996
+        y: 3014
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 179cba7bd92cfcd10800000000000000
+      internalID: 2148149529926158705
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_73
+      rect:
+        serializedVersion: 2
+        x: 6021
+        y: 3016
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8f4a73a3c8bc8130800000000000000
+      internalID: 3570431754998796170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_74
+      rect:
+        serializedVersion: 2
+        x: 6071
+        y: 3012
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dd684d9b9e878d20800000000000000
+      internalID: 3280747652572540375
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_75
+      rect:
+        serializedVersion: 2
+        x: 4519
+        y: 2837
+        width: 36
+        height: 174
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efc96615219d4fbe0800000000000000
+      internalID: -1444290907780768514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_76
+      rect:
+        serializedVersion: 2
+        x: 4559
+        y: 2837
+        width: 36
+        height: 174
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0a4f3ed2a39ccc00800000000000000
+      internalID: 922274351426783756
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_77
+      rect:
+        serializedVersion: 2
+        x: 4796
+        y: 2832
+        width: 351
+        height: 174
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b23f3bf84e1b6020800000000000000
+      internalID: 2335994130523435704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_78
+      rect:
+        serializedVersion: 2
+        x: 5181
+        y: 2987
+        width: 181
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8482d1f34c6e3ef40800000000000000
+      internalID: 5756698479256479816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_79
+      rect:
+        serializedVersion: 2
+        x: 5165
+        y: 2861
+        width: 212
+        height: 125
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e77a098c1b12d7070800000000000000
+      internalID: 8105671951794612094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_80
+      rect:
+        serializedVersion: 2
+        x: 6137
+        y: 2955
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efe49d3991c365080800000000000000
+      internalID: -9199099108305318146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_81
+      rect:
+        serializedVersion: 2
+        x: 6137
+        y: 2945
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e100f86caaf684d0800000000000000
+      internalID: -3132540872387722782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_82
+      rect:
+        serializedVersion: 2
+        x: 4089
+        y: 0
+        width: 2055
+        height: 2925
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0e04171d4bdae190800000000000000
+      internalID: -7932286669513552373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_83
+      rect:
+        serializedVersion: 2
+        x: 5704
+        y: 2916
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18da557e779898fa0800000000000000
+      internalID: -5797951897187537535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_84
+      rect:
+        serializedVersion: 2
+        x: 5720
+        y: 2916
+        width: 23
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b849d422322f60810800000000000000
+      internalID: 1731337339483821195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_85
+      rect:
+        serializedVersion: 2
+        x: 5767
+        y: 2920
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba9633883be5ee620800000000000000
+      internalID: 2805283743075625387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_86
+      rect:
+        serializedVersion: 2
+        x: 5857
+        y: 2914
+        width: 9
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d266d038d494bc20800000000000000
+      internalID: 3221363289729950416
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_87
+      rect:
+        serializedVersion: 2
+        x: 5865
+        y: 2921
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c065aa7b03cd66cc0800000000000000
+      internalID: -3718042340549831156
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_88
+      rect:
+        serializedVersion: 2
+        x: 5914
+        y: 2913
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f3d2d04bece906a0800000000000000
+      internalID: -6482389693474090000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_89
+      rect:
+        serializedVersion: 2
+        x: 5931
+        y: 2914
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c99254aa26a64ad40800000000000000
+      internalID: 5594713609096997276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_90
+      rect:
+        serializedVersion: 2
+        x: 5936
+        y: 2919
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8d6e842c43625440800000000000000
+      internalID: 4923106521351351690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_91
+      rect:
+        serializedVersion: 2
+        x: 5994
+        y: 2916
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b46470763ea13300800000000000000
+      internalID: 230156604810749110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_92
+      rect:
+        serializedVersion: 2
+        x: 6014
+        y: 2919
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dcc5f41f4bfb5180800000000000000
+      internalID: -9125423902863536944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_93
+      rect:
+        serializedVersion: 2
+        x: 2047
+        y: 0
+        width: 2054
+        height: 2053
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1edf0b52a437457d0800000000000000
+      internalID: -2930590695214219807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullShape_94
+      rect:
+        serializedVersion: 2
+        x: 2813
+        y: 2047
+        width: 509
+        height: 507
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d02cc38d73c741c0800000000000000
+      internalID: -4519428757193482024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      HullShape_0: 511745921189800352
+      HullShape_1: 7560733697560621420
+      HullShape_10: -1026495894129698907
+      HullShape_11: -842072189600886017
+      HullShape_12: 1821325297187654283
+      HullShape_13: -959493977346362308
+      HullShape_14: -1785341478994847836
+      HullShape_15: 6445922649100566769
+      HullShape_16: 5206111099485967980
+      HullShape_17: -8939053331362218219
+      HullShape_18: 6144162592900790927
+      HullShape_19: -3663778355355862654
+      HullShape_2: -2592740504706447794
+      HullShape_20: -3095584656751289085
+      HullShape_21: -2060464029823731730
+      HullShape_22: -2286392027170761558
+      HullShape_23: -6309166071922648940
+      HullShape_24: 4405091104338459414
+      HullShape_25: 5125073430710146109
+      HullShape_26: 1663002161636417538
+      HullShape_27: -6601957875435747064
+      HullShape_28: -4177452502656713719
+      HullShape_29: 3639880993087365862
+      HullShape_3: 9140771003673676254
+      HullShape_30: 2704387996493707253
+      HullShape_31: 9135002889190106759
+      HullShape_32: -7946632637028351227
+      HullShape_33: 1076919250401661374
+      HullShape_34: -3745301280631540282
+      HullShape_35: -8768294777378414318
+      HullShape_36: -7023143825390068335
+      HullShape_37: -6810458910136729191
+      HullShape_38: 8036337735999715074
+      HullShape_39: 1086326060518090664
+      HullShape_4: 8597019542194419427
+      HullShape_40: -3533213522960474421
+      HullShape_41: -1183284204583048455
+      HullShape_42: -7860319208672457106
+      HullShape_43: 3584584804745326037
+      HullShape_44: -7168405445502872920
+      HullShape_45: -6878139554794833189
+      HullShape_46: -2555939487071648860
+      HullShape_47: -2930986776794740991
+      HullShape_48: -4014408110437751964
+      HullShape_49: 2677080424076083039
+      HullShape_5: 3737440004541432534
+      HullShape_50: -2110202047560184312
+      HullShape_51: 3446695885862935211
+      HullShape_52: -2723582204266404858
+      HullShape_53: -8556879146206138758
+      HullShape_54: 8641993914314138108
+      HullShape_55: -2281391980859355186
+      HullShape_56: 7796652211468245281
+      HullShape_57: 2711175935699843942
+      HullShape_58: -2310465694655700653
+      HullShape_59: -1678788889039020571
+      HullShape_6: 4092325401843736950
+      HullShape_60: 4563139924907574904
+      HullShape_61: -7903676996789571640
+      HullShape_62: -7188211847567165991
+      HullShape_63: -1917926179383310256
+      HullShape_64: 5762700274475152139
+      HullShape_65: -5504359449260610425
+      HullShape_66: -7169567306190120862
+      HullShape_67: -9089029520204346239
+      HullShape_68: -925873939382338394
+      HullShape_69: -3774849441361980583
+      HullShape_7: -2005394847280263457
+      HullShape_70: 23722615612172541
+      HullShape_71: -4582565076073727362
+      HullShape_72: 2148149529926158705
+      HullShape_73: 3570431754998796170
+      HullShape_74: 3280747652572540375
+      HullShape_75: -1444290907780768514
+      HullShape_76: 922274351426783756
+      HullShape_77: 2335994130523435704
+      HullShape_78: 5756698479256479816
+      HullShape_79: 8105671951794612094
+      HullShape_8: -7440405785832932662
+      HullShape_80: -9199099108305318146
+      HullShape_81: -3132540872387722782
+      HullShape_82: -7932286669513552373
+      HullShape_83: -5797951897187537535
+      HullShape_84: 1731337339483821195
+      HullShape_85: 2805283743075625387
+      HullShape_86: 3221363289729950416
+      HullShape_87: -3718042340549831156
+      HullShape_88: -6482389693474090000
+      HullShape_89: 5594713609096997276
+      HullShape_9: 2762476168498672191
+      HullShape_90: 4923106521351351690
+      HullShape_91: 230156604810749110
+      HullShape_92: -9125423902863536944
+      HullShape_93: -2930590695214219807
+      HullShape_94: -4519428757193482024
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

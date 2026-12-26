@@ -11,7 +11,7 @@ namespace Squadra
 {
     /// <summary>
     /// What Dodge Practice shows once the Dart has flown away: that practice has failed, what the run came to, how long
-    /// the player is grounded, and the Practice Again and Back to Menu actions, in the look of the mission results.
+    /// the player is grounded, and the Practice Again and Back to Base actions, in the look of the mission results.
     /// Practice Again stays locked until they may fly another Dart, and then the panel says so and gives it the focus. The
     /// panel takes no input before it has been up for a moment, so a key meant for the drill cannot pick an action, and
     /// calls back once, after a short fade.

@@ -1,0 +1,2413 @@
+fileFormatVersion: 2
+guid: 6cbfa6be14959bb4ebaa5d3bc42feba2
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7188583350576122280
+    second: CommandLight_0
+  - first:
+      213: -5848561737729450902
+    second: CommandLight_1
+  - first:
+      213: 7404646714806037325
+    second: CommandLight_2
+  - first:
+      213: -6325397168220467972
+    second: CommandLight_3
+  - first:
+      213: -9159890591688926070
+    second: CommandLight_4
+  - first:
+      213: -3785799174698198630
+    second: CommandLight_5
+  - first:
+      213: -4183688399754692127
+    second: CommandLight_6
+  - first:
+      213: 4897939235518074284
+    second: CommandLight_7
+  - first:
+      213: -1425897329506338818
+    second: CommandLight_8
+  - first:
+      213: -3593764007069935325
+    second: CommandLight_9
+  - first:
+      213: 8385615901182244862
+    second: CommandLight_10
+  - first:
+      213: -1446964341604413020
+    second: CommandLight_11
+  - first:
+      213: -4400775640937396667
+    second: CommandLight_12
+  - first:
+      213: -4553187025174239292
+    second: CommandLight_13
+  - first:
+      213: 1165249457969255632
+    second: CommandLight_14
+  - first:
+      213: -4572977806977632060
+    second: CommandLight_15
+  - first:
+      213: 7623205838119778585
+    second: CommandLight_16
+  - first:
+      213: 5934218953765541451
+    second: CommandLight_17
+  - first:
+      213: 5032986280488139479
+    second: CommandLight_18
+  - first:
+      213: 7385590786183682803
+    second: CommandLight_19
+  - first:
+      213: -4439303434884454801
+    second: CommandLight_20
+  - first:
+      213: 8760008377627753008
+    second: CommandLight_21
+  - first:
+      213: 6552365662842445043
+    second: CommandLight_22
+  - first:
+      213: 6339472636616079993
+    second: CommandLight_23
+  - first:
+      213: 836347108346445081
+    second: CommandLight_24
+  - first:
+      213: -4825440481486953977
+    second: CommandLight_25
+  - first:
+      213: 4688440134781285259
+    second: CommandLight_26
+  - first:
+      213: -5822461034854832242
+    second: CommandLight_27
+  - first:
+      213: -2825502887673821766
+    second: CommandLight_28
+  - first:
+      213: 2394466459939366032
+    second: CommandLight_29
+  - first:
+      213: -6439417834839837363
+    second: CommandLight_30
+  - first:
+      213: -4318967936468303672
+    second: CommandLight_31
+  - first:
+      213: -3661327774901942984
+    second: CommandLight_32
+  - first:
+      213: -394257431694571292
+    second: CommandLight_33
+  - first:
+      213: -472161979155722186
+    second: CommandLight_34
+  - first:
+      213: -4551312071905702356
+    second: CommandLight_35
+  - first:
+      213: -2711493785232158221
+    second: CommandLight_36
+  - first:
+      213: -4116864689359906345
+    second: CommandLight_37
+  - first:
+      213: -6173427316240818474
+    second: CommandLight_38
+  - first:
+      213: 480307014392182205
+    second: CommandLight_39
+  - first:
+      213: -6454486000531016886
+    second: CommandLight_40
+  - first:
+      213: 631698197304669283
+    second: CommandLight_41
+  - first:
+      213: 8646606571566290309
+    second: CommandLight_42
+  - first:
+      213: 6160165847015538674
+    second: CommandLight_43
+  - first:
+      213: -2114090500912011113
+    second: CommandLight_44
+  - first:
+      213: 213220556931646607
+    second: CommandLight_45
+  - first:
+      213: -6758984927986960666
+    second: CommandLight_46
+  - first:
+      213: -6586144381083580230
+    second: CommandLight_47
+  - first:
+      213: -1397743166816708887
+    second: CommandLight_48
+  - first:
+      213: -469785634712913511
+    second: CommandLight_49
+  - first:
+      213: 5416620577164397449
+    second: CommandLight_50
+  - first:
+      213: 3909464787197749789
+    second: CommandLight_51
+  - first:
+      213: -5679748446235001293
+    second: CommandLight_52
+  - first:
+      213: 7555816246313210790
+    second: CommandLight_53
+  - first:
+      213: 2483142583987349823
+    second: CommandLight_54
+  - first:
+      213: -2378690519566079095
+    second: CommandLight_55
+  - first:
+      213: 2530960494784926467
+    second: CommandLight_56
+  - first:
+      213: 6227169512528933
+    second: CommandLight_57
+  - first:
+      213: -7901195417942724648
+    second: CommandLight_58
+  - first:
+      213: -5075137344170023093
+    second: CommandLight_59
+  - first:
+      213: 397145065713242168
+    second: CommandLight_60
+  - first:
+      213: -6196602649250754768
+    second: CommandLight_61
+  - first:
+      213: 3757723816554784515
+    second: CommandLight_62
+  - first:
+      213: 5806463929214781636
+    second: CommandLight_63
+  - first:
+      213: 4468174880788873837
+    second: CommandLight_64
+  - first:
+      213: -7138185546457655399
+    second: CommandLight_65
+  - first:
+      213: 6116878039392227476
+    second: CommandLight_66
+  - first:
+      213: -8874211649328997450
+    second: CommandLight_67
+  - first:
+      213: 2332791904683302439
+    second: CommandLight_68
+  - first:
+      213: 3198474360463611334
+    second: CommandLight_69
+  - first:
+      213: 6367285349110631296
+    second: CommandLight_70
+  - first:
+      213: 5689659886340112026
+    second: CommandLight_71
+  - first:
+      213: -2018325549003664941
+    second: CommandLight_72
+  - first:
+      213: -542021040732798491
+    second: CommandLight_73
+  - first:
+      213: 3663033906432725796
+    second: CommandLight_74
+  - first:
+      213: -5954446876129907932
+    second: CommandLight_75
+  - first:
+      213: -1888681743415350606
+    second: CommandLight_76
+  - first:
+      213: 6411144533276838982
+    second: CommandLight_77
+  - first:
+      213: -894714777470013109
+    second: CommandLight_78
+  - first:
+      213: -2606896749569735651
+    second: CommandLight_79
+  - first:
+      213: 3913664585318476839
+    second: CommandLight_80
+  - first:
+      213: -1059641655366814564
+    second: CommandLight_81
+  - first:
+      213: 7837552572042033127
+    second: CommandLight_82
+  - first:
+      213: -4717022623888201008
+    second: CommandLight_83
+  - first:
+      213: -4527025001618494746
+    second: CommandLight_84
+  - first:
+      213: 8095498001713286638
+    second: CommandLight_85
+  - first:
+      213: -8408609216877633352
+    second: CommandLight_86
+  - first:
+      213: 8577584740940841838
+    second: CommandLight_87
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 4
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: CommandLight_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1565
+        width: 2048
+        height: 483
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8567f9687850d3c90800000000000000
+      internalID: -7188583350576122280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 704
+        width: 2045
+        height: 892
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6cd1b7261cb5dea0800000000000000
+      internalID: -5848561737729450902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_2
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 1556
+        width: 1100
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4be643a4f692c660800000000000000
+      internalID: 7404646714806037325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_3
+      rect:
+        serializedVersion: 2
+        x: 1987
+        y: 1556
+        width: 61
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfc05f4f9cca738a0800000000000000
+      internalID: -6325397168220467972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_4
+      rect:
+        serializedVersion: 2
+        x: 1953
+        y: 1524
+        width: 95
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8c50fcb90881e080800000000000000
+      internalID: -9159890591688926070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_5
+      rect:
+        serializedVersion: 2
+        x: 1871
+        y: 1354
+        width: 176
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a99952965b3267bc0800000000000000
+      internalID: -3785799174698198630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_6
+      rect:
+        serializedVersion: 2
+        x: 1990
+        y: 1218
+        width: 58
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e9f2b9019d80f5c0800000000000000
+      internalID: -4183688399754692127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_7
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 625
+        width: 60
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cadc088c8c9f8f340800000000000000
+      internalID: 4897939235518074284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_8
+      rect:
+        serializedVersion: 2
+        x: 106
+        y: 692
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef7b89cfee1363ce0800000000000000
+      internalID: -1425897329506338818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_9
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 704
+        width: 17
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32913081da2602ec0800000000000000
+      internalID: -3593764007069935325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_10
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 704
+        width: 19
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef7b5d4bb31bf5470800000000000000
+      internalID: 8385615901182244862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_11
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 704
+        width: 19
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a1130009995bebe0800000000000000
+      internalID: -1446964341604413020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_12
+      rect:
+        serializedVersion: 2
+        x: 193
+        y: 704
+        width: 18
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5460cb1fedd4de2c0800000000000000
+      internalID: -4400775640937396667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_13
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 704
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c762904684dfc0c0800000000000000
+      internalID: -4553187025174239292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_14
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 704
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d459f0553ccb2010800000000000000
+      internalID: 1165249457969255632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_15
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 704
+        width: 20
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c87a59c9e48980c0800000000000000
+      internalID: -4572977806977632060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_16
+      rect:
+        serializedVersion: 2
+        x: 246
+        y: 704
+        width: 942
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91930def1511bc960800000000000000
+      internalID: 7623205838119778585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_17
+      rect:
+        serializedVersion: 2
+        x: 1199
+        y: 704
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b46d59692b49a5250800000000000000
+      internalID: 5934218953765541451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_18
+      rect:
+        serializedVersion: 2
+        x: 1209
+        y: 704
+        width: 198
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7daf8ef2b52c8d540800000000000000
+      internalID: 5032986280488139479
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_19
+      rect:
+        serializedVersion: 2
+        x: 1403
+        y: 704
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fa50e280b3ee7660800000000000000
+      internalID: 7385590786183682803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_20
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 679
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f666a81eb0d6462c0800000000000000
+      internalID: -4439303434884454801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_21
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 670
+        width: 27
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03ab2f9f43dc19970800000000000000
+      internalID: 8760008377627753008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_22
+      rect:
+        serializedVersion: 2
+        x: 124
+        y: 690
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fcd03cbaddaeea50800000000000000
+      internalID: 6552365662842445043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_23
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 677
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97a7fc866c45af750800000000000000
+      internalID: 6339472636616079993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_24
+      rect:
+        serializedVersion: 2
+        x: 158
+        y: 671
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91d3aed834d4b9b00800000000000000
+      internalID: 836347108346445081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_25
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 670
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7022e28c277980db0800000000000000
+      internalID: -4825440481486953977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_26
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 683
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b83b250567fa01140800000000000000
+      internalID: 4688440134781285259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_27
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 669
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e87acea9986723fa0800000000000000
+      internalID: -5822461034854832242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_28
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 584
+        width: 44
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab58c54081cc9c8d0800000000000000
+      internalID: -2825502887673821766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_29
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 667
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 094e5431f8ada3120800000000000000
+      internalID: 2394466459939366032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_30
+      rect:
+        serializedVersion: 2
+        x: 131
+        y: 630
+        width: 48
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d457e02c89792a6a0800000000000000
+      internalID: -6439417834839837363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_31
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 666
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c0418e6b81ff04c0800000000000000
+      internalID: -4318967936468303672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_32
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 646
+        width: 13
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 835c2ba89c9503dc0800000000000000
+      internalID: -3661327774901942984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_33
+      rect:
+        serializedVersion: 2
+        x: 180
+        y: 658
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e889c964f0578af0800000000000000
+      internalID: -394257431694571292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_34
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 636
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6305afb7e2b8279f0800000000000000
+      internalID: -472161979155722186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_35
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 628
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2e0d14d8cd76d0c0800000000000000
+      internalID: -4551312071905702356
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_36
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 375
+        width: 299
+        height: 251
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f1de88b4c6de5ad0800000000000000
+      internalID: -2711493785232158221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_37
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 611
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d99a5a8065fdd6c0800000000000000
+      internalID: -4116864689359906345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_38
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 518
+        width: 53
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ded5c86094935aa0800000000000000
+      internalID: -6173427316240818474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_39
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 542
+        width: 80
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db579ff4fa46aa600800000000000000
+      internalID: 480307014392182205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_40
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 501
+        width: 346
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a43fd9a0e2f0d66a0800000000000000
+      internalID: -6454486000531016886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_41
+      rect:
+        serializedVersion: 2
+        x: 675
+        y: 540
+        width: 41
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 364799fd92e34c800800000000000000
+      internalID: 631698197304669283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_42
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 530
+        width: 25
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58554ca7ddaeef770800000000000000
+      internalID: 8646606571566290309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_43
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 562
+        width: 19
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ffbadc233e4d7550800000000000000
+      internalID: 6160165847015538674
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_44
+      rect:
+        serializedVersion: 2
+        x: 741
+        y: 541
+        width: 12
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 798ac1ee3ed39a2e0800000000000000
+      internalID: -2114090500912011113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_45
+      rect:
+        serializedVersion: 2
+        x: 764
+        y: 541
+        width: 80
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f84c8b287f285f200800000000000000
+      internalID: 213220556931646607
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_46
+      rect:
+        serializedVersion: 2
+        x: 674
+        y: 501
+        width: 54
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e63e15c4034332a0800000000000000
+      internalID: -6758984927986960666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_47
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 524
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab8041e84905994a0800000000000000
+      internalID: -6586144381083580230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_48
+      rect:
+        serializedVersion: 2
+        x: 741
+        y: 501
+        width: 101
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e619aecef73a9ce0800000000000000
+      internalID: -1397743166816708887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_49
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 516
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 999fa5a447cfa79f0800000000000000
+      internalID: -469785634712913511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_50
+      rect:
+        serializedVersion: 2
+        x: 318
+        y: 483
+        width: 15
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98b84f867b3bb2b40800000000000000
+      internalID: 5416620577164397449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_51
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 493
+        width: 18
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1ae1deb285314630800000000000000
+      internalID: 3909464787197749789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_52
+      rect:
+        serializedVersion: 2
+        x: 327
+        y: 473
+        width: 21
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33ef59871ea7d21b0800000000000000
+      internalID: -5679748446235001293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_53
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 482
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a3df95f7d6abd860800000000000000
+      internalID: 7555816246313210790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_54
+      rect:
+        serializedVersion: 2
+        x: 346
+        y: 470
+        width: 33
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f39263d1605e57220800000000000000
+      internalID: 2483142583987349823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_55
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 472
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98baca643913dfed0800000000000000
+      internalID: -2378690519566079095
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_56
+      rect:
+        serializedVersion: 2
+        x: 358
+        y: 460
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 303d3301927cf1320800000000000000
+      internalID: 2530960494784926467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_57
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 458
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52c10c2e39f161000800000000000000
+      internalID: 6227169512528933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_58
+      rect:
+        serializedVersion: 2
+        x: 379
+        y: 464
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8df649431a0595290800000000000000
+      internalID: -7901195417942724648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_59
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 457
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b472d66897d7199b0800000000000000
+      internalID: -5075137344170023093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_60
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 463
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83013264551f28500800000000000000
+      internalID: 397145065713242168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_61
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 0
+        width: 904
+        height: 459
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03f0a25b8be310aa0800000000000000
+      internalID: -6196602649250754768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_62
+      rect:
+        serializedVersion: 2
+        x: 376
+        y: 451
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 307e5c1e6ed162430800000000000000
+      internalID: 3757723816554784515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_63
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 449
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c847fdfd24b49050800000000000000
+      internalID: 5806463929214781636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_64
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 454
+        width: 9
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d628eb37165220e30800000000000000
+      internalID: 4468174880788873837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_65
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 447
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9975092b01210fc90800000000000000
+      internalID: -7138185546457655399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_66
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 442
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4909c501b2483e450800000000000000
+      internalID: 6116878039392227476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_67
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 180
+        width: 45
+        height: 167
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bb9c14c58778d480800000000000000
+      internalID: -8874211649328997450
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_68
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 0
+        width: 869
+        height: 367
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72e1e8da0edbf5020800000000000000
+      internalID: 2332791904683302439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_69
+      rect:
+        serializedVersion: 2
+        x: 1769
+        y: 201
+        width: 58
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6c5d0ae0c73436c20800000000000000
+      internalID: 3198474360463611334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_70
+      rect:
+        serializedVersion: 2
+        x: 1821
+        y: 201
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08bc9492a442d5850800000000000000
+      internalID: 6367285349110631296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_71
+      rect:
+        serializedVersion: 2
+        x: 1822
+        y: 211
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9e7712858bb5fe40800000000000000
+      internalID: 5689659886340112026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_72
+      rect:
+        serializedVersion: 2
+        x: 1817
+        y: 199
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d19a825b977df3e0800000000000000
+      internalID: -2018325549003664941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_73
+      rect:
+        serializedVersion: 2
+        x: 1826
+        y: 198
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e185563cba5a78f0800000000000000
+      internalID: -542021040732798491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_74
+      rect:
+        serializedVersion: 2
+        x: 1836
+        y: 198
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42352292ee5b5d230800000000000000
+      internalID: 3663033906432725796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_75
+      rect:
+        serializedVersion: 2
+        x: 1837
+        y: 203
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42ba75a3d1e8d5da0800000000000000
+      internalID: -5954446876129907932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_76
+      rect:
+        serializedVersion: 2
+        x: 1819
+        y: 192
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ba66f506fd0ac5e0800000000000000
+      internalID: -1888681743415350606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_77
+      rect:
+        serializedVersion: 2
+        x: 1826
+        y: 189
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64c47ad3cf5f8f850800000000000000
+      internalID: 6411144533276838982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_78
+      rect:
+        serializedVersion: 2
+        x: 1828
+        y: 173
+        width: 26
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b417b9976a55593f0800000000000000
+      internalID: -894714777470013109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_79
+      rect:
+        serializedVersion: 2
+        x: 1832
+        y: 181
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1486cbd73172dbd0800000000000000
+      internalID: -2606896749569735651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_80
+      rect:
+        serializedVersion: 2
+        x: 1844
+        y: 168
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72c2fe17431205630800000000000000
+      internalID: 3913664585318476839
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_81
+      rect:
+        serializedVersion: 2
+        x: 1850
+        y: 133
+        width: 18
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9477a657856b41f0800000000000000
+      internalID: -1059641655366814564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_82
+      rect:
+        serializedVersion: 2
+        x: 1853
+        y: 167
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e7b3050a8494cc60800000000000000
+      internalID: 7837552572042033127
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_83
+      rect:
+        serializedVersion: 2
+        x: 1846
+        y: 85
+        width: 26
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0daa9a95ae4c98eb0800000000000000
+      internalID: -4717022623888201008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_84
+      rect:
+        serializedVersion: 2
+        x: 1859
+        y: 125
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6eaa7390fb6cc21c0800000000000000
+      internalID: -4527025001618494746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_85
+      rect:
+        serializedVersion: 2
+        x: 1864
+        y: 121
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eed41007a8cf85070800000000000000
+      internalID: 8095498001713286638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_86
+      rect:
+        serializedVersion: 2
+        x: 1716
+        y: 0
+        width: 152
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b0eeecc77e9e4b80800000000000000
+      internalID: -8408609216877633352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CommandLight_87
+      rect:
+        serializedVersion: 2
+        x: 1846
+        y: 77
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e63079a30e3b90770800000000000000
+      internalID: 8577584740940841838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      CommandLight_0: -7188583350576122280
+      CommandLight_1: -5848561737729450902
+      CommandLight_10: 8385615901182244862
+      CommandLight_11: -1446964341604413020
+      CommandLight_12: -4400775640937396667
+      CommandLight_13: -4553187025174239292
+      CommandLight_14: 1165249457969255632
+      CommandLight_15: -4572977806977632060
+      CommandLight_16: 7623205838119778585
+      CommandLight_17: 5934218953765541451
+      CommandLight_18: 5032986280488139479
+      CommandLight_19: 7385590786183682803
+      CommandLight_2: 7404646714806037325
+      CommandLight_20: -4439303434884454801
+      CommandLight_21: 8760008377627753008
+      CommandLight_22: 6552365662842445043
+      CommandLight_23: 6339472636616079993
+      CommandLight_24: 836347108346445081
+      CommandLight_25: -4825440481486953977
+      CommandLight_26: 4688440134781285259
+      CommandLight_27: -5822461034854832242
+      CommandLight_28: -2825502887673821766
+      CommandLight_29: 2394466459939366032
+      CommandLight_3: -6325397168220467972
+      CommandLight_30: -6439417834839837363
+      CommandLight_31: -4318967936468303672
+      CommandLight_32: -3661327774901942984
+      CommandLight_33: -394257431694571292
+      CommandLight_34: -472161979155722186
+      CommandLight_35: -4551312071905702356
+      CommandLight_36: -2711493785232158221
+      CommandLight_37: -4116864689359906345
+      CommandLight_38: -6173427316240818474
+      CommandLight_39: 480307014392182205
+      CommandLight_4: -9159890591688926070
+      CommandLight_40: -6454486000531016886
+      CommandLight_41: 631698197304669283
+      CommandLight_42: 8646606571566290309
+      CommandLight_43: 6160165847015538674
+      CommandLight_44: -2114090500912011113
+      CommandLight_45: 213220556931646607
+      CommandLight_46: -6758984927986960666
+      CommandLight_47: -6586144381083580230
+      CommandLight_48: -1397743166816708887
+      CommandLight_49: -469785634712913511
+      CommandLight_5: -3785799174698198630
+      CommandLight_50: 5416620577164397449
+      CommandLight_51: 3909464787197749789
+      CommandLight_52: -5679748446235001293
+      CommandLight_53: 7555816246313210790
+      CommandLight_54: 2483142583987349823
+      CommandLight_55: -2378690519566079095
+      CommandLight_56: 2530960494784926467
+      CommandLight_57: 6227169512528933
+      CommandLight_58: -7901195417942724648
+      CommandLight_59: -5075137344170023093
+      CommandLight_6: -4183688399754692127
+      CommandLight_60: 397145065713242168
+      CommandLight_61: -6196602649250754768
+      CommandLight_62: 3757723816554784515
+      CommandLight_63: 5806463929214781636
+      CommandLight_64: 4468174880788873837
+      CommandLight_65: -7138185546457655399
+      CommandLight_66: 6116878039392227476
+      CommandLight_67: -8874211649328997450
+      CommandLight_68: 2332791904683302439
+      CommandLight_69: 3198474360463611334
+      CommandLight_7: 4897939235518074284
+      CommandLight_70: 6367285349110631296
+      CommandLight_71: 5689659886340112026
+      CommandLight_72: -2018325549003664941
+      CommandLight_73: -542021040732798491
+      CommandLight_74: 3663033906432725796
+      CommandLight_75: -5954446876129907932
+      CommandLight_76: -1888681743415350606
+      CommandLight_77: 6411144533276838982
+      CommandLight_78: -894714777470013109
+      CommandLight_79: -2606896749569735651
+      CommandLight_8: -1425897329506338818
+      CommandLight_80: 3913664585318476839
+      CommandLight_81: -1059641655366814564
+      CommandLight_82: 7837552572042033127
+      CommandLight_83: -4717022623888201008
+      CommandLight_84: -4527025001618494746
+      CommandLight_85: 8095498001713286638
+      CommandLight_86: -8408609216877633352
+      CommandLight_87: 8577584740940841838
+      CommandLight_9: -3593764007069935325
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

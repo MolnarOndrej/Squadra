@@ -1,5 +1,22 @@
 # Squadra base of operations
 
+> **Changed after playing the rough base (2026-12-23).** The [README](../README.md#base-of-operations) describes what stands now.
+>
+> - **The Evasion Field is under construction at first,** like the other six. Its finished look, its line and its way to Dodge Practice are kept for when it opens, and Dodge Practice joins the build then. Before that, the drill is to [look as if it were flown next to the base](backlog.md#dodge-practice-in-the-bases-surroundings).
+> - **No cranes and no scaffolding.** Nothing weighs anything up there. A building site shows what is built so far under a hologram of the whole building, and small builder drones carry the parts over and weld them in. This replaces the cranes, scaffolding and welders below and in the building sites' picture.
+> - **Every place but Command has an unseen area,** a little wider than its platform and building, in which pointing means that place, also where Command's horns reach across it.
+> - **The arrow keys follow a rule of the base's own,** since UI Toolkit's choice left most places out of reach.
+> - **The switch over (step 6) came early:** Single Player opens the base, and missions and Dodge Practice lead back to it.
+> - **The galaxy above Command shows the campaign:** its missions are worlds along one arm, won, next or still to come.
+> - **Command never falls silent:** after an unlock its line names the new mission, and with none left to play it says "More missions coming soon" or "Campaign complete". A line under the base's name greets the commander with how the campaign stands.
+> - **What can be entered stands out:** its title is larger and has an edge in its color. On a building site's card the locked button says "Coming soon" in place of "Enter".
+> - **The lights come on from the citadel outward** when the player arrives from the main menu.
+> - **Squadrons fly here with the battlefield Dart:** a patrol of five passes in formation, a pair keeps watch from the outer platform, three stand in the Hangar, and the commander's own Dart, number 07, turns on the turntable before it. They coast, steer with nozzles and banking, and move as one.
+> - **What is built stays built:** the plates the drones weld on stay on their buildings as long as the game runs, also through a mission.
+> - **A row of lamps over Command's door** counts the campaign's missions, like the worlds in the galaxy above it.
+> - **Traffic gives way to a new place.** The left shuttle and the pair on watch use the two free platforms, and stay away once a place stands there.
+> - **A place whose destination is missing** is out of service: it can be looked at but not entered.
+
 ## Problem Statement
 
 Single Player opens a row of mission cards on a wallpaper. Between missions the player has no place of their own: nothing shows that they command a squadron, and nothing leads to the trainings and upgrades planned in [Dart progression](backlog.md#dart-progression-training-upgrades-and-shields). Dodge Practice, the first training, is in neither the menu nor the build, so a player can't reach it at all. Each new training would need another button somewhere.

@@ -10,7 +10,7 @@ namespace Squadra
 {
     /// <summary>
     /// The mission results panel, shown over the faded battlefield when a match ends: the outcome, the
-    /// mission time, one row of combat totals per player, and the Next Mission, Restart and Back to Menu
+    /// mission time, one row of combat totals per player, and the Next Mission, Restart and Back to Base
     /// actions. The campaign decides what is offered and the match supplies the numbers; this screen
     /// shows them, keeps keyboard focus on something sensible and reports the action the player picks.
     /// It never acts on the background, on Escape, or before it has been on screen for a moment. While

@@ -1,0 +1,423 @@
+/*
+ * The base of operations: a title over each place, the card about the highlighted one, and the mission map over the
+ * dimmed base. Colors, radii and fonts are the names of MenuLook.uss; each place's own color comes from its entry in
+ * Places.asset and is set from code. Sizes are for the 1920 x 1080 panel.
+ */
+
+.base-view,
+.base-layer,
+.base-titles,
+.base-dim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Titles and card fade away as the camera sets off into a place. */
+.base-layer {
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+.base-layer--away {
+    opacity: 0;
+}
+
+.base-dim {
+    background-color: rgba(7, 9, 24, 0.86);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.6s;
+}
+
+.base-dim--on {
+    opacity: 1;
+}
+
+/*
+ * The way back, the name and the greeting. The low star shines right behind them, so the picture darkens softly toward
+ * this corner; the shade ends above the star, or it would turn it grey. The back button stands where every page has it.
+ */
+.base-head {
+    position: absolute;
+    left: 100px;
+    top: 64px;
+    height: 69px;
+}
+
+.base-head__shade {
+    position: absolute;
+    left: -200px;
+    right: 24px;
+    top: -164px;
+    bottom: 26px;
+    color: rgba(12, 8, 9, 0.8);
+    --shade-wide: 112;
+    --shade-tall: 112;
+    --shade-round: 40;
+}
+
+.base-heading {
+    margin: 0;
+    padding: 0;
+    font-size: 34px;
+    -unity-font-definition: var(--font-bold);
+}
+
+.base-greeting {
+    margin: 0;
+    padding: 0;
+    font-size: 18px;
+    color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ titles */
+
+/* A point of the panel that follows its place. The title's stem stands on it with its foot, and carries the title. */
+.place-anchor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+}
+
+/* The base's lights haven't reached its place yet (BaseWaking). It can still be pointed at and has its turn with Tab. */
+.place-title--waiting {
+    opacity: 0;
+}
+
+/*
+ * Two stems, one over the other: the faint one is always there, the light one runs down to the place as it is lit.
+ * PlaceTitle makes both longer, and lifts the title with them, where another title is in the way.
+ */
+.place-stem,
+.place-stem__light {
+    position: absolute;
+    left: -1px;
+    top: -15px;
+    width: 2px;
+    height: 15px;
+}
+
+.place-stem {
+    opacity: 0.55;
+}
+
+.place-stem__light {
+    height: 0;
+    transition-property: height;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+}
+
+.place-title--lit > .place-stem__light {
+    height: 15px;
+}
+
+.place-foot {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    width: 8px;
+    height: 8px;
+    border-width: 2px;
+    border-color: rgba(7, 9, 24, 0.92);
+    border-radius: 4px;
+    transition-property: scale;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+}
+
+.place-title--lit > .place-foot {
+    scale: 1.5;
+}
+
+/*
+ * The button is only the area that can be pointed at, as large as the highlighted title and always the same. What shows is
+ * its body, laid out at full size and scaled down at rest from the point it stands on.
+ */
+.place-title,
+.menu-root .place-title:hover,
+.menu-root .place-title:focus,
+.menu-root .place-title:active {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.place-title {
+    position: absolute;
+    left: 0;
+    bottom: 15px;
+    translate: -50% 0;
+    margin: 0;
+    padding: 0;
+}
+
+.place-title__body {
+    align-items: center;
+    padding: 8px 23px 11px 19px;
+    transform-origin: 50% 100%;
+    scale: 0.9;
+    transition-property: scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.place-title--site > .place-title > .place-title__body {
+    padding: 6px 20px 8px 16px;
+    scale: 0.84;
+}
+
+.place-title--lit > .place-title > .place-title__body {
+    scale: 1;
+}
+
+/*
+ * Always there: at rest it carries a building site's words alone, and it lies round a plate as a soft shadow. Its color is
+ * set from code. Flat and wide like the planet's bands of cloud, it reads as one of them and not as a spot.
+ */
+.place-title__shade {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: 15px;
+    bottom: 13px;
+    --shade-wide: 96;
+    --shade-tall: 44;
+    --shade-round: 20;
+}
+
+/*
+ * The plate of a place that can be entered, with an edge in its color set from code, so that what the player can do now
+ * stands out from what is still to come. A building site has one only while it is highlighted.
+ */
+.place-title__plate {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(14, 19, 44, 0.8);
+    border-width: 2px;
+    border-radius: 20px;
+    transition-property: opacity, background-color, border-color;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+}
+
+.place-title--site > .place-title > .place-title__body > .place-title__plate {
+    opacity: 0;
+}
+
+.place-title--lit > .place-title > .place-title__body > .place-title__plate {
+    opacity: 1;
+    background-color: rgba(14, 19, 44, 0.94);
+}
+
+.place-title:active > .place-title__body > .place-title__plate,
+.place-title.disabled-press > .place-title__body > .place-title__plate,
+.place-title--lit > .place-title:active > .place-title__body > .place-title__plate,
+.place-title--lit > .place-title.disabled-press > .place-title__body > .place-title__plate {
+    background-color: var(--accent-press);
+}
+
+/* The halo every focused control of the menus has, in the place's color. */
+.place-title__halo {
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    right: -7px;
+    bottom: -7px;
+    border-width: 5px;
+    border-radius: 25px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.18s;
+}
+
+.place-title--lit > .place-title > .place-title__body > .place-title__plate > .place-title__halo {
+    opacity: 0.16;
+}
+
+.place-title__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.place-title__emblem {
+    width: 28px;
+    height: 28px;
+    margin-right: 9px;
+}
+
+.place-title__name {
+    margin: 0;
+    padding: 0;
+    font-size: 25px;
+    -unity-font-definition: var(--font-bold);
+    white-space: nowrap;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 1px 8px rgba(5, 5, 11, 0.9);
+}
+
+/* The mark of a building site before its line, drawn like the stripes of a barrier. */
+.place-title__works {
+    display: none;
+    width: 16px;
+    height: 16px;
+    margin-right: 7px;
+    color: rgb(222, 228, 246);
+}
+
+.place-title--site > .place-title > .place-title__body > .place-title__row > .place-title__works {
+    display: flex;
+}
+
+.place-title__line {
+    margin: 0;
+    padding: 0;
+    font-size: 18.5px;
+    white-space: nowrap;
+    color: var(--text);
+    text-shadow: 0 1px 8px rgba(5, 5, 11, 0.9);
+}
+
+.place-title__line--empty {
+    display: none;
+}
+
+/* Quiet by its size and weight alone: a dimmer color would need a far darker shade behind it. */
+.place-title--site > .place-title > .place-title__body > .place-title__row > .place-title__line {
+    color: rgb(222, 228, 246);
+}
+
+.place-title--lit > .place-title > .place-title__body > .place-title__row > .place-title__line {
+    color: var(--text);
+}
+
+.place-title--new > .place-title > .place-title__body > .place-title__row > .place-title__line {
+    -unity-font-definition: var(--font-bold);
+    color: var(--gold);
+}
+
+/* ------------------------------------------------------------------ card */
+
+.place-card {
+    position: absolute;
+    left: 60px;
+    bottom: 48px;
+    width: 456px;
+    padding: 22px 28px 24px 28px;
+    background-color: rgba(10, 13, 32, 0.9);
+    border-width: 1px;
+    border-color: var(--panel-line);
+    border-radius: 28px;
+}
+
+.place-card__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.place-card__tile {
+    width: 62px;
+    height: 62px;
+    margin-right: 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    transition-property: background-color;
+    transition-duration: 0.18s;
+}
+
+.place-card__emblem {
+    width: 40px;
+    height: 40px;
+}
+
+/* The words and the emblem fade in as the card turns to another place. The card keeps its place and its size. */
+.place-card__words,
+.place-card__emblem,
+.place-card__sentence,
+.place-card__line {
+    transition-property: opacity;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
+
+.place-card--turning > .place-card__head > .place-card__words,
+.place-card--turning > .place-card__head > .place-card__tile > .place-card__emblem,
+.place-card--turning > .place-card__sentence,
+.place-card--turning > .place-card__foot > .place-card__line {
+    opacity: 0.1;
+    transition-duration: 0s;
+}
+
+.place-card__purpose {
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    -unity-font-definition: var(--font-semibold);
+    white-space: nowrap;
+}
+
+.place-card__name {
+    margin: 0;
+    padding: 0;
+    font-size: 32px;
+    -unity-font-definition: var(--font-bold);
+}
+
+.place-card__divider {
+    height: 2px;
+    margin: 14px 0 12px 0;
+    border-radius: 1px;
+    opacity: 0.45;
+    transition-property: background-color;
+    transition-duration: 0.18s;
+}
+
+/* As tall as two lines, so that a short sentence doesn't make the card jump. */
+.place-card__sentence {
+    min-height: 50px;
+    margin: 0 0 16px 0;
+    padding: 0;
+    font-size: 19px;
+    white-space: normal;
+    color: var(--text-dim);
+}
+
+.place-card__foot {
+    flex-direction: row;
+    align-items: center;
+}
+
+.place-card__enter {
+    height: 50px;
+    padding: 0 28px;
+    font-size: 18px;
+    border-radius: 25px;
+}
+
+/* Locked, its caption still has something to tell: when the place opens. */
+.menu-root .place-card__enter:disabled {
+    color: var(--text-dim);
+}
+
+.place-card__line {
+    flex-shrink: 1;
+    margin: 0 0 0 16px;
+    padding: 0;
+    font-size: 18px;
+    white-space: normal;
+}
+
+.place-card--new > .place-card__foot > .place-card__line {
+    -unity-font-definition: var(--font-bold);
+    color: var(--gold);
+}

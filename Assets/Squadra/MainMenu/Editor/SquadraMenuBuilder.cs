@@ -66,17 +66,13 @@ namespace Squadra.EditorTools
 
             MenuAudio sounds = SquadraSoundBuilder.AddMenuAudio(new GameObject("Menu Sounds"));
 
-            // Missions per Page is set on this object in the Inspector.
-            var map = new GameObject("Mission Map").AddComponent<MissionMap>();
-            SceneWiring.Wire(map, "catalog", catalog);
-
             var menuObject = new GameObject("Menu");
             var document = menuObject.AddComponent<UIDocument>();
             document.panelSettings = panel;
             document.visualTreeAsset = layout;
             var menu = menuObject.AddComponent<MainMenu>();
             SceneWiring.Wire(menu, "document", document);
-            SceneWiring.Wire(menu, "map", map);
+            SceneWiring.Wire(menu, "catalog", catalog);
             SceneWiring.Wire(menu, "sounds", sounds);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -150,8 +146,9 @@ namespace Squadra.EditorTools
 
         /// <summary>
         /// Puts the game's scenes in the build: the menu first, since the game opens on it, then the mission
-        /// scene, which every mission is launched into, and the Sandbox scene, which the menu's Sandbox opens,
-        /// once it exists. Each is listed once and enabled; other scenes in the list are kept as they are.
+        /// scene, which every mission is launched into, the base of operations, which Single Player opens, and the
+        /// Sandbox scene, which the menu's Sandbox opens, once they exist. Each is listed once and enabled; other
+        /// scenes in the list are kept as they are.
         /// </summary>
         internal static void ArrangeBuild()
         {
@@ -159,6 +156,7 @@ namespace Squadra.EditorTools
             scenes.RemoveAll(entry => entry.path == ScenePath);
             scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
             IncludeOnce(scenes, SquadraSceneBuilder.ScenePath);
+            if (File.Exists(SquadraHomeBaseBuilder.ScenePath)) IncludeOnce(scenes, SquadraHomeBaseBuilder.ScenePath);
             if (File.Exists(SquadraSandboxBuilder.ScenePath)) IncludeOnce(scenes, SquadraSandboxBuilder.ScenePath);
             EditorBuildSettings.scenes = scenes.ToArray();
         }

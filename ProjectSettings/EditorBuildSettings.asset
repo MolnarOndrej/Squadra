@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Squadra/Sandbox/Scenes/Sandbox.unity
     guid: 06d26361fec74844a81f21b944e49469
+  - enabled: 1
+    path: Assets/Squadra/HomeBase/Scenes/HomeBase.unity
+    guid: a8f376b0088253f4e85bef6af54ddb11
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

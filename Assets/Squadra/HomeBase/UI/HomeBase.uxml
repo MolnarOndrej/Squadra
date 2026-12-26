@@ -1,0 +1,46 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="MissionMap" src="../../Campaign/UI/MissionMap.uxml" />
+    <ui:Style src="../../Menus/UI/Menu.uss" />
+    <ui:Style src="HomeBase.uss" />
+    <ui:VisualElement name="baseRoot" class="menu-root menu-root--pointer">
+        <!-- Catches the pointer over the base itself, wherever no title or card is in the way. -->
+        <ui:VisualElement name="baseView" class="base-view" />
+
+        <ui:VisualElement name="baseLayer" picking-mode="Ignore" class="base-layer">
+            <ui:VisualElement name="titles" picking-mode="Ignore" class="base-titles" />
+
+            <ui:VisualElement picking-mode="Ignore" class="screen-head base-head">
+                <Squadra.SoftShade class="base-head__shade" />
+                <Squadra.BackButton name="baseBackButton" />
+                <ui:VisualElement picking-mode="Ignore">
+                    <ui:Label text="Base of Operations" picking-mode="Ignore" class="base-heading" />
+                    <ui:Label name="baseGreeting" picking-mode="Ignore" class="base-greeting" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="placeCard" class="place-card">
+                <ui:VisualElement class="place-card__head">
+                    <ui:VisualElement name="placeTile" class="place-card__tile">
+                        <Squadra.PlaceSign name="placeEmblem" class="place-card__emblem" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="place-card__words">
+                        <ui:Label name="placePurpose" class="place-card__purpose" />
+                        <ui:Label name="placeName" class="place-card__name" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="placeDivider" class="place-card__divider" />
+                <ui:Label name="placeSentence" class="place-card__sentence" />
+                <ui:VisualElement class="place-card__foot">
+                    <ui:Button name="enterButton" text="Enter" class="pill-button pill-button--filled place-card__enter" />
+                    <ui:Label name="placeLine" class="place-card__line" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="baseDim" picking-mode="Ignore" class="base-dim" />
+
+        <ui:Instance template="MissionMap" name="mapScreen" class="screen screen--page hidden" />
+
+        <ui:VisualElement name="fade" picking-mode="Ignore" class="fade fade--on" />
+    </ui:VisualElement>
+</ui:UXML>

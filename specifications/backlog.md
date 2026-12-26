@@ -67,6 +67,55 @@ The [base of operations](base-of-operations-spec.md#the-evasion-field) sets the 
 
 Why: a new player learns to move first and to read shooters after, and a field of drifting rocks explains itself. Today the drill opens with a drone straight ahead. Open questions for its specification: which level or feat moves the player on to the drones, and whether they can go back to the shower; how a rock that must be dodged is told apart from those that only pass by, and which cue it gives in place of a drone's laser; how much of the shield it takes; and how it fits [dust and small rocks on the shield](#dust-and-small-rocks-on-the-darts-shield), which strike without being a threat.
 
+## Dodge Practice in the base's surroundings
+
+Make [Dodge Practice](dart-dodge-practice-spec.md) look like it is flown next to the [base of operations](base-of-operations-spec.md), so that going there and back doesn't feel like a jump to a completely different place: the same world Aureole below with its rings, the same star and color of light, the same meteor shower, and the base itself in the distance where today's own orbit and base traffic are.
+
+Why: the drill was made before the base and has an orbit, a planet and a light of its own. Seen after flying into the Evasion Field, they don't belong together. It should be done before the Evasion Field opens, since the player can't get from the base to the drill until then, and after the base has its final look, which the drill then follows. Until the first training opens, seven of the base's eight places can only be looked at, so it is also what gives the player a second thing to do there.
+
+Open questions for its specification: what becomes of the drill's time of day, which follows the Dodge level today, while the base always has the same light; and how much of the base can be seen without distracting from the threats.
+
+## Building sites that open with progress
+
+Let the player see that the base grows because of what they do: the building sites get on with the campaign, and a place opens when its building is finished.
+
+Why: today the drones' work stays only while the game runs and leads to nothing, so a building site is a promise without a date. The [base of operations](base-of-operations-spec.md) is meant to show the player's progress. It needs [saved campaign progress](#saved-campaign-progress) first. Open questions for its specification: whether missions won, trainings or a currency move a building on; whether the player chooses what is built next; how much of a building each step adds, and whether it is shown when the player comes home.
+
+## Base of Operations readability
+
+Go over the base's titles and picture on more screens than the one it was made on:
+
+- **Building sites:** whether seven titles that say "Under construction" can be quieter, so that what can be entered stands out more.
+- **Bright clouds:** the contrast of the titles that lie over the planet's lit side.
+- **Solar wings:** the slight shimmer of their thin edges at 1080p while the camera moves, about 800 of the picture's 2 million pixels. An [anti-aliasing setting](#anti-aliasing-setting) may be the answer.
+- **Narrow and very wide windows:** the wide view, the titles and the card at 4:3, 21:9 and 32:9.
+
+Why: a review of the finished base raised them. The base was judged in 16:9, mostly from still pictures, and of these only the shimmer was measured.
+
+## Base of Operations performance on weaker computers
+
+Measure the base where it is likely to be slow, then set a budget for it: frame time on an integrated or older graphics card, memory allocated per frame once everything flies, how hard the graphics card works while the player only looks, and whether memory grows over many trips to a mission and back.
+
+Why: the base was measured only on the author's computer, which has a strong graphics card. Open questions for its specification: which computer is the slowest the game is meant for, and what gives way first there (the crowd of small traffic, the shadows, the resolution or the frame rate).
+
+## Base of Operations sounds
+
+Give the base sounds of its own under the menu's music: a quiet ambience of the station, something for flying into Command and the galaxy lighting up, and the squadron passing in its salute.
+
+Why: the base looks alive but is silent apart from the music and the menu's clicks. The specification left its sounds out. Open questions for its specification: whether the sound of a shuttle or a drone follows how close the camera is, how the sounds go down as the mission map opens, and how it fits the [sound review](#sound-review-and-engine-sounds).
+
+## Checks of the base's content
+
+Let the checks in `Checks` find a broken entry in the base's list of places before anybody plays: a dock that isn't on the wheel, a model without the marks its lights, drones and lines look for, and a built place whose scene is not in the build.
+
+Why: the base reports these as it starts, so they are found only when somebody opens it and reads the log. More places will be added over time. Open questions for its specification: whether it is an Edit Mode test or a part of `check.py`, since the test assemblies don't see the presentation code.
+
+## The base's light when its scene is opened alone
+
+Make the Base of Operations scene look the same when it is opened directly in the editor as when the player comes to it from the main menu.
+
+Why: started directly, the scene gets about a third of its ambient light ([editor notes](../docs/unity-tool-workarounds.md)), so a look judged there comes out too dark. The game itself is not affected. The base is the only scene lit this way. Open question for its specification: whether the scene can set its ambient light itself as it starts.
+
 ## Training drone look
 
 Give Dodge Practice's training drones a real model, made through the [concept-to-model](../docs/concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, keeping the placeholder's five barrels in a plus, spaced like the Dart's spots, each with a lens its targeting laser comes from, and the rail its bars leave. Maybe a few kinds as more drones join.
