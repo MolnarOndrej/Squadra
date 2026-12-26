@@ -24,14 +24,14 @@ namespace Squadra.Tests
 
         static Match CreateMatch(params NodeConfig[] nodes)
         {
-            var config = new MatchConfig { FleetSpeed = 2 };
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing };
             config.Players.Add(new MatchPlayer(Faction.Blue));
             config.Players.Add(new MatchPlayer(Faction.Red));
             config.Nodes.AddRange(nodes);
             return new Match(config);
         }
 
-        static double BattleSeconds(int first, int second) => new BattleTiming().Duration(first, second);
+        static double BattleSeconds(int first, int second) => EvenBattles.Seconds(first, second);
 
         static List<MatchStatus> Statuses(Match match)
         {

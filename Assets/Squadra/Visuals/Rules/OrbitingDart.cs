@@ -21,5 +21,14 @@ namespace Squadra.Visuals
 
         /// <summary>How far beside its place it is seen.</summary>
         public Vector2 Sway;
+
+        /// <summary>
+        /// True for one that flies freely over the map, as in a battle, instead of round its world. Its place and its
+        /// velocity are the ones below, and it stays on its side of the world, in front or beyond.
+        /// </summary>
+        public bool Free;
+        public Vector2 Position;
+        public Vector2 Velocity;
+        public bool Beyond;
     }
 }

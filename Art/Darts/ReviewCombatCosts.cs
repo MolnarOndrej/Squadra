@@ -9,7 +9,6 @@ using Obj = UnityEngine.Object;
 using Random = UnityEngine.Random;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.Collections;
 using System.Reflection;
 
 var sandbox = Obj.FindAnyObjectByType<SandboxRun>();
@@ -20,17 +19,15 @@ var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public
 object Read(object src, string field) => src.GetType().GetField(field, flags).GetValue(src);
 var style = (FleetStyle)Read(layer, "style");
 var ranks = Read(layer, "ranks");
-var slots = (NativeArray<int>)Read(ranks, "slots");
+var start = (Action<int, float, float, bool>)Delegate.CreateDelegate(typeof(Action<int, float, float, bool>), ranks, "Start");
+var slot = (Func<int, int>)Delegate.CreateDelegate(typeof(Func<int, int>), ranks, "Slot");
 var assign = (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), ranks, "Assign");
 var contacts = Read(layer, "contacts");
 T Bind<T>(string name) where T : Delegate => (T)Delegate.CreateDelegate(typeof(T), contacts, name);
-var set = Bind<Action<int, Vector2, Vector2, bool, Vector2>>("Set");
-var enemy = Bind<Action<int, Vector2>>("Enemy");
-var aim = Bind<Action<int, int>>("Aim");
-var direction = Bind<Func<int, Vector2>>("Direction");
-var separate = Bind<Action<int, float, float>>("Separate");
+var set = Bind<Action<int, Vector2, Vector2, bool>>("Set");
+var separate = Bind<Action<int, float, float, float>>("Separate");
 var read = contacts.GetType().GetMethod("Read");
-var data = new List<string> { "total,sample,aim_ms,separate_ms,assign_one_side_ms" };
+var data = new List<string> { "total,sample,separate_ms,assign_one_side_ms" };
 double Measure(Action work)
 {
     long before = Stopwatch.GetTimestamp();
@@ -47,50 +44,42 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
         var p = worlds[i].Position;
         config.Nodes.Add(NodeConfig.Planet(new MapPoint(p.x, p.y), i % 2 == 0 ? Faction.Blue : Faction.Red, i < 2 ? n : 0));
     }
-    // Each run removes one pair per battle, leaving exactly n Darts on each side.
-    config.Nodes[0].Darts = config.Nodes[1].Darts = n + 1;
-    var display = new DartDisplay(null, n + 1, n + 1, n + 1);
+    var display = new DartDisplay(null, n, n, n);
     for (int j = -4; j < 20; j++)
     {
         await Awaitable.NextFrameAsync();
         var match = new Match(config);
-        match.TryStageBattle(0, Faction.Red, n + 1, out _);
-        match.TryStageBattle(1, Faction.Blue, n + 1, out _);
+        match.TryStageBattle(0, Faction.Red, n, out _);
+        match.TryStageBattle(1, Faction.Blue, n, out _);
         layer.Bind(match, worlds, null, display, new[] { 0f, Mathf.PI, 0f, 0f });
-        match.BattleCasualties += layer.BattleCasualties;
-        match.Advance(match.Battles[0].Remaining * 1.01 / (n + 1));
+        // Before the first one falls.
+        match.Advance(match.Battles[0].TimeToNextPair * 0.5);
         layer.Tick(1f / 60);
         var garrisons = (Array)Read(layer, "garrisons");
         var sides = Enumerable.Range(0, 4).Select(i => (IList)Read(garrisons.GetValue(i / 2),
             i % 2 == 0 ? "Stationed" : "Arriving")).ToArray();
-        if (sides.Any(s => s.Count != n)) throw new Exception("Expected one pair lost per battle");
+        if (sides.Any(s => s.Count != n)) throw new Exception("Expected everyone still to be there");
 
-        // Assign leaves starts and targets intact for the last side. Reset the permutation
-        // just as Start does and verify that replaying this casualty produces the same slots.
-        var expected = slots.ToArray().Take(n).ToArray();
-        for (int i = 0; i < n; i++) slots[i] = i;
-        double rankMs = Measure(() => assign(n));
-        if (!expected.SequenceEqual(slots.ToArray().Take(n))) throw new Exception("Rank replay changed");
-        double aimMs = 0, separateMs = 0;
+        // Defenders share out their places in the front once, before a battle. The last ones' places are
+        // still set. Have them come from all round their world, twice, and verify that it ends the same.
+        int[] Rank(out double ms)
+        {
+            for (int i = 0; i < n; i++) start(i, i * 2f * Mathf.PI / n, 1.45f, i % 2 == 0);
+            ms = Measure(() => assign(n));
+            return Enumerable.Range(0, n).Select(slot).ToArray();
+        }
+        var first = Rank(out double rankMs);
+        if (!first.SequenceEqual(Rank(out _))) throw new Exception("Ranks changed");
+        if (first.Distinct().Count() != n) throw new Exception("Two share a place");
+        double separateMs = 0;
         for (int k = 0; k < 4; k++)
         {
-            var friends = sides[k];
-            var enemies = sides[k ^ 1];
-            var dots = friends.Cast<object>().ToArray();
+            var dots = sides[k].Cast<object>().ToArray();
             var positions = dots.Select(d => (Vector2)Read(d, "Position")).ToArray();
             var shifts = dots.Select(d => (Vector2)Read(d, "Separation")).ToArray();
             var low = dots.Select(d => (bool)Read(d, "Low")).ToArray();
-            var targets = enemies.Cast<object>().Select(d => (Vector2)Read(d, "Position")).ToArray();
-            var forward = new Vector2[n];
-            for (int i = 0; i < n; i++)
-            {
-                float heading = (float)Read(dots[i], "Heading");
-                forward[i] = new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
-                set(i, positions[i], shifts[i], low[i], forward[i]);
-                enemy(i, targets[i]);
-            }
-            aimMs += Measure(() => aim(n, n));
-            separateMs += Measure(() => separate(n, style.DartLength, 1f / 60));
+            for (int i = 0; i < n; i++) set(i, positions[i], shifts[i], low[i]);
+            separateMs += Measure(() => separate(n, style.DartLength, 60f, 1f / 60));
 
             // Independently check against the unpruned ordered scans. Include the
             // accumulated separation as well as positions, since it affects later ticks.
@@ -98,16 +87,6 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
             float share = 0.5f * (1f - Mathf.Exp(-60f * (1f / 60)));
             for (int i = 0; i < n; i++)
             {
-                float best = float.PositiveInfinity;
-                Vector2 wanted = default;
-                foreach (var point in targets)
-                {
-                    Vector2 delta = point - positions[i];
-                    if (delta.sqrMagnitude >= best || Vector2.Dot(forward[i], delta) <= 0f) continue;
-                    best = delta.sqrMagnitude;
-                    wanted = delta;
-                }
-                if (!wanted.Equals(direction(i))) throw new Exception($"Target changed at {i}");
                 for (int b = 0; b < i; b++)
                 {
                     Vector2 apart = positions[i] - positions[b];
@@ -130,7 +109,7 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
                     throw new Exception($"Separation changed at {i}");
             }
         }
-        if (j >= 0) data.Add(FormattableString.Invariant($"{total},{j},{aimMs},{separateMs},{rankMs}"));
+        if (j >= 0) data.Add(FormattableString.Invariant($"{total},{j},{separateMs},{rankMs}"));
     }
 }
 File.WriteAllLines("Recordings/DartStress/Optimized/costs.csv", data);

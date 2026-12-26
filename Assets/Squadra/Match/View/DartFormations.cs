@@ -124,14 +124,25 @@ namespace Squadra
             return rows;
         }
 
+        static float FirstRow(WorldView world, int defenders, FleetStyle style, out int rows)
+        {
+            float first = world.BodyRadius + (defenders > 32 ? 0.28f : 0.20f);
+            rows = Rows(defenders - Lower(defenders), first, style);
+            return Mathf.Max(first, world.OrbitRadius - (rows - 1) * style.RowSpacing);
+        }
+
+        /// <summary>How far from the world the foremost defenders gather.</summary>
+        public static float FrontRadius(WorldView world, int defenders, FleetStyle style)
+        {
+            return FirstRow(world, defenders, style, out int rows) + (rows - 1) * style.RowSpacing;
+        }
+
         // Both ranks measure from the same defending front. Longer arcs take more ships.
         public static void FormationPlace(WorldView world, int index, int count, int defenders, float axis,
             bool stationed, FleetStyle style, out float angle, out float radius, out bool low)
         {
-            float first = world.BodyRadius + (defenders > 32 ? 0.28f : 0.20f);
             float step = style.RowSpacing;
-            int rows = Rows(defenders - Lower(defenders), first, style);
-            first = Mathf.Max(first, world.OrbitRadius - (rows - 1) * step);
+            float first = FirstRow(world, defenders, style, out int rows);
             int lower = Lower(count);
             int upper = count - lower;
             if (!stationed)

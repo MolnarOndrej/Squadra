@@ -10,10 +10,10 @@ namespace Squadra.Simulation
     public sealed class BattleTiming
     {
         /// <summary>Seconds a battle lasts when one side outnumbers the other by the decisive ratio or more.</summary>
-        public double ShortestDuration = 1.0;
+        public double ShortestDuration = 3.0;
 
         /// <summary>Seconds a battle between equal forces lasts.</summary>
-        public double LongestDuration = 5.0;
+        public double LongestDuration = 8.0;
 
         /// <summary>
         /// The smaller force as a fraction of the larger at which a battle is already as short as it
@@ -26,6 +26,19 @@ namespace Squadra.Simulation
         /// forces), to a value in the same range. Null is a straight line.
         /// </summary>
         public Func<double, double> Curve;
+
+        /// <summary>
+        /// How much longer each loss takes as fewer are left to fall. 1 spreads the losses evenly. Above it a battle
+        /// opens fiercely and the last ones have to be hunted down.
+        /// </summary>
+        public double Taper = 2.0;
+
+        /// <summary>The share of a battle's duration that is over when this share of its losses has fallen.</summary>
+        public double ShareOver(double fallen)
+        {
+            if (fallen >= 1) return 1;
+            return fallen <= 0 ? 0 : 1 - Math.Pow(1 - fallen, 1 / Math.Max(1, Taper));
+        }
 
         /// <summary>Seconds a battle between forces of these two sizes lasts when nobody reinforces it.</summary>
         public double Duration(int first, int second)

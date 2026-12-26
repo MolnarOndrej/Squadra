@@ -70,6 +70,13 @@ namespace Squadra.Visuals
             return open == 1f ? direction : Squeezed(direction, open);
         }
 
+        /// <summary>The direction in the plane that is seen as a heading on the map, the other way round.</summary>
+        public float Direction(float heading, float laid)
+        {
+            float open = Opening(laid);
+            return open == 1f ? heading : Squeezed(heading, 1f / open);
+        }
+
         /// <summary>
         /// A hull's attitude with its nose along a heading on the map. It leans half as far as the plane: in the
         /// plane itself a Dart in front of its world would be a sliver, and flat on the map it would only slide by.

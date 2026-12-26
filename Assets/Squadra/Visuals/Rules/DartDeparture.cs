@@ -48,7 +48,10 @@ namespace Squadra.Visuals
             this.run = MathF.Max(run, 1e-3f);
             this.clear = clear;
             glide = MathF.Max(1e-3f, turning * GlideOn);
-            glideEnd = orbit.Seen(Polar(from.Angle + from.Speed * 0.5f * glide, from.Radius), from.Laid);
+            aside = glideEnd = default;
+            closing = turn = LeavesAfter = 0f;
+            beyond = false;
+            glideEnd = Orbiting(glide);
             aside = glideEnd - slot;
             // Close in early where there is room, and evenly on a short route, where a Dart
             // that starts ahead of its place would otherwise have to wait for it.
@@ -56,8 +59,8 @@ namespace Squadra.Visuals
             Vector2 way = course - aside * (closing / this.run);
             turn = MathF.IEEERemainder(MathF.Atan2(way.Y, way.X) - from.Heading, 2f * MathF.PI);
             LeavesAfter = turning * (0.35f + 0.65f * MathF.Abs(turn) / MathF.PI);
-            beyond = false;
-            beyond = orbit.Behind(Polar(Glided(LeavesAfter), from.Radius), from.Laid);
+            beyond = from.Beyond;
+            if (!from.Free) beyond = orbit.Behind(Gliding(LeavesAfter), from.Laid);
         }
 
         /// <summary>Where it is, <paramref name="flown"/> of the formation's way into its trip.</summary>
@@ -76,7 +79,7 @@ namespace Squadra.Visuals
         public bool Behind(float time, Vector2 position)
         {
             if (position.LengthSquared() >= clear * clear) return false;
-            return time >= LeavesAfter ? beyond : orbit.Behind(Polar(Glided(time), from.Radius), from.Laid);
+            return time >= LeavesAfter || from.Free ? beyond : orbit.Behind(Gliding(time), from.Laid);
         }
 
         /// <summary>How far it has turned from its orbit to its course, from 0 to 1.</summary>
@@ -89,7 +92,8 @@ namespace Squadra.Visuals
             {
                 // The nose follows the glide until the turn has taken over.
                 float turned = Turned(time);
-                float along = orbit.Heading(Glided(time), from.Laid) - orbit.Heading(from.Angle, from.Laid);
+                float along = from.Free ? 0f
+                    : orbit.Heading(from.Angle + from.Speed * Glided(time), from.Laid) - orbit.Heading(from.Angle, from.Laid);
                 return from.Heading + along * (1f - turned) + turn * turned;
             }
 
@@ -120,13 +124,16 @@ namespace Squadra.Visuals
 
         float Bank => MostBank * Math.Clamp(turn / (0.5f * MathF.PI), -1f, 1f);
 
-        Vector2 Orbiting(float time) => orbit.Seen(Polar(Glided(time), from.Radius), from.Laid);
+        Vector2 Orbiting(float time) =>
+            from.Free ? from.Position + from.Velocity * Glided(time) : orbit.Seen(Gliding(time), from.Laid);
 
-        // The orbit's speed fades out smoothly over the glide; this is how far that takes it.
+        Vector2 Gliding(float time) => Polar(from.Angle + from.Speed * Glided(time), from.Radius);
+
+        // Its speed fades out smoothly over the glide. This is for how long it would have flown at full speed.
         float Glided(float time)
         {
             float t = Math.Clamp(time / glide, 0f, 1f);
-            return from.Angle + from.Speed * glide * (t - t * t * t * (1f - 0.5f * t));
+            return glide * (t - t * t * t * (1f - 0.5f * t));
         }
 
         static float Smooth(float t)

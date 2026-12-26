@@ -1,10 +1,12 @@
 // Start in fresh Sandbox play. Run the cost and hull checks before exiting play.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
 using Squadra;
 using Squadra.Simulation;
+using Squadra.Visuals;
 using Obj = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -115,10 +117,24 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
     layer.Bind(match, worlds, null, display, new[] { 0f, Mathf.PI, 0f, 0f });
     match.BattleCasualties += layer.BattleCasualties;
     match.BattleEnded += layer.BattleEnded;
-    float half = fight ? 8.5f : flight ? 11f : 17f;
+    float half = fight ? 10f : flight ? 11f : 17f;
     camera.GetComponent<CameraRig>().Frame(new Rect(-10, -half, 20, 2 * half), Squadra.Viewpoint.CoveredEdges.None);
     var records = new (int frame, FrameTiming t, double wall, double advance, double tick,
         long advanceBytes, long tickBytes, int expected, int upper, int lower, int far, int quads, int shots, int sparks)[120];
+    // How many hulls the battles are to show: as many of the first ones as there still are of the Darts. A hull may fall a
+    // moment before or after its Dart, with the shot that hits it, so this can also say how many there are to be.
+    int Hulls(float ahead)
+    {
+        int hulls = 0;
+        foreach (var battle in match.Battles)
+        {
+            int falls = 0;
+            while (battle.TimeToLoss(battle.Stationed, falls + 1) <= ahead) falls++;
+            hulls += 2 * (int)Math.Ceiling(n * Math.Max(0, battle.StationedDarts - falls - (ahead > 0f ? 1 : 0)) / (double)actual - 1e-6);
+        }
+        return Math.Min(target, hulls);
+    }
+    var earlier = new Queue<int>(new[] { target });
     long previous = 0;
     for (int i = -48; i < 120; i++)
     {
@@ -139,10 +155,20 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
         layer.Tick(dt);
         long endTick = Stopwatch.GetTimestamp();
         long b3 = GC.GetAllocatedBytesForCurrentThread();
-        int expected = losses ? 4 * match.Nodes[0].Darts : target;
-        int upper = Count(0), lower = Count(1), far = Count(2) + Count(3);
-        if (upper + lower + far != expected || match.Battles.Count != (fight ? 2 : 0))
-            throw new Exception($"{mode} {target} frame {i}: expected {expected}, found {upper}+{lower}+{far}");
+        int expected = target, fewest = target, most = target;
+        if (fight)
+        {
+            expected = Hulls(0f);
+            fewest = Hulls(BattleLosses.Foresees);
+            earlier.Enqueue(expected);
+            most = earlier.Peek();
+            if (earlier.Count > BattleLosses.Foresees / dt) earlier.Dequeue();
+        }
+        int upper = Count(0), lower = Count(1), far = Count(2) + Count(3), drawn = upper + lower + far;
+        if (drawn < fewest || drawn > most || match.Battles.Count != (fight ? 2 : 0))
+            throw new Exception($"{mode} {target} frame {i}: expected {expected} from {fewest} to {most}, found {upper}+{lower}+{far}");
+        if (fight && drawn != layer.StationedDots(0) + layer.ArrivingDots(0) + layer.StationedDots(1) + layer.ArrivingDots(1))
+            throw new Exception($"{mode} {target} frame {i}: not every hull is drawn");
         if (i == -32 || i == -16 || i == 119) CheckFraming();
         if (i >= 0)
         {

@@ -8,7 +8,8 @@ namespace Squadra.Tests
     /// <summary>
     /// Exercises battles through the public match boundary: fleet orders and time advancement in; live
     /// Dart counts, battle state, ownership, capture and production, order validity and totals out.
-    /// Fleet speed is 2, so a fleet covers two map units a second.
+    /// Fleet speed is 2, so a fleet covers two map units a second. Battles last from one to five seconds here and pairs
+    /// fall at even intervals, whatever the game's own timing is, so that it is easy to tell when.
     /// </summary>
     public class BattleTests
     {
@@ -17,7 +18,12 @@ namespace Squadra.Tests
 
         static Match Custom(params NodeConfig[] nodes)
         {
-            var config = new MatchConfig { FleetSpeed = 2 };
+            return Custom(EvenBattles.Timing, nodes);
+        }
+
+        static Match Custom(BattleTiming timing, params NodeConfig[] nodes)
+        {
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = timing };
             config.Nodes.AddRange(nodes);
             return new Match(config);
         }
@@ -40,16 +46,20 @@ namespace Squadra.Tests
         /// Blue attacks Red's planet one second away and the battle has just begun. A distant Red
         /// planet keeps the match going whatever happens.
         /// </summary>
-        static Match Duel(int attackers, int defenders)
+        static Match Duel(int attackers, int defenders) => Duel(attackers, defenders, EvenBattles.Timing);
+
+        static Match Duel(int attackers, int defenders, BattleTiming timing)
         {
-            Match match = Custom(Idle(0, Faction.Blue, attackers), Idle(2, Faction.Red, defenders),
+            Match match = Custom(timing, Idle(0, Faction.Blue, attackers), Idle(2, Faction.Red, defenders),
                 Idle(500, Faction.Red, 1));
             Assert.IsTrue(match.TryLaunch(Faction.Blue, Source, Target));
             match.Advance(1);
             return match;
         }
 
-        static double Seconds(int first, int second) => new BattleTiming().Duration(first, second);
+        static double Seconds(int first, int second) => EvenBattles.Seconds(first, second);
+
+        static double GameSeconds(int first, int second) => new BattleTiming().Duration(first, second);
 
         static List<BattleReport> Reports(Match match)
         {
@@ -70,20 +80,20 @@ namespace Squadra.Tests
         // ------------------------------------------------------------ duration
 
         [Test]
-        public void Equal_forces_fight_for_five_seconds_whatever_their_size()
+        public void Equal_forces_fight_for_eight_seconds_whatever_their_size()
         {
-            Assert.AreEqual(5.0, Seconds(1, 1), 1e-12);
-            Assert.AreEqual(5.0, Seconds(10, 10), 1e-12);
-            Assert.AreEqual(5.0, Seconds(100, 100), 1e-12);
+            Assert.AreEqual(8.0, GameSeconds(1, 1), 1e-12);
+            Assert.AreEqual(8.0, GameSeconds(10, 10), 1e-12);
+            Assert.AreEqual(8.0, GameSeconds(100, 100), 1e-12);
         }
 
         [Test]
-        public void Ten_to_one_or_worse_is_over_in_one_second()
+        public void Ten_to_one_or_worse_is_over_in_three_seconds()
         {
-            Assert.AreEqual(1.0, Seconds(100, 10), 1e-12);
-            Assert.AreEqual(1.0, Seconds(10, 1), 1e-12);
-            Assert.AreEqual(1.0, Seconds(1000, 10), 1e-12, "beyond ten to one");
-            Assert.AreEqual(1.0, Seconds(500, 1), 1e-12);
+            Assert.AreEqual(3.0, GameSeconds(100, 10), 1e-12);
+            Assert.AreEqual(3.0, GameSeconds(10, 1), 1e-12);
+            Assert.AreEqual(3.0, GameSeconds(1000, 10), 1e-12, "beyond ten to one");
+            Assert.AreEqual(3.0, GameSeconds(500, 1), 1e-12);
         }
 
         [Test]
@@ -882,6 +892,148 @@ namespace Squadra.Tests
             match.Advance(2.9);
 
             Assert.Throws<NotSupportedException>(() => match.Advance(0.2));
+        }
+
+        [Test]
+        public void A_battle_says_when_the_next_pair_falls()
+        {
+            Match match = Duel(12, 7, new BattleTiming());
+            Battle battle = match.Nodes[Target].Battle;
+            while (!battle.IsOver)
+            {
+                int before = battle.ArrivingDarts;
+                double next = battle.TimeToNextPair;
+                Assert.That(next, Is.GreaterThan(0).And.LessThanOrEqualTo(battle.Remaining));
+                match.Advance(0.5 * next);
+                Assert.AreEqual(before, battle.ArrivingDarts, "not before that");
+                Assert.AreEqual(0.5 * next, battle.TimeToNextPair, 1e-9);
+                match.Advance(0.5 * next + 1e-6);
+                Assert.AreEqual(before - 1, battle.ArrivingDarts, "but then");
+            }
+            Assert.AreEqual(0, battle.TimeToNextPair);
+        }
+
+        // ------------------------------------------------------------ a fierce start
+
+        [Test]
+        public void A_battle_opens_fiercely_and_the_last_ones_fall_further_and_further_apart()
+        {
+            Match match = Duel(20, 20, new BattleTiming());
+            Battle battle = match.Nodes[Target].Battle;
+            double lasts = battle.Remaining, before = 0, last = 0;
+            for (int lost = 1; lost <= 20; lost++)
+            {
+                double at = lasts - battle.Remaining + battle.TimeToNextPair;
+                Assert.Greater(at - last, before, "after " + (lost - 1));
+                before = at - last;
+                last = at;
+                match.Advance(battle.TimeToNextPair + 1e-7);
+                Assert.AreEqual(lost, battle.LossesPerSide);
+            }
+            Assert.AreEqual(lasts, last, 1e-5, "the last pair ends the battle");
+            Assert.IsTrue(battle.IsOver);
+        }
+
+        [Test]
+        public void Three_quarters_have_fallen_in_the_middle_of_a_battle()
+        {
+            Match match = Duel(100, 100, new BattleTiming());
+            Battle battle = match.Nodes[Target].Battle;
+            match.Advance(0.5 * battle.Remaining + 1e-6);
+            AssertSides(match, Target, 25, 25);
+        }
+
+        [Test]
+        public void Losses_take_the_same_time_whatever_the_taper([Values(0.5, 1, 1.5, 2, 4)] double taper)
+        {
+            var timing = new BattleTiming { Taper = taper };
+            Assert.AreEqual(0, timing.ShareOver(0));
+            Assert.AreEqual(1, timing.ShareOver(1));
+            for (int i = 1; i <= 10; i++)
+                Assert.Greater(timing.ShareOver(i / 10.0), timing.ShareOver((i - 1) / 10.0));
+            if (taper <= 1) Assert.AreEqual(0.3, timing.ShareOver(0.3), 1e-12, "never slower at first than later");
+        }
+
+        [Test]
+        public void One_large_step_ends_a_fierce_battle_like_many_small_ones()
+        {
+            Match small = Duel(23, 17, new BattleTiming()), large = Duel(23, 17, new BattleTiming());
+            List<BattleReport> one = Reports(small), other = Reports(large);
+            for (int i = 0; i < 1000; i++)
+            {
+                small.Advance(0.0037);
+                if (i % 100 != 99) continue;
+                large.Advance(0.37);
+                Assert.AreEqual(small.Nodes[Target].Darts, large.Nodes[Target].Darts, "after " + (i + 1));
+            }
+            small.Advance(10);
+            large.Advance(10);
+            Assert.AreEqual(one[0].Duration, other[0].Duration, 1e-9);
+            Assert.AreEqual(one[0].Survivors, other[0].Survivors);
+        }
+
+        // ------------------------------------------------------------ what is to come
+
+        [Test]
+        public void A_battle_says_when_each_side_has_lost_so_many([Values(1, 2)] double taper)
+        {
+            var timing = new BattleTiming { Taper = taper };
+            for (int more = 1; more <= 7; more++)
+            {
+                Match match = Duel(12, 7, timing);
+                Battle battle = match.Nodes[Target].Battle;
+                double due = battle.TimeToLoss(Faction.Red, more);
+                Assert.AreEqual(due, battle.TimeToLoss(Faction.Blue, more), 1e-12, "they fall in pairs");
+                match.Advance(due - 1e-6);
+                Assert.AreEqual(more - 1, battle.LossesPerSide);
+                match.Advance(2e-6);
+                Assert.AreEqual(more, battle.LossesPerSide);
+            }
+        }
+
+        [Test]
+        public void Nobody_is_to_fall_who_is_going_to_be_left()
+        {
+            Match match = Duel(12, 7);
+            Battle battle = match.Nodes[Target].Battle;
+            Assert.AreEqual(5, battle.SurvivorsOf(Faction.Blue));
+            Assert.AreEqual(0, battle.SurvivorsOf(Faction.Red));
+            Assert.AreEqual(battle.Remaining, battle.TimeToLoss(Faction.Blue, 7), 1e-9);
+            Assert.AreEqual(double.PositiveInfinity, battle.TimeToLoss(Faction.Blue, 8));
+            Assert.AreEqual(double.PositiveInfinity, battle.TimeToLoss(Faction.Red, 8));
+            Assert.AreEqual(double.PositiveInfinity, battle.TimeToLoss(Faction.Green, 1), "it takes no part");
+            Assert.AreEqual(0, battle.SurvivorsOf(Faction.Green));
+
+            match.Advance(0.6 * battle.Remaining);
+            Assert.AreEqual(5, battle.SurvivorsOf(Faction.Blue), "it is the same all the time");
+            match.Advance(battle.Remaining);
+            Assert.AreEqual(5, battle.SurvivorsOf(Faction.Blue));
+            Assert.AreEqual(double.PositiveInfinity, battle.TimeToLoss(Faction.Blue, 1), "it is over");
+        }
+
+        [Test]
+        public void What_is_to_come_holds_until_the_battle_is_reckoned_anew()
+        {
+            Match match = Reinforceable(-4.5f, 5, 100, 1);
+            match.TryLaunch(Faction.Blue, 2, 1); // arrives at t=3.25
+            match.Advance(1);
+            Battle battle = match.Nodes[1].Battle;
+            int reckoned = battle.Reckonings;
+            Assert.Greater(reckoned, 0);
+
+            match.Advance(2.2);
+            Assert.AreEqual(reckoned, battle.Reckonings, "losses change nothing");
+            Assert.AreEqual(0, battle.SurvivorsOf(Faction.Blue));
+
+            match.Advance(0.05);
+            Assert.Greater(battle.Reckonings, reckoned, "a fleet has joined");
+            Assert.AreEqual(5, battle.SurvivorsOf(Faction.Blue));
+
+            reckoned = battle.Reckonings;
+            Assert.IsTrue(match.TrySetStationedDarts(1, 20, out _));
+            Assert.Greater(battle.Reckonings, reckoned, "a side has been edited");
+            Assert.AreEqual(0, battle.SurvivorsOf(Faction.Blue));
+            Assert.AreEqual(9, battle.SurvivorsOf(Faction.Red));
         }
     }
 }

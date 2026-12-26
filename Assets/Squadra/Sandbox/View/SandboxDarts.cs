@@ -20,7 +20,6 @@ namespace Squadra
         const int BodiesSortingOrder = 9;
 
         readonly DartPlanes bodies;
-        readonly DartRanks ranks = new DartRanks();
         readonly TextMeshPro[] labels;
         readonly bool[] shown;
 
@@ -28,7 +27,6 @@ namespace Squadra
         public SandboxDarts(Transform parent, TextMeshPro labelTemplate, int fleets)
         {
             bodies = new DartPlanes(parent, BodiesSortingOrder);
-            ranks.Prepare();
 
             labels = new TextMeshPro[fleets];
             shown = new bool[fleets];
@@ -94,7 +92,7 @@ namespace Squadra
             DartDisplay display, FleetStyle style)
         {
             int dots = DartFormations.TravellingDots(fleet.Darts, display);
-            var swarm = new DartSwarm(fleet, dots, source, target, targetState, display, ranks, style);
+            var swarm = new DartSwarm(fleet, dots, source, target, targetState, display, style);
             swarm.Draw(bodies, fleet.Faction, style);
 
             TextMeshPro label = labels[slot];
@@ -119,10 +117,6 @@ namespace Squadra
             }
         }
 
-        public void Dispose()
-        {
-            bodies.Dispose();
-            ranks.Dispose();
-        }
+        public void Dispose() => bodies.Dispose();
     }
 }

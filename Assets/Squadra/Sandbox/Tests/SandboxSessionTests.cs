@@ -176,8 +176,8 @@ namespace Squadra.Tests
             Assert.AreEqual(14, battle.ArrivingDarts);
             Assert.AreEqual(24, session.Match.Nodes[Ember].Darts, "the attackers are not taken from Red's planet");
 
-            double pair = BattleSeconds(14, 20) / 14;
-            session.Advance(pair - 1e-4);
+            Assert.AreEqual(BattleSeconds(14, 20), battle.Remaining, 1e-9);
+            session.Advance(battle.TimeToNextPair - 1e-4);
             Assert.AreEqual(0, battle.LossesPerSide);
 
             session.Advance(2e-4);

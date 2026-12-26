@@ -20,8 +20,9 @@ namespace Squadra.Visuals
 
         static double Limit(double value)
         {
-            if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(value));
-            return Math.Max(-1, Math.Min(1, value));
+            // Every Dart comes by here in every frame. With two large fleets, two more calls each take a millisecond in the editor.
+            if (!double.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            return Math.Clamp(value, -1, 1);
         }
     }
 }

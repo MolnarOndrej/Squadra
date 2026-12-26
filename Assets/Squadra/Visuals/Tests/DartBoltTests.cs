@@ -36,6 +36,18 @@ namespace Squadra.Tests
             Assert.That(shot.At(0.875f), Is.EqualTo(new Vector2(3.625f, -2.5f)));
         }
 
+        [Test]
+        public void AShotThatFollowsItsTargetGetsThereInTimeWithoutAJump()
+        {
+            var shot = new DartBolt(Vector2.One, new Vector2(3, -4), 0.6f);
+            Vector2 at = shot.At(0.2f), aim = shot.At(0.6f) + new Vector2(0.1f, 0.2f);
+            DartBolt turned = shot.To(aim, 0.2f, 0.4f);
+            Assert.That(Vector2.Distance(turned.At(0.2f), at), Is.LessThan(1e-5f));
+            Assert.That(Vector2.Distance(turned.At(0.6f), aim), Is.LessThan(1e-5f));
+            Assert.That(turned.Lifetime, Is.EqualTo(shot.Lifetime));
+            Assert.That(Vector2.Distance(shot.To(shot.At(0.6f), 0.2f, 0.4f).Velocity, shot.Velocity), Is.LessThan(1e-4f), "it flies straight on if nothing has changed");
+        }
+
         [TestCase(1)]
         [TestCase(-1)]
         public void AShotThatCrossesTwoDartsMeetsTheNearNoseFirst(int sign)

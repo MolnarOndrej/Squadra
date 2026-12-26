@@ -11,6 +11,9 @@ namespace Squadra
     {
         const int MaxShots = 160;
         const float SparkSeconds = 0.13f;
+
+        // By how much a shot and the loss it is meant for may miss each other: a loss is drawn a frame late.
+        const float MarkSlack = 0.09f;
         public const int QuadCapacity = MaxShots * 6;
 
         struct Shot
@@ -23,6 +26,14 @@ namespace Squadra
             public float Speed;
             public Vector2 Strike;
             public int Hit;
+
+            /// <summary>The Dart that is to fall as this shot gets to it, or 0, and when it does.</summary>
+            public int Mark;
+            public float Arrives;
+
+            /// <summary>That Dart, for as long as it is still the same one, and where its world is.</summary>
+            public FlownDart Target;
+            public Vector2 World;
         }
 
         struct Target
@@ -74,22 +85,40 @@ namespace Squadra
             batch.Flare(point - axis * (size * 0.07f), axis, size * 0.15f, size * 0.085f, tint);
         }
 
+        /// <summary>Fires a shot that gets to a point after some seconds, and goes on from there as it fades.</summary>
+        /// <param name="world">Where the world is that they fight at.</param>
+        /// <param name="mark">The Dart that is to fall there and then, or null. Until then the shot hits nobody else.</param>
         public void Shoot(Battle battle, bool stationed, Vector2 center, Quaternion pose, float size,
-            int barrel, float range)
+            int barrel, Vector2 world, Vector2 aim, float takes, FlownDart mark)
         {
-            // A longer-lived miss can fill the pool. Keep the next casualty and sound draws independent of that.
-            float speed = Random.Range(4.5f, 6.5f);
-            if (shots.Count >= MaxShots) return;
+            if (shots.Count >= MaxShots && (mark == null || !MakeRoom())) return;
             Vector2 start = center + (Vector2)(pose * muzzles[barrel]) * size;
-            Vector2 direction = ((Vector2)(pose * directions[barrel])).normalized;
+            Vector2 way = aim - start;
+            float speed = way.magnitude / takes;
             shots.Add(new Shot
             {
                 Battle = battle,
                 FromStationed = stationed,
-                Path = new DartBolt(ToPoint(start), ToPoint(direction) * speed, range / speed),
-                Direction = direction,
+                Path = new DartBolt(ToPoint(start), ToPoint(way / takes), takes),
+                Direction = way.normalized,
                 Speed = speed,
+                Mark = mark?.Id ?? 0,
+                Arrives = takes,
+                Target = mark,
+                World = world,
             });
+        }
+
+        // Nobody may fall without its shot, so one that is only for show makes way for it.
+        bool MakeRoom()
+        {
+            for (int i = 0; i < shots.Count; i++)
+            {
+                if (shots[i].Mark != 0) continue;
+                Remove(i);
+                return true;
+            }
+            return false;
         }
 
         public void Clear()
@@ -106,9 +135,24 @@ namespace Squadra
                 Shot shot = shots[i];
                 shot.Age += dt;
                 if (shot.Hit != 0 && shot.Age >= SparkSeconds)
+                {
                     Remove(i);
-                else shots[i] = shot;
+                    continue;
+                }
+                if (shot.Mark != 0 && shot.Hit == 0 && shot.Age < shot.Arrives && shot.Target.Id == shot.Mark) Follow(ref shot, dt);
+                shots[i] = shot;
             }
+        }
+
+        // Its target may turn off a little after the shot has left.
+        static void Follow(ref Shot shot, float dt)
+        {
+            float before = shot.Age - dt, left = shot.Arrives - before;
+            if (!shot.Target.WillBe(left, out Point there)) return;
+            shot.Path = shot.Path.To(ToPoint(shot.World) + there, before, left);
+            Vector2 way = ToVector(shot.Path.Velocity);
+            shot.Speed = way.magnitude;
+            shot.Direction = way.normalized;
         }
 
         // Reuse the same target buffer for each side. Store only this step, never a pooled Dart.
@@ -139,6 +183,7 @@ namespace Squadra
             {
                 Shot shot = shots[i];
                 if (shot.Hit != 0 || shot.Battle != battle || shot.FromStationed == stationed) continue;
+                if (shot.Mark != 0 && shot.Age < shot.Arrives + MarkSlack) continue;
                 float age = shot.Age - dt;
                 float duration = Mathf.Min(dt, shot.Path.Lifetime - age);
                 if (duration <= 0f) continue;
@@ -173,17 +218,38 @@ namespace Squadra
             }
         }
 
-        // A loss at the same instant takes the place of the small impact.
-        public Vector2 LossDirection(int id, Vector2 fallback)
+        /// <summary>The hull of a side that was struck last, a moment ago, or 0.</summary>
+        public int LastStruck(Battle battle, bool stationed)
         {
+            int struck = 0;
+            float least = 0.12f;
+            foreach (Shot shot in shots)
+            {
+                if (shot.Hit == 0 || shot.Age > least || shot.Battle != battle || shot.FromStationed == stationed) continue;
+                least = shot.Age;
+                struck = shot.Hit;
+            }
+            return struck;
+        }
+
+        /// <summary>
+        /// Whether a shot has just got to a Dart that falls, and which way it flew. The loss takes the place of its small
+        /// impact.
+        /// </summary>
+        public bool TakeKill(int id, out Vector2 direction)
+        {
+            direction = default;
+            bool shotDown = false;
             for (int i = shots.Count - 1; i >= 0; i--)
             {
                 Shot shot = shots[i];
-                if (shot.Hit != id || shot.Age > 0.04f) continue;
-                fallback = shot.Direction;
+                bool here = shot.Hit == id ? shot.Age <= 0.04f : shot.Hit == 0 && shot.Mark == id && shot.Arrives - shot.Age < MarkSlack;
+                if (!here) continue;
+                direction = shot.Direction;
+                shotDown = true;
                 Remove(i);
             }
-            return fallback;
+            return shotDown;
         }
 
         void Remove(int index)

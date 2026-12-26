@@ -28,7 +28,7 @@ namespace Squadra.Tests
 
         static Match Custom(params NodeConfig[] nodes)
         {
-            var config = new MatchConfig { FleetSpeed = 2 };
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing };
             config.Nodes.AddRange(nodes);
             return new Match(config);
         }

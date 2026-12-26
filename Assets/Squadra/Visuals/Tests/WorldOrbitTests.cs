@@ -118,6 +118,15 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void A_direction_is_found_from_the_heading_it_is_seen_as()
+        {
+            var orbit = new WorldOrbit(0.4f, 0.3f);
+            foreach (float laid in new[] { 0f, 0.4f, 1f })
+                for (float a = -9f; a < 9f; a += 0.13f)
+                    Assert.That(orbit.Direction(orbit.Heading(a, laid), laid), Is.EqualTo(a).Within(1e-4f));
+        }
+
+        [Test]
         public void A_place_is_found_from_where_it_is_seen_on_either_side()
         {
             foreach (WorldOrbit orbit in Tilted)

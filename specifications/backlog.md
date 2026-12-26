@@ -88,7 +88,14 @@ Why: hits on the shield already differ by how hard the projectile strikes, and t
 
 Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later. Shooting gets effects of its own: the guns charge before firing (the Dart look's charge glow), and a muzzle flash and the shot start at the gun's muzzle point. Particles for these must stay affordable with hundreds of Darts.
 
-Why: today's battle is decided by counts (one-for-one losses over one to five seconds) and the fight on screen only shows it. The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states, the separate parts, the fixed forward guns with their muzzle points and the charge glow are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.
+Why: today's battle is decided by counts (one-for-one losses over three to eight seconds) and the fight on screen only shows it, although its Darts already [fly in flights and shoot each other down](../Art/Darts/README.md#battles-in-motion). The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states, the separate parts, the fixed forward guns with their muzzle points and the charge glow are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.
+
+Hit points, shields and weapon strength are planned as well. The drawing is ready for the longer fights they bring. It no longer assumes that both sides lose the same or at even intervals: it asks the battle, for each side, when its next losses fall (`Battle.TimeToLoss`) and how many are left at the end (`Battle.SurvivorsOf`), and starts afresh when that changes (`Battle.Reckonings`). It was tried with battles of up to a minute and with sides that lose different numbers. What still has to change for them:
+
+- The match itself takes Darts in pairs: `Battle` schedules pairs, and the `BattleCasualties` event and the battle report count them. With unequal losses each side needs its own schedule.
+- The drawing needs to know a loss 1.9 seconds ahead (`BattleLosses.Foresees`), to put an enemy behind it in time. If hits decide a battle as they land, the match has to settle them that much ahead, or the drawing has to follow.
+- A bolt either kills or passes by. One that hits a shield or only damages a Dart has no look yet.
+- In a large fleet one drawn ship stands for several Darts, so its damage has to be shown in some other way than theirs.
 
 ## Factions
 
