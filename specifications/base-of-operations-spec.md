@@ -14,6 +14,8 @@
 > - **Squadrons fly here with the battlefield Dart:** a patrol of five passes in formation, a pair keeps watch from the outer platform, three stand in the Hangar, and the commander's own Dart, number 07, turns on the turntable before it. They coast, steer with nozzles and banking, and move as one.
 > - **What is built stays built:** the plates the drones weld on stay on their buildings as long as the game runs, also through a mission.
 > - **A row of lamps over Command's door** counts the campaign's missions, like the worlds in the galaxy above it.
+> - **Traffic gives way to a new place.** The left shuttle and the pair on watch use the two free platforms, and stay away once a place stands there.
+> - **A place whose destination is missing** is out of service: it can be looked at but not entered.
 
 ## Problem Statement
 

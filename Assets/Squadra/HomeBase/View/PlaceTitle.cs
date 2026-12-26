@@ -12,7 +12,8 @@ namespace Squadra
     ///
     /// At rest it lies lightly over the picture: a building site's is small, on a soft shade alone. Highlighted, it grows
     /// to its full size on a plate. It grows as a whole, by its scale, so its text never moves within it, and the button
-    /// round it keeps its size, so the pointer never falls off a title that shrinks.
+    /// round it keeps its size, so the pointer never falls off a title that shrinks. Where another title is in its way it
+    /// stands on a longer stem (<see cref="TitleSpread"/>).
     /// </summary>
     sealed class PlaceTitle
     {
@@ -23,22 +24,32 @@ namespace Squadra
         const string WaitingClass = "place-title--waiting";
         const float EdgeMargin = 16f;
 
+        // The stem at its shortest, as in HomeBase.uss.
+        const float Stem = 15f;
+
+        // The highlighted title may reach this far over the one beside it, which leaves as much of its own box empty at rest.
+        const float Beside = 12f;
+
         // How strongly the edge shows the place's color: highlighted, and at rest on a place that can be entered.
         const float LitEdge = 0.75f;
         const float OpenEdge = 0.4f;
 
         readonly VisualElement anchor;
         readonly VisualElement plate;
+        readonly VisualElement stem;
+        readonly VisualElement stemLight;
         readonly Label line;
         readonly Color color;
         Vector2 placed = new Vector2(float.NaN, float.NaN);
         bool open;
         bool lit;
         bool waiting;
+        float lift;
 
         /// <param name="order">The place's number in the list. Tab follows it, also after a highlighted title was brought to
         /// the front, which changes the order the titles are drawn in.</param>
-        public PlaceTitle(VisualElement layer, HomePlace place, int order, Action onChosen, Action onHighlighted)
+        /// <param name="onResized">Called when the room it takes has changed.</param>
+        public PlaceTitle(VisualElement layer, HomePlace place, int order, Action onChosen, Action onHighlighted, Action onResized)
         {
             color = place.Color;
             anchor = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -76,14 +87,20 @@ namespace Squadra
             body.Add(foot);
             Button.Add(body);
 
-            anchor.Add(Part("place-stem", color, false));
-            anchor.Add(Part("place-stem__light", color, false));
+            stem = Part("place-stem", color, false);
+            stemLight = Part("place-stem__light", color, false);
+            anchor.Add(stem);
+            anchor.Add(stemLight);
             anchor.Add(Part("place-foot", color, false));
             anchor.Add(Button);
             layer.Add(anchor);
 
             Button.clicked += onChosen;
             Button.RegisterCallback<FocusInEvent>(_ => onHighlighted());
+            Button.RegisterCallback<GeometryChangedEvent>(changed =>
+            {
+                if (changed.oldRect.size != changed.newRect.size) onResized();
+            });
         }
 
         public Button Button { get; }
@@ -125,6 +142,7 @@ namespace Squadra
             if (on) Appear();
             lit = on;
             anchor.EnableInClassList(LitClass, lit);
+            StretchStem();
             ShowEdge();
             if (lit) anchor.BringToFront();
         }
@@ -171,16 +189,53 @@ namespace Squadra
             Button.EnableInClassList(DisabledPress.PressedClass, pressed);
         }
 
+        /// <summary>The room the title needs on the point, on its shortest stem; false before it is laid out.</summary>
+        public bool TryBox(Vector2 point, Vector2 panel, out TitleBox box)
+        {
+            Vector2 size = Button.layout.size;
+            box = default;
+            if (float.IsNaN(size.x) || float.IsNaN(size.y) || size.x <= 0f) return false;
+
+            point = Inside(point, panel, size, 0f);
+            float half = size.x * 0.5f - Beside;
+            box = new TitleBox(point.x - half, point.y - Stem - size.y, point.x + half, point.y - Stem);
+            return true;
+        }
+
+        /// <summary>Makes the stem this much longer than its shortest.</summary>
+        public void Lift(float by)
+        {
+            if (Mathf.Approximately(by, lift)) return;
+
+            lift = by;
+            Button.style.bottom = Stem + lift;
+            StretchStem();
+        }
+
+        void StretchStem()
+        {
+            stem.style.top = stemLight.style.top = -Stem - lift;
+            stem.style.height = Stem + lift;
+            stemLight.style.height = lit ? Stem + lift : 0f;
+        }
+
+        // Kept inside the panel, its stem included.
+        static Vector2 Inside(Vector2 point, Vector2 panel, Vector2 size, float lift)
+        {
+            float half = size.x * 0.5f + EdgeMargin;
+            float tall = EdgeMargin + size.y + Stem + lift;
+            return new Vector2(Mathf.Clamp(point.x, half, Mathf.Max(half, panel.x - half)),
+                Mathf.Clamp(point.y, tall, Mathf.Max(tall, panel.y - EdgeMargin)));
+        }
+
         /// <summary>Stands the title on a point of the panel, kept inside a panel of the given size, its stem included.</summary>
         public void StandAt(Vector2 point, Vector2 panel)
         {
-            float half = Button.layout.width * 0.5f + EdgeMargin;
-            float tall = EdgeMargin - Button.layout.yMin;
-            if (float.IsNaN(half) || float.IsNaN(tall)) return;
+            Vector2 size = Button.layout.size;
+            if (float.IsNaN(size.x) || float.IsNaN(size.y)) return;
 
             // In whole pixels of the panel the text would step along as the camera sways.
-            point.x = Mathf.Clamp(point.x, half, Mathf.Max(half, panel.x - half));
-            point.y = Mathf.Clamp(point.y, tall, Mathf.Max(tall, panel.y - EdgeMargin));
+            point = Inside(point, panel, size, lift);
             if ((point - placed).sqrMagnitude < 0.0025f) return;
 
             placed = point;

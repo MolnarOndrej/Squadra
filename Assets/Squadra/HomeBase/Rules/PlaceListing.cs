@@ -6,15 +6,19 @@ namespace Squadra.HomeBase
         /// <summary>Stable id. Once shipped it is never changed or reused.</summary>
         public readonly string Id;
 
+        /// <summary>The dock of the wheel it stands on.</summary>
+        public readonly string Dock;
+
         /// <summary>False while the place is a building site.</summary>
         public readonly bool Built;
 
-        /// <summary>True when entering the place opens something.</summary>
+        /// <summary>True when entering the place opens something that is there to be opened.</summary>
         public readonly bool LeadsSomewhere;
 
-        public PlaceListing(string id, bool built, bool leadsSomewhere)
+        public PlaceListing(string id, string dock, bool built, bool leadsSomewhere)
         {
             Id = id;
+            Dock = dock;
             Built = built;
             LeadsSomewhere = leadsSomewhere;
         }

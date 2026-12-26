@@ -112,6 +112,18 @@ namespace Squadra
             turnedBack = false;
         }
 
+        /// <summary>
+        /// Where a point of the scene lies in the wide view at rest, whatever the camera is doing now: 0 to 1 across the
+        /// picture and up it.
+        /// </summary>
+        public Vector2 InWideView(Vector3 point)
+        {
+            Quaternion turn = Quaternion.Euler(pitch, 0f, 0f);
+            Vector3 seen = Quaternion.Inverse(turn) * (point - lookAt) + Vector3.forward * distance;
+            float half = Mathf.Tan(Fitted(fieldOfView, View.aspect) * 0.5f * Mathf.Deg2Rad) * seen.z;
+            return new Vector2(0.5f + 0.5f * seen.x / (half * View.aspect), 0.5f + 0.5f * seen.y / half);
+        }
+
         /// <summary>Call once a frame.</summary>
         public void Advance(float deltaTime)
         {

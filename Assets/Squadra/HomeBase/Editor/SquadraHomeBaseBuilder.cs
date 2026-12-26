@@ -24,6 +24,8 @@ namespace Squadra.EditorTools
         internal const string ScenePath = HomeBaseAssets.Folder + "/Scenes/HomeBase.unity";
         const string LayoutPath = HomeBaseAssets.Folder + "/UI/HomeBase.uxml";
         const string VolumePath = HomeBaseAssets.Folder + "/HomeBaseVolume.asset";
+        // The free platform on the left, the shuttle's.
+        const string FreeLeft = "Free.1";
         const string TuningPath = ProjectFolders.Root + "/DodgePractice/PracticeTuning.asset";
 
         [MenuItem("Squadra/Build Base of Operations Scene")]
@@ -73,9 +75,14 @@ namespace Squadra.EditorTools
             Wire(traffic, "cart", HomeBaseAssets.LoadModel("Cart"));
             Wire(traffic, "crewMember", HomeBaseAssets.LoadModel("Crew"));
             if (Object.FindAnyObjectByType<BaseShuttle>() == null) BuildShuttles(wheel.transform);
+            // Both give way to a place that takes the platform they use.
+            var places = Load<HomePlaces>(HomeBaseAssets.PlacesPath);
+            var leftShuttle = GameObject.Find("Shuttles/Left").GetComponent<BaseShuttle>();
+            Wire(leftShuttle, "freeDock", FreeLeft);
+            Wire(leftShuttle, "places", places);
             BaseDelivery delivery = Object.FindAnyObjectByType<BaseDelivery>();
             if (delivery == null) delivery = new GameObject("Delivery").AddComponent<BaseDelivery>();
-            Wire(delivery, "shuttle", GameObject.Find("Shuttles/Left").GetComponent<BaseShuttle>());
+            Wire(delivery, "shuttle", leftShuttle);
             Wire(delivery, "stock", wheel.transform.Find("Dock.ShieldLab"));
             Wire(delivery, "container", HomeBaseAssets.LoadModel("Container"));
             Wire(delivery, "porter", HomeBaseAssets.LoadModel(HomeBaseAssets.BuilderModel));
@@ -100,6 +107,7 @@ namespace Squadra.EditorTools
             BaseSquadrons squadrons = Object.FindAnyObjectByType<BaseSquadrons>();
             if (squadrons == null) squadrons = new GameObject("Squadrons").AddComponent<BaseSquadrons>();
             Wire(squadrons, "wheel", wheel.transform);
+            Wire(squadrons, "places", places);
             Wire(squadrons, "dartModel", Load<GameObject>(DartLookAsset.PrefabPath));
             Wire(squadrons, "farMesh", Load<Mesh>(SquadronDartAsset.MeshPath));
             Wire(squadrons, "farMaterial", Load<Material>(SquadronDartAsset.MaterialPath));
@@ -129,7 +137,7 @@ namespace Squadra.EditorTools
             document.panelSettings = SquadraMenuBuilder.EnsurePanel();
             document.visualTreeAsset = Load<VisualTreeAsset>(LayoutPath);
             Wire(screen, "document", document);
-            Wire(screen, "places", Load<HomePlaces>(HomeBaseAssets.PlacesPath));
+            Wire(screen, "places", places);
             Wire(screen, "wheel", wheel.transform);
             Wire(screen, "view", view);
             Wire(screen, "waking", waking);
@@ -184,7 +192,7 @@ namespace Squadra.EditorTools
         {
             var root = new GameObject("Shuttles").transform;
             Vector3 deck = Vector3.up * 0.032f;
-            AddShuttle(root, "Left", wheel.Find("Dock.Free.1").position + deck, new Vector3(-34f, 6f, 9f), new Vector3(-42f, 12f, 28f), 34f, 24f, 49f);
+            AddShuttle(root, "Left", wheel.Find("Dock." + FreeLeft).position + deck, new Vector3(-34f, 6f, 9f), new Vector3(-42f, 12f, 28f), 34f, 24f, 49f);
             Vector3 pad = wheel.Find("Dock.Command").position + HomeBaseAssets.LoadModel("Command").transform.Find("Pad.0").localPosition;
             BaseShuttle citadel = AddShuttle(root, "Citadel", pad, new Vector3(-20f, 12f, 58f), new Vector3(-40f, 16f, 56f), 58f, 16f, 5f);
             Wire(citadel, "padOf", wheel.Find("Dock.Command"));

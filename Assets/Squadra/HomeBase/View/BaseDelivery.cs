@@ -73,6 +73,13 @@ namespace Squadra
                 return;
             }
 
+            // No shuttle, no containers and no porter.
+            if (shuttle.StaysAway)
+            {
+                enabled = false;
+                return;
+            }
+
             // Its shuttle still stands on its pad, as in the scene.
             plan = new PorterPlan
             {

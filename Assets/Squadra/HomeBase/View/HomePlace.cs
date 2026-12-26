@@ -91,7 +91,8 @@ namespace Squadra
         /// <summary>The model for the state the place is in.</summary>
         public GameObject Model => built ? finishedModel : siteModel;
 
+        /// <summary>True when what it leads to is there to be opened.</summary>
         public bool LeadsSomewhere =>
-            leadsTo == PlaceDestination.MissionMap || (leadsTo == PlaceDestination.Scene && !string.IsNullOrEmpty(scenePath));
+            leadsTo == PlaceDestination.MissionMap || (leadsTo == PlaceDestination.Scene && PlaceScenes.IsThere(scenePath));
     }
 }

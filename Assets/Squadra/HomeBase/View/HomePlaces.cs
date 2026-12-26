@@ -16,12 +16,18 @@ namespace Squadra
         public IReadOnlyList<HomePlace> Places => places;
 
         /// <summary>What is wrong with the list, a sentence for each problem.</summary>
-        public IReadOnlyList<string> Problems()
+        public IReadOnlyList<string> Problems() => PlaceList.ProblemsOf(Listings());
+
+        /// <summary>True when a place stands on the dock, so that its platform is no longer free for the traffic.</summary>
+        /// <param name="dock">As in <see cref="HomePlace.Dock"/>.</param>
+        public bool Takes(string dock) => PlaceList.IsTaken(Listings(), dock);
+
+        List<PlaceListing> Listings()
         {
             var listings = new List<PlaceListing>(places.Count);
             foreach (HomePlace place in places)
-                listings.Add(new PlaceListing(place.Id, place.Built, place.LeadsSomewhere));
-            return PlaceList.ProblemsOf(listings);
+                listings.Add(new PlaceListing(place.Id, place.Dock, place.Built, place.LeadsSomewhere));
+            return listings;
         }
     }
 }

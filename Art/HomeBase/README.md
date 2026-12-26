@@ -84,4 +84,4 @@ An object whose name ends in `.Detail` holds the small parts of the one beside i
 3. Check it with `--check`, then build and bake it with `--only <model>`, and the `Wheel` too if its dock or road is new.
 4. Add its entry to `Assets/Squadra/HomeBase/Places.asset`. No code changes.
 
-Two platforms stand free, and a further ring fits outside the present one.
+Two platforms stand free, and a further ring fits outside the present one. The traffic that uses the free ones gives way to a place there: the left shuttle and the drone that unloads it on `Free.1`, the pair on watch, its crew and cart on `Free.2`. A title that would lie over a nearer one gets a longer stem by itself; the wide view was tried with twelve places.

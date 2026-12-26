@@ -10,7 +10,8 @@ namespace Squadra
     /// The player's Darts at the base: a squadron that coasts past now and then, the pair on watch that flies out and comes
     /// home, the ones parked on the marks <c>Bay.*</c> of the places' models, and the commander's own on <c>Bay.Lead</c>.
     /// All of it follows one timetable from the time alone, on real time, whatever the game speed; so two never do something
-    /// at once by chance. It allocates nothing as it runs. A place that opens later and brings bays gets its Darts by itself.
+    /// at once by chance. It allocates nothing as it runs. A place that opens later and brings bays gets its Darts by itself,
+    /// and one that takes the platform of the pair on watch sends that pair off for good, with those who look after it.
     /// </summary>
     public sealed class BaseSquadrons : MonoBehaviour
     {
@@ -62,8 +63,10 @@ namespace Squadra
         [SerializeField] float cascade = 0.12f;
 
         [Header("The pair on watch")]
-        [Tooltip("The free platform of the wheel they stand on.")]
+        [Tooltip("The free platform of the wheel they stand on. Once a place stands there, there is no pair on watch.")]
         [SerializeField] string watchDock = "Dock.Free.2";
+        [Tooltip("The list that tells whether one does.")]
+        [SerializeField] HomePlaces places;
         [Tooltip("Where the timetable stands as the base opens, in seconds before the pair sets off.")]
         [Min(0f)]
         [SerializeField] float setsOffAfter = 27f;
@@ -100,6 +103,7 @@ namespace Squadra
         // Seconds from the player's coming back to the pair's touching down; 0 if they didn't come back from a mission.
         float comesHomeAfter;
         bool lookedForBays;
+        bool onWatch;
 
         /// <summary>
         /// Lets the pair on watch come home now, touching down a few seconds later, as when the player comes back from a
@@ -118,7 +122,7 @@ namespace Squadra
         {
             var model = dartModel != null ? dartModel.GetComponent<DartCloseUp>() : null;
             Transform dock = wheel != null ? wheel.Find(watchDock) : null;
-            if (model == null || dock == null || farMesh == null || farMaterial == null || lights == null || salute == null
+            if (model == null || dock == null || places == null || farMesh == null || farMaterial == null || lights == null || salute == null
                 || crewMember == null || cart == null || crewMaterial == null)
             {
                 Debug.LogError("Squadra: the base's Darts lack their model, their platform or their salute. Run Squadra > Build Base of Operations Scene.", this);
@@ -140,6 +144,10 @@ namespace Squadra
             far = new SquadronBatch(farMesh, farMaterial, paint, patrolDarts, within, false);
             nozzles = new SquadronJets(model, turn, owner, jets.x, jets.y, jets.z, within);
             shine = new SquadronLights(lights, patrolDarts + WatchRound.Darts, within);
+            // The patrols keep to the watch's timetable even without the watch.
+            onWatch = !places.Takes(watchDock.Substring(DockPrefix.Length));
+            if (!onWatch) return;
+
             StandCrew(dock.position, within);
             Vector3 nozzle = NozzleOf(model);
             for (int i = 0; i < engines.Length; i++) engines[i] = new SquadronEngine(transform, model.Look, nozzle, turn, owner, 0.37f + i);
@@ -216,12 +224,12 @@ namespace Squadra
 
             clock += Time.unscaledDeltaTime;
             FlyPatrol();
-            FlyWatch();
+            if (onWatch) FlyWatch();
             for (int i = 0; i < parked.Length; i++) near.Add(parked[i]);
             far.Draw();
             near.Draw();
             shine.Draw();
-            crew.Draw(clock % watch.Seconds - watch.LandedAt);
+            if (onWatch) crew.Draw(clock % watch.Seconds - watch.LandedAt);
         }
 
         void FlyPatrol()

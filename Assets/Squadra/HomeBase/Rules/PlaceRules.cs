@@ -4,9 +4,11 @@ namespace Squadra.HomeBase
     public static class PlaceRules
     {
         /// <param name="built">False while the place is a building site.</param>
-        public static PlaceState StateOf(bool built, PlaceReport report)
+        /// <param name="leadsSomewhere">False when there is nothing to open behind it, or a scene that is missing.</param>
+        public static PlaceState StateOf(bool built, bool leadsSomewhere, PlaceReport report)
         {
             if (!built) return PlaceState.UnderConstruction;
+            if (!leadsSomewhere) return PlaceState.Unavailable;
             if (report.WaitSeconds > 0) return PlaceState.Closed;
             return string.IsNullOrEmpty(report.News) ? PlaceState.Open : PlaceState.New;
         }
@@ -22,6 +24,7 @@ namespace Squadra.HomeBase
             switch (state)
             {
                 case PlaceState.UnderConstruction: return "Under construction";
+                case PlaceState.Unavailable: return "Out of service";
                 case PlaceState.Closed: return "Next Dart in " + Wait(report.WaitSeconds);
                 case PlaceState.New: return report.News;
                 default: return report.Standing ?? string.Empty;

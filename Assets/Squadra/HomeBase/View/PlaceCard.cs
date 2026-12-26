@@ -52,6 +52,22 @@ namespace Squadra
             easeIn.Pause();
         }
 
+        /// <summary>
+        /// Keeps the room the card takes, in units of the panel, at the largest it has had: its height follows its words, and
+        /// what keeps clear of it is not to move with every place it is about. True when that has grown.
+        /// </summary>
+        public bool Grown(ref TitleBox room)
+        {
+            Rect now = card.layout;
+            if (float.IsNaN(now.width) || now.width <= 0f) return false;
+            if (room.Right > room.Left && now.xMin >= room.Left && now.yMin >= room.Top && now.xMax <= room.Right && now.yMax <= room.Bottom)
+                return false;
+
+            room = room.Right <= room.Left ? new TitleBox(now.xMin, now.yMin, now.xMax, now.yMax)
+                : new TitleBox(Mathf.Min(room.Left, now.xMin), Mathf.Min(room.Top, now.yMin), Mathf.Max(room.Right, now.xMax), Mathf.Max(room.Bottom, now.yMax));
+            return true;
+        }
+
         public void Show(HomePlace place, PlaceState state, PlaceReport report)
         {
             // A wait counting down changes the line every second, which is no turn to another place.

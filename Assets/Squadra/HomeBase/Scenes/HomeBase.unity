@@ -914,6 +914,7 @@ MonoBehaviour:
   patrolLean: {x: 1.5, y: 0.4}
   cascade: 0.12
   watchDock: Dock.Free.2
+  places: {fileID: 11400000, guid: 0dd9c750adb204442aad3a4cb5013a96, type: 2}
   setsOffAfter: 27
   landsAfter: 10.8
   landsAfterSalute: 23
@@ -1199,6 +1200,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.BaseShuttle
   padOf: {fileID: 0}
   padMark: Pad.0
+  freeDock: Free.1
+  places: {fileID: 11400000, guid: 0dd9c750adb204442aad3a4cb5013a96, type: 2}
   comesFrom: {x: -34, y: 6, z: 9}
   leavesTo: {x: -42, y: 12, z: 28}
   hoverHeight: 3.2
@@ -1536,6 +1539,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.BaseShuttle
   padOf: {fileID: 176762159}
   padMark: Pad.0
+  freeDock: 
+  places: {fileID: 0}
   comesFrom: {x: -20, y: 12, z: 58}
   leavesTo: {x: -40, y: 16, z: 56}
   hoverHeight: 3.2

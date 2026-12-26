@@ -91,7 +91,10 @@
     opacity: 0;
 }
 
-/* Two stems, one over the other: the faint one is always there, the light one runs down to the place as it is lit. */
+/*
+ * Two stems, one over the other: the faint one is always there, the light one runs down to the place as it is lit.
+ * PlaceTitle makes both longer, and lifts the title with them, where another title is in the way.
+ */
 .place-stem,
 .place-stem__light {
     position: absolute;

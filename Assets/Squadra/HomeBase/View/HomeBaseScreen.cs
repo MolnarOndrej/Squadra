@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Squadra.HomeBase;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace Squadra
@@ -15,6 +14,9 @@ namespace Squadra
     ///
     /// The highlight is the title with the focus, as on every menu screen, and stays on the last place pointed at
     /// when the focus goes to Enter or the way back.
+    ///
+    /// Nothing the player does counts while they can't see what it would do: on the way into a place, and on the way back
+    /// until the titles and the card are there again.
     /// </summary>
     public sealed class HomeBaseScreen : MonoBehaviour
     {
@@ -42,6 +44,9 @@ namespace Squadra
         // would hang in the empty sky until its light is there.
         const float TitlesFrom = 0.95f;
 
+        // Kept free between two titles one over the other, in units of the panel: they shift a little as the camera sways.
+        const float TitleGap = 10f;
+
         [SerializeField] UIDocument document;
         [SerializeField] HomePlaces places;
         [Tooltip("The rings, spokes, platforms and docks the places stand on.")]
@@ -61,6 +66,14 @@ namespace Squadra
         readonly List<PlaceState> states = new List<PlaceState>();
         readonly List<int> waits = new List<int>();
         readonly List<System.Numerics.Vector2> standing = new List<System.Numerics.Vector2>();
+        // The places' numbers, the nearest to the camera first, and the room their titles take in that order.
+        readonly List<int> nearestFirst = new List<int>();
+        readonly List<TitleBox> boxes = new List<TitleBox>();
+        readonly CardAim aim = new CardAim();
+        float[] lifts;
+        TitleBox cardBox;
+        Vector2 spreadOver;
+        Vector2 pointer;
         PlacePointing pointing;
         PlaceReports reports;
         PlaceCard card;
@@ -78,6 +91,8 @@ namespace Squadra
         bool mapOpen;
         bool loading;
         bool drawingBack;
+        bool spread;
+        bool aiming;
 
         /// <summary>The highlighted place's number in the list, or -1 before the base has opened.</summary>
         public int Highlighted => highlighted;
@@ -86,6 +101,9 @@ namespace Squadra
 
         /// <summary>True on the way into a place, while no input counts.</summary>
         public bool Entering => entering >= 0 || loading;
+
+        /// <summary>False on the way into a place, and on the way back until the titles and the card can be seen.</summary>
+        public bool TakesInput => !Entering && !drawingBack;
 
         // ------------------------------------------------------------------ what the player does
 
@@ -121,7 +139,7 @@ namespace Squadra
         /// </summary>
         public void Enter(int index)
         {
-            if (Entering || mapOpen || index < 0 || index >= sites.Count) return;
+            if (!TakesInput || mapOpen || index < 0 || index >= sites.Count) return;
 
             Light(index);
             sites[index].Answer(view.View.transform.position);
@@ -129,7 +147,6 @@ namespace Squadra
 
             HomePlace place = sites[index].Place;
             entering = index;
-            drawingBack = false;
             sounds.Select();
             Vector3 dock = sites[index].transform.position;
             view.FlyTo(dock + place.ViewFrom, dock + place.ViewAt);
@@ -139,7 +156,7 @@ namespace Squadra
         /// <summary>What Escape and the back buttons do: close the mission map, or else leave for the main menu.</summary>
         public void Back()
         {
-            if (Entering) return;
+            if (!TakesInput) return;
 
             sounds.Back();
             if (mapOpen) CloseMap();
@@ -162,21 +179,23 @@ namespace Squadra
             sounds.Select();
             fade.pickingMode = PickingMode.Position;
             fade.AddToClassList(FadeClass);
-            root.schedule.Execute(() => Load(scenePath)).StartingIn(350);
+            root.schedule.Execute(() =>
+            {
+                if (PlaceScenes.Load(scenePath)) return;
+
+                // The map is still there under the fade.
+                CampaignSession.EndMission();
+                StayHere(scenePath);
+            }).StartingIn(350);
         }
 
-        static void Load(string scenePath)
+        // A scene that can't be opened leaves the player at the base, not in the dark.
+        void StayHere(string scenePath)
         {
-#if UNITY_EDITOR
-            // Played from the editor, the base also leads to a scene that isn't in the build.
-            if (SceneUtility.GetBuildIndexByScenePath(scenePath) < 0)
-            {
-                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scenePath,
-                    new LoadSceneParameters(LoadSceneMode.Single));
-                return;
-            }
-#endif
-            SceneManager.LoadSceneAsync(scenePath);
+            Debug.LogError("Squadra: the base can't open the scene \"" + scenePath + "\". Is it in the build?", this);
+            loading = false;
+            fade.pickingMode = PickingMode.Ignore;
+            fade.RemoveFromClassList(FadeClass);
         }
 
         // ------------------------------------------------------------------ the mission map
@@ -209,11 +228,20 @@ namespace Squadra
             ShowBase();
         }
 
-        // Draws the camera away from a place, and brings the titles and the card back on the way.
+        // Draws the camera away from a place, and brings the titles and the card back on the way. Until then they are there
+        // unseen, and disabled: nothing on them can be pointed at, chosen or given the focus.
         void ShowBase()
         {
             drawingBack = true;
+            baseLayer.SetEnabled(false);
             view.FlyBack();
+        }
+
+        void ShowControls()
+        {
+            drawingBack = false;
+            baseLayer.SetEnabled(true);
+            baseLayer.RemoveFromClassList(AwayClass);
             MenuFocus.Soon(root, titles[highlighted].Button);
         }
 
@@ -239,7 +267,9 @@ namespace Squadra
             foreach (string problem in places.Problems())
                 Debug.LogError("Squadra: the base's list of places: " + problem, places);
 
-            navigation = new MenuNavigation(sounds) { Accepting = () => !Entering };
+            // Before the navigation, which asks where the pointer is going as it reaches a title.
+            root.RegisterCallback<PointerMoveEvent>(OnPointerMoved, TrickleDown.TrickleDown);
+            navigation = new MenuNavigation(sounds) { Accepting = () => TakesInput && !HeadsForCard };
             navigation.Attach(root, root.Q("baseRoot"));
             navigation.SetKeyboard(false);
             var back = root.Q<Button>("baseBackButton");
@@ -330,12 +360,15 @@ namespace Squadra
                 int index = sites.Count;
                 PlaceSite site = PlaceSite.Create(place, dock, wheel.Find(PlatformPrefix + place.Dock), style);
                 sites.Add(site);
-                titles.Add(new PlaceTitle(layer, place, index, () => Enter(index), () => Light(index)));
+                titles.Add(new PlaceTitle(layer, place, index, () => Enter(index), () => Light(index), () => spread = false));
+                nearestFirst.Add(index);
                 states.Add(PlaceState.Open);
                 waits.Add(0);
                 Report(index);
             }
 
+            lifts = new float[titles.Count];
+            nearestFirst.Sort((a, b) => sites[a].transform.position.z.CompareTo(sites[b].transform.position.z));
             pointing = new PlacePointing(sites);
             var campaign = reports.Campaign(out int next);
             foreach (PlaceSite site in sites) site.ShowCampaign(campaign, next);
@@ -348,7 +381,7 @@ namespace Squadra
             HomePlace place = sites[index].Place;
             PlaceReport report = reports.For(place);
             waits[index] = report.WaitSeconds;
-            states[index] = PlaceRules.StateOf(place.Built, report);
+            states[index] = PlaceRules.StateOf(place.Built, place.LeadsSomewhere, report);
             titles[index].Say(states[index], PlaceRules.LineFor(states[index], report));
             if (index == highlighted) ShowCard();
         }
@@ -374,7 +407,7 @@ namespace Squadra
 
             moved.StopPropagation();
             root.focusController.IgnoreEvent(moved);
-            if (Entering || highlighted < 0) return;
+            if (!TakesInput || highlighted < 0) return;
 
             standing.Clear();
             for (int i = 0; i < titles.Count; i++) standing.Add(new System.Numerics.Vector2(titles[i].Point.x, titles[i].Point.y));
@@ -411,10 +444,15 @@ namespace Squadra
         // which has ended that mode by the time it arrives here, may move the highlight.
         void OnPointed(PointerMoveEvent moved)
         {
-            if (Entering || navigation.Keyboard) return;
+            if (!TakesInput || navigation.Keyboard) return;
 
             int index = PlaceAt(moved.localPosition);
             if (index != pressed) Press(-1);
+            if (!HeadsForCard) PointAt(index);
+        }
+
+        void PointAt(int index)
+        {
             if (index < 0) return;
 
             if (index != highlighted) sounds.Hover();
@@ -423,7 +461,7 @@ namespace Squadra
 
         void OnPressed(PointerDownEvent down)
         {
-            if (Entering || down.button != 0) return;
+            if (!TakesInput || down.button != 0) return;
 
             Press(PlaceAt(down.localPosition));
         }
@@ -444,6 +482,41 @@ namespace Squadra
             if (pressed >= 0) titles[pressed].Press(true);
         }
 
+        // ------------------------------------------------------------------ the pointer's way to the card
+
+        // The way to the card leads over other places, which don't take the highlight meanwhile (CardAim).
+        bool HeadsForCard => !mapOpen && !navigation.Keyboard && aim.HeadsFor(cardBox, Time.unscaledTimeAsDouble);
+
+        void OnPointerMoved(PointerMoveEvent moved)
+        {
+            pointer = moved.position;
+            aim.Moved(new System.Numerics.Vector2(pointer.x, pointer.y), Time.unscaledTimeAsDouble);
+        }
+
+        // Once it no longer heads there, it means what it has come to lie on.
+        void NoticeAim()
+        {
+            bool before = aiming;
+            aiming = HeadsForCard;
+            if (!before || aiming || !TakesInput || mapOpen || navigation.Keyboard) return;
+
+            VisualElement under = root.panel.Pick(pointer);
+            if (under == sky)
+            {
+                PointAt(PlaceAt(pointer));
+                return;
+            }
+
+            for (; under != null; under = under.parent)
+            {
+                if (!under.canGrabFocus) continue;
+
+                if (under != root.focusController.focusedElement) sounds.Hover();
+                under.Focus();
+                return;
+            }
+        }
+
         // ------------------------------------------------------------------ every frame
 
         void Update()
@@ -455,8 +528,9 @@ namespace Squadra
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Back();
 
             // A press beside every control can leave nothing with the focus; the arrow keys then need it back.
-            if (!Entering && !mapOpen && highlighted >= 0 && root.focusController.focusedElement == null)
+            if (TakesInput && !mapOpen && highlighted >= 0 && root.focusController.focusedElement == null)
                 titles[highlighted].Button.Focus();
+            NoticeAim();
 
             for (int i = 0; i < sites.Count; i++)
                 if (reports.WaitSeconds(sites[i].Place) != waits[i]) Report(i);
@@ -472,11 +546,7 @@ namespace Squadra
             ShowTitles();
             StandTitles();
             if (entering >= 0) FlyIn();
-            if (drawingBack && view.Flown <= ClearFrom)
-            {
-                drawingBack = false;
-                baseLayer.RemoveFromClassList(AwayClass);
-            }
+            if (drawingBack && view.Flown <= ClearFrom) ShowControls();
         }
 
         // Each title comes up with the lights of its place, so the eye follows the waking from Command outward. Without a
@@ -494,11 +564,39 @@ namespace Squadra
             Rect panel = sky.layout;
             if (mapOpen || float.IsNaN(panel.width) || panel.width <= 0f) return;
 
+            if (spreadOver != panel.size)
+            {
+                spreadOver = panel.size;
+                cardBox = default;
+                spread = false;
+            }
+
+            if (card.Grown(ref cardBox)) spread = false;
+            if (!spread) SpreadTitles(panel.size);
             for (int i = 0; i < sites.Count; i++)
             {
                 Vector3 seen = view.View.WorldToViewportPoint(sites[i].transform.position + sites[i].Place.TitlePoint);
                 titles[i].StandAt(new Vector2(seen.x * panel.width, (1f - seen.y) * panel.height), panel.size);
             }
+        }
+
+        // Lifts the titles off one another and off the card. Worked out for the wide view at rest, the only one they are seen
+        // in, so that none jumps as the camera sways.
+        void SpreadTitles(Vector2 panel)
+        {
+            boxes.Clear();
+            foreach (int index in nearestFirst)
+            {
+                Vector2 seen = view.InWideView(sites[index].transform.position + sites[index].Place.TitlePoint);
+                var point = new Vector2(seen.x * panel.x, (1f - seen.y) * panel.y);
+                if (!titles[index].TryBox(point, panel, out TitleBox box)) return;
+
+                boxes.Add(box);
+            }
+
+            TitleSpread.Lift(boxes, cardBox, TitleGap, lifts);
+            for (int i = 0; i < lifts.Length; i++) titles[nearestFirst[i]].Lift(lifts[i]);
+            spread = true;
         }
 
         void FlyIn()
@@ -521,15 +619,17 @@ namespace Squadra
             if (!view.AtPlace) return;
 
             entering = -1;
-            if (scene)
-            {
-                loading = true;
-                Load(place.ScenePath);
-            }
-            else
+            if (!scene)
             {
                 OpenMap();
+                return;
             }
+
+            loading = PlaceScenes.Load(place.ScenePath);
+            if (loading) return;
+
+            StayHere(place.ScenePath);
+            ShowBase();
         }
     }
 }

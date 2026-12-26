@@ -8,7 +8,7 @@ namespace Squadra.Tests
         [Test]
         public void A_place_with_nothing_to_report_is_open_and_says_nothing()
         {
-            PlaceState state = PlaceRules.StateOf(true, default);
+            PlaceState state = PlaceRules.StateOf(true, true, default);
 
             Assert.AreEqual(PlaceState.Open, state);
             Assert.IsTrue(PlaceRules.CanEnter(state));
@@ -18,7 +18,7 @@ namespace Squadra.Tests
         [Test]
         public void A_building_site_cannot_be_entered_and_says_so()
         {
-            PlaceState state = PlaceRules.StateOf(false, default);
+            PlaceState state = PlaceRules.StateOf(false, true, default);
 
             Assert.AreEqual(PlaceState.UnderConstruction, state);
             Assert.IsFalse(PlaceRules.CanEnter(state));
@@ -30,10 +30,28 @@ namespace Squadra.Tests
         {
             var report = new PlaceReport("Level 2", "New mission", 30);
 
-            PlaceState state = PlaceRules.StateOf(false, report);
+            PlaceState state = PlaceRules.StateOf(false, true, report);
 
             Assert.AreEqual(PlaceState.UnderConstruction, state);
             Assert.AreEqual("Under construction", PlaceRules.LineFor(state, report));
+        }
+
+        [Test]
+        public void A_built_place_that_leads_nowhere_cannot_be_entered_and_says_so_whatever_else_it_reports()
+        {
+            var report = new PlaceReport("Level 2", "New drill", 30);
+
+            PlaceState state = PlaceRules.StateOf(true, false, report);
+
+            Assert.AreEqual(PlaceState.Unavailable, state);
+            Assert.IsFalse(PlaceRules.CanEnter(state));
+            Assert.AreEqual("Out of service", PlaceRules.LineFor(state, report));
+        }
+
+        [Test]
+        public void A_building_site_that_leads_nowhere_yet_is_still_a_building_site()
+        {
+            Assert.AreEqual(PlaceState.UnderConstruction, PlaceRules.StateOf(false, false, default));
         }
 
         [Test]
@@ -41,7 +59,7 @@ namespace Squadra.Tests
         {
             var report = new PlaceReport("Level 2", "New drill", 30);
 
-            PlaceState state = PlaceRules.StateOf(true, report);
+            PlaceState state = PlaceRules.StateOf(true, true, report);
 
             Assert.AreEqual(PlaceState.Closed, state);
             Assert.IsFalse(PlaceRules.CanEnter(state));
@@ -57,7 +75,7 @@ namespace Squadra.Tests
         {
             PlaceReport report = PlaceReport.ForTraining(1, seconds);
 
-            Assert.AreEqual(line, PlaceRules.LineFor(PlaceRules.StateOf(true, report), report));
+            Assert.AreEqual(line, PlaceRules.LineFor(PlaceRules.StateOf(true, true, report), report));
         }
 
         [Test]
@@ -65,7 +83,7 @@ namespace Squadra.Tests
         {
             PlaceReport report = PlaceReport.ForTraining(6, 0);
 
-            PlaceState state = PlaceRules.StateOf(true, report);
+            PlaceState state = PlaceRules.StateOf(true, true, report);
 
             Assert.AreEqual(PlaceState.Open, state);
             Assert.AreEqual("Level 6", PlaceRules.LineFor(state, report));
@@ -77,10 +95,10 @@ namespace Squadra.Tests
             PlaceReport unlocked = PlaceReport.ForMissions(new CampaignStanding(1, 5, "Crossfire", unlocked: true));
             PlaceReport seen = PlaceReport.ForMissions(new CampaignStanding(1, 5, "Crossfire"));
 
-            Assert.AreEqual(PlaceState.New, PlaceRules.StateOf(true, unlocked));
+            Assert.AreEqual(PlaceState.New, PlaceRules.StateOf(true, true, unlocked));
             Assert.IsTrue(PlaceRules.CanEnter(PlaceState.New));
             Assert.AreEqual("New mission: Crossfire", PlaceRules.LineFor(PlaceState.New, unlocked));
-            Assert.AreEqual(PlaceState.Open, PlaceRules.StateOf(true, seen));
+            Assert.AreEqual(PlaceState.Open, PlaceRules.StateOf(true, true, seen));
             Assert.AreEqual("Next: Crossfire", PlaceRules.LineFor(PlaceState.Open, seen));
         }
 
@@ -89,7 +107,7 @@ namespace Squadra.Tests
         {
             PlaceReport report = PlaceReport.ForMissions(new CampaignStanding(1, 5, null, unlocked: true));
 
-            Assert.AreEqual("New mission", PlaceRules.LineFor(PlaceRules.StateOf(true, report), report));
+            Assert.AreEqual("New mission", PlaceRules.LineFor(PlaceRules.StateOf(true, true, report), report));
         }
 
         [Test]
@@ -116,7 +134,7 @@ namespace Squadra.Tests
         {
             PlaceReport report = PlaceReport.ForMissions(campaign);
 
-            Assert.AreEqual(PlaceState.Open, PlaceRules.StateOf(true, report));
+            Assert.AreEqual(PlaceState.Open, PlaceRules.StateOf(true, true, report));
             Assert.AreEqual(line, PlaceRules.LineFor(PlaceState.Open, report));
         }
     }

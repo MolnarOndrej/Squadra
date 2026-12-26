@@ -20,6 +20,11 @@ namespace Squadra
         [SerializeField] Transform padOf;
         [Tooltip("The pad's mark in there.")]
         [SerializeField] string padMark = "Pad.0";
+        [Tooltip("The dock whose free platform it lands on: the part of the name after \"Dock.\". Once a place stands there, it no "
+            + "longer comes. Empty for a pad that is a part of a place.")]
+        [SerializeField] string freeDock = "";
+        [Tooltip("The list that tells whether one does.")]
+        [SerializeField] HomePlaces places;
 
         [Header("Its ways, seen from the pad, in the scene's directions")]
         [SerializeField] Vector3 comesFrom = new Vector3(-40f, 9f, 12f);
@@ -107,6 +112,9 @@ namespace Squadra
         int call = -1;
         bool shown = true;
 
+        /// <summary>True when a place stands where it would land, so that it never comes.</summary>
+        public bool StaysAway => places != null && places.Takes(freeDock);
+
         /// <summary>Its timetable.</summary>
         public ShuttleRound Round => round;
 
@@ -117,6 +125,7 @@ namespace Squadra
         {
             round = new ShuttleRound(away, flight, hover, stand);
             clock = startsAt;
+            if (StaysAway) gameObject.SetActive(false);
         }
 
         void Start()
