@@ -1244,6 +1244,8 @@ namespace Squadra
                     dot.Flown.Push = default;
                     if (!separate) continue;
                     contacts.Read(i, out _, out Vector2 shift);
+                    // They are kept apart in the plane of the orbit, but it flies on the map.
+                    shift = DartFormations.Seen(orbit, shift, dot.Laid);
                     dot.Flown.Push = Pushed(shift / (1f - Mathf.Exp(-firmness * deltaTime)));
                     continue;
                 }

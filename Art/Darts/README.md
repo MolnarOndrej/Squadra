@@ -432,7 +432,7 @@ To see whether this looks less random, every Dart's path was recorded before and
 | Time flying straight | 13 % | 7 % | 38 % | 11 % | 6 % | 39 % |
 | Time in turns tighter than two hulls | 34 % | 36 % | 13 % | 35 % | 32 % | 12 % |
 
-In seven battles and six landings no Dart changes speed by more than 12 units/s², and in the battles none turns faster than 272 degrees a second. Over three busy matches of 45 seconds no Dart jumped, and all 2,121 changes of side happened outside the world's edge, the nearest 0.1 units from it. A landing takes longer than it did: nine of ten Darts are in their places after 6 to 7.5 seconds instead of 4.
+In seven battles and six landings no Dart changes speed by more than 12 units/s², and in the battles none turns faster than 272 degrees a second. Over three busy matches of 45 seconds no Dart jumped, and all 2,095 changes of side happened outside the world's edge, the nearest 0.1 units from it. A landing takes longer than it did: nine of ten Darts are in their places after 6 to 7.5 seconds instead of 4.
 
 [ReviewStress.cs](ReviewStress.cs) gave these times for `FleetLayer.Tick`, median and 95th percentile in milliseconds, measured as for Package 10. "Before" is Package 10, with its fronts. The median frame allocates nothing. Up to ten frames of a run allocate at most 1 KB, as lists grow.
 
