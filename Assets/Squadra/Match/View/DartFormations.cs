@@ -1,12 +1,15 @@
+using Squadra.Visuals;
 using UnityEngine;
+using Point = System.Numerics.Vector2;
 
 namespace Squadra
 {
     /// <summary>
     /// Where the Darts of a fleet belong around a world: how many are drawn for it, each one's place on
     /// its orbit and in a battle formation, and which way it faces there. Places are an angle and a
-    /// distance from the world, spaced as the shared <see cref="FleetStyle"/> says. Pure geometry; it
-    /// keeps nothing and draws nothing.
+    /// distance from the world, spaced as the shared <see cref="FleetStyle"/> says, and lie in the plane of
+    /// the world's <see cref="WorldOrbit"/>, which says where they are seen. Pure geometry; it keeps nothing
+    /// and draws nothing.
     /// </summary>
     static class DartFormations
     {
@@ -26,48 +29,88 @@ namespace Squadra
             return DotCount(darts, display.OneDotPerDartUpTo, display.MostTravellingDots);
         }
 
-        // The small formation fills three lanes. A large one passes at two heights in
-        // each of two bands. Unequal populations keep the passes from synchronizing.
-        public static void OrbitPlace(WorldView world, int index, int count, float time, float rotation,
-            FleetStyle style, out float angle, out float radius, out bool low)
+        // Darts cross in front of their world from right to left, as its surface and rings turn: clockwise in
+        // the plane of the orbit, for a speed above zero.
+        const float Way = -1f;
+
+        /// <summary>The most lanes any fleet parks in.</summary>
+        public const int MostLanes = 4;
+
+        /// <summary>
+        /// How many lanes a fleet parks in. The small formation fills three. A large one passes at two heights in
+        /// each of two bands. Unequal populations keep the passes from synchronizing.
+        /// </summary>
+        public static int Lanes(int count) => count > 32 ? MostLanes : 3;
+
+        /// <summary>One lane of a parked fleet, with its places turned as far as the orbits have come.</summary>
+        public static OrbitLane Lane(WorldView world, int lane, int count, float time, float rotation, float orbitSpeed,
+            FleetStyle style)
         {
-            low = false;
             if (count > 32)
             {
                 int inner = Mathf.RoundToInt(count * 0.44f);
-                int ring = index < inner ? 0 : 1;
+                int ring = lane / 2;
+                bool low = lane % 2 != 0;
                 int total = ring == 0 ? inner : count - inner;
                 int upper = total / 2 + 1;
-                int slot = ring == 0 ? index : index - inner;
-                low = slot >= upper;
-                if (low) slot -= upper;
-                int n = low ? total - upper : upper;
-                radius = Mathf.Max(world.OrbitRadius - 0.14f + ring * style.LaneSpacing,
-                    upper * OrbitPitch / Circle) + (low ? -0.039f : 0.039f);
-                angle = (slot + 0.4f * ring) * Circle / n + 0.21f;
-                if (low) angle -= 0.074f / radius;
-                angle += rotation * (low ? 0.5f : 1f);
-                radius += 0.012f * Mathf.Sin(3f * angle + ring);
-                return;
+                float share = low ? 0.5f : 1f;
+                float band = Mathf.Max(world.OrbitRadius - 0.14f + ring * style.LaneSpacing, upper * OrbitPitch / Circle);
+                return new OrbitLane(low ? total - upper : upper, band + (low ? -0.039f : 0.039f),
+                    Way * orbitSpeed * share, Way * rotation * share, 0f, low);
             }
 
             float gap = style.LaneSpacing * (0.285f / 0.33f);
             float first = world.OrbitRadius - 0.15f;
-            int lane = index % 3;
-            int column = index / 3;
             int columns = (count + 2 - lane) / 3;
-            radius = Mathf.Max(first, ((count + 2) / 3) * OrbitPitch / Circle) + lane * gap;
-            float step = Circle / columns;
-            angle = step * (column + lane * 0.35f + 0.11f) + 0.29f;
-            angle += 0.32f * Mathf.Max(0f, step - OrbitPitch / radius) * Mathf.Sin(column * 2.4f + lane * 3);
-            angle += rotation - time * lane * 0.075f;
-            radius += 0.012f * Mathf.Sin(column * 1.7f + lane);
+            float radius = Mathf.Max(first, ((count + 2) / 3) * OrbitPitch / Circle) + lane * gap;
+            float spread = columns > 0 ? 0.32f * Mathf.Max(0f, Circle / columns - OrbitPitch / radius) : 0f;
+            return new OrbitLane(columns, radius, Way * (orbitSpeed - lane * 0.075f),
+                Way * (rotation - time * lane * 0.075f), spread, false);
         }
 
-        public static float Heading(float angle, int index, int count, bool stationed, float formed, float orbitSpeed)
+        /// <summary>The lane the Darts of a fleet start out in, one after another, and the place in it.</summary>
+        public static void StartingPlace(int index, int count, out int lane, out int place)
+        {
+            if (count <= 32)
+            {
+                lane = index % 3;
+                place = index / 3;
+                return;
+            }
+
+            int inner = Mathf.RoundToInt(count * 0.44f);
+            int ring = index < inner ? 0 : 1;
+            int total = ring == 0 ? inner : count - inner;
+            int upper = total / 2 + 1;
+            place = ring == 0 ? index : index - inner;
+            bool low = place >= upper;
+            if (low) place -= upper;
+            lane = 2 * ring + (low ? 1 : 0);
+        }
+
+        /// <summary>
+        /// The angle of a starting place before its lane has turned, and how far a Dart there keeps from its even
+        /// spacing, along the lane and across it, from -1 to 1.
+        /// </summary>
+        public static float StartingAngle(in OrbitLane lane, int number, int place, int count, out float along, out float across)
+        {
+            along = Mathf.Sin(place * 2.4f + number * 3);
+            across = Mathf.Sin(place * 1.7f + number);
+            float step = Circle / lane.Count;
+            if (count <= 32) return step * (place + number * 0.35f + 0.11f) + 0.29f;
+            return (place + 0.4f * (number / 2)) * step + 0.21f - (lane.Low ? 0.074f / lane.Radius : 0f);
+        }
+
+        /// <summary>How far from the world a Dart flies in its lane.</summary>
+        public static float LaneRadius(in OrbitLane lane, int number, int count, float angle, float across)
+        {
+            return lane.Radius + 0.012f * (count > 32 ? Mathf.Sin(3f * angle + number / 2) : across);
+        }
+
+        /// <summary>The way a Dart faces in the plane of its orbit, circling at a speed, or formed up for a battle.</summary>
+        public static float Heading(float angle, bool stationed, float formed, float speed)
         {
             if (!stationed) return angle + Mathf.PI;
-            float speed = count > 32 ? orbitSpeed : orbitSpeed - index % 3 * 0.075f;
             return angle + (speed < 0f ? -1f : 1f) * (1f - formed) * (Mathf.PI * 0.5f);
         }
 
@@ -123,10 +166,37 @@ namespace Squadra
             }
         }
 
-        public static float Clearance(Vector2 offset, bool orbit)
+        /// <summary>Room for the count below a Dart: clear of its whole orbit, or of its place in a formation.</summary>
+        public static float Clearance(in WorldOrbit orbit, Vector2 place, float laid, bool orbiting)
         {
-            if (orbit) return offset.magnitude + 0.48f;
-            return Mathf.Abs(offset.x) < 0.95f ? -offset.y + 0.48f : 0f;
+            if (orbiting) return orbit.LowestReach(place.magnitude, laid) + 0.48f;
+            return Mathf.Abs(place.x) < 0.95f ? -place.y + 0.48f : 0f;
+        }
+
+        /// <summary>Where a place is seen, as an offset from its world, <paramref name="laid"/> into its orbit.</summary>
+        public static Vector2 Seen(in WorldOrbit orbit, Vector2 place, float laid)
+        {
+            Point seen = orbit.Seen(new Point(place.x, place.y), laid);
+            return new Vector2(seen.X, seen.Y);
+        }
+
+        /// <summary>True for a Dart beyond its world, which hides it wherever the two overlap.</summary>
+        public static bool Behind(in WorldOrbit orbit, Vector2 place, float laid)
+        {
+            return orbit.Behind(new Point(place.x, place.y), laid);
+        }
+
+        /// <summary>The place seen at an offset from the world, the other way round.</summary>
+        public static Vector2 PlaceAt(in WorldOrbit orbit, Vector2 seen, float laid)
+        {
+            Point place = orbit.PlaceAt(new Point(seen.x, seen.y), laid);
+            return new Vector2(place.X, place.Y);
+        }
+
+        public static Quaternion Pose(in WorldOrbit orbit, float heading, float laid)
+        {
+            System.Numerics.Quaternion pose = orbit.Pose(heading, laid);
+            return new Quaternion(pose.X, pose.Y, pose.Z, pose.W);
         }
 
         public static Vector2 Polar(float angle, float radius)

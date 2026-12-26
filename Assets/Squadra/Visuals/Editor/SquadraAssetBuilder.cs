@@ -250,7 +250,14 @@ namespace Squadra.EditorTools
             EnsureAsset<WorldStyle>(WorldStylePath);
             EnsureAsset<OrderPreviewStyle>(OrderPreviewStylePath);
             EnsureAsset<FleetStyle>(FleetStylePath);
+            KeepOrAssignGlobeMask(AssetDatabase.LoadAssetAtPath<FleetStyle>(FleetStylePath));
             KeepOrAssignDartLook(AssetDatabase.LoadAssetAtPath<FleetStyle>(FleetStylePath));
+        }
+
+        static void KeepOrAssignGlobeMask(FleetStyle style)
+        {
+            if (style.GlobeMask != null) return;
+            SceneWiring.Wire(style, "globeMask", EnsureMaterial(MaterialFolder, "GlobeMask", "Squadra/GlobeMask", null));
         }
 
         static void KeepOrAssignDartLook(FleetStyle style)

@@ -17,6 +17,8 @@ namespace Squadra.Visuals
         readonly double turn;
         readonly double flip;
         readonly double burn;
+        readonly double glide;
+        readonly double window;
         readonly double coast;
         readonly FlightTurn entryTurn;
         readonly FlightTurn launchTurn;
@@ -27,6 +29,7 @@ namespace Squadra.Visuals
         readonly Quaternion backwards;
         readonly DartHop hop;
         readonly Vector2 peak;
+        readonly Vector2 drift;
         readonly Vector2 origin;
 
         public double Duration { get; }
@@ -38,13 +41,18 @@ namespace Squadra.Visuals
         public double BrakeAt => IsHop ? Duration : FlipAt + flip;
         public double FaceAt => IsHop ? Duration : BrakeAt + burn;
 
+        /// <param name="glide">
+        /// The speed it still has at the end, against the destination. It then brakes only down to that, and turns
+        /// nose first while it glides in. A hop always comes to rest.
+        /// </param>
         public DartTrip(FlightState start, FlightState end, double seconds, FlightSettings settings,
-            int dart = 0, double heatSeconds = 2.5)
-            : this(start, end, seconds, settings, dart, heatSeconds, 0) { }
+            int dart = 0, double heatSeconds = 2.5, double glide = 0)
+            : this(start, end, seconds, settings, dart, heatSeconds, glide, 0) { }
 
         DartTrip(FlightState start, FlightState end, double seconds, FlightSettings settings,
-            int dart, double heatSeconds, double initialHeat)
+            int dart, double heatSeconds, double glide, double initialHeat)
         {
+            if (!(glide >= 0 && glide < double.PositiveInfinity)) throw new ArgumentOutOfRangeException(nameof(glide));
             if (!(seconds > 0 && seconds <= float.MaxValue)) throw new ArgumentOutOfRangeException(nameof(seconds));
             if (!(heatSeconds > 0 && heatSeconds < double.PositiveInfinity)) throw new ArgumentOutOfRangeException(nameof(heatSeconds));
             this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -72,8 +80,11 @@ namespace Squadra.Visuals
             overturn = new FlightTurn(course, backwards);
             arrival = new FlightTurn(backwards, end.Rotation);
             flip = settings.FlipSeconds;
-            // The final pitch uses the whole arrival window, including the former upright stop.
-            double available = seconds - entry - turn - flip - settings.ArrivalSeconds;
+            // Gliding in faster than it flies on average would leave nothing to brake.
+            this.glide = Math.Min(glide, 0.8 * distance / seconds);
+            // The final pitch uses the whole arrival window, including the former upright stop, unless it glides in.
+            window = this.glide > 0 ? settings.GlideSeconds : settings.ArrivalSeconds;
+            double available = seconds - entry - turn - flip - window;
             double hopSpeed = 2 * settings.SettleDistance / settings.ArrivalSeconds;
 
             // The area under the velocity graph is the distance. Lengthening the two ramps
@@ -99,6 +110,7 @@ namespace Squadra.Visuals
                     Squeezed = fast > settings.Acceleration * burn;
                     coast = available - 2 * burn;
                     peak = axis * (float)fast;
+                    drift = axis * (float)this.glide;
                     return;
                 }
             }
@@ -106,8 +118,10 @@ namespace Squadra.Visuals
             hop = new DartHop(start, end, seconds, settings);
             Squeezed = hop.Squeezed;
 
-            // Equal launch and brake ramps together cover one ramp at peak speed.
-            double PeakSpeed(double ramp) => distance / (available + flip - ramp);
+            // Equal launch and brake ramps together cover one ramp at peak speed. A brake that ends in a glide is
+            // as long and gentler, and covers more.
+            double PeakSpeed(double ramp) =>
+                (distance - this.glide * (window + ramp / 2)) / (available + flip - ramp);
         }
 
         static double Offset(int index)
@@ -123,7 +137,7 @@ namespace Squadra.Visuals
         public DartTrip Retime(double now, double remaining, FlightState destination)
         {
             FlightSample current = Sample(now);
-            return new DartTrip(current.State, destination, remaining, settings, dart, heatSeconds, current.Heat);
+            return new DartTrip(current.State, destination, remaining, settings, dart, heatSeconds, glide, current.Heat);
         }
 
         public FlightSample Sample(double time)
@@ -137,7 +151,8 @@ namespace Squadra.Visuals
                 double warming = (time - lit) / Math.Min(0.06, burn / 2);
                 heat = Math.Max(heat, Math.Min(warming, Math.Clamp(1 - (time - last) / heatSeconds, 0, 1)));
             }
-            if (time >= Duration) return new FlightSample(end, heat: heat);
+            if (time >= Duration)
+                return new FlightSample(new FlightState(end.Position, end.Rotation, end.Velocity + drift), heat: heat);
             if (IsHop) return hop.Sample(time, heat);
 
             Vector2 frame = end.Velocity * (float)time;
@@ -192,14 +207,15 @@ namespace Squadra.Visuals
             }
             else
             {
-                // Brake to rest in the slot's frame. The final turn changes only attitude.
-                position = end.Position - end.Velocity * (float)(Duration - time);
+                // Brake to rest in the slot's frame, or to the glide. The final turn changes only attitude.
+                velocity += drift;
+                position = end.Position - velocity * (float)(Duration - time);
                 if (time < FaceAt)
                 {
                     phase = FlightPhase.Brake;
                     rotation = backwards;
                     double t = FaceAt - time;
-                    acceleration = -peak / (float)burn;
+                    acceleration = (drift - peak) / (float)burn;
                     velocity -= acceleration * (float)t;
                     position += acceleration * (float)(t * t / 2);
                     main = Envelope(t, burn);
@@ -207,7 +223,7 @@ namespace Squadra.Visuals
                 else
                 {
                     phase = FlightPhase.FaceForward;
-                    rotation = arrival.Sample(time - FaceAt, settings.ArrivalSeconds, out thrust);
+                    rotation = arrival.Sample(time - FaceAt, glide > 0 ? flip : window, out thrust);
                 }
             }
 

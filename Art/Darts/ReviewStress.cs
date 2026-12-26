@@ -19,11 +19,12 @@ var shape = style.Look.BattlefieldModel;
 var filters = layer.GetComponentsInChildren<MeshFilter>();
 object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
 var planes = Read(layer, "bodies");
-var hulls = new[] { "upper", "lower" }.Select(p => Read(Read(planes, p), "hulls")).ToArray();
+// Parked Darts beyond their world are drawn apart, at the same two heights.
+var hulls = new[] { "upper", "lower", "farUpper", "farLower" }.Select(p => Read(Read(planes, p), "hulls")).ToArray();
 var instances = hulls.Select(h => Read(h, "instances")).ToArray();
 var counts = instances.Select(h => h?.GetType().GetField("count", flags)).ToArray();
 var drives = filters.Where(f => f.name == "Dart Drives").Select(f => f.sharedMesh).ToArray();
-if (worlds.Count != 4 || hulls.Length != 2 || drives.Length != 2) return "Expected four worlds and two planes.";
+if (worlds.Count != 4 || drives.Length != 4) return "Expected four worlds and four planes.";
 var output = "Recordings/DartStress/Optimized/";
 Directory.CreateDirectory(output);
 File.WriteAllText(output + "system.txt", $"{Application.unityVersion} {SystemInfo.processorType} {SystemInfo.graphicsDeviceName} {SystemInfo.graphicsDeviceType} {Screen.width}x{Screen.height} AA {QualitySettings.antiAliasing} vSync {QualitySettings.vSyncCount} target {Application.targetFrameRate} vertices {shape.vertexCount} indices {shape.GetIndexCount(0)}");
@@ -33,7 +34,7 @@ foreach (var doc in Obj.FindObjectsByType<UnityEngine.UIElements.UIDocument>()) 
 const float dt = 1f / 60;
 var timing = new FrameTiming[1];
 var rows = new System.Collections.Generic.List<string>();
-rows.Add("case,target,frame,stamp,frame_ms,main_ms,render_ms,gpu_ms,wall_ms,advance_ms,tick_ms,advance_B,tick_B,expected,upper,lower,quads,shots,sparks");
+rows.Add("case,target,frame,stamp,frame_ms,main_ms,render_ms,gpu_ms,wall_ms,advance_ms,tick_ms,advance_B,tick_B,expected,upper,lower,far,quads,shots,sparks");
 double Ms(long start, long end) => (end - start) * 1000.0 / Stopwatch.Frequency;
 int Count(int index)
 {
@@ -54,7 +55,7 @@ void CheckFraming()
             throw new Exception($"Out of frame {v} at {p}");
     }
     var points = shape.vertices;
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < hulls.Length; i++)
     {
         if (!(bool)Read(hulls[i], "instanced"))
         {
@@ -117,7 +118,7 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
     float half = fight ? 8.5f : flight ? 11f : 17f;
     camera.GetComponent<CameraRig>().Frame(new Rect(-10, -half, 20, 2 * half), Squadra.Viewpoint.CoveredEdges.None);
     var records = new (int frame, FrameTiming t, double wall, double advance, double tick,
-        long advanceBytes, long tickBytes, int expected, int upper, int lower, int quads, int shots, int sparks)[120];
+        long advanceBytes, long tickBytes, int expected, int upper, int lower, int far, int quads, int shots, int sparks)[120];
     long previous = 0;
     for (int i = -48; i < 120; i++)
     {
@@ -139,22 +140,22 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
         long endTick = Stopwatch.GetTimestamp();
         long b3 = GC.GetAllocatedBytesForCurrentThread();
         int expected = losses ? 4 * match.Nodes[0].Darts : target;
-        int upper = Count(0), lower = Count(1);
-        if (upper + lower != expected || match.Battles.Count != (fight ? 2 : 0))
-            throw new Exception($"{mode} {target} frame {i}: expected {expected}, found {upper}+{lower}");
+        int upper = Count(0), lower = Count(1), far = Count(2) + Count(3);
+        if (upper + lower + far != expected || match.Battles.Count != (fight ? 2 : 0))
+            throw new Exception($"{mode} {target} frame {i}: expected {expected}, found {upper}+{lower}+{far}");
         if (i == -32 || i == -16 || i == 119) CheckFraming();
         if (i >= 0)
         {
-            int quads = (drives[0].vertexCount + drives[1].vertexCount) / 4;
+            int quads = drives.Sum(d => d.vertexCount) / 4;
             records[i] = (Time.frameCount, f, Ms(previous, now), Ms(start, end), Ms(beginTick, endTick),
-                b1 - b0, b3 - b2, expected, upper, lower, quads, layer.ShotsInFlight, layer.SparkCount);
+                b1 - b0, b3 - b2, expected, upper, lower, far, quads, layer.ShotsInFlight, layer.SparkCount);
         }
         previous = now;
     }
     foreach (var r in records)
     {
         var f = r.t;
-        rows.Add(FormattableString.Invariant($"{mode},{target},{r.frame},{f.frameStartTimestamp},{f.cpuFrameTime},{f.cpuMainThreadFrameTime},{f.cpuRenderThreadFrameTime},{f.gpuFrameTime},{r.wall},{r.advance},{r.tick},{r.advanceBytes},{r.tickBytes},{r.expected},{r.upper},{r.lower},{r.quads},{r.shots},{r.sparks}"));
+        rows.Add(FormattableString.Invariant($"{mode},{target},{r.frame},{f.frameStartTimestamp},{f.cpuFrameTime},{f.cpuMainThreadFrameTime},{f.cpuRenderThreadFrameTime},{f.gpuFrameTime},{r.wall},{r.advance},{r.tick},{r.advanceBytes},{r.tickBytes},{r.expected},{r.upper},{r.lower},{r.far},{r.quads},{r.shots},{r.sparks}"));
     }
     File.WriteAllLines(output + "frames.csv", rows);
     if (mode != "repeat") ScreenCapture.CaptureScreenshot(output + mode + target + ".png");

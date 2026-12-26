@@ -1,4 +1,5 @@
 using Squadra.Simulation;
+using Squadra.Visuals;
 using TMPro;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ namespace Squadra
         const int BodiesSortingOrder = 9;
 
         readonly DartPlanes bodies;
+        readonly DartRanks ranks = new DartRanks();
         readonly TextMeshPro[] labels;
         readonly bool[] shown;
 
@@ -26,6 +28,7 @@ namespace Squadra
         public SandboxDarts(Transform parent, TextMeshPro labelTemplate, int fleets)
         {
             bodies = new DartPlanes(parent, BodiesSortingOrder);
+            ranks.Prepare();
 
             labels = new TextMeshPro[fleets];
             shown = new bool[fleets];
@@ -48,8 +51,11 @@ namespace Squadra
         /// </summary>
         public void Garrison(WorldView world, WorldState state, float frontAngle, DartDisplay display, FleetStyle style)
         {
+            if (world.GlobeRadius > 0f) bodies.HideBehind(world.Position, world.GlobeRadius);
             int defenders = DartFormations.StationedDots(state.Darts, display);
             float clearance = 0f;
+            WorldOrbit orbit = world.Orbit;
+            float laid = state.Fighting ? 0f : 1f;
             for (int side = 0; side < (state.Fighting ? 2 : 1); side++)
             {
                 bool stationed = side == 0;
@@ -57,18 +63,28 @@ namespace Squadra
                 int count = stationed ? defenders : DartFormations.StationedDots(state.ArrivingDarts, display);
                 for (int i = 0; i < count; i++)
                 {
-                    float angle, radius;
+                    float angle, radius, speed = 0f;
                     bool low;
                     if (state.Fighting)
                         DartFormations.FormationPlace(world, i, count, defenders, frontAngle, stationed, style,
                             out angle, out radius, out low);
                     else
-                        DartFormations.OrbitPlace(world, i, count, 0f, 0f, style, out angle, out radius, out low);
-                    Vector2 offset = DartFormations.Polar(angle, radius);
-                    clearance = Mathf.Max(clearance, DartFormations.Clearance(offset, !state.Fighting));
-                    float heading = DartFormations.Heading(angle, i, count, stationed, state.Fighting ? 1f : 0f,
-                        display.OrbitSpeed);
-                    bodies.Add(world.Position + offset, heading, style.DartLength, paint, low);
+                    {
+                        DartFormations.StartingPlace(i, count, out int number, out int spot);
+                        OrbitLane lane = DartFormations.Lane(world, number, count, 0f, 0f, display.OrbitSpeed, style);
+                        angle = DartFormations.StartingAngle(lane, number, spot, count, out float along, out float across)
+                            + lane.Spread * along;
+                        radius = DartFormations.LaneRadius(lane, number, count, angle, across);
+                        speed = lane.Speed;
+                        low = lane.Low;
+                    }
+                    Vector2 place = DartFormations.Polar(angle, radius);
+                    clearance = Mathf.Max(clearance, DartFormations.Clearance(orbit, place, laid, !state.Fighting));
+                    float heading = orbit.Heading(DartFormations.Heading(angle, stationed,
+                        state.Fighting ? 1f : 0f, speed), laid);
+                    bodies.Add(world.Position + DartFormations.Seen(orbit, place, laid),
+                        DartFormations.Pose(orbit, heading, laid), style.DartLength, paint, low,
+                        DartFormations.Behind(orbit, place, laid), default, 0f);
                 }
             }
             world.PlaceCount(clearance);
@@ -78,7 +94,7 @@ namespace Squadra
             DartDisplay display, FleetStyle style)
         {
             int dots = DartFormations.TravellingDots(fleet.Darts, display);
-            var swarm = new DartSwarm(fleet, dots, source, target, targetState, style);
+            var swarm = new DartSwarm(fleet, dots, source, target, targetState, display, ranks, style);
             swarm.Draw(bodies, fleet.Faction, style);
 
             TextMeshPro label = labels[slot];
@@ -106,6 +122,7 @@ namespace Squadra
         public void Dispose()
         {
             bodies.Dispose();
+            ranks.Dispose();
         }
     }
 }

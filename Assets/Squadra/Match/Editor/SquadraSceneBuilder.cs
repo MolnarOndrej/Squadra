@@ -40,7 +40,7 @@ namespace Squadra.EditorTools
         // Sorting orders, back to front.
         const int OrderBackdrop = -100;
         const int OrderAura = -20;
-        const int OrderSurface = 0;
+        const int OrderSurface = -1; // a globe's; WorldView draws a rock later, over the Darts behind it
         const int OrderOwnerRing = 5;
         const int OrderCaptureRing = 6;
         const int OrderSelectionRing = 7;
@@ -267,6 +267,7 @@ namespace Squadra.EditorTools
             MeshRenderer aura = Shapes.CreateQuad("Aura", go.transform, materials.Glow, OrderAura);
             MeshRenderer surface = Shapes.CreateQuad("Surface", go.transform, surfaceMaterial, OrderSurface);
             MeshRenderer ownerRing = Shapes.CreateQuad("Ownership Ring", go.transform, materials.Ring, OrderOwnerRing);
+            ownerRing.enabled = false;
             MeshRenderer captureRing = Shapes.CreateQuad("Capture Ring", go.transform, materials.Ring, OrderCaptureRing);
             MeshRenderer selectionRing = Shapes.CreateQuad("Selection Ring", go.transform, materials.Ring, OrderSelectionRing);
 

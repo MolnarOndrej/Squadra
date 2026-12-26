@@ -13,11 +13,11 @@ namespace Squadra
     public sealed class WorldStyle : ScriptableObject
     {
         [Header("Orbit")]
-        [Tooltip("Distance from a world's surface to the orbit its fleet circles on, which the ownership ring "
-            + "marks. Order previews and fleets in transit start and end on it.")]
+        [Tooltip("Distance from a world's surface to the orbit its fleet circles on. Order previews and fleets "
+            + "in transit start and end on it.")]
         [SerializeField, Min(0f)] float orbitGap = 0.42f;
 
-        [Header("Ownership ring")]
+        [Header("Ownership ring (not drawn until its new look)")]
         [Tooltip("A neutral world: a faint dashed circle.")]
         [SerializeField]
         RingTuning neutralRing = new RingTuning(
@@ -36,7 +36,7 @@ namespace Squadra
         [SerializeField, Min(0f)] float auraReach = 1.5f;
         [SerializeField, Min(0f)] float auraBrightness = 1f;
         [SerializeField, Range(0f, 1f)] float neutralAuraOpacity = 0.03f;
-        [SerializeField, Range(0f, 1f)] float ownedAuraOpacity = 0.11f;
+        [SerializeField, Range(0f, 1f)] float ownedAuraOpacity = 0.34f;
         [Tooltip("Opacity added at the height of the flash when a world changes hands.")]
         [SerializeField, Range(0f, 1f)] float flashAuraOpacity = 0.5f;
         [Tooltip("Opacity added while the world is selected.")]
