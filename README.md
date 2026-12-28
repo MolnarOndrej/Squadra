@@ -306,8 +306,8 @@ The base's builder needs the models, textures and light maps that the scripts in
 
 - `Art/` holds the art sources, one folder per look: scripts, `.blend` files, concept references and renders. Unity never imports them; what the game uses is exported into `Assets/Squadra`. Building a model from a concept is described in [`docs/concept-to-model.md`](docs/concept-to-model.md).
 - `Checks/` holds the checks that run without an open editor: `dotnet test Checks/RuleTests` runs the rule tests without Unity, `python Checks/check.py tests` every Edit Mode test and the format check, and `python Checks/check.py scenes` plays every scene for a few seconds, reports errors and saves a picture of each. In the editor, run the tests from **Window > General > Test Runner** (EditMode).
-- `docs/` holds the [visual catalog](docs/visual-catalog.md), which shows every look the game has, and two notes for agents: [Driving the Unity editor from an agent](docs/agent-unity-automation.md) and [Unity tool workarounds](docs/unity-tool-workarounds.md).
-- `specifications/` holds the specifications of work still to be done; one is deleted once its work has landed, and git history keeps it. New ones start from `spec-template.md`, and `backlog.md` lists features agreed but not yet specified.
+- `docs/` holds the [visual catalog](docs/visual-catalog.md), which shows every look the game has, the [backlog](docs/backlog.md) of features agreed but not yet specified, and two notes for agents: [Driving the Unity editor from an agent](docs/agent-unity-automation.md) and [Unity tool workarounds](docs/unity-tool-workarounds.md).
+- `specifications/` holds the specifications of work still to be done; one is deleted once its work has landed, and git history keeps it. New ones start from `spec-template.md`.
 
 ## Missions in the game
 

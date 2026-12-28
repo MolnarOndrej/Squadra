@@ -19,7 +19,7 @@
 
 ## Problem Statement
 
-Single Player opens a row of mission cards on a wallpaper. Between missions the player has no place of their own: nothing shows that they command a squadron, and nothing leads to the trainings and upgrades planned in [Dart progression](backlog.md#dart-progression-training-upgrades-and-shields). Dodge Practice, the first training, is in neither the menu nor the build, so a player can't reach it at all. Each new training would need another button somewhere.
+Single Player opens a row of mission cards on a wallpaper. Between missions the player has no place of their own: nothing shows that they command a squadron, and nothing leads to the trainings and upgrades planned in [Dart progression](../docs/backlog.md#dart-progression-training-upgrades-and-shields). Dodge Practice, the first training, is in neither the menu nor the build, so a player can't reach it at all. Each new training would need another button somewhere.
 
 ## Solution
 
@@ -136,7 +136,7 @@ The approved pictures are in `Art/HomeBase/reference`. The whole base, `concept-
 - **Two stages.** The player first dodges rocks inside a meteor shower and, once skilled, moves to open space and dodges the shots of training drones (`concept-evasion-field-shower.png`, `concept-evasion-field-drones.png`).
 - **The meteor shower** is a broad river of tumbling rocks streaming past the base behind the Evasion Field's small launch platform, close by but never touching the base. Two faint pink beams from the platform mark the practice lane at the shower's edge, where a Dart dodges. The rocks have no fire or burning tails.
 - **The drones' hangar** is a low armored bunker with four small launch bays, on the same spoke as the platform. It belongs to the Evasion Field: no title, no card, and clicking it counts as clicking the Evasion Field.
-- **In the first version** the Evasion Field opens Dodge Practice as it is today, which starts with a drone. So the shower streams past, and the drones' hangar stands open with a drone hovering outside. The rock stage is a change to the drill itself with its own specification, [Rocks before drones in Dodge Practice](backlog.md#rocks-before-drones-in-dodge-practice). From then on the hangar's doors open only once the player reaches the drones, and the Dart seen from the base practices where the player does.
+- **In the first version** the Evasion Field opens Dodge Practice as it is today, which starts with a drone. So the shower streams past, and the drones' hangar stands open with a drone hovering outside. The rock stage is a change to the drill itself with its own specification, [Rocks before drones in Dodge Practice](../docs/backlog.md#rocks-before-drones-in-dodge-practice). From then on the hangar's doors open only once the player reaches the drones, and the Dart seen from the base practices where the player does.
 - The place is called Evasion Field; the drill keeps its name, Dodge Practice.
 
 ### Life at the base
@@ -218,11 +218,11 @@ Each step leaves the tests passing. The player keeps today's mission map until s
 
 ## Out of Scope
 
-- **The trainings and upgrades behind the six building sites:** [Dart progression](backlog.md#dart-progression-training-upgrades-and-shields) and [Speed training](backlog.md#speed-training). Each brings its place's finished look with it.
-- **The rock stage of the dodging drill:** [Rocks before drones in Dodge Practice](backlog.md#rocks-before-drones-in-dodge-practice).
-- **A real drone model:** the base shows the drill's drone until it is made. [Training drone look](backlog.md#training-drone-look)
-- **A galaxy view in place of the mission map,** and worlds that change hands on it: [Galaxy conquest](backlog.md#galaxy-conquest). The galaxy above Command is only a hologram until then.
-- **Saving what the base shows** between launches: [Saved campaign progress](backlog.md#saved-campaign-progress) and [Saved practice progress](backlog.md#saved-practice-progress).
+- **The trainings and upgrades behind the six building sites:** [Dart progression](../docs/backlog.md#dart-progression-training-upgrades-and-shields) and [Speed training](../docs/backlog.md#speed-training). Each brings its place's finished look with it.
+- **The rock stage of the dodging drill:** [Rocks before drones in Dodge Practice](../docs/backlog.md#rocks-before-drones-in-dodge-practice).
+- **A real drone model:** the base shows the drill's drone until it is made. [Training drone look](../docs/backlog.md#training-drone-look)
+- **A galaxy view in place of the mission map,** and worlds that change hands on it: [Galaxy conquest](../docs/backlog.md#galaxy-conquest). The galaxy above Command is only a hologram until then.
+- **Saving what the base shows** between launches: [Saved campaign progress](../docs/backlog.md#saved-campaign-progress) and [Saved practice progress](../docs/backlog.md#saved-practice-progress).
 - **The base growing by itself as the player conquers worlds,** such as docks that fill up: not decided. The kit and the free platforms leave room for it.
 - **Sounds of the base's own,** such as a hum or radio chatter.
 - **Settings and the quit button at the base:** they stay in the main menu, one step back.

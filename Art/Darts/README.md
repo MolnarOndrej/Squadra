@@ -188,7 +188,14 @@ Each Dart charges one gun at a time, on the relief's charge band. The barrel's p
 
 ## Orbits
 
-[Seven seconds of the finished orbits](renders/battlefield/orbits/live.webp): fleets circling, a launch, a fleet stringing out and a battle. The [specification](../../specifications/equatorial-orbits-spec.md) gives the reasons and the prototypes it chose from.
+[Seven seconds of the finished orbits](renders/battlefield/orbits/live.webp): fleets circling, a launch, a fleet stringing out and a battle.
+
+Settled by comparing pictures from the game's renderer:
+
+- **Opening and lean:** a world with visible rings gives its Darts the opening and lean of its rings. Everywhere else the orbit leans with the surface and is 0.40 as high as it is wide on screen, one value for the whole game. [Compared](renders/battlefield/orbits/opening.webp) with 0.25, which crowds large fleets, and 0.60, where the far side shows above the pole and no longer reads as an equator.
+- **Hulls lean halfway** from the map into the orbit's plane. [Compared](renders/battlefield/orbits/lean.webp) with the exact plane, which turns them into slivers, and with hulls facing the camera, which look like icons sliding along a path.
+- **Behind the world a Dart is hidden,** a lone one too, with no silhouette or marker: the count stands for the fleet. Beside the world, the far Darts keep their full paint, since darker ones look like shadows.
+- **Darts draw over planetary rings** on both sides. Behind Aureole's translucent rings they faded almost to nothing.
 
 A Dart keeps its place as an angle and a distance in the plane of its world's orbit. `WorldOrbit` tilts that plane into the view and says where the Dart is seen, how its hull leans and whether it is beyond the world. Leaving, a Dart levels out of the plane as it goes, and changes sides only outside the world's outline.
 
@@ -197,7 +204,7 @@ A Dart keeps its place as an angle and a distance in the plane of its world's or
 - **Arriving:** `DartTrip` ends in a glide. Fleets brake down to 0.8 of their mean speed 1.6 seconds before they arrive, later on short trips, and turn nose first meanwhile. Braking to a stop left them hanging in front of the world. The Showcase still brakes to a stop.
 - **From one motion to another:** `DartCarry` fades away what a Dart is off by, in place and speed, along one smooth curve.
 
-The aura alone shows the owner for now. Its opacity is 0.34 at a planet of radius 1, and lower at smaller worlds, which cover less of its bright middle, until it is equally bright at their edge.
+The aura alone shows the owner for now. Its opacity is 0.34 at a planet of radius 1, and lower at smaller worlds, which cover less of its bright middle, until it is equally bright at their edge. At its former 0.11, an owned world with no Darts looked neutral.
 
 ## Battles in motion
 
@@ -219,7 +226,7 @@ The match decides how many fall and when. The drawing picks who, and has every o
 - `BattleGuns` has the others fire, a flight at a time, and only at an enemy in front of them. Those bolts pass just beside it.
 - **The end:** the losses come further and further apart (`BattleTiming.Taper`), so that there is time to hunt down the last ones. The last two flights hurry or dawdle so that they come at each other head-on right before the end. A bolt that is to kill follows its target if that turns off. Only a Dart hidden behind the globe just then drops out unseen.
 
-Nothing assumes that both sides lose the same or at even intervals. [What hit points, shields and weapon strength still need](../../specifications/backlog.md) is in the backlog.
+Nothing assumes that both sides lose the same or at even intervals. [What hit points, shields and weapon strength still need](../../docs/backlog.md) is in the backlog.
 
 To compare a change with, measured from every Dart's recorded path:
 

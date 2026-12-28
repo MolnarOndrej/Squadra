@@ -32,7 +32,7 @@ Which behavior is tested, in which feature's `Tests`, and the existing tests to 
 
 ## Out of Scope
 
-What was decided against or left for later. Anything worth doing later also goes into `backlog.md` with its reason.
+What was decided against or left for later. Anything worth doing later also goes into `docs/backlog.md` with its reason.
 
 ## Assumptions to Validate
 
