@@ -8,11 +8,12 @@ using UnityEngine.UIElements;
 namespace Squadra
 {
     /// <summary>
-    /// The Settings screen: General (language, game speed), Graphics (display mode, resolution, VSync), Sound
-    /// (master, music and effects volume, Mute in Background) and Camera (movement and zoom sensitivity,
-    /// screen shake). Every control applies its change at once and saves it when the player finishes with the
-    /// control. A display change is only previewed until the player confirms it. The main menu and the pause menu each show their own copy of the screen
-    /// over the same preferences; the host supplies the confirmation dialog and decides where Back leads.
+    /// The Settings screen: General (language, game speed, the camera's movement and zoom speed, screen shake),
+    /// Graphics (display mode, resolution, VSync) and Sound (master, music and effects volume, Mute in
+    /// Background). Every control applies its change at once and saves it when the player finishes with the
+    /// control. A display change is only previewed until the player confirms it. The main menu and the pause
+    /// menu each show their own copy of the screen over the same preferences; the host supplies the
+    /// confirmation dialog and decides where Back leads.
     /// </summary>
     sealed class SettingsScreen
     {
@@ -25,6 +26,9 @@ namespace Squadra
         readonly VisualElement[] panels;
         readonly Button backButton;
         readonly DropdownField gameSpeedField;
+        readonly Slider moveSensitivitySlider;
+        readonly Slider zoomSensitivitySlider;
+        readonly DropdownField screenShakeField;
         readonly DropdownField displayModeField;
         readonly DropdownField resolutionField;
         readonly Toggle vsyncToggle;
@@ -32,9 +36,6 @@ namespace Squadra
         readonly Slider musicSlider;
         readonly Slider sfxSlider;
         readonly Toggle muteToggle;
-        readonly Slider moveSensitivitySlider;
-        readonly Slider zoomSensitivitySlider;
-        readonly DropdownField screenShakeField;
         readonly VisualElement[] fields;
 
         List<DisplayMode> modes = new List<DisplayMode>();
@@ -50,12 +51,8 @@ namespace Squadra
             tabs = new[]
             {
                 screen.Q<Button>("generalTab"), screen.Q<Button>("graphicsTab"), screen.Q<Button>("soundTab"),
-                screen.Q<Button>("cameraTab"),
             };
-            panels = new[]
-            {
-                screen.Q("generalPanel"), screen.Q("graphicsPanel"), screen.Q("soundPanel"), screen.Q("cameraPanel"),
-            };
+            panels = new[] { screen.Q("generalPanel"), screen.Q("graphicsPanel"), screen.Q("soundPanel") };
             for (int i = 0; i < tabs.Length; i++)
             {
                 int index = i;
@@ -74,6 +71,16 @@ namespace Squadra
             gameSpeedField.choices = speedNames;
             gameSpeedField.formatSelectedValueCallback = ShownGameSpeed;
             gameSpeedField.RegisterValueChangedCallback(_ => OnGameSpeedPicked());
+
+            moveSensitivitySlider = BindSensitivity(screen, "moveSensitivity", value => GameSettings.MoveSensitivity = value);
+            zoomSensitivitySlider = BindSensitivity(screen, "zoomSensitivity", value => GameSettings.ZoomSensitivity = value);
+
+            screenShakeField = screen.Q<DropdownField>("screenShakeField");
+            var shakeNames = new List<string>();
+            foreach (ScreenShake shake in CameraPreferences.Shakes)
+                shakeNames.Add(CameraPreferences.NameOf(shake));
+            screenShakeField.choices = shakeNames;
+            screenShakeField.RegisterValueChangedCallback(_ => OnScreenShakePicked());
 
             displayModeField = screen.Q<DropdownField>("displayModeField");
             resolutionField = screen.Q<DropdownField>("resolutionField");
@@ -102,20 +109,10 @@ namespace Squadra
                 sounds.Select();
             });
 
-            moveSensitivitySlider = BindSensitivity(screen, "moveSensitivity", value => GameSettings.MoveSensitivity = value);
-            zoomSensitivitySlider = BindSensitivity(screen, "zoomSensitivity", value => GameSettings.ZoomSensitivity = value);
-
-            screenShakeField = screen.Q<DropdownField>("screenShakeField");
-            var shakeNames = new List<string>();
-            foreach (ScreenShake shake in CameraPreferences.Shakes)
-                shakeNames.Add(CameraPreferences.NameOf(shake));
-            screenShakeField.choices = shakeNames;
-            screenShakeField.RegisterValueChangedCallback(_ => OnScreenShakePicked());
-
             fields = new VisualElement[]
             {
-                language, gameSpeedField, displayModeField, resolutionField, vsyncToggle, masterSlider, musicSlider, sfxSlider,
-                muteToggle, moveSensitivitySlider, zoomSensitivitySlider, screenShakeField,
+                language, gameSpeedField, moveSensitivitySlider, zoomSensitivitySlider, screenShakeField,
+                displayModeField, resolutionField, vsyncToggle, masterSlider, musicSlider, sfxSlider, muteToggle,
             };
             backButton = screen.Q<Button>("settingsBackButton");
             DeclareLayout(navigation);
@@ -129,18 +126,18 @@ namespace Squadra
         public void Open()
         {
             ShowGameSpeed();
+            ShowPercent(moveSensitivitySlider, GameSettings.MoveSensitivity);
+            ShowPercent(zoomSensitivitySlider, GameSettings.ZoomSensitivity);
+            screenShakeField.SetValueWithoutNotify(CameraPreferences.NameOf(GameSettings.ScreenShake));
             ShowDisplay();
             vsyncToggle.SetValueWithoutNotify(GameSettings.VSync);
             ShowPercent(masterSlider, GameSettings.MasterVolume);
             ShowPercent(musicSlider, GameSettings.MusicVolume);
             ShowPercent(sfxSlider, GameSettings.SfxVolume);
             muteToggle.SetValueWithoutNotify(GameSettings.MuteInBackground);
-            ShowPercent(moveSensitivitySlider, GameSettings.MoveSensitivity);
-            ShowPercent(zoomSensitivitySlider, GameSettings.ZoomSensitivity);
-            screenShakeField.SetValueWithoutNotify(CameraPreferences.NameOf(GameSettings.ScreenShake));
         }
 
-        /// <summary>The category that is showing: 0 General, 1 Graphics, 2 Sound, 3 Camera.</summary>
+        /// <summary>The category that is showing: 0 General, 1 Graphics, 2 Sound.</summary>
         public int Tab => tab;
 
         /// <summary>What activating a category's tab does. The one already showing changes nothing: no cue.</summary>

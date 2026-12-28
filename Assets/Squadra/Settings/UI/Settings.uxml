@@ -17,7 +17,6 @@
                 <ui:Button name="generalTab" text="General" class="tab" />
                 <ui:Button name="graphicsTab" text="Graphics" class="tab" />
                 <ui:Button name="soundTab" text="Sound" class="tab" />
-                <ui:Button name="cameraTab" text="Camera" class="tab" />
             </ui:VisualElement>
 
             <ui:VisualElement name="generalPanel" class="settings-page">
@@ -28,6 +27,20 @@
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Game Speed" class="setting-row__name" />
                     <ui:DropdownField name="gameSpeedField" class="setting-row__control" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Camera Movement Speed" class="setting-row__name" />
+                    <ui:Slider name="moveSensitivitySlider" low-value="25" high-value="200" value="100" fill="true" class="setting-row__control" />
+                    <ui:Label name="moveSensitivityValue" text="100%" class="setting-row__value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Camera Zoom Speed" class="setting-row__name" />
+                    <ui:Slider name="zoomSensitivitySlider" low-value="25" high-value="200" value="100" fill="true" class="setting-row__control" />
+                    <ui:Label name="zoomSensitivityValue" text="100%" class="setting-row__value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="setting-row">
+                    <ui:Label text="Screen Shake" class="setting-row__name" />
+                    <ui:DropdownField name="screenShakeField" class="setting-row__control" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
@@ -65,23 +78,6 @@
                 <ui:VisualElement class="setting-row">
                     <ui:Label name="muteInBackgroundLabel" text="Mute in Background" class="setting-row__name" />
                     <ui:Toggle name="muteInBackgroundToggle" class="switch" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-
-            <ui:VisualElement name="cameraPanel" class="settings-page hidden">
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Movement Sensitivity" class="setting-row__name" />
-                    <ui:Slider name="moveSensitivitySlider" low-value="25" high-value="200" value="100" fill="true" class="setting-row__control" />
-                    <ui:Label name="moveSensitivityValue" text="100%" class="setting-row__value" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Zoom Sensitivity" class="setting-row__name" />
-                    <ui:Slider name="zoomSensitivitySlider" low-value="25" high-value="200" value="100" fill="true" class="setting-row__control" />
-                    <ui:Label name="zoomSensitivityValue" text="100%" class="setting-row__value" />
-                </ui:VisualElement>
-                <ui:VisualElement class="setting-row">
-                    <ui:Label text="Screen Shake" class="setting-row__name" />
-                    <ui:DropdownField name="screenShakeField" class="setting-row__control" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
