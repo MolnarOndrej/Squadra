@@ -1413,7 +1413,7 @@ def review(objs, out_dir, views=("front", "threequarter", "top", "low"),
     import bx_review
     orig = bx_review._set_mode
 
-    # bx_review.review passes culling as a sixth argument (scenario-labs/skills#475).
+    # Same signature as bx_review._set_mode, which bx_review.review() calls with culling.
     def patched(sc, world, mode, o, wires, culling=False):
         if mode in EXTRA_MODES:
             orig(sc, world, "matcap", o, wires, culling)
