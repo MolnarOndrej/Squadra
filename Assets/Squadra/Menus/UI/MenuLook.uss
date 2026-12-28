@@ -1,8 +1,8 @@
 /*
  * The look of every Squadra screen on the menu's panel: the main menu, the mission map, Settings, dialogs,
  * the pause menu, the results panel and the side panel of the Sandbox and the Showcase. Its font, named
- * colors, corner radii and the screens' left edge are set here once (the Frontier colors of the menu look
- * specification). The menu theme (MenuTheme.tss) loads this sheet, so they reach every document on the panel
+ * colors, corner radii and the screens' left edge are set here once (the colors are the Frontier set). The menu
+ * theme (MenuTheme.tss) loads this sheet, so they reach every document on the panel
  * and the list a dropdown opens outside them. Stylesheets read colors, radii and fonts only through these names, so changing one
  * here changes every screen. UI Toolkit cannot mix colors, so a tint the look needs is a name of its own.
  * Sizes are for the 1920 x 1080 panel.

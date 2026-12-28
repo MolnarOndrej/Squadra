@@ -30,9 +30,7 @@ What it writes (see Art/Darts/README.md for how to read the pictures):
     Assets/Squadra/Visuals/Models/Dart/Textures/DartPanelLines.png
                                           the panel lines and screw heads the hull shader draws (panel_lines.py)
 
-The specifications are specifications/dart-look-stage-1-concept-spec.md (the design) and
-specifications/dart-look-stage-2-close-up-model-spec.md (the close-up model). A change made by hand in the
-.blend goes back into this script: the .blend file is rebuilt from scratch on every run.
+A change made by hand in the .blend goes back into this script: the .blend file is rebuilt from scratch on every run.
 """
 
 import math
@@ -62,7 +60,7 @@ from blender_model import (PLAYER_COLORS, STUDIO_BACKGROUND, VOID, Part, add_cam
                            save_rgb, save_rgba, setup_scene, signed_area, solid, studio_rig, triangulate)
 MODEL_DIR = os.path.join(HERE, "model")
 RENDERS_DIR = os.path.join(HERE, "renders")
-# The close-up model for the Dart look (specifications/dart-look-stage-2-close-up-model-spec.md). Unity imports it
+# The close-up model for the Dart look. Unity imports it
 # with the look's own materials in place of the ones it names; nothing in a mission or the Sandbox uses it yet.
 EXPORT_DIR = os.path.join(HERE, "..", "..", "Assets", "Squadra", "Visuals", "Models", "Dart")
 EXPORT_PATH = os.path.join(EXPORT_DIR, "Dart.fbx")
@@ -74,7 +72,7 @@ SANDBOX_CAPTURE = os.path.join(RENDERS_DIR, "sandbox-10-units-high.png")
 PIXELS_PER_WORLD_UNIT = 108.0
 
 # A Dart is built one Blender unit long, from tail (x = -0.5) to nose (x = +0.5). At gameplay size it is
-# drawn this many pixels long; the specification asks for about 16 to 24 at the starting view.
+# drawn this many pixels long: about 16 to 24 at the starting view.
 GAMEPLAY_LENGTHS = (16, 20, 24)
 GAMEPLAY_LENGTH = 20
 BANK_ANGLES = (0, 30, 60)
@@ -252,7 +250,7 @@ A_RETRO = (0.262, 0.042, -0.0272)    # front of each retro jet's pod, hanging un
 A_ENGINE = (-0.377, 0.0, 0.0)        # front of the engine collar
 A_SHIELD_X = -0.064
 A_EYE = (0.489, 0.0, 0.0)            # the sensor eye's centre, on the needle's axis where the nose ends
-# The positioning thrusters (specifications/dart-positioning-thrusters-spec.md): round ports through the hull that
+# The positioning thrusters: round ports through the hull that
 # fire up or down to lift, lower and roll the Dart. (x, y, the radius of the hole they sit in), the y of the left
 # one: one in each wing's blue panel where the slotted grilles were, and a larger one on the spine ahead of the
 # shield hatch. Smaller than the concept draws them, which the spine's flat top couldn't hold (about 0.047 wide

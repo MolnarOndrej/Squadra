@@ -74,7 +74,8 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 
 ## Docs, git and engine
 
-- Update `README.md` for any behavior the player or mission author sees, and `docs/visual-catalog.md` for any new or changed look. Landed specifications aren't rewritten; a later one that replaces part of one adds a note to it. Features agreed but not yet specified go into `specifications/backlog.md`.
+- Update `README.md` for any behavior the player or mission author sees, and `docs/visual-catalog.md` for any new or changed look. Features agreed but not yet specified go into `specifications/backlog.md`.
+- `specifications/` holds only work still to be done. The pull request that lands the last of a specification's work deletes it, after moving what is recorded nowhere else: behavior to `README.md`, looks to the catalog, how a look is built to its `Art/<topic>/README.md`, later work to the backlog, and a rejected option, with its reason, to where someone would try it again. Git history keeps the rest.
 - One branch and pull request per topic, never a commit to master. For agent work, name the branch `<agent>/<topic>` using the agent's name as the prefix, such as `claude/<topic>` or `codex/<topic>`. A specification lands in its own pull request before its implementation. Commit titles are imperative, without a closing period; pull requests are squash-merged.
 - Unity `7000.0.0b2`. Change the editor or packages only for a named need, in its own change, which also rechecks the editor notes (`docs/unity-tool-workarounds.md` > Rechecking). Binary assets go through Git LFS (`.gitattributes`).
 - A new trap in driving the editor goes into `docs/unity-tool-workarounds.md` (or `docs/agent-unity-automation.md` if it is about Squadra) in the pull request that ran into it, not into an agent's private notes.
