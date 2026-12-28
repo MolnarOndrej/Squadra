@@ -19,7 +19,7 @@ namespace Squadra.Simulation
 
         public MatchStatus Outcome { get; }
 
-        public bool IsVictory => Outcome == MatchStatus.BlueVictory;
+        public bool IsVictory => Outcome == MatchStatus.Victory;
 
         /// <summary>Seconds of simulated play from the start of the match to its outcome.</summary>
         public double Duration { get; }

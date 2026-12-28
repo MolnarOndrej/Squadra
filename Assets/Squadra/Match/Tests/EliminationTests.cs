@@ -56,9 +56,9 @@ namespace Squadra.Tests
             Assert.AreEqual(Faction.Blue, match.Nodes[1].Captor);
 
             match.Advance(0.1);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(37, match.Results.Duration, 1e-9);
-            CollectionAssert.AreEqual(new[] { MatchStatus.BlueVictory }, statuses);
+            CollectionAssert.AreEqual(new[] { MatchStatus.Victory }, statuses);
         }
 
         [Test]
@@ -70,7 +70,7 @@ namespace Squadra.Tests
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(7);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
         }
 
         [Test]
@@ -94,7 +94,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(1);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(end, match.Results.Duration, 1e-9, "the deciding casualties end the match");
             Assert.IsTrue(match.Results.TryGet(Faction.Red, out PlayerResult red));
             Assert.AreEqual(6, red.DartsLost);
@@ -125,7 +125,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status, "the stationed side is still fighting");
 
             match.Advance(BattleSeconds(20, 6));
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(8.5 + BattleSeconds(20, 6), match.Results.Duration, 1e-9);
         }
 
@@ -142,7 +142,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(0.1);
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
             Assert.AreEqual(57, match.Results.Duration, 1e-9);
         }
 
@@ -172,7 +172,7 @@ namespace Squadra.Tests
             large.Advance(60);
             for (int i = 0; i < 6000; i++) small.Advance(0.01);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, large.Status);
+            Assert.AreEqual(MatchStatus.Victory, large.Status);
             Assert.AreEqual(large.Status, small.Status);
             Assert.AreEqual(large.Results.Duration, small.Results.Duration, 1e-6);
         }
@@ -187,7 +187,7 @@ namespace Squadra.Tests
 
             match.Advance(1);
 
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
         }
     }
 }

@@ -310,7 +310,7 @@ namespace Squadra.Tests
             match.TryLaunch(Faction.Blue, 2, 3);
             match.Advance(20);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.IsFalse(match.IsPlayer(Faction.Neutral));
             Assert.AreEqual(2, match.Results.Players.Count);
             Assert.IsFalse(match.Results.TryGet(Faction.Neutral, out _));
@@ -359,7 +359,7 @@ namespace Squadra.Tests
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(10);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual("Commander", match.Results.Players[0].Name);
             AssertRow(match.Results.Players[1], Faction.Red, 2, 2);
             Assert.AreEqual("Red", match.Results.Players[1].Name);
@@ -387,7 +387,7 @@ namespace Squadra.Tests
             match.Advance(15);
 
             MatchResults results = match.Results;
-            Assert.AreEqual(MatchStatus.BlueVictory, results.Outcome);
+            Assert.AreEqual(MatchStatus.Victory, results.Outcome);
             Assert.IsTrue(results.IsVictory);
             Assert.AreEqual(2, results.Players.Count);
             AssertRow(results.Players[0], Faction.Blue, 20, 20);
@@ -424,7 +424,7 @@ namespace Squadra.Tests
             Assert.IsFalse(match.IsAlive(Faction.Green), "Green has lost everything");
 
             match.Advance(0.1);
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
 
             MatchResults results = match.Results;
             Assert.AreEqual(6, results.Players.Count);
@@ -473,7 +473,7 @@ namespace Squadra.Tests
             AssertTotals(match, Faction.Blue, 5, 5);
 
             match.Advance(0.05);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             AssertRow(match.Results.Players[0], Faction.Blue, 6, 6);
             AssertRow(match.Results.Players[1], Faction.Red, 6, 6);
             Assert.AreEqual(17.0 + battle, match.Results.Duration, 1e-6);
@@ -500,7 +500,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(0.05);
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
             Assert.IsFalse(match.Results.IsVictory);
             AssertRow(match.Results.Players[0], Faction.Blue, 5, 5);
             AssertRow(match.Results.Players[1], Faction.Red, 5, 5);
@@ -514,7 +514,7 @@ namespace Squadra.Tests
                 Idle(10, Faction.Red, 20));
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(15);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
 
             MatchResults results = match.Results;
             double duration = results.Duration;
@@ -562,7 +562,7 @@ namespace Squadra.Tests
             Assert.AreEqual(3.0, match.Elapsed, 1e-9);
 
             match.Advance(12); // arrival at t=5, the battle, then five seconds of capture
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(5 + BattleSeconds(50, 20) + 5, match.Results.Duration, 1e-6);
         }
 
@@ -601,7 +601,7 @@ namespace Squadra.Tests
 
             for (int i = 0; i < 1200; i++) match.Advance(1f / 60f);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual("00:11", MatchClock.Format(match.Results.Duration));
         }
     }

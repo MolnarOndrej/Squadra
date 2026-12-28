@@ -844,7 +844,7 @@ namespace Squadra.Tests
             match.TryLaunch(Faction.Blue, 2, 3); // 12 units: arrives at t=6, five seconds of battle
             match.Advance(7);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.IsTrue(match.Nodes[3].IsContested);
             AssertSides(match, 3, 8, 8);
             int lost = match.Results.Players[0].DartsLost;

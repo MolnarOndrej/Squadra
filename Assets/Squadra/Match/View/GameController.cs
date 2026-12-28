@@ -121,7 +121,7 @@ namespace Squadra
                 switch (match.Status)
                 {
                     case MatchStatus.InProgress: return MissionStanding.Unfinished;
-                    case MatchStatus.BlueVictory: return MissionStanding.Won;
+                    case MatchStatus.Victory: return MissionStanding.Won;
                     default: return MissionStanding.Lost;
                 }
             }
@@ -377,7 +377,7 @@ namespace Squadra
 
             // A win completes the campaign mission this match was launched as, if any, before the
             // campaign decides what the results screen offers.
-            bool victory = status == MatchStatus.BlueVictory;
+            bool victory = status == MatchStatus.Victory;
             ResultsPlan plan = CampaignSession.ConcludeMission(catalog, victory);
             rig.Lens.Lock(); // back to the whole map behind the results
             sounds.MatchEnded(victory);

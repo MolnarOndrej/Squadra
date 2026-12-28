@@ -118,7 +118,7 @@ namespace Squadra.Tests
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(8);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
         }
 
         // ------------------------------------------------------------------ the authored moment
