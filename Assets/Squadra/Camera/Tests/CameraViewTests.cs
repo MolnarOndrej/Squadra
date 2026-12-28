@@ -571,8 +571,8 @@ namespace Squadra.Tests
         // ------------------------------------------------------------ the player's sensitivities
 
         [TestCase(0.25)]
+        [TestCase(0.5)]
         [TestCase(1.0)]
-        [TestCase(2.0)]
         public void Move_sensitivity_scales_the_speed_of_the_keys_and_edges_but_not_how_long_it_takes_to_reach(double sensitivity)
         {
             CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
@@ -585,8 +585,8 @@ namespace Squadra.Tests
         }
 
         [TestCase(0.25)]
+        [TestCase(0.5)]
         [TestCase(1.0)]
-        [TestCase(2.0)]
         public void Zoom_sensitivity_scales_every_zoom_step_in_proportion(double sensitivity)
         {
             CameraView keys = Opened(LargeMap, HudBands, Wide, Middle);
@@ -614,38 +614,38 @@ namespace Squadra.Tests
         public void Each_sensitivity_leaves_the_other_and_a_drag_alone()
         {
             CameraView standard = Opened(LargeMap, HudBands, Wide, Middle);
-            CameraView quickToMove = Opened(LargeMap, HudBands, Wide, Middle);
-            quickToMove.MoveSensitivity = 2;
-            CameraView quickToZoom = Opened(LargeMap, HudBands, Wide, Middle);
-            quickToZoom.ZoomSensitivity = 2;
+            CameraView slowToMove = Opened(LargeMap, HudBands, Wide, Middle);
+            slowToMove.MoveSensitivity = 0.5;
+            CameraView slowToZoom = Opened(LargeMap, HudBands, Wide, Middle);
+            slowToZoom.ZoomSensitivity = 0.5;
 
-            AssertArea(MoveFor(standard, new MapPoint(1, 0), 0.5), MoveFor(quickToZoom, new MapPoint(1, 0), 0.5));
+            AssertArea(MoveFor(standard, new MapPoint(1, 0), 0.5), MoveFor(slowToZoom, new MapPoint(1, 0), 0.5));
 
-            foreach (CameraView view in new[] { standard, quickToMove })
+            foreach (CameraView view in new[] { standard, slowToMove })
             {
                 view.Steer(Middle);
                 view.Zoom(1);
                 view.Advance(1);
             }
 
-            Assert.AreEqual(standard.Shown.Height, quickToMove.Shown.Height, Tolerance);
+            Assert.AreEqual(standard.Shown.Height, slowToMove.Shown.Height, Tolerance);
 
-            MapPoint grabbed = quickToMove.ToMap(new MapPoint(0.5, 0.5));
-            quickToMove.BeginDrag(new MapPoint(0.5, 0.5));
-            quickToMove.DragTo(new MapPoint(0.4, 0.45));
-            AssertPoint(grabbed, quickToMove.ToMap(new MapPoint(0.4, 0.45)));
+            MapPoint grabbed = slowToMove.ToMap(new MapPoint(0.5, 0.5));
+            slowToMove.BeginDrag(new MapPoint(0.5, 0.5));
+            slowToMove.DragTo(new MapPoint(0.4, 0.45));
+            AssertPoint(grabbed, slowToMove.ToMap(new MapPoint(0.4, 0.45)));
         }
 
         [Test]
         public void The_sensitivities_stay_when_the_next_mission_opens()
         {
             CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
-            view.MoveSensitivity = 1.5;
+            view.MoveSensitivity = 0.75;
             view.ZoomSensitivity = 0.5;
 
             view.Open(LargeMap, HudBands, Wide, new[] { Middle });
 
-            Assert.AreEqual(1.5, view.MoveSensitivity);
+            Assert.AreEqual(0.75, view.MoveSensitivity);
             Assert.AreEqual(0.5, view.ZoomSensitivity);
         }
 

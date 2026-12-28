@@ -12,11 +12,11 @@ namespace Squadra.Tests
         [TestCase(0.0, 0.25)]
         [TestCase(-3.0, 0.25)]
         [TestCase(0.25, 0.25)]
+        [TestCase(0.37, 0.37)]
         [TestCase(1.0, 1.0)]
-        [TestCase(1.37, 1.37)]
-        [TestCase(2.0, 2.0)]
-        [TestCase(50.0, 2.0)]
-        public void A_sensitivity_stays_between_a_quarter_and_twice_the_standard(double asked, double kept)
+        [TestCase(1.01, 1.0)]
+        [TestCase(50.0, 1.0)]
+        public void A_sensitivity_stays_between_a_quarter_and_the_standard(double asked, double kept)
         {
             Assert.AreEqual(kept, CameraPreferences.ClampSensitivity(asked));
         }

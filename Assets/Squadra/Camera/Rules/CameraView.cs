@@ -78,8 +78,8 @@ namespace Squadra.Viewpoint
         public double MoveSensitivity { get; set; } = CameraPreferences.StandardSensitivity;
 
         /// <summary>
-        /// The player's factor on how far a zoom step goes; 1 is as tuned. It scales the steps, so at 2 one
-        /// step zooms as far as two do at 1.
+        /// The player's factor on how far a zoom step goes; 1 is as tuned. It scales the steps, so at 0.5 two
+        /// steps zoom as far as one does at 1.
         /// </summary>
         public double ZoomSensitivity { get; set; } = CameraPreferences.StandardSensitivity;
 

@@ -30,12 +30,12 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Camera Movement Speed" class="setting-row__name" />
-                    <ui:Slider name="moveSensitivitySlider" low-value="25" high-value="200" value="100" fill="true" class="setting-row__control" />
+                    <ui:Slider name="moveSensitivitySlider" low-value="25" high-value="100" value="100" fill="true" class="setting-row__control" />
                     <ui:Label name="moveSensitivityValue" text="100%" class="setting-row__value" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">
                     <ui:Label text="Camera Zoom Speed" class="setting-row__name" />
-                    <ui:Slider name="zoomSensitivitySlider" low-value="25" high-value="200" value="100" fill="true" class="setting-row__control" />
+                    <ui:Slider name="zoomSensitivitySlider" low-value="25" high-value="100" value="100" fill="true" class="setting-row__control" />
                     <ui:Label name="zoomSensitivityValue" text="100%" class="setting-row__value" />
                 </ui:VisualElement>
                 <ui:VisualElement class="setting-row">

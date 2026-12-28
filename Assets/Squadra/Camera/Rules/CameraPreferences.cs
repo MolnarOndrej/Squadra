@@ -16,8 +16,8 @@ namespace Squadra.Viewpoint
         /// <summary>The sensitivity of a new profile: movement and zoom as they are tuned.</summary>
         public const double StandardSensitivity = 1;
 
-        /// <summary>The highest sensitivity: movement twice as fast, and each zoom step as far as two.</summary>
-        public const double MostSensitivity = 2;
+        /// <summary>The highest sensitivity is the standard: the player can slow the camera down, not speed it up.</summary>
+        public const double MostSensitivity = StandardSensitivity;
 
         /// <summary>The screen shake of a new profile, and of a saved value the game does not know.</summary>
         public const ScreenShake DefaultShake = ScreenShake.Standard;
