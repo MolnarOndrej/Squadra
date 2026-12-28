@@ -7,8 +7,8 @@ namespace Squadra.Tests
     /// <summary>
     /// Exercises the camera's view of the battlefield as the player sees it: where a mission or Sandbox run
     /// opens, how far zoom goes, the border no movement passes, the speed of the keys and the screen edges
-    /// at every zoom, dragging, the eases on real time, a change in the window's shape, and the camera held
-    /// under the pause menu or locked at the end of a mission.
+    /// at every zoom, the player's sensitivities, dragging, the eases on real time, a change in the window's
+    /// shape, and the camera held under the pause menu or locked at the end of a mission.
     /// </summary>
     public class CameraViewTests
     {
@@ -566,6 +566,87 @@ namespace Squadra.Tests
             MapArea released = view.Shown;
             view.DragTo(new MapPoint(0.5, 0.5));
             AssertArea(released, view.Shown);
+        }
+
+        // ------------------------------------------------------------ the player's sensitivities
+
+        [TestCase(0.25)]
+        [TestCase(0.5)]
+        [TestCase(1.0)]
+        public void Move_sensitivity_scales_the_speed_of_the_keys_and_edges_but_not_how_long_it_takes_to_reach(double sensitivity)
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
+            view.MoveSensitivity = sensitivity;
+            double height = view.Shown.Height;
+
+            // As at the standard sensitivity, full speed comes after the 0.15 s ease.
+            MoveFor(view, new MapPoint(1, 0), 0.65);
+            Assert.AreEqual((0.075 + 0.5) * sensitivity * height, view.Shown.Center.X, Tolerance);
+        }
+
+        [TestCase(0.25)]
+        [TestCase(0.5)]
+        [TestCase(1.0)]
+        public void Zoom_sensitivity_scales_every_zoom_step_in_proportion(double sensitivity)
+        {
+            CameraView keys = Opened(LargeMap, HudBands, Wide, Middle);
+            keys.ZoomSensitivity = sensitivity;
+            keys.Zoom(1);
+            keys.Advance(1);
+            Assert.AreEqual(StartingHeightWide / Math.Pow(1.25, sensitivity), keys.Shown.Height, Tolerance);
+
+            // As many steps back out end where they began.
+            keys.Zoom(-1);
+            keys.Advance(1);
+            Assert.AreEqual(StartingHeightWide, keys.Shown.Height, Tolerance);
+
+            CameraView wheel = Opened(LargeMap, HudBands, Wide, Middle);
+            wheel.ZoomSensitivity = sensitivity;
+            var cursor = new MapPoint(0.8, 0.3);
+            MapPoint under = wheel.ToMap(cursor);
+            wheel.ZoomAt(1, cursor);
+            wheel.Advance(1);
+            Assert.AreEqual(StartingHeightWide / Math.Pow(1.25, sensitivity), wheel.Shown.Height, Tolerance);
+            AssertPoint(under, wheel.ToMap(cursor));
+        }
+
+        [Test]
+        public void Each_sensitivity_leaves_the_other_and_a_drag_alone()
+        {
+            CameraView standard = Opened(LargeMap, HudBands, Wide, Middle);
+            CameraView slowToMove = Opened(LargeMap, HudBands, Wide, Middle);
+            slowToMove.MoveSensitivity = 0.5;
+            CameraView slowToZoom = Opened(LargeMap, HudBands, Wide, Middle);
+            slowToZoom.ZoomSensitivity = 0.5;
+
+            AssertArea(MoveFor(standard, new MapPoint(1, 0), 0.5), MoveFor(slowToZoom, new MapPoint(1, 0), 0.5));
+
+            foreach (CameraView view in new[] { standard, slowToMove })
+            {
+                view.Steer(Middle);
+                view.Zoom(1);
+                view.Advance(1);
+            }
+
+            Assert.AreEqual(standard.Shown.Height, slowToMove.Shown.Height, Tolerance);
+
+            MapPoint grabbed = slowToMove.ToMap(new MapPoint(0.5, 0.5));
+            slowToMove.BeginDrag(new MapPoint(0.5, 0.5));
+            slowToMove.DragTo(new MapPoint(0.4, 0.45));
+            AssertPoint(grabbed, slowToMove.ToMap(new MapPoint(0.4, 0.45)));
+        }
+
+        [Test]
+        public void The_sensitivities_stay_when_the_next_mission_opens()
+        {
+            CameraView view = Opened(LargeMap, HudBands, Wide, Middle);
+            view.MoveSensitivity = 0.75;
+            view.ZoomSensitivity = 0.5;
+
+            view.Open(LargeMap, HudBands, Wide, new[] { Middle });
+
+            Assert.AreEqual(0.75, view.MoveSensitivity);
+            Assert.AreEqual(0.5, view.ZoomSensitivity);
         }
 
         // ------------------------------------------------------------ eases on real time

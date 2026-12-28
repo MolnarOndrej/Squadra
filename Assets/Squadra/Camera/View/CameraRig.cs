@@ -14,8 +14,9 @@ namespace Squadra
     ///
     /// It also adds a short shake on impacts near what the player is looking at. Its strength is in map
     /// units, so the closer the camera, the harder an impact shakes the screen; an impact off screen shakes
-    /// it less the further away it is, and not at all beyond the shake's reach. The shake runs on game time,
-    /// so it holds still while the mission is paused.
+    /// it less the further away it is, and not at all beyond the shake's reach. The player chooses in Settings
+    /// how strong it is, or turns it off. The shake runs on game time, so it holds still while the mission is
+    /// paused.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Camera))]
@@ -168,7 +169,9 @@ namespace Squadra
             if (Application.isPlaying && shake > 0.0005f)
             {
                 float t = Time.time * 38f;
-                shakeOffset = new Vector2(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f) * (2f * shake);
+                float strength = Style.ShakeStrength(GameSettings.ScreenShake);
+                shakeOffset = new Vector2(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f)
+                    * (2f * shake * strength);
                 shake = Mathf.MoveTowards(shake, 0f, Style.ShakeDecay * shake * Time.deltaTime + 0.02f * Time.deltaTime);
             }
 

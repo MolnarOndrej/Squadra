@@ -1168,6 +1168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.DodgeCamera
   view: {fileID: 383947559}
+  style: {fileID: 11400000, guid: 6beeae16ebc653646923954c7c784b5d, type: 2}
   cameraOffset: {x: 0, y: 0.85, z: -2.1}
   lookAt: {x: 0, y: -0.15, z: 0.5}
   fieldOfView: 50

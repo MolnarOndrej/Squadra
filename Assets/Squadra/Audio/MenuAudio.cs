@@ -4,7 +4,7 @@ namespace Squadra
 {
     /// <summary>
     /// Plays the menu's interface cues for moving focus, selecting, going back, opening a dialog
-    /// and adjusting a volume slider.
+    /// and adjusting a slider.
     /// The screens and the menu navigation decide which cue an action gets; this component only plays it.
     /// </summary>
     public sealed class MenuAudio : MonoBehaviour

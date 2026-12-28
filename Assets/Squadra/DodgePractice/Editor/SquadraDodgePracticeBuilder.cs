@@ -118,6 +118,7 @@ namespace Squadra.EditorTools
             viewData.renderPostProcessing = true;
             EditorUtility.SetDirty(viewData);
             Wire(chase, "view", view);
+            Wire(chase, "style", CameraStyleAsset.Ensure());
             Wire(stage, "chase", chase);
             Wire(stage, "shieldMaterial", SquadraAssetBuilder.EnsureShieldMaterial());
             Wire(stage, "glowMaterial", LoadMaterial("Glow"));

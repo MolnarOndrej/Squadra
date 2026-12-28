@@ -1,17 +1,19 @@
 using System.Collections.Generic;
 using Squadra.Menus;
 using Squadra.Pause;
+using Squadra.Viewpoint;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Squadra
 {
     /// <summary>
-    /// The Settings screen: General (language, game speed), Graphics (display mode, resolution, VSync) and Sound
-    /// (master, music and effects volume, Mute in Background). Every control applies its change at once
-    /// and saves it when the player finishes with the control. A display change is only previewed until
-    /// the player confirms it. The main menu and the pause menu each show their own copy of the screen
-    /// over the same preferences; the host supplies the confirmation dialog and decides where Back leads.
+    /// The Settings screen: General (language, game speed, the camera's movement and zoom speed, screen shake),
+    /// Graphics (display mode, resolution, VSync) and Sound (master, music and effects volume, Mute in
+    /// Background). Every control applies its change at once and saves it when the player finishes with the
+    /// control. A display change is only previewed until the player confirms it. The main menu and the pause
+    /// menu each show their own copy of the screen over the same preferences; the host supplies the
+    /// confirmation dialog and decides where Back leads.
     /// </summary>
     sealed class SettingsScreen
     {
@@ -24,6 +26,9 @@ namespace Squadra
         readonly VisualElement[] panels;
         readonly Button backButton;
         readonly DropdownField gameSpeedField;
+        readonly Slider moveSensitivitySlider;
+        readonly Slider zoomSensitivitySlider;
+        readonly DropdownField screenShakeField;
         readonly DropdownField displayModeField;
         readonly DropdownField resolutionField;
         readonly Toggle vsyncToggle;
@@ -67,6 +72,16 @@ namespace Squadra
             gameSpeedField.formatSelectedValueCallback = ShownGameSpeed;
             gameSpeedField.RegisterValueChangedCallback(_ => OnGameSpeedPicked());
 
+            moveSensitivitySlider = BindSensitivity(screen, "moveSensitivity", value => GameSettings.MoveSensitivity = value);
+            zoomSensitivitySlider = BindSensitivity(screen, "zoomSensitivity", value => GameSettings.ZoomSensitivity = value);
+
+            screenShakeField = screen.Q<DropdownField>("screenShakeField");
+            var shakeNames = new List<string>();
+            foreach (ScreenShake shake in CameraPreferences.Shakes)
+                shakeNames.Add(CameraPreferences.NameOf(shake));
+            screenShakeField.choices = shakeNames;
+            screenShakeField.RegisterValueChangedCallback(_ => OnScreenShakePicked());
+
             displayModeField = screen.Q<DropdownField>("displayModeField");
             resolutionField = screen.Q<DropdownField>("resolutionField");
             vsyncToggle = screen.Q<Toggle>("vsyncToggle");
@@ -82,9 +97,9 @@ namespace Squadra
             screen.Q("resolutionRow").EnableInClassList("hidden", !GameSettings.DisplaySupported);
             screen.Q("vsyncRow").EnableInClassList("hidden", !GameSettings.VSyncSupported);
 
-            masterSlider = BindVolume(screen, "master", value => GameSettings.MasterVolume = value);
-            musicSlider = BindVolume(screen, "music", value => GameSettings.MusicVolume = value, minimumTickLevel: 0.7f);
-            sfxSlider = BindVolume(screen, "sfx", value => GameSettings.SfxVolume = value);
+            masterSlider = BindPercent(screen, "master", value => GameSettings.MasterVolume = value);
+            musicSlider = BindPercent(screen, "music", value => GameSettings.MusicVolume = value, minimumTickLevel: 0.7f);
+            sfxSlider = BindPercent(screen, "sfx", value => GameSettings.SfxVolume = value);
 
             muteToggle = screen.Q<Toggle>("muteInBackgroundToggle");
             muteToggle.RegisterValueChangedCallback(change =>
@@ -96,8 +111,8 @@ namespace Squadra
 
             fields = new VisualElement[]
             {
-                language, gameSpeedField, displayModeField, resolutionField, vsyncToggle, masterSlider, musicSlider, sfxSlider,
-                muteToggle,
+                language, gameSpeedField, moveSensitivitySlider, zoomSensitivitySlider, screenShakeField,
+                displayModeField, resolutionField, vsyncToggle, masterSlider, musicSlider, sfxSlider, muteToggle,
             };
             backButton = screen.Q<Button>("settingsBackButton");
             DeclareLayout(navigation);
@@ -111,11 +126,14 @@ namespace Squadra
         public void Open()
         {
             ShowGameSpeed();
+            ShowPercent(moveSensitivitySlider, GameSettings.MoveSensitivity);
+            ShowPercent(zoomSensitivitySlider, GameSettings.ZoomSensitivity);
+            screenShakeField.SetValueWithoutNotify(CameraPreferences.NameOf(GameSettings.ScreenShake));
             ShowDisplay();
             vsyncToggle.SetValueWithoutNotify(GameSettings.VSync);
-            ShowVolume(masterSlider, GameSettings.MasterVolume);
-            ShowVolume(musicSlider, GameSettings.MusicVolume);
-            ShowVolume(sfxSlider, GameSettings.SfxVolume);
+            ShowPercent(masterSlider, GameSettings.MasterVolume);
+            ShowPercent(musicSlider, GameSettings.MusicVolume);
+            ShowPercent(sfxSlider, GameSettings.SfxVolume);
             muteToggle.SetValueWithoutNotify(GameSettings.MuteInBackground);
         }
 
@@ -156,6 +174,8 @@ namespace Squadra
             navigation.KeepAcross(masterSlider);
             navigation.KeepAcross(musicSlider);
             navigation.KeepAcross(sfxSlider);
+            navigation.KeepAcross(moveSensitivitySlider);
+            navigation.KeepAcross(zoomSensitivitySlider);
         }
 
         // Back, the tab bar and the rows of the category showing. Hidden rows cannot take the focus and
@@ -266,10 +286,32 @@ namespace Squadra
             return size.x + " x " + size.y;
         }
 
-        // ------------------------------------------------------------------ volume
+        // ------------------------------------------------------------------ camera
 
-        // A drag or hold is heard while it moves and saved when it ends. Single key presses save at once.
-        Slider BindVolume(VisualElement screen, string name, System.Action<float> apply, float minimumTickLevel = 1f)
+        // The range is set before the slider is bound, so that setting it never counts as the player's change.
+        Slider BindSensitivity(VisualElement screen, string name, System.Action<float> apply)
+        {
+            var slider = screen.Q<Slider>(name + "Slider");
+            slider.lowValue = (float)CameraPreferences.LeastSensitivity * 100f;
+            slider.highValue = (float)CameraPreferences.MostSensitivity * 100f;
+            return BindPercent(screen, name, apply);
+        }
+
+        void OnScreenShakePicked()
+        {
+            int index = screenShakeField.index;
+            if (index < 0 || index >= CameraPreferences.Shakes.Count) return;
+
+            GameSettings.ScreenShake = CameraPreferences.Shakes[index];
+            GameSettings.Save();
+            sounds.Select();
+        }
+
+        // ------------------------------------------------------------------ sliders
+
+        // A slider in percent, with its value beside it. A drag or hold applies, and ticks, while it moves
+        // and is saved when it ends. Single key presses save at once.
+        Slider BindPercent(VisualElement screen, string name, System.Action<float> apply, float minimumTickLevel = 1f)
         {
             var slider = screen.Q<Slider>(name + "Slider");
             var readout = screen.Q<Label>(name + "Value");
@@ -279,9 +321,9 @@ namespace Squadra
 
             slider.RegisterValueChangedCallback(change =>
             {
-                float volume = change.newValue / 100f;
-                apply(volume);
-                sounds.SliderTick(Mathf.Lerp(minimumTickLevel, 1f, volume));
+                float share = change.newValue / 100f;
+                apply(share);
+                sounds.SliderTick(Mathf.Lerp(minimumTickLevel, 1f, share));
                 readout.text = Mathf.RoundToInt(change.newValue) + "%";
                 if (keys.IsReplaying) changedByRepeat = true;
                 else if (!dragging)
@@ -312,10 +354,10 @@ namespace Squadra
             }
         }
 
-        static void ShowVolume(Slider slider, float volume)
+        static void ShowPercent(Slider slider, float share)
         {
-            slider.SetValueWithoutNotify(volume * 100f);
-            ((Label)slider.userData).text = Mathf.RoundToInt(volume * 100f) + "%";
+            slider.SetValueWithoutNotify(share * 100f);
+            ((Label)slider.userData).text = Mathf.RoundToInt(share * 100f) + "%";
         }
     }
 }

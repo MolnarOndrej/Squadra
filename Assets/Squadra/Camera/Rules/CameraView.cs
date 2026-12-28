@@ -14,7 +14,8 @@ namespace Squadra.Viewpoint
     /// the screen. Zoom eases to its target; a new step while easing continues from where the view is. The
     /// keys and the screen edges move the view at a speed that looks the same at every zoom, easing in and
     /// stopping at once; a drag keeps the grabbed point under the cursor. Nothing ever takes the view past
-    /// the <see cref="ViewBorder"/>. Everything runs on the real seconds handed to
+    /// the <see cref="ViewBorder"/>. The player's sensitivities scale how far a zoom step goes and how fast the
+    /// keys and edges move the view, never a drag or the eases. Everything runs on the real seconds handed to
     /// <see cref="Advance"/>, and one large step gives the same view as many small ones.
     ///
     /// Held (under the pause menu), it takes no input: movement stops and a zoom under way settles. Locked (when a
@@ -72,6 +73,17 @@ namespace Squadra.Viewpoint
 
         /// <summary>True once the mission has ended: the view goes to the whole map and stays there.</summary>
         public bool Locked { get; private set; }
+
+        /// <summary>The player's factor on how fast the keys and the screen edges move the view; 1 is as tuned.</summary>
+        public double MoveSensitivity { get; set; } = CameraPreferences.StandardSensitivity;
+
+        /// <summary>
+        /// The player's factor on how far a zoom step goes; 1 is as tuned. It scales the steps, so at 0.5 two
+        /// steps zoom as far as one does at 1.
+        /// </summary>
+        public double ZoomSensitivity { get; set; } = CameraPreferences.StandardSensitivity;
+
+        double MoveSpeed => tuning.MoveSpeed * MoveSensitivity;
 
         // ------------------------------------------------------------------ what to show
 
@@ -227,7 +239,7 @@ namespace Squadra.Viewpoint
         double ZoomedHeight(double steps)
         {
             double step = Math.Max(1 + Precision, tuning.ZoomStep);
-            return ClampHeight(toHeight * Math.Pow(step, -steps));
+            return ClampHeight(toHeight * Math.Pow(step, -steps * ZoomSensitivity));
         }
 
         // The centre of a view of the given height that has the anchor on the map at the point on the screen.
@@ -294,7 +306,7 @@ namespace Squadra.Viewpoint
         {
             if (seconds <= 0) return;
 
-            MapPoint wanted = TakesInput ? steering * tuning.MoveSpeed : default;
+            MapPoint wanted = TakesInput ? steering * MoveSpeed : default;
             MapPoint travelled = Accelerate(wanted, seconds);
             if (travelled.X != 0 || travelled.Y != 0) Shift(travelled * shown.Height);
 
@@ -322,7 +334,7 @@ namespace Squadra.Viewpoint
 
             MapPoint gap = wanted - velocity;
             double gapLength = Math.Sqrt(gap.X * gap.X + gap.Y * gap.Y);
-            double rate = tuning.MoveEaseSeconds > 0 ? tuning.MoveSpeed / tuning.MoveEaseSeconds : double.PositiveInfinity;
+            double rate = tuning.MoveEaseSeconds > 0 ? MoveSpeed / tuning.MoveEaseSeconds : double.PositiveInfinity;
 
             if (gapLength <= rate * seconds)
             {

@@ -16,7 +16,8 @@ namespace Squadra
     /// one that pans the map gives no order; any other is a <see cref="Clicked"/> on release.
     ///
     /// How wide the edges are, how far a press moves before it pans, how far a click may stray and how fast
-    /// + and - repeat come from the rig's <see cref="CameraStyle"/>, with the rest of the camera's tuning.
+    /// + and - repeat come from the rig's <see cref="CameraStyle"/>, with the rest of the camera's tuning; how
+    /// sensitive movement and zoom are is the player's choice in Settings.
     ///
     /// The scene runs it once a frame, before anything reads the view, and says whether the camera takes
     /// input now (not under the pause menu, not after the mission ended), whether the pointer is over its
@@ -57,6 +58,9 @@ namespace Squadra
             lens.SetHeld(!takesInput);
             if (takesInput)
             {
+                // Every frame: the pause menu's Settings can change them during the run.
+                lens.MoveSensitivity = GameSettings.MoveSensitivity;
+                lens.ZoomSensitivity = GameSettings.ZoomSensitivity;
                 Read(lens, pointerOverUi, keysTaken);
             }
             else
