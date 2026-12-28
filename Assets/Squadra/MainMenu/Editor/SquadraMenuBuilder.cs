@@ -13,7 +13,7 @@ namespace Squadra.EditorTools
     /// behind its screens), the mission map and the interface cues. Run it again from
     /// <c>Squadra &gt; Rebuild Main Menu Scene</c>; it overwrites the scene and puts it first in the build,
     /// followed by the mission scene and the Sandbox scene.
-    /// The layout and look live in <c>Assets/Squadra/MainMenu/UI</c> and the mission list in the catalog asset,
+    /// The layout and look live in <c>Assets/Squadra/MainMenu/UI</c> and the campaign's settings in the catalog asset,
     /// which is created when missing and otherwise left alone. The post-processing profile is shared with the
     /// mission scene, so build that one first. The panel settings and the catalog are shared the other way: the
     /// mission scene's results screen uses both.
@@ -27,6 +27,9 @@ namespace Squadra.EditorTools
         const string PanelPath = ProjectFolders.Root + "/Menus/UI/MenuPanel.asset";
         const string CampaignFolder = ProjectFolders.Root + "/Campaign";
         const string CatalogPath = CampaignFolder + "/Missions.asset";
+
+        // How many missions a new catalog announces.
+        const int PlannedMissions = 5;
 
         [MenuItem("Squadra/Rebuild Main Menu Scene")]
         public static void Build()
@@ -109,9 +112,9 @@ namespace Squadra.EditorTools
         }
 
         /// <summary>
-        /// The mission catalog, created when missing: Missions 1 and 2 are First Contact and Three Corners,
-        /// and Missions 3-5 are previews until their mission files exist. The catalog only gets the mission
-        /// scene once that scene has been saved, so create the catalog after the mission scene.
+        /// The mission catalog, created when missing. It lists no missions, which the game finds in the missions
+        /// folder, only how many are planned. The catalog only gets the mission scene once that scene has been
+        /// saved, so create the catalog after the mission scene.
         /// </summary>
         internal static MissionCatalog EnsureCatalog()
         {
@@ -120,12 +123,7 @@ namespace Squadra.EditorTools
 
             Directory.CreateDirectory(CampaignFolder);
             AssetDatabase.Refresh();
-            catalog = MissionCatalog.Create(SquadraSceneBuilder.ScenePath, null,
-                ("mission-01", Load<TextAsset>(SquadraSceneBuilder.FirstMissionPath)),
-                ("mission-02", Load<TextAsset>(SquadraSceneBuilder.SecondMissionPath)),
-                ("mission-03", null),
-                ("mission-04", null),
-                ("mission-05", null));
+            catalog = MissionCatalog.Create(SquadraSceneBuilder.ScenePath, null, PlannedMissions);
             AssetDatabase.CreateAsset(catalog, CatalogPath);
             AssetDatabase.SaveAssets();
             return catalog;
@@ -133,7 +131,7 @@ namespace Squadra.EditorTools
 
         /// <summary>
         /// Points the catalog at the generated parts it relies on, the mission scene and the world looks,
-        /// and leaves its missions alone.
+        /// and leaves the number of planned missions alone.
         /// </summary>
         internal static void WireCatalog(MissionCatalog catalog, WorldLooks looks)
         {

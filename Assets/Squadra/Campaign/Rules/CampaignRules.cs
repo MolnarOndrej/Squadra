@@ -8,6 +8,9 @@ namespace Squadra.Campaign
     /// </summary>
     public static class CampaignRules
     {
+        /// <summary>"Mission 1" for the campaign's first mission, and so on.</summary>
+        public static string LabelFor(int index) => "Mission " + (index + 1);
+
         public static MissionState StateOf(IReadOnlyList<MissionSlot> missions, CampaignProgress progress, int index)
         {
             MissionSlot mission = missions[index];

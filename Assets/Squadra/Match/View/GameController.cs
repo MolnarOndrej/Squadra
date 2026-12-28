@@ -50,9 +50,10 @@ namespace Squadra
         [Tooltip("The campaign: which mission is played here, how its worlds look, and what Next Mission "
             + "offers on the results screen.")]
         [SerializeField] MissionCatalog catalog;
-        [Tooltip("For development only: the mission played when this scene is opened on its own rather than "
-            + "launched from the mission map. It counts for no campaign mission.")]
-        [SerializeField] TextAsset standaloneMission;
+        [Tooltip("For development only: the ID of the mission played when this scene is opened on its own rather than "
+            + "launched from the mission map. Its file is in the missions folder, named like the ID, and may be a draft "
+            + "the campaign leaves out. It counts for no campaign mission.")]
+        [SerializeField] string standaloneMissionId;
 
         [Header("Scene")]
         [Tooltip("Copied once for every world of the mission. Kept inactive.")]
@@ -183,23 +184,21 @@ namespace Squadra
         PreparedMission FindMission()
         {
             string missionId = CampaignSession.ActiveMissionId;
-            if (missionId == null) return MissionLibrary.PrepareStandalone(standaloneMission, catalog != null ? catalog.Looks : null);
+            if (missionId == null) return MissionLibrary.PrepareStandalone(standaloneMissionId, catalog != null ? catalog.Looks : null);
 
             MissionLibrary.Prepare(catalog);
             if (MissionLibrary.TryGet(missionId, out PreparedMission prepared)) return prepared;
 
             Debug.LogError("Squadra: the mission " + missionId + " cannot be played here. "
-                + (MissionLibrary.ProblemOf(missionId) ?? "It is not in the mission catalog."));
+                + (MissionLibrary.ProblemOf(missionId) ?? "The missions folder has no file for it."));
             return null;
         }
 
-        // "SECTOR 01  -  FIRST CONTACT" for the catalog's first mission; just the name outside the campaign.
+        // "SECTOR 01  -  FIRST CONTACT" for the campaign's first mission; just the name outside the campaign.
         string Subtitle()
         {
             string name = mission.Name.ToUpperInvariant();
-            int index = catalog != null && CampaignSession.ActiveMissionId != null
-                ? catalog.IndexOf(CampaignSession.ActiveMissionId)
-                : -1;
+            int index = catalog != null ? CampaignRules.IndexOf(catalog.ToSlots(), CampaignSession.ActiveMissionId) : -1;
             return index < 0 ? name : "SECTOR " + (index + 1).ToString("00") + "  -  " + name;
         }
 

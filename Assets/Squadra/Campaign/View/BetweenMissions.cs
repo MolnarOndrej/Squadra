@@ -7,7 +7,7 @@ namespace Squadra
     public static class BetweenMissions
     {
         /// <summary>
-        /// Leaves the last run behind, starts the menu's music and prepares the catalog's missions. Call it in Awake,
+        /// Leaves the last run behind, starts the menu's music and finds the campaign's missions. Call it in Awake,
         /// before the screen takes input.
         /// </summary>
         public static void Begin(MissionCatalog catalog)
@@ -18,8 +18,8 @@ namespace Squadra
             CampaignSession.EndMission();
             MusicPlayer.PlayMenu();
 
-            // Every assigned mission is prepared before the player can choose one, so the campaign knows which can
-            // be played. Missions already prepared this session are kept as they are.
+            // Every mission in the missions folder is prepared before the player can choose one, so the campaign knows
+            // which can be played. Once done, this session keeps them as they are.
             MissionLibrary.Prepare(catalog);
         }
     }

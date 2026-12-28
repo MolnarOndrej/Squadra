@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Squadra.Campaign;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,27 +5,20 @@ using UnityEngine.SceneManagement;
 namespace Squadra
 {
     /// <summary>
-    /// The ordered list of campaign missions. A mission's place in the list gives its "Mission N" label;
-    /// its id is what progress is tracked by, so keep ids stable when reordering. Each mission is a Mission
-    /// Editor file assigned here explicitly, named like its id, and every mission is played in the one
-    /// shared gameplay scene. A mission without a file appears on the map as a locked preview; one whose
-    /// file cannot be prepared is shown unavailable, with the reason.
+    /// What the campaign needs besides its missions: how many are planned, the looks their worlds are dressed in and
+    /// the one scene they are all played in. The missions themselves are not listed here: <see cref="MissionLibrary"/>
+    /// finds them in the missions folder at every start, each a Mission Editor file named like its id, and the number
+    /// in the id is the mission's place in the campaign. Progress is tracked by the id, so never change one that has
+    /// shipped. A planned mission without a file appears on the map as a locked preview; one whose file cannot be
+    /// prepared is shown unavailable, with the reason.
     /// </summary>
     [CreateAssetMenu(menuName = "Squadra/Mission Catalog", fileName = "Missions")]
     public sealed class MissionCatalog : ScriptableObject
     {
-        [Serializable]
-        public sealed class Entry
-        {
-            [Tooltip("Stable id that progress is tracked by. Never reuse or change it once shipped.")]
-            public string id;
-
-            [Tooltip("The mission file from the Mission Editor, named like the id (mission-01.json for mission-01). "
-                + "Leave empty while the mission is not written yet.")]
-            public TextAsset definition;
-        }
-
-        [SerializeField] List<Entry> missions = new List<Entry>();
+        [Tooltip("How many missions the map shows at least. Those without a file in the missions folder yet show as Coming "
+            + "soon. Missions found beyond this number are shown too.")]
+        [Range(0, CampaignMissions.MaxMissions)]
+        [SerializeField] int plannedMissions;
 
         [Tooltip("The surfaces and names the missions' worlds are dressed in.")]
         [SerializeField] WorldLooks looks;
@@ -40,78 +31,44 @@ namespace Squadra
         [Tooltip("Project path of the gameplay scene. Filled in from Gameplay Scene.")]
         [SerializeField] string gameplayScenePath;
 
-        public int Count => missions.Count;
-
-        public string IdAt(int index) => missions[index].id;
-
-        /// <summary>The mission's file, or null while it has none.</summary>
-        public TextAsset DefinitionAt(int index) => missions[index].definition;
-
         public WorldLooks Looks => looks;
 
         /// <summary>The scene every mission is played in.</summary>
         public string GameplayScenePath => gameplayScenePath;
 
-        /// <summary>"Mission 1" for the first entry, and so on.</summary>
-        public static string LabelFor(int index) => "Mission " + (index + 1);
-
-        /// <summary>The catalog index of a mission id, or -1.</summary>
-        public int IndexOf(string missionId)
-        {
-            for (int i = 0; i < missions.Count; i++)
-            {
-                if (missions[i].id == missionId) return i;
-            }
-
-            return -1;
-        }
-
         /// <summary>
-        /// The catalog as the campaign rules see it, in order: a mission without a file is a preview, one
-        /// that <see cref="MissionLibrary"/> could not prepare has failed with its reason, and one that was
-        /// prepared is ready when the gameplay scene is in the build.
+        /// The campaign as its rules see it, in order: a mission without a file is a preview, one that
+        /// <see cref="MissionLibrary"/> could not prepare has failed with its reason, and one that was prepared is
+        /// ready when the gameplay scene is in the build.
         /// </summary>
         public MissionSlot[] ToSlots()
         {
-            bool sceneInBuild = !string.IsNullOrEmpty(gameplayScenePath)
-                && SceneUtility.GetBuildIndexByScenePath(gameplayScenePath) >= 0;
+            MissionSlot[] slots = MissionLibrary.ToSlots(plannedMissions);
+            if (!string.IsNullOrEmpty(gameplayScenePath) && SceneUtility.GetBuildIndexByScenePath(gameplayScenePath) >= 0)
+                return slots;
 
-            var slots = new MissionSlot[missions.Count];
             for (int i = 0; i < slots.Length; i++)
             {
-                string id = missions[i].id;
-                string problem = MissionLibrary.ProblemOf(id);
-                if (missions[i].definition == null)
-                    slots[i] = new MissionSlot(id, false);
-                else if (problem != null)
-                    slots[i] = MissionSlot.Failed(id, problem);
-                else if (!sceneInBuild)
-                    slots[i] = MissionSlot.Failed(id, LabelFor(i) + " cannot be played: the gameplay scene \""
-                        + gameplayScenePath + "\" is not in the build.");
-                else
-                    slots[i] = new MissionSlot(id, MissionLibrary.TryGet(id, out _));
+                if (!slots[i].Ready) continue;
+
+                slots[i] = MissionSlot.Failed(slots[i].Id, CampaignRules.LabelFor(i) + " cannot be played: the gameplay scene \""
+                    + gameplayScenePath + "\" is not in the build.");
             }
 
             return slots;
         }
 
-        /// <summary>
-        /// Builds a catalog in memory, for example a longer one to try out paging. Pass a null definition
-        /// for a mission that is not written yet.
-        /// </summary>
-        public static MissionCatalog Create(string gameplayScenePath, WorldLooks looks,
-            params (string id, TextAsset definition)[] entries)
+        /// <summary>Builds a catalog in memory, for example one with more planned missions to try out paging.</summary>
+        public static MissionCatalog Create(string gameplayScenePath, WorldLooks looks, int plannedMissions)
         {
             var catalog = CreateInstance<MissionCatalog>();
+            catalog.plannedMissions = plannedMissions;
             catalog.looks = looks;
             catalog.gameplayScenePath = gameplayScenePath ?? string.Empty;
 #if UNITY_EDITOR
             if (catalog.gameplayScenePath.Length > 0)
                 catalog.gameplayScene = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(gameplayScenePath);
 #endif
-            foreach ((string id, TextAsset definition) in entries)
-                catalog.missions.Add(new Entry { id = id, definition = definition });
-
             return catalog;
         }
 

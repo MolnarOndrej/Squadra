@@ -1,7 +1,9 @@
 {
     "name": "Squadra.Campaign",
     "rootNamespace": "Squadra.Campaign",
-    "references": [],
+    "references": [
+        "Squadra.Preparation"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
