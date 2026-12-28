@@ -68,14 +68,6 @@ The [base of operations](base-of-operations-spec.md#the-evasion-field) sets the 
 
 Why: a new player learns to move first and to read shooters after, and a field of drifting rocks explains itself. Today the drill opens with a drone straight ahead. Open questions for its specification: which level or feat moves the player on to the drones, and whether they can go back to the shower; how a rock that must be dodged is told apart from those that only pass by, and which cue it gives in place of a drone's laser; how much of the shield it takes; and how it fits [dust and small rocks on the shield](#dust-and-small-rocks-on-the-darts-shield), which strike without being a threat.
 
-## Dodge Practice in the base's surroundings
-
-Make [Dodge Practice](../README.md#dodge-practice) look like it is flown next to the [base of operations](base-of-operations-spec.md), so that going there and back doesn't feel like a jump to a completely different place: the same world Aureole below with its rings, the same star and color of light, the same meteor shower, and the base itself in the distance where today's own orbit and base traffic are.
-
-Why: the drill was made before the base and has an orbit, a planet and a light of its own. Seen after flying into the Evasion Field, they don't belong together. It should be done before the Evasion Field opens, since the player can't get from the base to the drill until then, and after the base has its final look, which the drill then follows. Until the first training opens, seven of the base's eight places can only be looked at, so it is also what gives the player a second thing to do there.
-
-Open questions for its specification: what becomes of the drill's time of day, which follows the Dodge level today, while the base always has the same light; and how much of the base can be seen without distracting from the threats.
-
 ## Building sites that open with progress
 
 Let the player see that the base grows because of what they do: the building sites get on with the campaign, and a place opens when its building is finished.
