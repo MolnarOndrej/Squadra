@@ -8,9 +8,10 @@ namespace Squadra
     /// The meteor shower behind the Evasion Field: a broad river of tumbling rocks, in the shapes Dodge Practice's
     /// Dart flies past, streaming along this object's forward axis and starting over at its head. It ends far off, behind the
     /// citadel, where nobody sees a rock go. All drift at one speed, each clear of the others, so none passes through
-    /// another. Most are small, a few are large, and none has any fire. Runs on real time and allocates nothing as it flies.
+    /// another. Most are small, a few are large, and none has any fire. Runs on real time, unless a scene takes its clock, and
+    /// allocates nothing as it flies.
     /// </summary>
-    public sealed class MeteorShower : MonoBehaviour
+    public sealed class MeteorShower : MonoBehaviour, IClockControl
     {
         const int Shapes = 6;
         const int ShapeDetail = 3;
@@ -58,6 +59,13 @@ namespace Squadra
         Mesh[] shapes;
         Rock[][] flying;
         Matrix4x4[][] places;
+        bool clockTaken;
+
+        /// <summary>From now on its rocks are moved, and drawn, only by <see cref="Advance"/>: call it every frame.</summary>
+        public void TakeClock()
+        {
+            clockTaken = true;
+        }
 
         void Start()
         {
@@ -131,9 +139,20 @@ namespace Squadra
 
         void Update()
         {
+            if (!clockTaken) Advance(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>Moves the rocks on by <paramref name="deltaTime"/> seconds and draws them.</summary>
+        public void Advance(float deltaTime) => Pass(speed * deltaTime, deltaTime);
+
+        /// <summary>
+        /// Moves the rocks <paramref name="distance"/> on, tumbling for <paramref name="deltaTime"/> seconds, and draws them:
+        /// for one who flies against the stream, whom they pass faster than they drift.
+        /// </summary>
+        public void Pass(float distance, float deltaTime)
+        {
             if (shapes == null) return;
 
-            float step = Time.unscaledDeltaTime;
             Matrix4x4 head = transform.localToWorldMatrix;
             var how = new RenderParams(rockMaterial)
             {
@@ -148,8 +167,8 @@ namespace Squadra
                 for (int i = 0; i < group.Length; i++)
                 {
                     ref Rock rock = ref group[i];
-                    rock.Along = Mathf.Repeat(rock.Along + speed * step / length, 1f);
-                    rock.Turned = Mathf.Repeat(rock.Turned + rock.Spin * step, 360f);
+                    rock.Along = Mathf.Repeat(rock.Along + distance / length, 1f);
+                    rock.Turned = Mathf.Repeat(rock.Turned + rock.Spin * deltaTime, 360f);
                     // Grows out of nothing at the head and shrinks away at the tail, so none pops in or out.
                     float shown = Mathf.SmoothStep(0f, 1f, Mathf.Min(rock.Along / ComesIn, (1f - rock.Along) / Goes));
                     at[i] = head * Matrix4x4.TRS(rock.Offset * Mathf.Lerp(1f, taper, rock.Along) + Vector3.forward * (rock.Along * length),

@@ -41,10 +41,9 @@ namespace Squadra
     /// and out on the drill's time: the dust draws out, the view widens and the grade closes a cool edge in. It
     /// eases out once the rush's last threat has passed.
     ///
-    /// The drill flies on the home base's range: training drones fire its launches (<see cref="TrainingDrones"/>), each
-    /// Dodge level is a point of the base's orbit round its world (<see cref="DodgeOrbit"/>), and the base's traffic
-    /// grows with the level (<see cref="DodgeTraffic"/>). A run starts at its level's orbit point; reaching a level
-    /// calls it out, with the point's name and a fanfare, and the world glides on to the next.
+    /// The drill is flown beside the base, which hangs in the distance (<see cref="DistantBase"/>): training drones fire
+    /// its launches (<see cref="TrainingDrones"/>), and the base's traffic grows with the Dodge level
+    /// (<see cref="DodgeTraffic"/>). Reaching a level is called out with a fanfare.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgePracticeRun : MonoBehaviour, IPausableRun
@@ -58,7 +57,6 @@ namespace Squadra
         [SerializeField] DodgeStage stage;
         [SerializeField] DodgeEffects effects;
         [SerializeField] DodgeScenery scenery;
-        [SerializeField] DodgeOrbit orbit;
         [SerializeField] TrainingDrones drones;
         [SerializeField] DodgeTraffic traffic;
         [SerializeField] DodgeHud hud;
@@ -135,7 +133,6 @@ namespace Squadra
             if (traffic != null) traffic.Build(stage);
             if (drones != null) drones.Build(stage, run);
             level = run.Level.Number;
-            if (orbit != null) orbit.Build(level);
             run.ManoeuvreStarted += OnManoeuvre;
             run.PressDropped += OnPressDropped;
             run.Launched += OnLaunched;
@@ -257,13 +254,11 @@ namespace Squadra
             SceneManager.LoadScene(scene.name);
         }
 
-        // A level reached: called out with the orbit point it brings, and the world glides there.
         void LevelUp(int reached)
         {
             level = reached;
-            hud.LevelUp(level, orbit != null ? orbit.NameAt(level) : null);
+            hud.LevelUp(level);
             sounds.LevelUp();
-            if (orbit != null) orbit.Glide(level);
         }
 
         void Update()
@@ -289,7 +284,6 @@ namespace Squadra
 
             float rushTarget = RushUnderWay() ? 1f : 0f;
             rushLook = Mathf.MoveTowards(rushLook, rushTarget, rushLookSeconds > 0f ? deltaTime / rushLookSeconds : 1f);
-            if (orbit != null) orbit.Advance(deltaTime);
             if (traffic != null) traffic.Advance(deltaTime, level);
 
             // The stage draws the next frame at this pace: the view widens with it.

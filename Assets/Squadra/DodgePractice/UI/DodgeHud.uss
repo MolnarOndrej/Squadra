@@ -412,10 +412,14 @@
 /* ------------------------------------------------------------------ lane hints */
 
 /* Beside each lane, while something comes down it: the keys that escape the threat, or the Orb's call. */
+/* The plate keeps the words readable over the base and the rocks that pass behind them. */
 .dodge-hint {
     position: absolute;
     flex-direction: row;
     align-items: center;
+    padding: 4px 12px 4px 4px;
+    border-radius: 12px;
+    background-color: var(--panel);
     translate: -50% -50%;
     opacity: 0;
 }
@@ -485,6 +489,7 @@
 }
 
 .dodge-hint--orb {
+    padding-left: 12px;
     opacity: 1;
 }
 

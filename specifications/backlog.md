@@ -60,6 +60,12 @@ Train the Darts' speed on a course at the base: the player flies a Dart close up
 
 Why: the author wants speed to be earned by flying rather than bought as an engine upgrade, and it gives the base's Flight Range a training of its own, apart from dodging. Open questions for its specification: what the player steers with, since Dodge Practice only knows sidesteps between fixed spots; whether missing a gate costs time or ends the run; what counts as failing, which closes the training for a while; how much faster a Dart can get before the missions' balance has to follow; and whether an engine upgrade joins it later.
 
+## Opening the Evasion Field
+
+Let the player fly [Dodge Practice](../README.md#dodge-practice) from the [base of operations](../README.md#base-of-operations): tick **Built** on the Evasion Field in the base's list of places and add the drill's scene to the build.
+
+Why: seven of the base's eight places can only be looked at, and the drill, flown beside the base now, would be the second thing to do there. The way there and back works in the Editor with the tick set for a trial; it was never tried in a built game. Open question: whether it opens with the drones first, as the drill is today, or waits for [the rocks](#rocks-before-drones-in-dodge-practice).
+
 ## Rocks before drones in Dodge Practice
 
 Start Dodge Practice with something simpler than drones: rocks, coming only from ahead, which any move dodges. The [training drones](../README.md#dodge-practice) and the other lanes join later, once the player has the moves.
@@ -67,14 +73,6 @@ Start Dodge Practice with something simpler than drones: rocks, coming only from
 The [base of operations](base-of-operations-spec.md#the-evasion-field) sets the two stages: the player first flies inside the meteor shower that passes the base, and once skilled moves to open space and dodges the drones' shots. At the base, the doors of the drones' hangar then open only when the player reaches the drones, and the Dart seen from there practices where the player does.
 
 Why: a new player learns to move first and to read shooters after, and a field of drifting rocks explains itself. Today the drill opens with a drone straight ahead. Open questions for its specification: which level or feat moves the player on to the drones, and whether they can go back to the shower; how a rock that must be dodged is told apart from those that only pass by, and which cue it gives in place of a drone's laser; how much of the shield it takes; and how it fits [dust and small rocks on the shield](#dust-and-small-rocks-on-the-darts-shield), which strike without being a threat.
-
-## Dodge Practice in the base's surroundings
-
-Make [Dodge Practice](../README.md#dodge-practice) look like it is flown next to the [base of operations](base-of-operations-spec.md), so that going there and back doesn't feel like a jump to a completely different place: the same world Aureole below with its rings, the same star and color of light, the same meteor shower, and the base itself in the distance where today's own orbit and base traffic are.
-
-Why: the drill was made before the base and has an orbit, a planet and a light of its own. Seen after flying into the Evasion Field, they don't belong together. It should be done before the Evasion Field opens, since the player can't get from the base to the drill until then, and after the base has its final look, which the drill then follows. Until the first training opens, seven of the base's eight places can only be looked at, so it is also what gives the player a second thing to do there.
-
-Open questions for its specification: what becomes of the drill's time of day, which follows the Dodge level today, while the base always has the same light; and how much of the base can be seen without distracting from the threats.
 
 ## Building sites that open with progress
 

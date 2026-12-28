@@ -24,8 +24,10 @@ namespace Squadra
     [DisallowMultipleComponent]
     public sealed class DodgeFlight : MonoBehaviour
     {
-        // How far away the leaving Dart stops being drawn, in Dart lengths.
-        const float OutOfSight = 90f;
+        // How far away the base is, in Dart lengths: the leaving Dart shrinks away over the last of its way there, as the
+        // base's traffic does, and is no longer drawn.
+        const float Home = 56f;
+        const float ShrinksOver = 14f;
 
         [SerializeField] GameObject dartModel;
         [Tooltip("Degrees the Dart leans for each Dart length per second it moves: its nose up or down as it lifts or "
@@ -55,8 +57,9 @@ namespace Squadra
         [SerializeField] float hoverRoll = 1.2f;
         [Tooltip("Seconds one slow drift of the hover takes.")]
         [SerializeField] float hoverSeconds = 2.6f;
-        [Tooltip("How fast the Dart gathers speed as it flies away, in Dart lengths per second each second: to the side, up and ahead.")]
-        [SerializeField] Vector3 leaveThrust = new Vector3(2.2f, 1.1f, 13f);
+        [Tooltip("How fast the Dart gathers speed as it flies home, in Dart lengths per second each second: to the side, up and "
+            + "ahead. Toward the base, from where the stage stands.")]
+        [SerializeField] Vector3 leaveThrust = new Vector3(4.9f, -0.15f, 12.2f);
         [Tooltip("Degrees it banks into its turn away.")]
         [SerializeField] float leaveBank = 38f;
         [Tooltip("How bright the white light on the hull flashes as it is hit; much brighter and it outshines the impact on the shield.")]
@@ -154,8 +157,8 @@ namespace Squadra
         }
 
         /// <summary>
-        /// The Dart leaves the drill at <paramref name="at"/>: it gathers itself, opens its engine, banks away and is
-        /// gone into the distance ahead.
+        /// The Dart leaves the drill at <paramref name="at"/>: it gathers itself, opens its engine, banks away and flies home
+        /// to the base.
         /// </summary>
         public void StartLeaving(double at)
         {
@@ -234,8 +237,9 @@ namespace Squadra
 
             Quaternion heading = Leave((float)(now - leaveAt), ref roll);
             pivot.localPosition = move + Away;
-            // From here on it is less than a dot.
-            if (Away.sqrMagnitude > OutOfSight * OutOfSight && pivot.gameObject.activeSelf) pivot.gameObject.SetActive(false);
+            float toGo = Home - Away.magnitude;
+            pivot.localScale = Vector3.one * Mathf.SmoothStep(0f, 1f, toGo / ShrinksOver);
+            if (toGo <= 0f && pivot.gameObject.activeSelf) pivot.gameObject.SetActive(false);
             pivot.localRotation = heading * Quaternion.Euler(-lean.x, lean.y, roll);
 
             if (flash == null) return;
@@ -245,7 +249,7 @@ namespace Squadra
             if (on) flash.intensity = hullFlash * (1f - lit) * (1f - lit);
         }
 
-        // The Dart's way out of the drill: it draws back a little, then surges ahead, up and to the side, its nose along
+        // The Dart's way out of the drill: it draws back a little, then surges ahead and to the side, its nose along
         // its way and banked into the turn. Sets how far away it is and returns the way it heads.
         Quaternion Leave(float since, ref float roll)
         {

@@ -74,7 +74,7 @@ Click the three-line icon in the top-right corner or press Esc at any point of a
 - **Back to Base** and **Quit to Desktop** ask for confirmation. An unfinished match is dropped; a victory that was already on screen stays recorded.
 - These confirmations open with Cancel focused.
 - The mission music keeps playing at half its level, and the menu cues sound as usual.
-- In [Dodge Practice](#dodge-practice) the menu has no Restart, and Back to Base ends the run without asking: the Dart flies away and the base opens about two seconds later. The experience and challenge progress earned so far stay for the session.
+- In [Dodge Practice](#dodge-practice) the menu has no Restart, and Back to Base ends the run without asking: the Dart flies off to the base, which opens about two seconds later. The experience and challenge progress earned so far stay for the session.
 
 The game keeps running while another application is in front. With **Mute in Background** checked (Settings > Sound, off by default) nothing is heard until the game is in front again; volumes, a pause and the music's place in its track are untouched.
 
@@ -140,6 +140,7 @@ Back from a mission or a training, the camera starts close to the place the play
 - A new entry on a free dock is a new place, with no change to the code or to the other places; the traffic makes room for it. The wide view and the titles have room for twelve places.
 - Ticking **Built** on the Evasion Field opens it: it then stands finished and leads to Dodge Practice, its line shows the Dodge level, and it closes for the wait after a failed practice, counting it down.
 - A built place that leads nowhere, or to a scene that is not in the build, can be looked at but not entered, and its line says **Out of service**.
+- [Dodge Practice](#dodge-practice) shows the base from the same list, so a place changed here changes there too. The sky, the lights and the meteor shower are kept in each of the two scenes: a value changed in one has to be changed in the other, and a test fails until it is.
 - The base reports what is wrong with the list, such as an id or a dock used twice, as it starts.
 - Another scene returns to the base by calling `BaseArrival.ReturnFrom(<its scene path>)`, which arrives at the place that leads to that scene, or at Command for a mission.
 
@@ -165,7 +166,7 @@ A chase camera follows the Dart from close behind. Threats come along four lanes
 
 **Being hit.** The shield starts a run at 100% and nothing gives energy back: a bolt or a salvo takes 10%, a bar 25%. A hit also resets the streak and the pace, while threats already in flight can still be dodged. The shield shows its wear where it is struck and flickers below 35%; its meter turns gold at half and red at a quarter. The harder the shot, the larger and louder its impact.
 
-**The end of a run.** At 0% the shield breaks, a commander's voice orders to abort (one of ten orders, all heard before any repeats) and the Dart flies away. A panel shows the run's longest streak, Orbs, experience and time, with **Practice Again** and **Back to Base**.
+**The end of a run.** At 0% the shield breaks, a commander's voice orders to abort (one of ten orders, all heard before any repeats) and the Dart flies home to the base. A panel shows the run's longest streak, Orbs, experience and time, with **Practice Again** and **Back to Base**.
 
 **Failing closes practice for five minutes.** The panel counts down to the next Dart, and Practice Again opens when it is ready. The time runs in real time from the moment the shield broke, whatever is on screen. Entering practice meanwhile shows only the panel. Leaving a run before its shield is gone starts no wait, and closing the game ends it. Every training has this rule, each with a wait of its own.
 
@@ -175,7 +176,9 @@ A chase camera follows the Dart from close behind. Threats come along four lanes
 - From Dodge level 5 the pace comes in **waves**: a calm stretch of 6 launches, then a **rush** of 5 threats as close together as the rules allow and a little faster, with no Orbs, called out as it starts. Clearing it with no hit earns 50 bonus experience; a hit ends it and starts a fresh calm stretch.
 - Threats come only along lanes a drone holds. At level 1 there is one drone, straight ahead, where any move escapes. After three launches a drone moves to the next free lane of its tour (ahead, left, below, right), so a beginner meets one lane at a time, and sends nothing for the second that takes. A second drone joins from level 3, a third from level 5 and a fourth from level 7, and one more from a streak of 10 and another from 25, at most one in every lane. A hit sends the streak's drones away.
 
-**The world around it** is the squadron's home range, near the ringed planet Aureole and its moon Lune. It flies past as fast as the drill goes. Each Dodge level is a point of the base's **orbit**, eight in a cycle from Dayside through Nightside to Morning, which turns the light; a level-up calls out the new point. Flights of home Darts pass farther out, more of them at higher levels. No enemy comes near the base. The music opens up and quickens a little as the streak grows, and a hit muffles it.
+**The world around it** is that of the [base](#base-of-operations), which hangs in the distance above Aureole just as the player has it: the same places finished or under construction, the same campaign above Command, the same star and the same meteor shower, whose rocks pass as fast as the drill goes. Flights of home Darts set out from the base, come home to it and pass in front of it, more of them at higher levels. No enemy comes near. The music opens up and quickens a little as the streak grows, and a hit muffles it.
+
+The drill stands at a fixed spot in the base's own space, at its true size, so one camera sees everything. From there none of the shower's rocks flies through a lane or a drone, and nothing bright lies behind the side lanes; check both after moving the scene's `Stage` or changing the shower. The view is the same at every Dodge level on purpose: the base always has the same light, and what reads best doesn't change with the level. A tour of several views and a turning light were both mocked up and declined for it.
 
 The card in the top-left corner shows the run's streak with the session's best, its Orbs, the shield's energy, the Dodge level with its experience, and the Orb challenge. Experience, levels, the challenge and the best streak last until the game closes or Play Mode ends. The drill runs at its own pace whatever the Game Speed. Esc or the three-line icon opens the [pause menu](#pausing).
 
@@ -184,7 +187,8 @@ The card in the top-left corner shows the run's streak with the session's best, 
 | What | Where |
 | --- | --- |
 | The rules: moves, last call, pace, chances, experience, the shield's energy (0 for both hits makes the drill endless), the wait after failing (0 for none), waves, crossfires and drones (no drone levels leave every lane open). A setting that puts a last-call dodge out of reach is reported in the Console as a run starts | `Assets/Squadra/DodgePractice/PracticeTuning.asset` |
-| The camera, lasers, shots, hints and shield placement; sparks and dust; planet, moon, star and rocks; orbit points; drones; base traffic | The scene's `Stage`, `Dodge Effects`, `Dodge Scenery`, `Dodge Orbit`, `Training Drones` and `Dodge Traffic` |
+| The camera, lasers, shots, hints and shield placement; sparks and dust; the rocks close by; drones; base traffic | The scene's `Stage`, `Dodge Effects`, `Dodge Scenery`, `Training Drones` and `Dodge Traffic` |
+| Where the drill is flown, and which way it heads | The position and rotation of the scene's `Stage` |
 | The last call's slow motion, and the ending's quiet, orders and recordings | `Dodge Practice` in the scene, with its `Dodge Ending` |
 | How a worn shield looks and breaks | `Assets/Squadra/Visuals/Materials/EnergyShield.mat` |
 | Post-processing: the practice's own, a hit's, the last call's and a rush's | `PracticeLook`, `PracticeHitLook`, `PracticeLastCallLook` and `PracticeRushLook` in `Assets/Squadra/DodgePractice`, weighed in by the scene's `Practice Grade` |

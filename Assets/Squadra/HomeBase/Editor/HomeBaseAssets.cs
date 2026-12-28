@@ -10,9 +10,10 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// The base's assets other than its scene: the materials of the models <c>Art/HomeBase/build_base.py</c> exports
-    /// and of the base's own shaders, the prefabs of the finished places and of the builder drone, and the list of places
-    /// (<c>HomeBase/Places.asset</c>). What is missing is made here; what exists is left as it is, as edited in the
-    /// Inspector. Only the models' import settings are set every time, since an export brings a new file.
+    /// and of the base's own shaders, the prefabs of the finished places and of the builder drone, the list of places
+    /// (<c>HomeBase/Places.asset</c>) and how they are lit (<c>HomeBase/PlaceSiteStyle.asset</c>). What is missing is
+    /// made here; what exists is left as it is, as edited in the Inspector. Only the models' import settings are set
+    /// every time, since an export brings a new file.
     /// </summary>
     // Its tables never change, so there is nothing to reset between play sessions.
     [NoAutoStaticsCleanup]
@@ -20,6 +21,7 @@ namespace Squadra.EditorTools
     {
         internal const string Folder = ProjectFolders.Root + "/HomeBase";
         internal const string PlacesPath = Folder + "/Places.asset";
+        internal const string StylePath = Folder + "/PlaceSiteStyle.asset";
         internal const string ModelFolder = ProjectFolders.Root + "/Visuals/Models/HomeBase";
         internal const string WheelPath = ModelFolder + "/Wheel.fbx";
         internal const string BuilderPath = PrefabFolder + "/BuilderDrone.prefab";
@@ -242,6 +244,7 @@ namespace Squadra.EditorTools
             EnsurePrefab("EvasionField", MakeEvasionField);
             EnsurePrefab(BuilderModel, MakeBuilder);
             EnsurePlaces();
+            EnsureStyle();
             AssetDatabase.SaveAssets();
             return true;
         }
@@ -554,6 +557,23 @@ namespace Squadra.EditorTools
             if (AssetDatabase.LoadAssetAtPath<HomePlaces>(PlacesPath) != null) return;
 
             AssetDatabase.CreateAsset(MakePlaces(), PlacesPath);
+        }
+
+        // Its values stay as they are tuned; what it is drawn with is set every time.
+        static void EnsureStyle()
+        {
+            var style = AssetDatabase.LoadAssetAtPath<PlaceSiteStyle>(StylePath);
+            if (style == null)
+            {
+                style = ScriptableObject.CreateInstance<PlaceSiteStyle>();
+                AssetDatabase.CreateAsset(style, StylePath);
+            }
+
+            Wire(style, "plan", LoadMaterial("Plan"));
+            Wire(style, "planEdge", LoadMaterial("PlanEdge"));
+            Wire(style, "builder", AssetDatabase.LoadAssetAtPath<GameObject>(BuilderPath).GetComponent<BuilderDrone>());
+            Wire(style, "outlineMask", LoadMaterial("PlaceMask"));
+            Wire(style, "outlineLine", LoadMaterial("PlaceOutline"));
         }
 
         static HomePlaces MakePlaces()

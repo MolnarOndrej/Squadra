@@ -2,7 +2,7 @@
 
 > **Changed after playing the rough base (2026-12-23).** The [README](../README.md#base-of-operations) describes what stands now.
 >
-> - **The Evasion Field is under construction at first,** like the other six. Its finished look, its line and its way to Dodge Practice are kept for when it opens, and Dodge Practice joins the build then. Before that, the drill is to [look as if it were flown next to the base](backlog.md#dodge-practice-in-the-bases-surroundings).
+> - **The Evasion Field is under construction at first,** like the other six. Its finished look, its line and its way to Dodge Practice are kept for when it opens, and Dodge Practice joins the build then. The drill itself is already [flown next to the base](../README.md#dodge-practice).
 > - **No cranes and no scaffolding.** Nothing weighs anything up there. A building site shows what is built so far under a hologram of the whole building, and small builder drones carry the parts over and weld them in. This replaces the cranes, scaffolding and welders below and in the building sites' picture.
 > - **Every place but Command has an unseen area,** a little wider than its platform and building, in which pointing means that place, also where Command's horns reach across it.
 > - **The arrow keys follow a rule of the base's own,** since UI Toolkit's choice left most places out of reach.
@@ -237,4 +237,4 @@ Each step leaves the tests passing. The player keeps today's mission map until s
 - One more step between a mission and the mission map isn't missed, with Next Mission and the quick-play card there for the player in a hurry.
 - UI Toolkit's choice of the nearest title feels right with the arrow keys. If it doesn't, the base gets a rule of its own for it.
 - Eight titles always on screen inform without cluttering the picture.
-- The change of light between the base and Dodge Practice, whose time of day follows the Dodge level, isn't felt as a jump to another place.
+- The way from the base to Dodge Practice and back isn't felt as a jump to another place.

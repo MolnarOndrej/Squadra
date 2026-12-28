@@ -25,8 +25,6 @@ namespace Squadra
         const string FadeClass = "fade--on";
         const string AwayClass = "base-layer--away";
         const string DimmedClass = "base-dim--on";
-        const string DockPrefix = "Dock.";
-        const string PlatformPrefix = "Platform.";
 
         // The longest step a frame counts as. Opening the base takes a while, and the first frames would otherwise skip
         // most of the camera's way out of a place.
@@ -59,7 +57,8 @@ namespace Squadra
         [SerializeField] MenuAudio sounds;
         [Tooltip("Dodge Practice's tuning, for the levels the Evasion Field shows.")]
         [SerializeField] DodgePracticeTuning dodging;
-        [SerializeField] PlaceSiteStyle style = new PlaceSiteStyle();
+        [Tooltip("How the places are lit, at rest and highlighted.")]
+        [SerializeField] PlaceSiteStyle style;
 
         readonly List<PlaceSite> sites = new List<PlaceSite>();
         readonly List<PlaceTitle> titles = new List<PlaceTitle>();
@@ -347,20 +346,11 @@ namespace Squadra
         void StandPlaces()
         {
             VisualElement layer = root.Q("titles");
-            foreach (HomePlace place in places.Places)
+            PlaceSite.StandAll(places, wheel, style, sites);
+            for (int i = 0; i < sites.Count; i++)
             {
-                Transform dock = wheel.Find(DockPrefix + place.Dock);
-                if (dock == null)
-                {
-                    Debug.LogError("Squadra: the base's place " + place.Id + " asks for the dock \"" + place.Dock
-                        + "\", which the wheel does not have.", places);
-                    continue;
-                }
-
-                int index = sites.Count;
-                PlaceSite site = PlaceSite.Create(place, dock, wheel.Find(PlatformPrefix + place.Dock), style);
-                sites.Add(site);
-                titles.Add(new PlaceTitle(layer, place, index, () => Enter(index), () => Light(index), () => spread = false));
+                int index = i;
+                titles.Add(new PlaceTitle(layer, sites[i].Place, index, () => Enter(index), () => Light(index), () => spread = false));
                 nearestFirst.Add(index);
                 states.Add(PlaceState.Open);
                 waits.Add(0);

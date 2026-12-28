@@ -17,6 +17,8 @@ namespace Squadra
     /// </summary>
     sealed class PlaceSite : MonoBehaviour
     {
+        const string DockPrefix = "Dock.";
+        const string PlatformPrefix = "Platform.";
         const string StockPrefix = "Stock.";
         const string WorkPrefix = "Work.";
         const string CampaignPrefix = "Campaign.";
@@ -94,8 +96,28 @@ namespace Squadra
         /// <summary>Set for the place that is highlighted; its light and outline come up and go out by themselves.</summary>
         public bool Highlighted { get; set; }
 
-        /// <param name="platform">The wheel's platform under the place; may be missing, as Command's is.</param>
-        public static PlaceSite Create(HomePlace place, Transform dock, Transform platform, PlaceSiteStyle style)
+        /// <summary>
+        /// Stands every place of the list on its dock of the wheel, and adds it to <paramref name="sites"/>. One whose dock the
+        /// wheel doesn't have is reported and left out.
+        /// </summary>
+        public static void StandAll(HomePlaces places, Transform wheel, PlaceSiteStyle style, List<PlaceSite> sites)
+        {
+            foreach (HomePlace place in places.Places)
+            {
+                Transform dock = wheel.Find(DockPrefix + place.Dock);
+                if (dock == null)
+                {
+                    Debug.LogError("Squadra: the base's place " + place.Id + " asks for the dock \"" + place.Dock
+                        + "\", which the wheel does not have.", places);
+                    continue;
+                }
+
+                sites.Add(Create(place, dock, wheel.Find(PlatformPrefix + place.Dock), style));
+            }
+        }
+
+        // The platform may be missing, as Command's is.
+        static PlaceSite Create(HomePlace place, Transform dock, Transform platform, PlaceSiteStyle style)
         {
             var site = new GameObject("Place " + place.Id).AddComponent<PlaceSite>();
             site.transform.SetParent(dock, false);

@@ -55,26 +55,19 @@ namespace Squadra.EditorTools
             if (view == null) view = BuildCamera();
             view.View.GetUniversalAdditionalCameraData().SetRenderer(rendererIndex);
 
-            if (Object.FindAnyObjectByType<Light>() == null) BuildLights();
-            if (!exists) LightScene();
-
-            GameObject wheel = GameObject.Find("Wheel");
-            if (wheel == null)
-            {
-                wheel = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(HomeBaseAssets.WheelPath));
-                wheel.name = "Wheel";
-            }
-
-            if (Object.FindAnyObjectByType<MeteorShower>() == null) BuildShower();
+            if (Object.FindAnyObjectByType<Light>() == null) BaseOrbitBuilder.BuildLights();
+            if (!exists) BaseOrbitBuilder.LightScene();
+            Transform wheel = BaseOrbitBuilder.EnsureWheel();
+            BaseOrbitBuilder.EnsureShower();
 
             BaseTraffic traffic = Object.FindAnyObjectByType<BaseTraffic>();
             if (traffic == null) traffic = new GameObject("Traffic").AddComponent<BaseTraffic>();
-            Wire(traffic, "wheel", wheel.transform);
+            Wire(traffic, "wheel", wheel);
             Wire(traffic, "material", HomeBaseAssets.LoadHull());
             Wire(traffic, "tramCar", HomeBaseAssets.LoadModel("Tram"));
             Wire(traffic, "cart", HomeBaseAssets.LoadModel("Cart"));
             Wire(traffic, "crewMember", HomeBaseAssets.LoadModel("Crew"));
-            if (Object.FindAnyObjectByType<BaseShuttle>() == null) BuildShuttles(wheel.transform);
+            if (Object.FindAnyObjectByType<BaseShuttle>() == null) BuildShuttles(wheel);
             // Both give way to a place that takes the platform they use.
             var places = Load<HomePlaces>(HomeBaseAssets.PlacesPath);
             var leftShuttle = GameObject.Find("Shuttles/Left").GetComponent<BaseShuttle>();
@@ -83,7 +76,7 @@ namespace Squadra.EditorTools
             BaseDelivery delivery = Object.FindAnyObjectByType<BaseDelivery>();
             if (delivery == null) delivery = new GameObject("Delivery").AddComponent<BaseDelivery>();
             Wire(delivery, "shuttle", leftShuttle);
-            Wire(delivery, "stock", wheel.transform.Find("Dock.ShieldLab"));
+            Wire(delivery, "stock", wheel.Find("Dock.ShieldLab"));
             Wire(delivery, "container", HomeBaseAssets.LoadModel("Container"));
             Wire(delivery, "porter", HomeBaseAssets.LoadModel(HomeBaseAssets.BuilderModel));
             StarDust dust = Object.FindAnyObjectByType<StarDust>();
@@ -94,10 +87,10 @@ namespace Squadra.EditorTools
             }
 
             Wire(dust, "material", HomeBaseAssets.LoadMaterial("StarDust"));
-            Transform citadel = wheel.transform.Find("Dock.Command");
+            Transform citadel = wheel.Find("Dock.Command");
             BaseHeart heart = Object.FindAnyObjectByType<BaseHeart>();
             if (heart == null) heart = new GameObject("Heart").AddComponent<BaseHeart>();
-            Wire(heart, "wheel", wheel.transform);
+            Wire(heart, "wheel", wheel);
             Wire(heart, "citadel", citadel);
             Wire(heart, "roadLight", HomeBaseAssets.LoadMaterial("RoadLight"));
             WindowDrone windows = Object.FindAnyObjectByType<WindowDrone>();
@@ -106,7 +99,7 @@ namespace Squadra.EditorTools
             Wire(windows, "model", HomeBaseAssets.LoadModel(HomeBaseAssets.BuilderModel));
             BaseSquadrons squadrons = Object.FindAnyObjectByType<BaseSquadrons>();
             if (squadrons == null) squadrons = new GameObject("Squadrons").AddComponent<BaseSquadrons>();
-            Wire(squadrons, "wheel", wheel.transform);
+            Wire(squadrons, "wheel", wheel);
             Wire(squadrons, "places", places);
             Wire(squadrons, "dartModel", Load<GameObject>(DartLookAsset.PrefabPath));
             Wire(squadrons, "farMesh", Load<Mesh>(SquadronDartAsset.MeshPath));
@@ -138,18 +131,14 @@ namespace Squadra.EditorTools
             document.visualTreeAsset = Load<VisualTreeAsset>(LayoutPath);
             Wire(screen, "document", document);
             Wire(screen, "places", places);
-            Wire(screen, "wheel", wheel.transform);
+            Wire(screen, "wheel", wheel);
             Wire(screen, "view", view);
             Wire(screen, "waking", waking);
             Wire(screen, "squadrons", squadrons);
             Wire(screen, "map", map);
             Wire(screen, "sounds", sounds);
             Wire(screen, "dodging", Load<DodgePracticeTuning>(TuningPath));
-            Wire(screen, "style.plan", HomeBaseAssets.LoadMaterial("Plan"));
-            Wire(screen, "style.planEdge", HomeBaseAssets.LoadMaterial("PlanEdge"));
-            Wire(screen, "style.builder", Load<GameObject>(HomeBaseAssets.BuilderPath).GetComponent<BuilderDrone>());
-            Wire(screen, "style.outlineMask", HomeBaseAssets.LoadMaterial("PlaceMask"));
-            Wire(screen, "style.outlineLine", HomeBaseAssets.LoadMaterial("PlaceOutline"));
+            Wire(screen, "style", Load<PlaceSiteStyle>(HomeBaseAssets.StylePath));
 
             // Always: an object made from code doesn't mark the scene as changed, so asking would lose the added ones.
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -173,15 +162,6 @@ namespace Squadra.EditorTools
             var view = go.AddComponent<HomeBaseCamera>();
             view.Advance(0f);
             return view;
-        }
-
-        // It passes near the Evasion Field, whether that is open or not.
-        static void BuildShower()
-        {
-            var shower = new GameObject("Meteor Shower").AddComponent<MeteorShower>();
-            shower.transform.SetPositionAndRotation(new Vector3(22.2f, 11f, 13.1f),
-                Quaternion.LookRotation(new Vector3(-0.222f, -0.317f, 0.922f)));
-            Wire(shower, "rockMaterial", HomeBaseAssets.LoadMaterial("MeteorRock"));
         }
 
         // One on the free platform on the left, coming from its own side, and one on the citadel, coming from behind. The
@@ -213,30 +193,6 @@ namespace Squadra.EditorTools
             WireFloat(shuttle, "startsAt", startsAt);
             Wire(shuttle, "jet", AssetDatabase.LoadAssetAtPath<Material>("Assets/Squadra/Visuals/Models/Dart/Materials/DartJet.mat"));
             return shuttle;
-        }
-
-        // The star low on the left, from where it lights the clouds too: tops and left sides are bright and warm while the
-        // fronts fall into shade, so forms turn. A cool light grazing the base from behind on the right keeps its dark
-        // sides apart from the night side of the planet. bake.py bakes the star's bounced light from the same side
-        // (STAR_LIGHT in layout.py), so the two change together.
-        static void BuildLights()
-        {
-            var root = new GameObject("Lights").transform;
-            Light star = AddLight(root, "Star Light", new Vector3(0.90f, -0.42f, -0.06f), new Color(1f, 0.84f, 0.71f), 10f);
-            star.shadows = LightShadows.Soft;
-            RenderSettings.sun = star;
-            AddLight(root, "Rim Light", new Vector3(-0.50f, -0.10f, -0.86f), new Color(0.55f, 0.68f, 1f), 1.3f);
-        }
-
-        static Light AddLight(Transform parent, string name, Vector3 direction, Color color, float intensity)
-        {
-            var light = new GameObject(name).AddComponent<Light>();
-            light.transform.SetParent(parent, false);
-            light.transform.rotation = Quaternion.LookRotation(direction.normalized);
-            light.type = LightType.Directional;
-            light.color = color;
-            light.intensity = intensity;
-            return light;
         }
 
         // The base's own look of the picture, apart from the battle's (SpaceVolume): its sky fills the whole view, so it takes a
@@ -272,75 +228,6 @@ namespace Squadra.EditorTools
             tones.highlights.Override(new Vector4(1.04f, 1f, 0.95f, 0f));
 
             EditorUtility.SetDirty(profile);
-        }
-
-        // Light from all round: a little cool sky above, and the warm glow of the clouds from below.
-        static void LightScene()
-        {
-            RenderSettings.skybox = HomeBaseAssets.LoadMaterial("OrbitSky");
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.30f, 0.36f, 0.50f);
-            RenderSettings.ambientEquatorColor = new Color(0.25f, 0.30f, 0.43f);
-            RenderSettings.ambientGroundColor = new Color(0.30f, 0.23f, 0.23f);
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = EnsureReflection();
-            RenderSettings.reflectionIntensity = 0.8f;
-            RenderSettings.fog = false;
-        }
-
-        // What the armor and the bare metal mirror: the sky round the base alone, which hardly changes as the camera flies.
-        // Delete the file to have it drawn again after a change of the sky.
-        static Texture EnsureReflection()
-        {
-            const string path = "Assets/Squadra/Visuals/Models/HomeBase/Textures/SkyReflection.exr";
-            if (!File.Exists(path)) DrawReflection(path);
-            return Load<Texture>(path);
-        }
-
-        // The six sides beside one another, as Unity's importer reads a cube from one picture. Drawn by hand, a box round
-        // the eye with the sky's material: outside Play Mode a camera and a reflection probe that see no objects leave
-        // the sky out and fill the picture with one plain color.
-        static void DrawReflection(string path)
-        {
-            const int size = 256;
-            var eye = new Vector3(0f, 1f, 0f);
-            Vector3[] ways = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
-            Vector3[] ups = { Vector3.up, Vector3.up, Vector3.back, Vector3.forward, Vector3.up, Vector3.up };
-            var sides = new RenderTexture(size * 6, size, 0, RenderTextureFormat.ARGBHalf);
-            var draw = new CommandBuffer();
-            draw.SetRenderTarget(sides);
-            draw.ClearRenderTarget(true, true, Color.black);
-            for (int side = 0; side < 6; side++)
-            {
-                Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f))
-                    * Matrix4x4.TRS(eye, Quaternion.LookRotation(ways[side], ups[side]), Vector3.one).inverse;
-                draw.SetViewport(new Rect(side * size, 0, size, size));
-                draw.SetViewProjectionMatrices(view, Matrix4x4.Perspective(90f, 1f, 0.1f, 100f));
-                draw.SetGlobalVector("_WorldSpaceCameraPos", eye);
-                draw.DrawMesh(Resources.GetBuiltinResource<Mesh>("Cube.fbx"), Matrix4x4.TRS(eye, Quaternion.identity, Vector3.one * 20f),
-                    RenderSettings.skybox, 0, 0);
-            }
-
-            Graphics.ExecuteCommandBuffer(draw);
-            draw.Release();
-            var picture = new Texture2D(size * 6, size, TextureFormat.RGBAHalf, false);
-            RenderTexture.active = sides;
-            picture.ReadPixels(new Rect(0, 0, size * 6, size), 0, 0);
-            RenderTexture.active = null;
-            File.WriteAllBytes(path, picture.EncodeToEXR(Texture2D.EXRFlags.CompressZIP));
-            Object.DestroyImmediate(picture);
-            Object.DestroyImmediate(sides);
-
-            AssetDatabase.ImportAsset(path);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.textureShape = TextureImporterShape.TextureCube;
-            importer.generateCubemap = TextureImporterGenerateCubemap.AutoCubemap;
-            var settings = new TextureImporterSettings();
-            importer.ReadTextureSettings(settings);
-            // Blurred down its mip levels, for the rougher parts of the hull.
-            settings.cubemapConvolution = TextureImporterCubemapConvolution.Specular;
-            importer.SetTextureSettings(settings);
-            importer.SaveAndReimport();
         }
 
         static T Load<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(path);
