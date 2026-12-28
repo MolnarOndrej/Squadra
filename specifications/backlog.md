@@ -81,6 +81,24 @@ Let the player see that the base grows because of what they do: the building sit
 
 Why: today the drones' work stays only while the game runs and leads to nothing, so a building site is a promise without a date. The [base of operations](base-of-operations-spec.md) is meant to show the player's progress. It needs [saved campaign progress](#saved-campaign-progress) first. Open questions for its specification: whether missions won, trainings or a currency move a building on; whether the player chooses what is built next; how much of a building each step adds, and whether it is shown when the player comes home.
 
+## Keyboard focus after clicking a place at the base
+
+When the player clicks a building, move keyboard focus to its title, even if it is under construction. Check by moving from Command toward the card's Enter button, clicking the Repair Dock building on the way and pressing Enter immediately. The Repair Dock should stay selected and the mission map should stay closed.
+
+The base ignores places the pointer crosses on its way to the card. A click during that move can change the card while leaving keyboard focus on Command. Verify this with a mouse and keyboard in Play Mode.
+
+## Base titles near the top of the screen
+
+Keep the base's titles clear of one another and inside the window when there is too little room to lift one above another. Check the final positions of all twelve titles with two close together near the top edge, including while the camera sways.
+
+The current check separates titles before the screen edges come into play. Moving a title back inside the window can put it over its neighbor again.
+
+## Time between a building's answers to clicks
+
+Let a building finish its answer to a click and rest for the full time set in the scene before it answers again. Check repeated clicks at 10 frames a second and after a long frame.
+
+The lights and builder drones advance by at most 50 milliseconds per frame, while the rest timer counts all elapsed time. At 10 frames a second the Fuel Depot can accept another click with 1.2 seconds of its first pulse still to run. Start the rest when the answer finishes or use the same clock for both.
+
 ## Base of Operations readability
 
 Go over the base's titles and picture on more screens than the one it was made on:
