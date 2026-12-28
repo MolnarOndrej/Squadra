@@ -508,33 +508,7 @@ MonoBehaviour:
   map: {fileID: 1796054490}
   sounds: {fileID: 146756361}
   dodging: {fileID: 11400000, guid: b075493e5f3a8e5458b798a45f1b7f1e, type: 2}
-  style:
-    fadeSeconds: 0.22
-    answerRest: 2
-    openLight: 7
-    openLightHighlighted: 20
-    siteLightColor: {r: 1, g: 0.86, b: 0.68, a: 1}
-    siteLight: 0.6
-    siteLightHighlighted: 7
-    accentGlow: 2.2
-    accentGlowHighlighted: 5
-    accentLight: 1.4
-    accentLightHighlighted: 3
-    lampGlow: 1.9
-    lampGlowHighlighted: 3.6
-    lampLight: 1.2
-    lampLightHighlighted: 2.8
-    planColor: {r: 0.8, g: 0.87, b: 0.95, a: 1}
-    planOwnColorAtRest: 0.55
-    planOwnColor: 0.8
-    planGlow: 0.8
-    planGlowHighlighted: 1.6
-    planLuminance: 0.45
-    plan: {fileID: 2100000, guid: 32f86aadc59983d48988cfb195c254d8, type: 2}
-    planEdge: {fileID: 2100000, guid: 9f701f3f3c9283f4cbb6da7bd70f576f, type: 2}
-    builder: {fileID: 6002857565165097155, guid: 66f3b43167bd5444b9e6978137ecfc32, type: 3}
-    outlineMask: {fileID: 2100000, guid: c65c09822c1188d448b83925fb4bd806, type: 2}
-    outlineLine: {fileID: 2100000, guid: 695d1d2b037d8354cb05ce605cb0065d, type: 2}
+  style: {fileID: 11400000, guid: ba411b6d5c9d738448ae9f4a24276668, type: 2}
 --- !u!4 &446089126
 Transform:
   m_ObjectHideFlags: 0

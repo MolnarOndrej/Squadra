@@ -1,11 +1,12 @@
-using System;
 using UnityEngine;
 
 namespace Squadra
 {
-    /// <summary>How the base's places are lit at rest and highlighted, tuned on the base's screen in the scene.</summary>
-    [Serializable]
-    public sealed class PlaceSiteStyle
+    /// <summary>
+    /// How the base's places are lit at rest and highlighted, and what they are drawn with, shared by every scene that shows
+    /// them (<c>HomeBase/PlaceSiteStyle.asset</c>).
+    /// </summary>
+    public sealed class PlaceSiteStyle : ScriptableObject
     {
         [Tooltip("Seconds the highlight takes to come up on a place, and to go out.")]
         [Min(0.01f)] public float fadeSeconds = 0.22f;
