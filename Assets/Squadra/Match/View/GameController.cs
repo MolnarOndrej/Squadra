@@ -162,7 +162,6 @@ namespace Squadra
             hud.SetSubtitle(Subtitle());
 
             match = new Match(BuildConfig());
-            hud.ShowPlayers(match);
             Battlefield.OpenCamera(rig, worlds, match, match.Human, Battlefield.HudBands);
             if (controls == null)
                 Debug.LogError("Squadra: the mission scene has no camera controls. Run Squadra > Rebuild Mission Scene.", this);

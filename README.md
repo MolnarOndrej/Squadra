@@ -32,7 +32,6 @@ In a mission:
 - A fleet that lands on an empty or beaten world needs five seconds to capture it. One that reaches a defended hostile world fights there; see [Battles](#battles).
 - Planets build one Dart a second and moons one every two seconds while owned. Asteroids never build Darts; otherwise they are held, guarded, fought over and captured like any world.
 - A side stays in the match while it owns any world, an empty one included, or has Darts anywhere: stationed, capturing, fighting or in flight. You win the moment no opponent is left, however many there were, and lose the moment you are out. Should both happen at the same instant, it counts as a defeat; that cannot happen in a mission, where every player starts with a world.
-- The top of the screen shows how many Darts each player has in all: yours on the left of the **VS**, your opponents' on the right. Several opponents have a smaller column each, in their color, which is dimmed once that player is out of the match.
 
 The camera, in a mission and in the Sandbox:
 

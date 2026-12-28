@@ -337,23 +337,11 @@ namespace Squadra.EditorTools
             var root = new GameObject("HUD").transform;
             var topLeft = new Vector2(0f, 1f);
             var topRight = new Vector2(1f, 1f);
-            var topCenter = new Vector2(0.5f, 1f);
 
             TextMeshPro title = Text("Title", root, "SQUADRA", 4.6f, Palette.Text, TextAlignmentOptions.TopLeft,
                 topLeft, new Vector2(8f, 0.7f), OrderText, FontStyles.Bold, 38f);
             TextMeshPro subtitle = Text("Subtitle", root, "SECTOR 01  -  FIRST CONTACT", 1.6f, Palette.TextDim,
                 TextAlignmentOptions.TopLeft, topLeft, new Vector2(8f, 0.4f), OrderText, FontStyles.Normal, 22f);
-
-            TextMeshPro humanTally = Text("Human Tally", root, "30\n<size=34%><cspace=0.12em>BLUE FLEET</cspace></size>",
-                5.6f, Palette.Bright(Palette.Blue, 0.25f), TextAlignmentOptions.TopRight, topRight,
-                new Vector2(5f, 1.2f), OrderText, FontStyles.Bold);
-            humanTally.lineSpacing = 8f;
-            TextMeshPro opponentTally = Text("Opponent Tally", root, "30\n<size=34%><cspace=0.12em>RED FLEET</cspace></size>",
-                5.6f, Palette.Bright(Palette.Red, 0.25f), TextAlignmentOptions.TopLeft, topLeft,
-                new Vector2(5f, 1.2f), OrderText, FontStyles.Bold);
-            opponentTally.lineSpacing = 8f;
-            TextMeshPro versus = Text("Versus", root, "VS", 1.6f, Palette.TextDim, TextAlignmentOptions.Top,
-                topCenter, new Vector2(1f, 0.4f), OrderText, FontStyles.Normal, 10f);
 
             TextMeshPro clock = Text("Clock", root, "00:00", 4.2f, Palette.Text, TextAlignmentOptions.TopRight,
                 topRight, new Vector2(5f, 0.6f), OrderText, FontStyles.Bold, 6f);
@@ -375,9 +363,6 @@ namespace Squadra.EditorTools
             Wire(hud, "rig", rig);
             Wire(hud, "title", title);
             Wire(hud, "subtitle", subtitle);
-            Wire(hud, "humanTally", humanTally);
-            Wire(hud, "opponentTally", opponentTally);
-            Wire(hud, "versus", versus);
             Wire(hud, "clock", clock);
             Wire(hud, "clockCaption", clockCaption);
             Wire(hud, "hint", hint);
