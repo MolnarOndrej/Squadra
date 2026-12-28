@@ -3,10 +3,14 @@
 // behind them the stars with a faint river of the galaxy. Drawn as the scene's skybox, wherever nothing of the base
 // covers it, and worked out for each pixel from where the eye stands: the planet is a true ball (_PlanetCentre,
 // _PlanetRadius, in the scene's units), so its horizon stays smooth and it shifts rightly as the camera flies.
-// The clouds are one tiling picture of bands stirred by winds (Art/HomeBase/clouds.py), in Aureole's colors, laid twice:
-// large for the bands, and again much smaller, bent a little, for what is near. A few storms wind both up round
-// themselves. The low star lights them from the side by their height, they creep along their own winds, and all of them
-// pass by below, since the base flies round the planet. Where its light runs out, storms flash now and then deep inside.
+//
+// The clouds are pictures of simulated weather (Art/HomeBase/clouds.py) in Aureole's colors, with the low star's light and
+// the shadows of high clouds already in them: one of the bands, one of the Great Storm, and one that tiles much smaller
+// for what is near. All are carried by one steady wind, which is a formula (Wind): jets that alternate across the bands,
+// and among them the storm, which the base keeps its station over. What moves therefore always moves like what is beside
+// it, and slowly, for the planet is huge. The bands, the storm and the horizon keep their places; only the clouds in them
+// travel. The rings turn as slowly, which hardly shows but in the few spokes of dust over them.
+//
 // The light on clouds, rings and moons comes from about the star's side, but each from where it looks best.
 Shader "Squadra/OrbitSky"
 {
@@ -24,35 +28,36 @@ Shader "Squadra/OrbitSky"
         _PlanetRadius ("Planet radius", Float) = 6000
         _BandAxis ("Axis the bands run round", Vector) = (0.5, 0.1, 0.86, 0)
         _SunDirection ("Light on the clouds comes from", Vector) = (-0.97, 0.20, 0.2, 0)
-        _Dusk ("Where the light on the clouds runs out, where it is full, how blue the last of it is", Vector) = (-0.08, 0.27, 0.70, 0)
-        _Cream ("Bright bands", Color) = (1.0, 0.87, 0.73, 1)
-        _Rose ("Middle bands, half of them", Color) = (0.80, 0.45, 0.415, 1)
-        _Amber ("Middle bands, the other half", Color) = (0.82, 0.545, 0.33, 1)
-        _Umber ("Dark bands", Color) = (0.30, 0.17, 0.15, 1)
-        _Slate ("Cool bands, storms and shaded slopes", Color) = (0.13, 0.28, 0.45, 1)
+        _Dusk ("Where the light on the clouds runs out, where it is full, how blue the last of it is", Vector) = (-0.08, 0.33, 0.40, 0)
+        _Cream ("Bright bands", Color) = (0.95, 0.82, 0.67, 1)
+        _Rose ("Middle tones of some bands and of the storm", Color) = (0.73, 0.48, 0.36, 1)
+        _Amber ("Middle tones of the other bands", Color) = (0.76, 0.58, 0.41, 1)
+        _Umber ("Dark bands", Color) = (0.36, 0.25, 0.20, 1)
+        _Gap ("Gray gaps in the clouds", Color) = (0.34, 0.28, 0.25, 1)
+        _Slate ("Slopes that see only the sky, and the last light", Color) = (0.13, 0.28, 0.45, 1)
         _Night ("Night side", Color) = (0.020, 0.030, 0.060, 1)
-        _CloudBrightness ("Cloud brightness", Range(0, 2)) = 0.665
-        [NoScaleOffset] _Clouds ("Clouds: tone (r), height (g), wind (ba)", 2D) = "grey" {}
-        _CloudTile ("One tile of clouds (radians): the large, the small", Vector) = (0.23, 0.052, 0, 0)
-        _CloudShift ("Where the tile starts", Vector) = (0.10, 0.50, 0, 0)
-        _CloudFine ("How much of the small clouds shows", Range(0, 1)) = 0.22
-        _CloudSoftness ("How far away and soft the clouds are drawn", Range(1, 6)) = 3.0
-        _CloudBlur ("The finest thing in the clouds (radians)", Float) = 0.0001
-        _Storms ("Storms: apart (radians), reach (radians), turn (radians), share of the places", Vector) = (0.055, 0.029, 3.3, 0.6)
+        _CloudBrightness ("Cloud brightness", Range(0, 2)) = 0.72
+        [NoScaleOffset] _Clouds ("The bands: tone (r), color (g), light (b), height (a)", 2D) = "grey" {}
+        [NoScaleOffset] _Storm ("The Great Storm, drawn four times: the same", 2D) = "grey" {}
+        [NoScaleOffset] _CloudsFine ("The same up close: tone (r), height (g), light (b)", 2D) = "grey" {}
+        _CloudTile ("One tile of clouds (radians): the large, the fine", Vector) = (0.24, 0.040, 0, 0)
+        _CloudFine ("How much the fine clouds show: in the tone, in the light", Vector) = (0.154, 0.50, 0, 0)
+        _CloudSoftness ("How soft the clouds are drawn", Range(0.5, 4)) = 1.0
+        _StormPlace ("The Great Storm: its middle (radians, along and across the bands), its reach along and across", Vector) = (-0.0425, 0.2085, 0.021, 0.0135)
+        _Wind ("Wind: the jets' speed (radians a second), half the width of a jet (radians), the storm's speed, seconds a cloud lasts", Vector) = (0.000038, 0.06, 0.0000608, 300)
+
+        [Header(Light and air)]
         _Veil ("Air over the clouds (alpha: how thick)", Color) = (0.62, 0.44, 0.39, 0.12)
-        _CloudRelief ("Relief under the low star", Range(0, 8)) = 3.5
-        _Drift ("How far the clouds creep (tiles a second)", Float) = 0.00012
-        _Orbit ("How fast the base flies over them (radians a second)", Float) = 0.00011
+        _CloudRelief ("Relief under the low star", Range(0, 2)) = 1.0
         [HDR] _Haze ("Haze on the horizon", Color) = (1.15, 0.60, 0.30, 1)
         _HazeHeight ("Haze height (planet radii)", Float) = 0.0026
         _LimbFire ("How the horizon burns under the star", Range(0, 4)) = 1.3
         _HazeReach ("How soon the haze thins out away from the horizon", Range(2, 20)) = 7
         _HazeCool ("Haze far from the star", Color) = (0.055, 0.085, 0.15, 1)
-        _MoonShadow ("The moon's shadow on the clouds: along and across the bands (radians), radius, how dark", Vector) = (-0.0255, 0.2150, 0.0023, 0.72)
+        _MoonShadow ("The moon's shadow on the clouds: along and across the bands (radians), radius, how dark", Vector) = (0.012, 0.268, 0.0026, 0.55)
 
         [Header(Night side)]
-        [HDR] _Lightning ("Lightning deep in the clouds", Color) = (0.80, 0.90, 1.45, 1)
-        _LightningShare ("How many of the storms flash when their turn comes", Range(0, 1)) = 0.22
+        [HDR] _Lightning ("Lightning deep in the clouds", Color) = (0.22, 0.25, 0.40, 1)
         [HDR] _Aurora ("Aurora, low", Color) = (0.045, 0.17, 0.15, 1)
         [HDR] _AuroraTop ("Aurora, high", Color) = (0.045, 0.045, 0.12, 1)
         _AuroraPlace ("Aurora: middle (radians round from ahead), half its width, height (planet radii)", Vector) = (0.40, 0.27, 0.0036, 0)
@@ -64,6 +69,7 @@ Shader "Squadra/OrbitSky"
         _RingColor ("Rings (alpha: how solid)", Color) = (0.92, 0.80, 0.66, 0.85)
         _RingSun ("Light on the rings comes from", Vector) = (-0.915, -0.174, -0.365, 0)
         _RingLight ("Rings: in the light, lit through from behind, in the planet's shadow", Vector) = (0.36, 2.4, 0.016, 0)
+        _RingTurn ("Rings: how fast they turn (radians a second), how much the spokes show, how many there may be, seconds one lasts", Vector) = (0.0003, 0.30, 60, 200)
 
         [Header(Moons)]
         _Moon ("Moon: toward it, radius (degrees)", Vector) = (0.2842, -0.1888, 0.94, 0.72)
@@ -108,19 +114,17 @@ Shader "Squadra/OrbitSky"
                 half4 _Rose;
                 half4 _Amber;
                 half4 _Umber;
+                half4 _Gap;
                 half4 _Slate;
                 half4 _Night;
                 half _CloudBrightness;
                 float4 _CloudTile;
-                float4 _CloudShift;
-                half _CloudFine;
+                float4 _CloudFine;
                 half _CloudSoftness;
-                float _CloudBlur;
-                float4 _Storms;
+                float4 _StormPlace;
+                float4 _Wind;
                 half4 _Veil;
                 half _CloudRelief;
-                float _Drift;
-                float _Orbit;
                 half4 _Haze;
                 float _HazeHeight;
                 half _LimbFire;
@@ -128,7 +132,6 @@ Shader "Squadra/OrbitSky"
                 half4 _HazeCool;
                 float4 _MoonShadow;
                 half4 _Lightning;
-                half _LightningShare;
                 half4 _Aurora;
                 half4 _AuroraTop;
                 float4 _AuroraPlace;
@@ -138,6 +141,7 @@ Shader "Squadra/OrbitSky"
                 half4 _RingColor;
                 float4 _RingSun;
                 half4 _RingLight;
+                float4 _RingTurn;
                 float4 _Moon;
                 float4 _SmallMoon;
                 half4 _MoonColor;
@@ -150,7 +154,8 @@ Shader "Squadra/OrbitSky"
 
             TEXTURE2D(_Clouds);
             SAMPLER(sampler_Clouds);
-            float4 _Clouds_TexelSize;
+            TEXTURE2D(_Storm);
+            TEXTURE2D(_CloudsFine);
 
             struct Attributes
             {
@@ -188,74 +193,112 @@ Shader "Squadra/OrbitSky"
                 return lerp(Hash21(float2(first, 11.0)), Hash21(float2(first + 1.0, 11.0)), on * on * (3.0 - 2.0 * on));
             }
 
-            // The clouds at a point, crept along the wind there. Two copies half a turn apart take over from each other
-            // while the other one starts again, so they never tear however long it runs.
-            float2 Creeping(float2 uv, float2 dx, float2 dy, out float2 wind)
+            // The wind over the clouds at a place given from the storm's middle, in radians a second: jets that blow one way
+            // and the other across the bands, and the storm, which turns as the jets beside it push it and has died away
+            // where they are fastest. One smooth field without an edge anywhere; clouds.py draws the clouds by the same one.
+            float2 Wind(float2 q)
             {
-                wind = SAMPLE_TEXTURE2D_GRAD(_Clouds, sampler_Clouds, uv, dx, dy).ba * 2.0 - 1.0;
-                const float turnSeconds = 90.0;
-                float2 turn = frac(_Time.y / turnSeconds + float2(0.0, 0.5));
-                float2 way = wind * _Drift * turnSeconds;
-                float2 a = SAMPLE_TEXTURE2D_GRAD(_Clouds, sampler_Clouds, uv - way * (turn.x - 0.5), dx, dy).rg;
-                float2 b = SAMPLE_TEXTURE2D_GRAD(_Clouds, sampler_Clouds, uv - way * (turn.y - 0.5), dx, dy).rg;
-                return lerp(a, b, abs(turn.x * 2.0 - 1.0));
+                float2 away = q / _StormPlace.zw;
+                float square = dot(away, away);
+                float turning = _Wind.z * square * exp(1.0 - square * sqrt(square));
+                return float2(_Wind.x * sin(PI * q.y / _Wind.y) + turning * away.y, -turning * away.x * _StormPlace.w / _StormPlace.z);
             }
 
-            // Where the cloud over a point came from, before a storm wound it up. The storms stand in a loose grid, longer
-            // along the bands than across them, each with its own place, size and way round. Their middles are given
-            // back in shade: how much brighter or darker.
-            float2 Unwound(float2 p, out float shade)
+            // What a point of the clouds is like, the light and the grain given from their middle.
+            struct Cloud
             {
-                const float2 stretch = float2(1.6, 1.0);
-                float2 grid = p / (_Storms.x * stretch);
-                float2 first = floor(grid - 0.5);
-                float2 from = p;
-                shade = 0.0;
-                [unroll]
-                for (int i = 0; i < 4; i++)
+                float tone;
+                float grain;
+                float hue;
+                float light;
+                float height;
+            };
+
+            // The clouds of one <sky> that came to a place with the wind. The whole part of <life> counts their lives, the rest
+            // is how far they are in this one, from which follows where they were in the middle of it, when they looked as they
+            // are drawn. In each life they are taken from another place along the bands, and from the next of four drawings of
+            // the storm, so the sky doesn't repeat itself.
+            Cloud CloudAt(float2 q, float life, float sky, float2 dx, float2 dy)
+            {
+                float seconds = (frac(life) - 0.5) * _Wind.w;
+                q -= seconds * Wind(q - 0.5 * seconds * Wind(q));
+                float3 pick = Hash33(float3(fmod(floor(life), 512.0), sky, 9.0));
+
+                half4 broad = SAMPLE_TEXTURE2D_GRAD(_Clouds, sampler_Clouds, q / _CloudTile.x + float2(pick.x, 0.5), dx / _CloudTile.x, dy / _CloudTile.x);
+                float2 away = q / _StormPlace.zw;
+                float stormy = smoothstep(1.95, 1.55, length(away));
+                if (stormy > 0.0)
                 {
-                    float2 cell = first + float2(i & 1, i >> 1);
-                    float3 pick = Hash33(float3(cell, 5.0));
-                    if (pick.z > _Storms.w) continue;
-                    float2 away = (grid - cell - 0.5 - (pick.xy - 0.5) * 0.5) * _Storms.x;
-                    float reach = _Storms.y * lerp(0.35, 1.0, pick.z * pick.z / (_Storms.w * _Storms.w));
-                    float inside = max(0.0, 1.0 - dot(away, away) / (reach * reach));
-                    inside *= inside;
-                    float turn = _Storms.z * inside * (pick.x > 0.3 ? 1.0 : -1.0);
-                    float s = sin(turn);
-                    float c = cos(turn);
-                    from += (float2(c * away.x - s * away.y, s * away.x + c * away.y) - away) * stretch;
-                    shade += (pick.y - 0.5) * inside * inside;
+                    // Four drawings, two by two, each as far as STORM_REACHES (2.2) to every side.
+                    float turn = fmod(floor(life) * 2.0 + sky, 4.0);
+                    float2 which = float2(fmod(turn, 2.0), floor(turn * 0.5));
+                    float2 scale = 0.25 / (2.2 * _StormPlace.zw);
+                    broad = lerp(broad, SAMPLE_TEXTURE2D_GRAD(_Storm, sampler_Clouds, away / 8.8 + 0.25 + 0.5 * which, dx * scale, dy * scale), stormy);
                 }
 
-                return from;
+                half4 fine = SAMPLE_TEXTURE2D_GRAD(_CloudsFine, sampler_Clouds, q / _CloudTile.y + pick.zx, dx / _CloudTile.y, dy / _CloudTile.y);
+                Cloud cloud;
+                cloud.tone = broad.r;
+                cloud.grain = (fine.r - 0.5) * _CloudFine.x;
+                cloud.hue = broad.g;
+                cloud.light = broad.b - 0.5 + (fine.b - 0.5) * _CloudFine.y;
+                cloud.height = 0.5 * (broad.a + fine.g);
+                return cloud;
             }
 
-            // Storms that flash deep inside their clouds, each in its own time: the light swells up within a quarter of a
-            // second, sinks away over two and stirs once more. Most of them let most of their turns pass.
-            float Flash(float2 p)
+            // The clouds as the wind has carried them. It would draw them out into threads for ever, so each lasts for some
+            // minutes only: there are two skies, half a life apart, and while one fades the other comes up in its place, its
+            // highest clouds first. So clouds form and dissolve one by one instead of the whole sky fading.
+            Cloud CarriedClouds(float2 q, float2 dx, float2 dy)
             {
-                const float2 apart = float2(0.045, 0.032);
-                float2 grid = p / apart - 0.5;
-                float2 first = floor(grid);
+                // Each region is at another point of it, so that at any time only some of the clouds change. This may differ
+                // but slowly along the wind, or the clouds would seem to run faster or slower than it.
+                float life = _Time.y / _Wind.w + 5.0 * q.x + 6.0 * q.y + 0.3 * ValueNoise2(q * 12.0 + 40.0) + 16.0;
+                Cloud one = CloudAt(q, life, 1.0, dx, dy);
+                Cloud other = CloudAt(q, life + 0.5, 2.0, dx, dy);
+                float lead = 1.0 - 2.0 * abs(frac(life) * 2.0 - 1.0) + 0.6 * (one.height - other.height);
+                float share = smoothstep(-0.4, 0.4, lead);
+                one.tone = lerp(other.tone, one.tone, share);
+                one.hue = lerp(other.hue, one.hue, share);
+                one.height = lerp(other.height, one.height, share);
+                // What is small has nothing in common in the two and would wash out half way, so it keeps its strength.
+                float kept = rsqrt(share * share + (1.0 - share) * (1.0 - share));
+                one.grain = lerp(other.grain, one.grain, share) * kept;
+                one.light = lerp(other.light, one.light, share) * kept;
+                return one;
+            }
+
+            // The colors of the clouds: umber where they are dark, rose or amber where they are half bright, cream where they
+            // are bright, and gray in the few gaps.
+            half3 CloudColor(float tone, float hue)
+            {
+                float gap = smoothstep(0.26, 0.06, hue);
+                half3 middle = lerp(lerp(_Rose.rgb, _Amber.rgb, smoothstep(0.36, 0.72, hue)), _Gap.rgb * 1.35, gap);
+                half3 dark = lerp(_Umber.rgb, _Gap.rgb, gap);
+                return lerp(lerp(dark, middle, smoothstep(0.06, 0.52, tone)), _Cream.rgb, smoothstep(0.44, 1.00, tone));
+            }
+
+            // Lightning deep in the clouds: in every region a few strokes close upon each other, a minute or two apart, each
+            // swelling up and sinking away softly, never harsh.
+            float Lightning(float2 q)
+            {
+                float2 cell = floor(q / 0.045);
+                float3 pick = Hash33(float3(cell, 17.0));
+                float seconds = lerp(70.0, 150.0, pick.x);
+                float turn = _Time.y / seconds + pick.y;
+                float since = frac(turn) * seconds;
+                if (since > 4.0) return 0.0;
+                float3 now = Hash33(float3(pick.xy * 91.0, fmod(floor(turn), 512.0)));
+                float2 spot = (q / 0.045 - cell - 0.3 - 0.4 * now.xy) * 7.0;
                 float light = 0.0;
                 [unroll]
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 3; i++)
                 {
-                    float2 cell = first + float2(i & 1, i >> 1);
-                    float3 pick = Hash33(float3(cell, 9.0));
-                    float seconds = lerp(9.0, 21.0, pick.x);
-                    float turn = _Time.y / seconds + pick.y;
-                    if (Hash31(float3(cell, fmod(floor(turn), 1000.0) + 0.5)) > _LightningShare) continue;
-                    float since = frac(turn) * seconds;
-                    float again = max(0.0, since - lerp(0.7, 1.3, pick.z));
-                    float swell = smoothstep(0.0, 0.25, since) * exp(-since * 1.7) + 0.5 * smoothstep(0.0, 0.3, again) * exp(-again * 1.5);
-                    float2 away = (grid - cell - 0.5 * (pick.xy - 0.5)) * apart;
-                    float reach = lerp(0.005, 0.010, pick.z);
-                    light += swell * exp(-dot(away, away) / (reach * reach));
+                    float after = since - (i + now.x) * lerp(0.35, 0.75, now.y) * i;
+                    if (after > 0.0) light += lerp(1.0, 0.45, frac(now.z * 7.0 + i * 0.37)) * smoothstep(0.0, 0.15, after) * exp(-after * 2.6);
                 }
 
-                return light;
+                return light * exp(-dot(spot, spot));
             }
 
             // The clouds under a point of the planet. How far they reach across a pixel is worked out even where none are
@@ -265,73 +308,42 @@ Shader "Squadra/OrbitSky"
                 float3 axis = normalize(_BandAxis.xyz);
                 float3 side = normalize(cross(axis, float3(0.0, 1.0, 0.0)));
                 float3 top = cross(side, axis);
-                // Along the bands and across them, in radians from the point under the base.
+                // Along the bands and across them, in radians.
                 float2 p = float2(atan2(dot(normal, side), dot(normal, top)), asin(clamp(dot(normal, axis), -1.0, 1.0)));
-                float2 fromMoon = (p - _MoonShadow.xy) / _MoonShadow.z;
-                p.x += _Time.y * _Orbit;
-                float2 still = p;
-                float shade;
-                p = Unwound(p, shade);
                 float2 px = ddx(p) * _CloudSoftness;
                 float2 py = ddy(p) * _CloudSoftness;
-                px *= max(1.0, _CloudBlur / max(length(px), 1e-9));
-                py *= max(1.0, _CloudBlur / max(length(py), 1e-9));
                 if (!shown) return 0.0;
 
-                float large = _CloudTile.x;
-                float small = _CloudTile.y;
-                float2 wind;
-                float2 broad = Creeping(p / large + _CloudShift.xy, px / large, py / large, wind);
-                // Bent by a smooth wave, so its tiles don't line up: a value out of the large picture has only 256 steps,
-                // which would show as fine contour lines.
-                float2 bent = p / small + float2(0.35, 0.5) * sin(p.yx * float2(70.0, 45.0) + float2(0.0, 1.7));
-                float2 near = Creeping(bent, px / small, py / small, wind);
-                float tone = saturate(broad.r + (near.r - 0.5) * _CloudFine + shade * 0.5);
+                float2 q = p - _StormPlace.xy;
+                Cloud cloud = CarriedClouds(q, px, py);
+                half3 color = CloudColor(cloud.tone + cloud.grain, cloud.hue);
 
-                // Which way the height rises toward the star, over a step no smaller than a pixel.
-                float3 sunWay = normalize(_SunDirection.xyz);
-                float2 toSun = normalize(float2(dot(sunWay, side), dot(sunWay, axis)));
-                float seen = max(length(px), length(py));
-                float stepLarge = max(seen / large, 1.5 * _Clouds_TexelSize.x);
-                float stepSmall = max(seen / small, 1.5 * _Clouds_TexelSize.x);
-                float higher = SAMPLE_TEXTURE2D_GRAD(_Clouds, sampler_Clouds, p / large + _CloudShift.xy + toSun * stepLarge, px / large, py / large).g;
-                float higherNear = SAMPLE_TEXTURE2D_GRAD(_Clouds, sampler_Clouds, bent + toSun * stepSmall, px / small, py / small).g;
-                float2 beside = float2(broad.g - higher, (near.g - higherNear) * _CloudFine);
-                float relief = clamp((beside.x + beside.y) * _CloudRelief, -0.45, 0.6);
+                // Slopes turned away from the star see only the sky, and are a little cooler as well as darker.
+                float relief = clamp(cloud.light * 2.0, -1.0, 1.0) * _CloudRelief;
+                half3 shaded = lerp(color * 0.34, _Slate.rgb * 0.45, 0.22);
+                color = relief > 0.0 ? color * (1.0 + 0.5 * relief) : lerp(color, shaded, saturate(-relief));
+                color = lerp(color, _Veil.rgb, _Veil.a);
 
-                // Every band has its own colors: rose or amber where it is half bright, umber or slate where it is dark. Which
-                // of them changes across the bands, along the swirls rather than in straight lines.
-                float across = p.y + (broad.g - 0.5) * 0.022;
-                float amber = smoothstep(0.3, 0.7, Strand(across * 43.0 + 2.3));
-                float cool = smoothstep(0.36, 0.62, Strand(across * 31.0 + 13.5)) + abs(shade) * 4.0;
-                half3 dark = lerp(_Umber.rgb, _Slate.rgb, saturate(cool));
-                half3 middle = lerp(lerp(_Rose.rgb, _Amber.rgb, amber), _Slate.rgb * 1.8, saturate(cool) * 0.72);
-                half3 cloud = lerp(dark, middle, smoothstep(0.08, 0.5, tone));
-                cloud = lerp(cloud, _Cream.rgb, smoothstep(0.5, 0.95, tone));
-                // Slopes turned away from the star see only the sky, and are blue rather than just darker.
-                cloud = lerp(cloud * (1.0 + relief), _Slate.rgb, saturate(-relief * 0.9));
-                cloud = lerp(cloud, _Veil.rgb, _Veil.a);
-
-                float sun = dot(normal, sunWay);
+                float sun = dot(normal, normalize(_SunDirection.xyz));
                 float day = smoothstep(_Dusk.x, _Dusk.y, sun);
                 // The last light is cool as well.
-                half3 blue = dot(cloud, half3(0.3, 0.5, 0.2)) * _Slate.rgb * 3.4;
-                cloud = lerp(cloud, blue, _Dusk.z * (1.0 - smoothstep(0.0, 0.55, day)));
-                float dusk = smoothstep(0.52, 0.24, day);
-                // One moon throws its small round shadow on them, drawn long by the low light.
+                half3 blue = dot(color, half3(0.3, 0.5, 0.2)) * _Slate.rgb * 3.4;
+                color = lerp(color, blue, _Dusk.z * (1.0 - smoothstep(0.0, 0.55, day)));
+                float dark = smoothstep(0.15, 0.03, day);
+                // One moon throws its small soft shadow on them, drawn long by the low light.
+                float2 fromMoon = (p - _MoonShadow.xy) / _MoonShadow.z;
                 fromMoon.x *= 0.72;
-                day *= 1.0 - _MoonShadow.w * smoothstep(1.14, 0.84, length(fromMoon));
-                half3 color = lerp(_Night.rgb * (0.6 + cloud), cloud * _CloudBrightness, day);
-                if (dusk > 0.0)
-                    color += _Lightning.rgb * Flash(still) * dusk * (0.15 + 1.1 * (1.0 - broad.g) * near.r);
+                day *= 1.0 - _MoonShadow.w * smoothstep(1.35, 0.55, length(fromMoon));
+                color = lerp(_Night.rgb * (0.6 + color), color * _CloudBrightness, day);
+                if (dark > 0.0) color += _Lightning.rgb * Lightning(q) * dark * (0.35 + 1.3 * cloud.height);
 
                 // The air thickens toward the horizon and takes the star's color there.
                 float grazing = 1.0 - saturate(dot(normal, -ray));
                 float air = pow(grazing, _HazeReach);
-                float toStar = saturate(dot(ray, normalize(_StarDirection.xyz)));
-                half3 haze = _Haze.rgb * (0.12 + 0.88 * pow(toStar, 6.0)) * (0.05 + day);
-                haze += _HazeCool.rgb * (1.0 - toStar);
-                return lerp(color, haze, saturate(air * 0.85));
+                float toStarSky = saturate(dot(ray, normalize(_StarDirection.xyz)));
+                half3 haze = _Haze.rgb * (0.12 + 0.88 * pow(toStarSky, 6.0)) * (0.05 + day);
+                haze += _HazeCool.rgb * (1.0 - toStarSky);
+                return lerp(color, haze, saturate(air * 0.9));
             }
 
             // Stars of one size of cell, seen as round points however large a pixel is (in radians): a star smaller than
@@ -403,6 +415,21 @@ Shader "Squadra/OrbitSky"
                     + smoothstep(0.62, 0.63, t) * smoothstep(0.70, 0.69, t) * 0.10 * bands + thread * 0.3;
             }
 
+            // Spokes: fine dust that floats over the dense ring in faint streaks across it and turns with it. Each comes up,
+            // leans over as its inner end runs ahead, and fades away within some minutes.
+            float Spokes(float t, float turned)
+            {
+                float place = (turned - _RingTurn.x * _Time.y) * _RingTurn.z / TWO_PI;
+                float slot = floor(place);
+                float life = _Time.y / _RingTurn.w + Hash21(float2(slot, 7.0));
+                float age = frac(life);
+                float3 pick = Hash33(float3(slot, fmod(floor(life), 512.0), 3.0));
+                float lean = (t - 0.4) * (0.35 + 0.9 * age);
+                float beside = (place - slot - 0.35 - 0.3 * pick.x + lean) / lerp(0.05, 0.13, pick.y);
+                float reach = smoothstep(0.24, 0.32, t) * smoothstep(lerp(0.48, 0.60, pick.z), 0.42, t);
+                return Bell(beside) * reach * sin(PI * age) * step(0.35, pick.z);
+            }
+
             half4 Fragment(Varyings input) : SV_Target
             {
                 float3 ray = normalize(input.direction);
@@ -464,8 +491,8 @@ Shader "Squadra/OrbitSky"
                     float tall = height / _AuroraPlace.z;
                     if (middle > 0.0 && tall < 6.0)
                     {
-                        float fold = ValueNoise2(float2(turned * 13.0 + _Time.y * 0.013, _Time.y * 0.021));
-                        float rays = ValueNoise2(float2(turned * 150.0 + fold * 6.0, _Time.y * 0.06));
+                        float fold = ValueNoise2(float2(turned * 13.0 + _Time.y * 0.004, _Time.y * 0.007));
+                        float rays = ValueNoise2(float2(turned * 150.0 + fold * 6.0, _Time.y * 0.02));
                         float reach = 0.45 + 1.1 * fold;
                         float curtain = smoothstep(0.05, 0.35, tall) * exp(-tall / reach) * (0.55 + 0.45 * rays);
                         color += lerp(_Aurora.rgb, _AuroraTop.rgb, saturate(tall / 2.4)) * curtain * middle * middle * (0.25 + 0.75 * fold);
@@ -492,13 +519,9 @@ Shader "Squadra/OrbitSky"
                 float ringPixel = clamp(fwidth(t), 1e-5, 1.0);
                 if (ringAt > 0.0 && ringAt < planetAt && t > -0.01 && t < 1.08)
                 {
-                    float matter = RingMatter(t, ringPixel);
-                    // Near enough they fall apart into clumps, drawn long along their way round.
                     float3 first = normalize(cross(axis, float3(0.0, 0.0, 1.0)));
-                    float turned = atan2(dot(ringPoint, cross(axis, first)), dot(ringPoint, first)) - _Time.y * 0.0004;
-                    float clumps = ValueNoise2(float2(t * 520.0, turned * 420.0)) - 0.5;
-                    float smudges = ValueNoise2(float2(t * 34.0, turned * 40.0)) - 0.5;
-                    matter *= 1.0 + clumps * 0.8 * saturate(1.5 - 700.0 * ringPixel) + smudges * 0.35;
+                    float turned = atan2(dot(ringPoint, cross(axis, first)), dot(ringPoint, first));
+                    float matter = RingMatter(t, ringPixel) * (1.0 - _RingTurn.y * Spokes(t, turned));
 
                     // The planet's shadow falls across them, with an edge the air has turned amber.
                     float3 sun = normalize(_RingSun.xyz);
