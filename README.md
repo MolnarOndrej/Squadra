@@ -4,6 +4,8 @@ Squadra is a 2D real-time space strategy game in development with Unity 7 beta. 
 
 In Mission 1, First Contact, you lead Blue against Red. Each side starts with one planet and 30 Darts, and a neutral moon offers a foothold. Select a world you control, then click any other world to send your entire stationed fleet. Red builds up its defenses while you expand. You win once Red owns no planet, moon or asteroid and has no Darts left anywhere, and you lose once the same is true of you. Neutral worlds and their guards never stand in the way: capturing the moon is optional, but its Dart production can give you the edge.
 
+Mission 2, Three Corners, has three players: you lead Green against Red and Blue, each starting with a single planet in a corner of a large map and no Darts yet. A mission can have up to six players, and you win it once every opponent is out.
+
 This file says what the game does and where everything lives. The [visual catalog](docs/visual-catalog.md) shows how it looks, and [`AGENTS.md`](AGENTS.md) says how to change it.
 
 ## Playing
@@ -14,7 +16,7 @@ The main menu shows the logo and the game's version (the **Version** of the Play
 
 In the menu:
 
-- **Single Player** opens the [Base of Operations](#base-of-operations), the player's home between missions. Its citadel, **Command**, opens the mission map: a row of cards, one per mission, with its number, its state (completed, playable or locked), its name and what it waits for. The mission to play next is outlined, and a bar under the cards shows the campaign's progress. Mission 1 is First Contact; Missions 2–5 are locked previews, **Coming soon**, until their mission files exist.
+- **Single Player** opens the [Base of Operations](#base-of-operations), the player's home between missions. Its citadel, **Command**, opens the mission map: a row of cards, one per mission, with its number, its state (completed, playable or locked), its name and what it waits for. The mission to play next is outlined, and a bar under the cards shows the campaign's progress. Mission 1 is First Contact and Mission 2 is Three Corners; Missions 3–5 are locked previews, **Coming soon**, until their mission files exist.
 - **Sandbox** starts a fresh run of the [Sandbox](#sandbox). It leaves the campaign's progress, the mission map and pending unlocks as they were.
 - **Settings** has General (language, **Game Speed**, and how the [camera](#playing) moves, zooms and shakes), Graphics (display mode, resolution, VSync) and Sound (master, music and effects volume, and **Mute in Background**). They are saved on this computer. Game Speed is Slow (0.5x), Normal, Fast (1.5x) or Turbo (2x): production, travel, capture, battles, the mission time, orbits and effects run at that pace, while the camera, the menus and the music keep normal time. A display change must be confirmed within 12 seconds or it is reverted. Left or Right moves a focused slider one step, and faster the longer the key is held.
 - **Quit** asks for confirmation.
@@ -24,12 +26,12 @@ Campaign progress lasts for one session: winning a mission marks it completed un
 
 In a mission:
 
-- Click a Blue world to select it, then click another world to send every Dart stationed there. Fleets fly directly to any other world, friendly, neutral or hostile. Travel time is the distance between their centers divided by fleet speed.
+- Click a world you own to select it, then click another world to send every Dart stationed there. Fleets fly directly to any other world, friendly, neutral or hostile. Travel time is the distance between their centers divided by fleet speed.
 - Point at a valid destination to preview the order with an animated line between the two orbits. Click the selected world again, or right-click, to cancel.
 - The glow behind a world shows its owner's color, and the count below it always says how many Darts are there. Parked Darts circle the world's equator, along its rings if it has any, and pass out of sight behind it.
 - A fleet that lands on an empty or beaten world needs five seconds to capture it. One that reaches a defended hostile world fights there; see [Battles](#battles).
 - Planets build one Dart a second and moons one every two seconds while owned. Asteroids never build Darts; otherwise they are held, guarded, fought over and captured like any world.
-- A side stays in the match while it owns any world, an empty one included, or has Darts anywhere: stationed, capturing, fighting or in flight. The match ends the moment either side has neither. Should both go out at the same instant, it counts as a defeat; that cannot happen in a mission that starts with both sides owning a world.
+- A side stays in the match while it owns any world, an empty one included, or has Darts anywhere: stationed, capturing, fighting or in flight. You win the moment no opponent is left, however many there were, and lose the moment you are out. Should both happen at the same instant, it counts as a defeat; that cannot happen in a mission, where every player starts with a world.
 
 The camera, in a mission and in the Sandbox:
 
@@ -59,7 +61,7 @@ A hostile fleet that reaches a world with Darts stationed there starts a battle.
 - Darts in a battle are committed: no fleet can be launched from a contested world, and nobody retreats. Orders from other worlds work as usual, including sending more Darts to the battle.
 - The world shows both sides' counts in their colors and FIGHTING, with a capture shown as paused.
 
-Battles are between two sides. What should happen when a third faction's fleet reaches a battle has not been decided, and a mission refuses it with an error instead of guessing; the current missions have only Blue and Red. The Sandbox, where three players can be ordered, lets such a fleet wait just outside the world until the battle is over; it then arrives as any fleet would, in that same moment.
+Battles are between two sides. What should happen when a third faction's fleet reaches a battle has not been decided, and a mission refuses it with an error instead of guessing. It cannot come to that yet, however many players a mission has, because only you send fleets. The Sandbox, where three players can be ordered, lets such a fleet wait just outside the world until the battle is over; it then arrives as any fleet would, in that same moment.
 
 **What you see.** An order takes effect at once: each Dart glides on along its orbit, banks round to its course and lights its main drive, and the fleet closes up into a formation on the way. It brakes well before it arrives and glides in nose first. As it nears a defended world, both sides split into flights of up to six that follow a leader, and the defenders fly out to meet it. The flights charge nose on nose, shoot, pass, wheel round and charge again. Every Dart that falls is shot down, each side's ships thin out in step with its losses, and the survivors string out along the orbit. In a large fleet each visible ship, shot or explosion can stand for several Darts; the counts are always exact. So that somebody can take aim, one of the last ships may fall up to a second and a half before the count says so.
 
@@ -262,7 +264,7 @@ Everything of the game is under `Assets/Squadra`, one folder per feature, which 
 
 | Folder | What it holds |
 | --- | --- |
-| `Match` | One mission being played. `Simulation` has the rules, with the `Match` class owning orders, time, battles, capture, production and the result; `MatchOverrides` lets the sandbox play by other values. `Preparation` turns a mission file into a playable mission and deals each world its surface. `View` draws it and sends orders; its `WorldView`, `OrderPreview`, `DartFormations` and `DartSwarm` draw the sandbox too. `Scenes` has the one scene every mission is played in, and First Contact (`mission-01.json`) |
+| `Match` | One mission being played. `Simulation` has the rules, with the `Match` class owning orders, time, battles, capture, production and the result; `MatchOverrides` lets the sandbox play by other values. `Preparation` turns a mission file into a playable mission and deals each world its surface. `View` draws it and sends orders; its `WorldView`, `OrderPreview`, `DartFormations` and `DartSwarm` draw the sandbox too. `Scenes` has the one scene every mission is played in, and the campaign's missions, First Contact (`mission-01.json`) and Three Corners (`mission-02.json`) |
 | `Results` | The results screen shown when a match ends |
 | `Pause` | The pause menu, what it can pause (`IPausableRun`), and the game clock (`GameClock`): how the Game Speed setting, a sandbox run's own speed and the pause decide how fast gameplay runs |
 | `Campaign` | Which missions are completed, available or locked, the session's progress and the mission map. `Missions.asset` is the mission catalog |
@@ -316,7 +318,8 @@ Every campaign mission is a Mission Editor file, played in the one shared missio
 
 - **Adding a mission.** Put the `.json` file in the project and assign it to a new entry in the mission catalog (`Assets/Squadra/Campaign/Missions.asset`). The entry's id, which never changes once shipped, the file's `id` and the file name must be the same, case included: `mission-01` and `mission-01.json`. Only assigned files are used, and the catalog's order is the campaign's; its last entry is the end of the campaign.
 - **Preparation.** When the menu starts, every assigned mission is read, checked and prepared, locked ones included. One that cannot be played is shown on the map as **Could not be loaded**, with the reason logged as an error and in the card's tooltip, and never unlocks the one after it. An entry with no file stays **Coming soon**.
-- **What the game can play.** The file must be valid for the Mission Editor, and on top of that: exactly two players, `player1` in blue (you) and `player2` in red (the opponent, which gives no orders of its own yet); each of them owning at least one node; every position times the distance scale within 100000 game units either way; and at most 1000000 starting Darts in all. Worlds at the same position are logged as a warning and the mission can still start; travel between them takes no time.
+- **What the game can play.** The file must be valid for the Mission Editor, and on top of that: two to six players, one of them `player1`; each of them owning at least one node; every position times the distance scale within 100000 game units either way; and at most 1000000 starting Darts in all. Worlds at the same position are logged as a warning and the mission can still start; travel between them takes no time.
+- **Who plays whom.** `player1` is always you, and every other player is an opponent, whatever its ID. Everyone plays in the color the file gives it, so you can lead any of the six colors; the base and Dodge Practice show your Darts in blue all the same. The opponents give no orders of their own yet: their worlds build Darts and defend themselves.
 - **The battlefield.** A node's position times the distance scale is its place in the game, with X to the right and Y up. Size is the body radius in game units.
 - **Surfaces.** Each world gets a surface from its type's material folder (`Assets/Squadra/Visuals/Materials/Planets`, `Moons`, `Asteroids`), each used once before any repeats. The choice is made when the mission is prepared and kept for the run of the game. The surface also decides how the parked fleet's orbit leans: along its rings if it shows any, otherwise along its equator. To add a surface, put a material in the type's folder and run **Squadra > Rebuild Mission Scene** to list it under a stable ID. A mission needs at least one surface for each type of world it uses.
 - **Space backdrop.** Each mission is given one from `Assets/Squadra/Visuals/Materials/Backdrops` in the same way. There is one so far (`Space`); to add another, put a material using the `Squadra/Space` shader in that folder and run **Squadra > Rebuild Mission Scene**. With no backdrop in the folder, no mission can be played.

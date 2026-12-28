@@ -5,8 +5,9 @@ using Squadra.Simulation;
 namespace Squadra.Tests
 {
     /// <summary>
-    /// The one objective every mission shares: Blue wins once Red owns no world of any kind and has no
-    /// Darts left anywhere, and loses once the same is true of Blue. Neutral worlds and guards are nobody's.
+    /// The one objective every mission shares: the human wins once no opponent owns a world of any kind or
+    /// has a Dart left anywhere, and loses once the same is true of the human. Most of it is shown with Blue
+    /// against Red, the rest with up to six players. Neutral worlds and guards are nobody's.
     /// </summary>
     public class EliminationTests
     {
@@ -56,9 +57,9 @@ namespace Squadra.Tests
             Assert.AreEqual(Faction.Blue, match.Nodes[1].Captor);
 
             match.Advance(0.1);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(37, match.Results.Duration, 1e-9);
-            CollectionAssert.AreEqual(new[] { MatchStatus.BlueVictory }, statuses);
+            CollectionAssert.AreEqual(new[] { MatchStatus.Victory }, statuses);
         }
 
         [Test]
@@ -70,7 +71,7 @@ namespace Squadra.Tests
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(7);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
         }
 
         [Test]
@@ -94,7 +95,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(1);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(end, match.Results.Duration, 1e-9, "the deciding casualties end the match");
             Assert.IsTrue(match.Results.TryGet(Faction.Red, out PlayerResult red));
             Assert.AreEqual(6, red.DartsLost);
@@ -125,7 +126,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status, "the stationed side is still fighting");
 
             match.Advance(BattleSeconds(20, 6));
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(8.5 + BattleSeconds(20, 6), match.Results.Duration, 1e-9);
         }
 
@@ -142,7 +143,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(0.1);
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
             Assert.AreEqual(57, match.Results.Duration, 1e-9);
         }
 
@@ -172,7 +173,115 @@ namespace Squadra.Tests
             large.Advance(60);
             for (int i = 0; i < 6000; i++) small.Advance(0.01);
 
-            Assert.AreEqual(MatchStatus.BlueVictory, large.Status);
+            Assert.AreEqual(MatchStatus.Victory, large.Status);
+            Assert.AreEqual(large.Status, small.Status);
+            Assert.AreEqual(large.Results.Duration, small.Results.Duration, 1e-6);
+        }
+
+        // The human plays Green here, second on the roster, so that nothing leans on Blue or on the order.
+        static readonly Faction[] Everyone =
+            { Faction.Blue, Faction.Green, Faction.Red, Faction.Yellow, Faction.Purple, Faction.Orange };
+
+        /// <summary>
+        /// Green with one world of 10 Darts for each opponent, 4, 8, 12 ... units from that opponent's only
+        /// world, which is empty. Green's worlds come first, then the opponents', both in roster order.
+        /// </summary>
+        static Match CreateSpread(int players)
+        {
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing, Human = Faction.Green };
+            for (int i = 0; i < players; i++) config.Players.Add(new MatchPlayer(Everyone[i]));
+            for (int i = 0; i < players - 1; i++) config.Nodes.Add(World(NodeKind.Planet, 100 * i, Faction.Green, 10));
+            for (int i = 0; i < players - 1; i++)
+                config.Nodes.Add(World(NodeKind.Planet, 100 * i + 4 * (i + 1), Opponent(i), 0));
+            return new Match(config);
+        }
+
+        static Faction Opponent(int index) => Everyone[index == 0 ? 0 : index + 1];
+
+        [Test]
+        public void Victory_waits_for_the_last_opponent([Values(3, 6)] int players)
+        {
+            Match match = CreateSpread(players);
+            List<MatchStatus> statuses = Statuses(match);
+            int opponents = players - 1;
+            for (int i = 0; i < opponents; i++) match.TryLaunch(Faction.Green, i, opponents + i);
+
+            // The first world falls at t=7 (2 s of flight, 5 s of capture) and each further one 2 s later.
+            match.Advance(6.9);
+            for (int i = 0; i < opponents; i++)
+            {
+                Assert.AreEqual(MatchStatus.InProgress, match.Status);
+                Assert.IsTrue(match.IsAlive(Opponent(i)));
+                match.Advance(0.2);
+                Assert.IsFalse(match.IsAlive(Opponent(i)));
+                match.Advance(1.8);
+            }
+
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
+            Assert.AreEqual(5 + 2 * opponents, match.Results.Duration, 1e-9);
+            CollectionAssert.AreEqual(new[] { MatchStatus.Victory }, statuses);
+        }
+
+        [Test]
+        public void The_human_out_is_a_defeat_however_many_opponents_are_left([Values(3, 6)] int players)
+        {
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing, Human = Faction.Green };
+            for (int i = 0; i < players; i++)
+            {
+                config.Players.Add(new MatchPlayer(Everyone[i]));
+                config.Nodes.Add(World(NodeKind.Planet, 4 * i, Everyone[i], Everyone[i] == Faction.Green ? 0 : 10));
+            }
+
+            var match = new Match(config);
+            match.TryLaunch(Faction.Blue, 0, 1); // lands at t=2, captured at t=7
+            match.Advance(6.9);
+            Assert.AreEqual(MatchStatus.InProgress, match.Status);
+
+            match.Advance(10);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
+            Assert.AreEqual(7, match.Results.Duration, 1e-9);
+            Assert.AreEqual(players, match.Results.Players.Count);
+        }
+
+        [Test]
+        public void An_opponent_wiped_out_by_another_no_longer_stands_in_the_way()
+        {
+            var config = new MatchConfig { FleetSpeed = 2, BattleTiming = EvenBattles.Timing, Human = Faction.Green };
+            config.Nodes.Add(World(NodeKind.Planet, 0, Faction.Green, 10));
+            config.Nodes.Add(World(NodeKind.Planet, 4, Faction.Blue, 0));
+            config.Nodes.Add(World(NodeKind.Planet, 8, Faction.Red, 3));
+            var match = new Match(config);
+
+            match.TryLaunch(Faction.Red, 2, 1); // lands at t=2, owns Blue's planet at t=7
+            match.Advance(8);
+            Assert.IsFalse(match.IsAlive(Faction.Blue));
+            Assert.AreEqual(MatchStatus.InProgress, match.Status, "Red is still in");
+
+            match.TryLaunch(Faction.Green, 0, 1);
+            match.Advance(2 + BattleSeconds(10, 3) + 5.5);
+            Assert.AreEqual(MatchStatus.InProgress, match.Status, "Red still owns its empty planet");
+
+            match.TryLaunch(Faction.Green, 1, 2);
+            match.Advance(8);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
+            Assert.AreEqual(3, match.Results.Players.Count, "Blue keeps its place in the results");
+        }
+
+        [Test]
+        public void Six_players_reach_the_same_outcome_in_one_large_step_as_in_many_small_ones()
+        {
+            Match large = CreateSpread(6);
+            Match small = CreateSpread(6);
+            for (int i = 0; i < 5; i++)
+            {
+                large.TryLaunch(Faction.Green, i, 5 + i);
+                small.TryLaunch(Faction.Green, i, 5 + i);
+            }
+
+            large.Advance(60);
+            for (int i = 0; i < 6000; i++) small.Advance(0.01);
+
+            Assert.AreEqual(MatchStatus.Victory, large.Status);
             Assert.AreEqual(large.Status, small.Status);
             Assert.AreEqual(large.Results.Duration, small.Results.Duration, 1e-6);
         }
@@ -187,7 +296,7 @@ namespace Squadra.Tests
 
             match.Advance(1);
 
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
         }
     }
 }

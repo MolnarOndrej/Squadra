@@ -16,7 +16,7 @@ MonoBehaviour:
   - id: mission-01
     definition: {fileID: 4900000, guid: 49a247430ac704a43bfedbb161c53fde, type: 3}
   - id: mission-02
-    definition: {fileID: 0}
+    definition: {fileID: 4900000, guid: 1d2ee6b1ffd2b654eb4e1fffac5724b4, type: 3}
   - id: mission-03
     definition: {fileID: 0}
   - id: mission-04

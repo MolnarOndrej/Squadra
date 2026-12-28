@@ -696,9 +696,9 @@ namespace Squadra.Simulation
             if (Status != MatchStatus.InProgress || !endsOnElimination) return;
 
             if (!IsAlive(Human))
-                SetStatus(MatchStatus.BlueDefeat);
+                SetStatus(MatchStatus.Defeat);
             else if (!AnyOpponentAlive())
-                SetStatus(MatchStatus.BlueVictory);
+                SetStatus(MatchStatus.Victory);
         }
 
         bool AnyOpponentAlive()

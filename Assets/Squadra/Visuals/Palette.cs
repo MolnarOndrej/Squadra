@@ -97,15 +97,6 @@ namespace Squadra
             Version++;
         }
 
-        public static string NameOf(Faction faction)
-        {
-            switch (faction)
-            {
-                case Faction.Neutral: return "NEUTRAL";
-                default: return faction.ToString().ToUpperInvariant();
-            }
-        }
-
         /// <summary>
         /// Converts a palette color to the linear-space HDR value the Squadra shaders expect in their
         /// <c>_Tint</c> vectors and vertex colors. Intensity above 1 pushes the color into bloom.

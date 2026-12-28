@@ -12,8 +12,8 @@ namespace Squadra
     /// <summary>
     /// Runs one match in the shared mission scene. It builds the active campaign mission's battlefield
     /// from the mission as it was prepared at startup, opens the camera on it, and only then starts the
-    /// <see cref="Match"/>. It turns clicks into fleet orders for Blue, advances time and tells the views
-    /// what to show: fleets leaving and arriving, battles beginning, their casualties as they happen and
+    /// <see cref="Match"/>. It turns clicks into fleet orders for the human player, advances time and
+    /// tells the views what to show: fleets leaving and arriving, battles beginning, their casualties as they happen and
     /// how they end. When the match ends it hands the results to the results screen and carries out the
     /// action picked there. All game rules live in the match; nothing here decides an outcome. It also
     /// owns the pause: while paused the match gets no time and no orders, the scene's animation and
@@ -30,8 +30,6 @@ namespace Squadra
     /// </summary>
     public sealed class GameController : MonoBehaviour, IPausableRun
     {
-        const Faction Player = Faction.Blue;
-
         // The fleet speed is the match's own default (MatchConfig.FleetSpeed): changing it is a change to
         // the game's rules, made in code, not a value kept in this scene.
         [Header("Rules")]
@@ -121,7 +119,7 @@ namespace Squadra
                 switch (match.Status)
                 {
                     case MatchStatus.InProgress: return MissionStanding.Unfinished;
-                    case MatchStatus.BlueVictory: return MissionStanding.Won;
+                    case MatchStatus.Victory: return MissionStanding.Won;
                     default: return MissionStanding.Lost;
                 }
             }
@@ -164,14 +162,14 @@ namespace Squadra
             hud.SetSubtitle(Subtitle());
 
             match = new Match(BuildConfig());
-            Battlefield.OpenCamera(rig, worlds, match, Player, Battlefield.HudBands);
+            Battlefield.OpenCamera(rig, worlds, match, match.Human, Battlefield.HudBands);
             if (controls == null)
                 Debug.LogError("Squadra: the mission scene has no camera controls. Run Squadra > Rebuild Mission Scene.", this);
             new MatchFeedback(worlds, fleets, effects, sounds, rig).Attach(match);
             match.StatusChanged += OnStatusChanged;
 
             fleets.Bind(match, worlds, sounds);
-            orders = new PlayerOrders(match, worlds, Player);
+            orders = new PlayerOrders(match, worlds, match.Human);
             orderPreview = new OrderPreview(worlds, transform, lineMaterial, orderPreviewStyle);
             MusicPlayer.PlayMission(mission.EpicMusic);
 
@@ -256,7 +254,7 @@ namespace Squadra
             }
 
             fleets.Tick(deltaTime);
-            orderPreview.Refresh(match, Player, selected, hovered);
+            orderPreview.Refresh(match, match.Human, selected, hovered);
             hud.SetStatus(match);
             if (match.Status == MatchStatus.InProgress) hud.SetHint(orders.Hint);
         }
@@ -377,7 +375,7 @@ namespace Squadra
 
             // A win completes the campaign mission this match was launched as, if any, before the
             // campaign decides what the results screen offers.
-            bool victory = status == MatchStatus.BlueVictory;
+            bool victory = status == MatchStatus.Victory;
             ResultsPlan plan = CampaignSession.ConcludeMission(catalog, victory);
             rig.Lens.Lock(); // back to the whole map behind the results
             sounds.MatchEnded(victory);

@@ -6,8 +6,8 @@ namespace Squadra
 {
     /// <summary>
     /// The heads-up display, drawn as world-space text pinned to the edges of the camera view:
-    /// title, fleet totals, match clock and a contextual hint. When the match ends it fades the
-    /// battlefield behind a scrim; the results panel is drawn over that by <see cref="ResultsScreen"/>.
+    /// title, match clock and a contextual hint. When the match ends it fades the battlefield behind a
+    /// scrim; the results panel is drawn over that by <see cref="ResultsScreen"/>.
     /// The results scrim is suspended while the shared pause menu covers the battlefield.
     /// </summary>
     [ExecuteAlways]
@@ -28,9 +28,6 @@ namespace Squadra
         [Header("Top bar")]
         [SerializeField] TextMeshPro title;
         [SerializeField] TextMeshPro subtitle;
-        [SerializeField] TextMeshPro blueTally;
-        [SerializeField] TextMeshPro redTally;
-        [SerializeField] TextMeshPro versus;
         [SerializeField] TextMeshPro clock;
         [SerializeField] TextMeshPro clockCaption;
 
@@ -43,8 +40,6 @@ namespace Squadra
 
         MaterialPropertyBlock scrimBlock;
         string shownHint;
-        int shownBlue = -1;
-        int shownRed = -1;
         int shownSeconds = -1;
         float resultAge = -1f;
         bool resultBackdropSuspended;
@@ -70,20 +65,6 @@ namespace Squadra
 
         public void SetStatus(Match match)
         {
-            int blue = match.TotalDarts(Faction.Blue);
-            if (blue != shownBlue && blueTally != null)
-            {
-                shownBlue = blue;
-                blueTally.text = blue + "\n<size=34%><cspace=0.12em>BLUE FLEET</cspace></size>";
-            }
-
-            int red = match.TotalDarts(Faction.Red);
-            if (red != shownRed && redTally != null)
-            {
-                shownRed = red;
-                redTally.text = red + "\n<size=34%><cspace=0.12em>RED FLEET</cspace></size>";
-            }
-
             int seconds = (int)MatchClock.WholeSeconds(match.Elapsed);
             if (seconds != shownSeconds && clock != null)
             {
@@ -132,9 +113,6 @@ namespace Squadra
 
             Place(title, left, top, scale);
             Place(subtitle, left, top - 0.72f * scale, scale);
-            Place(blueTally, centerX - 0.55f * scale, top + 0.05f * scale, scale);
-            Place(redTally, centerX + 0.55f * scale, top + 0.05f * scale, scale);
-            Place(versus, centerX, top - 0.3f * scale, scale);
             // Keep the clock below the Pause Menu button in the top-right corner.
             float clockTop = top - 0.3f * scale;
             Place(clock, right, clockTop, scale);

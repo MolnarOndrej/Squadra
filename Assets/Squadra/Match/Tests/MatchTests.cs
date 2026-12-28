@@ -599,9 +599,9 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(0.1);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
             Assert.AreEqual(Faction.Neutral, match.Nodes[2].Owner);
-            CollectionAssert.AreEqual(new[] { MatchStatus.BlueVictory }, statuses);
+            CollectionAssert.AreEqual(new[] { MatchStatus.Victory }, statuses);
         }
 
         [Test]
@@ -662,7 +662,7 @@ namespace Squadra.Tests
             Assert.AreEqual(MatchStatus.InProgress, match.Status);
 
             match.Advance(0.2);
-            Assert.AreEqual(MatchStatus.BlueDefeat, match.Status);
+            Assert.AreEqual(MatchStatus.Defeat, match.Status);
         }
 
         [Test]
@@ -671,7 +671,7 @@ namespace Squadra.Tests
             Match match = Custom(Planet(0, Faction.Blue, 50), Idle(10, Faction.Red, 20));
             match.TryLaunch(Faction.Blue, 0, 1);
             match.Advance(20);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
 
             int darts = match.Nodes[0].Darts;
             double elapsed = match.Elapsed;
@@ -704,7 +704,7 @@ namespace Squadra.Tests
 
             match.Advance(5);
             Assert.AreEqual(Faction.Blue, match.Nodes[Red].Owner);
-            Assert.AreEqual(MatchStatus.BlueVictory, match.Status);
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
         }
 
         static List<ArrivalReport> Arrivals(Match match)
