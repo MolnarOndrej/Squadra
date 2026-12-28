@@ -1,0 +1,2621 @@
+fileFormatVersion: 2
+guid: de9d45cb9502ac94a87007570156e53c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7711432339159847986
+    second: HullTone_0
+  - first:
+      213: -5465365854956335506
+    second: HullTone_1
+  - first:
+      213: 8452903983599877197
+    second: HullTone_2
+  - first:
+      213: 1893283724729936505
+    second: HullTone_3
+  - first:
+      213: 2083854338142915884
+    second: HullTone_4
+  - first:
+      213: -3057287051532330533
+    second: HullTone_5
+  - first:
+      213: -2953470474809191658
+    second: HullTone_6
+  - first:
+      213: -5571769593239641970
+    second: HullTone_7
+  - first:
+      213: -2209235624010064996
+    second: HullTone_8
+  - first:
+      213: -8852123446262472997
+    second: HullTone_9
+  - first:
+      213: -169408320965299706
+    second: HullTone_10
+  - first:
+      213: 8400277556431537842
+    second: HullTone_11
+  - first:
+      213: 3425149304937304350
+    second: HullTone_12
+  - first:
+      213: -2054990755576261111
+    second: HullTone_13
+  - first:
+      213: 7385443970838514006
+    second: HullTone_14
+  - first:
+      213: -2243426696038453108
+    second: HullTone_15
+  - first:
+      213: 4926221826197926240
+    second: HullTone_16
+  - first:
+      213: -1870215787911612333
+    second: HullTone_17
+  - first:
+      213: -763794042646217324
+    second: HullTone_18
+  - first:
+      213: -1215399557991633648
+    second: HullTone_19
+  - first:
+      213: -3801622585001513972
+    second: HullTone_20
+  - first:
+      213: -1530946787037659083
+    second: HullTone_21
+  - first:
+      213: 470674701940814430
+    second: HullTone_22
+  - first:
+      213: 4928158798398911218
+    second: HullTone_23
+  - first:
+      213: 7307993059761500392
+    second: HullTone_24
+  - first:
+      213: 3926167451243136361
+    second: HullTone_25
+  - first:
+      213: 2759222126936044057
+    second: HullTone_26
+  - first:
+      213: 1384030623230021246
+    second: HullTone_27
+  - first:
+      213: -5756123360927671457
+    second: HullTone_28
+  - first:
+      213: -7105623906542096370
+    second: HullTone_29
+  - first:
+      213: -2725339866217708621
+    second: HullTone_30
+  - first:
+      213: -1794013647235120314
+    second: HullTone_31
+  - first:
+      213: -6628845966537663212
+    second: HullTone_32
+  - first:
+      213: -1552936584409970326
+    second: HullTone_33
+  - first:
+      213: -5322268522330598858
+    second: HullTone_34
+  - first:
+      213: -8942911532425166917
+    second: HullTone_35
+  - first:
+      213: 2814948028216384937
+    second: HullTone_36
+  - first:
+      213: -3213826485826784906
+    second: HullTone_37
+  - first:
+      213: -8540137848249860227
+    second: HullTone_38
+  - first:
+      213: 6657238584143683425
+    second: HullTone_39
+  - first:
+      213: 8354716659842315501
+    second: HullTone_40
+  - first:
+      213: 4533306582192927698
+    second: HullTone_41
+  - first:
+      213: -348415128637661630
+    second: HullTone_42
+  - first:
+      213: 580976894036475848
+    second: HullTone_43
+  - first:
+      213: 5177239245398528234
+    second: HullTone_44
+  - first:
+      213: -2876500394581594928
+    second: HullTone_45
+  - first:
+      213: -2546406745647838436
+    second: HullTone_46
+  - first:
+      213: -2692308569730435457
+    second: HullTone_47
+  - first:
+      213: -2398634196586869671
+    second: HullTone_48
+  - first:
+      213: -8140040779541229689
+    second: HullTone_49
+  - first:
+      213: -789902385475032501
+    second: HullTone_50
+  - first:
+      213: 3633856014089452834
+    second: HullTone_51
+  - first:
+      213: -8866328009787338359
+    second: HullTone_52
+  - first:
+      213: 4049616206263425929
+    second: HullTone_53
+  - first:
+      213: -2224506488177050683
+    second: HullTone_54
+  - first:
+      213: 6279177365308181287
+    second: HullTone_55
+  - first:
+      213: 4719713245088049089
+    second: HullTone_56
+  - first:
+      213: 9132265452862342426
+    second: HullTone_57
+  - first:
+      213: 4395046141480199955
+    second: HullTone_58
+  - first:
+      213: -6141119103743805315
+    second: HullTone_59
+  - first:
+      213: -7549835389383709424
+    second: HullTone_60
+  - first:
+      213: -420495039761200417
+    second: HullTone_61
+  - first:
+      213: 6664987290115664628
+    second: HullTone_62
+  - first:
+      213: -2492747812679693186
+    second: HullTone_63
+  - first:
+      213: 5796852650672577353
+    second: HullTone_64
+  - first:
+      213: -211826175418672808
+    second: HullTone_65
+  - first:
+      213: -9153480655019212477
+    second: HullTone_66
+  - first:
+      213: 6848743075580866505
+    second: HullTone_67
+  - first:
+      213: -3069859344724087603
+    second: HullTone_68
+  - first:
+      213: -6908119713283744243
+    second: HullTone_69
+  - first:
+      213: -8994852275708271928
+    second: HullTone_70
+  - first:
+      213: -2131956483163001875
+    second: HullTone_71
+  - first:
+      213: -660702996498077248
+    second: HullTone_72
+  - first:
+      213: 2028312561714967133
+    second: HullTone_73
+  - first:
+      213: -7104917950950649219
+    second: HullTone_74
+  - first:
+      213: -8582781926970093845
+    second: HullTone_75
+  - first:
+      213: -1098703482676838933
+    second: HullTone_76
+  - first:
+      213: 226827468047180138
+    second: HullTone_77
+  - first:
+      213: -7877027005752190871
+    second: HullTone_78
+  - first:
+      213: 5552594589729316609
+    second: HullTone_79
+  - first:
+      213: -3588701830659916746
+    second: HullTone_80
+  - first:
+      213: -1634535635369101766
+    second: HullTone_81
+  - first:
+      213: -5458197248860677700
+    second: HullTone_82
+  - first:
+      213: 428220667777039011
+    second: HullTone_83
+  - first:
+      213: -1542733900659330536
+    second: HullTone_84
+  - first:
+      213: 927174324711528045
+    second: HullTone_85
+  - first:
+      213: -7642345370207220869
+    second: HullTone_86
+  - first:
+      213: -2810411535928234233
+    second: HullTone_87
+  - first:
+      213: -5641209241334775247
+    second: HullTone_88
+  - first:
+      213: 2736470936963919912
+    second: HullTone_89
+  - first:
+      213: -4567436864846866806
+    second: HullTone_90
+  - first:
+      213: -6306732213785077457
+    second: HullTone_91
+  - first:
+      213: -3540761138070227196
+    second: HullTone_92
+  - first:
+      213: 1162987975273691304
+    second: HullTone_93
+  - first:
+      213: 8449310059514018980
+    second: HullTone_94
+  - first:
+      213: -3652557259841405193
+    second: HullTone_95
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 8
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 4
+  singleChannelComponent: 0
+  flipbookRows: 2
+  flipbookColumns: 3
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: HullTone_0
+      rect:
+        serializedVersion: 2
+        x: 2916
+        y: 1699
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23415150bd2840b60800000000000000
+      internalID: 7711432339159847986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_1
+      rect:
+        serializedVersion: 2
+        x: 2455
+        y: 1607
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6e47cf26be1724b0800000000000000
+      internalID: -5465365854956335506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_2
+      rect:
+        serializedVersion: 2
+        x: 3037
+        y: 1527
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4c74fe336fbe4570800000000000000
+      internalID: 8452903983599877197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_3
+      rect:
+        serializedVersion: 2
+        x: 2455
+        y: 1446
+        width: 15
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97a6e8f348b464a10800000000000000
+      internalID: 1893283724729936505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_4
+      rect:
+        serializedVersion: 2
+        x: 2467
+        y: 1342
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2d4aa4da765bec10800000000000000
+      internalID: 2083854338142915884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_5
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd99305ff955295d0800000000000000
+      internalID: -3057287051532330533
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_6
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 613d466504a2307d0800000000000000
+      internalID: -2953470474809191658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_7
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e80e0a053191da2b0800000000000000
+      internalID: -5571769593239641970
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_8
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9bddbda7e73751e0800000000000000
+      internalID: -2209235624010064996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_9
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bde5e9d40a0f62580800000000000000
+      internalID: -8852123446262472997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_10
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6023ed6970426adf0800000000000000
+      internalID: -169408320965299706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_11
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b6c9c55ee7c39470800000000000000
+      internalID: 8400277556431537842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_12
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e11d6774523988f20800000000000000
+      internalID: 3425149304937304350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_13
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9065a2dabc43b73e0800000000000000
+      internalID: -2054990755576261111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_14
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6594166692e5e7660800000000000000
+      internalID: 7385443970838514006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_15
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c80fffe5e4fbdd0e0800000000000000
+      internalID: -2243426696038453108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_16
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 061bd4396a47d5440800000000000000
+      internalID: 4926221826197926240
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_17
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 358733456a8ab06e0800000000000000
+      internalID: -1870215787911612333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_18
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49d338e6d557665f0800000000000000
+      internalID: -763794042646217324
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_19
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01dedbd9a88022fe0800000000000000
+      internalID: -1215399557991633648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_20
+      rect:
+        serializedVersion: 2
+        x: 428
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0ce1ea966ced3bc0800000000000000
+      internalID: -3801622585001513972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_21
+      rect:
+        serializedVersion: 2
+        x: 451
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 530489c220cf0cae0800000000000000
+      internalID: -1530946787037659083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_22
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e52f1fdc52c288600800000000000000
+      internalID: 470674701940814430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_23
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f2784f0156546440800000000000000
+      internalID: 4928158798398911218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_24
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e0ba1ce7f43b6560800000000000000
+      internalID: 7307993059761500392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_25
+      rect:
+        serializedVersion: 2
+        x: 543
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9654c04ce7c8c7630800000000000000
+      internalID: 3926167451243136361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_26
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 912bb6cc7e9ba4620800000000000000
+      internalID: 2759222126936044057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_27
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7e43e7d480153310800000000000000
+      internalID: 1384030623230021246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_28
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5b149cec442e10b0800000000000000
+      internalID: -5756123360927671457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_29
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e00f80744b0c36d90800000000000000
+      internalID: -7105623906542096370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_30
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b302e5c4d5ad2ad0800000000000000
+      internalID: -2725339866217708621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_31
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 643095ac7126a17e0800000000000000
+      internalID: -1794013647235120314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_32
+      rect:
+        serializedVersion: 2
+        x: 735
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41dddbde6bb9104a0800000000000000
+      internalID: -6628845966537663212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_33
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a69098f776cd27ae0800000000000000
+      internalID: -1552936584409970326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_34
+      rect:
+        serializedVersion: 2
+        x: 807
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 632dd3f3af08326b0800000000000000
+      internalID: -5322268522330598858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_35
+      rect:
+        serializedVersion: 2
+        x: 830
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbfbd04c75564e380800000000000000
+      internalID: -8942911532425166917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_36
+      rect:
+        serializedVersion: 2
+        x: 853
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ad16034154b01720800000000000000
+      internalID: 2814948028216384937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_37
+      rect:
+        serializedVersion: 2
+        x: 876
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6717d86b6d13663d0800000000000000
+      internalID: -3213826485826784906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_38
+      rect:
+        serializedVersion: 2
+        x: 899
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7fb236efd55b7980800000000000000
+      internalID: -8540137848249860227
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_39
+      rect:
+        serializedVersion: 2
+        x: 922
+        y: 812
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16f98e08833436c50800000000000000
+      internalID: 6657238584143683425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_40
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de470f4798ae1f370800000000000000
+      internalID: 8354716659842315501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_41
+      rect:
+        serializedVersion: 2
+        x: 969
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d3bc89615a89ee30800000000000000
+      internalID: 4533306582192927698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_42
+      rect:
+        serializedVersion: 2
+        x: 992
+        y: 812
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24e1e27594e2a2bf0800000000000000
+      internalID: -348415128637661630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_43
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cff0cf286b001800800000000000000
+      internalID: 580976894036475848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_44
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae0d03bd9af39d740800000000000000
+      internalID: 5177239245398528234
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_45
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0dc61b8a12e9418d0800000000000000
+      internalID: -2876500394581594928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_46
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1b80086e8859acd0800000000000000
+      internalID: -2546406745647838436
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_47
+      rect:
+        serializedVersion: 2
+        x: 112
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f763a7bce9ff2aad0800000000000000
+      internalID: -2692308569730435457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_48
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95cc55e18e656bed0800000000000000
+      internalID: -2398634196586869671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_49
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78f404ee904c80f80800000000000000
+      internalID: -8140040779541229689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_50
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4ae68a27f3b905f0800000000000000
+      internalID: -789902385475032501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_51
+      rect:
+        serializedVersion: 2
+        x: 235
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22df7b4bacc0e6230800000000000000
+      internalID: 3633856014089452834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_52
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9819782a6a974f480800000000000000
+      internalID: -8866328009787338359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_53
+      rect:
+        serializedVersion: 2
+        x: 286
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98b1ffadb70233830800000000000000
+      internalID: 4049616206263425929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_54
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5cbb7ab8227f021e0800000000000000
+      internalID: -2224506488177050683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_55
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72b0ed49b8e142750800000000000000
+      internalID: 6279177365308181287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_56
+      rect:
+        serializedVersion: 2
+        x: 382
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c7ed27b03acf7140800000000000000
+      internalID: 4719713245088049089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_57
+      rect:
+        serializedVersion: 2
+        x: 405
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a158e686b035cbe70800000000000000
+      internalID: 9132265452862342426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_58
+      rect:
+        serializedVersion: 2
+        x: 428
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 317e0620e275efc30800000000000000
+      internalID: 4395046141480199955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_59
+      rect:
+        serializedVersion: 2
+        x: 451
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d783cf156bc56caa0800000000000000
+      internalID: -6141119103743805315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_60
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01d6c1fc6b8993790800000000000000
+      internalID: -7549835389383709424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_61
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fda483d3df91a2af0800000000000000
+      internalID: -420495039761200417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_62
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fa66d3b0aace7c50800000000000000
+      internalID: 6664987290115664628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_63
+      rect:
+        serializedVersion: 2
+        x: 543
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7c489e421bf76dd0800000000000000
+      internalID: -2492747812679693186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_64
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94bde92d5ce827050800000000000000
+      internalID: 5796852650672577353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_65
+      rect:
+        serializedVersion: 2
+        x: 616
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8595a0c37317f0df0800000000000000
+      internalID: -211826175418672808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_66
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3418b2b67dd48f080800000000000000
+      internalID: -9153480655019212477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_67
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cfe9e18a8f9b0f50800000000000000
+      internalID: 6848743075580866505
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_68
+      rect:
+        serializedVersion: 2
+        x: 688
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dccae47d03ba565d0800000000000000
+      internalID: -3069859344724087603
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_69
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0e59d7b8bd6120a0800000000000000
+      internalID: -6908119713283744243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_70
+      rect:
+        serializedVersion: 2
+        x: 735
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c26b43138ddb2380800000000000000
+      internalID: -8994852275708271928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_71
+      rect:
+        serializedVersion: 2
+        x: 784
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: deb6a78cfd4c962e0800000000000000
+      internalID: -2131956483163001875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_72
+      rect:
+        serializedVersion: 2
+        x: 807
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c922bf0026b4d6f0800000000000000
+      internalID: -660702996498077248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_73
+      rect:
+        serializedVersion: 2
+        x: 830
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d52bb764783062c10800000000000000
+      internalID: 2028312561714967133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_74
+      rect:
+        serializedVersion: 2
+        x: 853
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d725a4f54c2466d90800000000000000
+      internalID: -7104917950950649219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_75
+      rect:
+        serializedVersion: 2
+        x: 876
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bee0e4a9f45d3e880800000000000000
+      internalID: -8582781926970093845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_76
+      rect:
+        serializedVersion: 2
+        x: 899
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bedff81f00f90c0f0800000000000000
+      internalID: -1098703482676838933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_77
+      rect:
+        serializedVersion: 2
+        x: 922
+        y: 770
+        width: 17
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a61e042616ad52300800000000000000
+      internalID: 226827468047180138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_78
+      rect:
+        serializedVersion: 2
+        x: 946
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9685bfb2cad2fa290800000000000000
+      internalID: -7877027005752190871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_79
+      rect:
+        serializedVersion: 2
+        x: 969
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10f52964c57ce0d40800000000000000
+      internalID: 5552594589729316609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_80
+      rect:
+        serializedVersion: 2
+        x: 992
+        y: 770
+        width: 16
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63cb8b2e2be523ec0800000000000000
+      internalID: -3588701830659916746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_81
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 618
+        width: 22
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a367b11ff76f059e0800000000000000
+      internalID: -1634535635369101766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_82
+      rect:
+        serializedVersion: 2
+        x: 862
+        y: 618
+        width: 22
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb915ab55869044b0800000000000000
+      internalID: -5458197248860677700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_83
+      rect:
+        serializedVersion: 2
+        x: 14
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aab454bd6851f500800000000000000
+      internalID: 428220667777039011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_84
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 211
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8127f3ce0bb179ae0800000000000000
+      internalID: -1542733900659330536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_85
+      rect:
+        serializedVersion: 2
+        x: 68
+        y: 211
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d661b4dc22cfddc00800000000000000
+      internalID: 927174324711528045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_86
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7b82fd606fe0f590800000000000000
+      internalID: -7642345370207220869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_87
+      rect:
+        serializedVersion: 2
+        x: 781
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70f665829996ff8d0800000000000000
+      internalID: -2810411535928234233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_88
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 211
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 132079a551666b1b0800000000000000
+      internalID: -5641209241334775247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_89
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8203ae791d5e9f520800000000000000
+      internalID: 2736470936963919912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_90
+      rect:
+        serializedVersion: 2
+        x: 860
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8657c8ee543d90c0800000000000000
+      internalID: -4567436864846866806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_91
+      rect:
+        serializedVersion: 2
+        x: 886
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f29d3df477cf978a0800000000000000
+      internalID: -6306732213785077457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_92
+      rect:
+        serializedVersion: 2
+        x: 912
+        y: 211
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 407f0d23180bcdec0800000000000000
+      internalID: -3540761138070227196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_93
+      rect:
+        serializedVersion: 2
+        x: 938
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a83d38d663c32010800000000000000
+      internalID: 1162987975273691304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_94
+      rect:
+        serializedVersion: 2
+        x: 965
+        y: 211
+        width: 19
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4acb7769bbaf14570800000000000000
+      internalID: 8449310059514018980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HullTone_95
+      rect:
+        serializedVersion: 2
+        x: 991
+        y: 211
+        width: 20
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fef06536828f4dc0800000000000000
+      internalID: -3652557259841405193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      HullTone_0: 7711432339159847986
+      HullTone_1: -5465365854956335506
+      HullTone_10: -169408320965299706
+      HullTone_11: 8400277556431537842
+      HullTone_12: 3425149304937304350
+      HullTone_13: -2054990755576261111
+      HullTone_14: 7385443970838514006
+      HullTone_15: -2243426696038453108
+      HullTone_16: 4926221826197926240
+      HullTone_17: -1870215787911612333
+      HullTone_18: -763794042646217324
+      HullTone_19: -1215399557991633648
+      HullTone_2: 8452903983599877197
+      HullTone_20: -3801622585001513972
+      HullTone_21: -1530946787037659083
+      HullTone_22: 470674701940814430
+      HullTone_23: 4928158798398911218
+      HullTone_24: 7307993059761500392
+      HullTone_25: 3926167451243136361
+      HullTone_26: 2759222126936044057
+      HullTone_27: 1384030623230021246
+      HullTone_28: -5756123360927671457
+      HullTone_29: -7105623906542096370
+      HullTone_3: 1893283724729936505
+      HullTone_30: -2725339866217708621
+      HullTone_31: -1794013647235120314
+      HullTone_32: -6628845966537663212
+      HullTone_33: -1552936584409970326
+      HullTone_34: -5322268522330598858
+      HullTone_35: -8942911532425166917
+      HullTone_36: 2814948028216384937
+      HullTone_37: -3213826485826784906
+      HullTone_38: -8540137848249860227
+      HullTone_39: 6657238584143683425
+      HullTone_4: 2083854338142915884
+      HullTone_40: 8354716659842315501
+      HullTone_41: 4533306582192927698
+      HullTone_42: -348415128637661630
+      HullTone_43: 580976894036475848
+      HullTone_44: 5177239245398528234
+      HullTone_45: -2876500394581594928
+      HullTone_46: -2546406745647838436
+      HullTone_47: -2692308569730435457
+      HullTone_48: -2398634196586869671
+      HullTone_49: -8140040779541229689
+      HullTone_5: -3057287051532330533
+      HullTone_50: -789902385475032501
+      HullTone_51: 3633856014089452834
+      HullTone_52: -8866328009787338359
+      HullTone_53: 4049616206263425929
+      HullTone_54: -2224506488177050683
+      HullTone_55: 6279177365308181287
+      HullTone_56: 4719713245088049089
+      HullTone_57: 9132265452862342426
+      HullTone_58: 4395046141480199955
+      HullTone_59: -6141119103743805315
+      HullTone_6: -2953470474809191658
+      HullTone_60: -7549835389383709424
+      HullTone_61: -420495039761200417
+      HullTone_62: 6664987290115664628
+      HullTone_63: -2492747812679693186
+      HullTone_64: 5796852650672577353
+      HullTone_65: -211826175418672808
+      HullTone_66: -9153480655019212477
+      HullTone_67: 6848743075580866505
+      HullTone_68: -3069859344724087603
+      HullTone_69: -6908119713283744243
+      HullTone_7: -5571769593239641970
+      HullTone_70: -8994852275708271928
+      HullTone_71: -2131956483163001875
+      HullTone_72: -660702996498077248
+      HullTone_73: 2028312561714967133
+      HullTone_74: -7104917950950649219
+      HullTone_75: -8582781926970093845
+      HullTone_76: -1098703482676838933
+      HullTone_77: 226827468047180138
+      HullTone_78: -7877027005752190871
+      HullTone_79: 5552594589729316609
+      HullTone_8: -2209235624010064996
+      HullTone_80: -3588701830659916746
+      HullTone_81: -1634535635369101766
+      HullTone_82: -5458197248860677700
+      HullTone_83: 428220667777039011
+      HullTone_84: -1542733900659330536
+      HullTone_85: 927174324711528045
+      HullTone_86: -7642345370207220869
+      HullTone_87: -2810411535928234233
+      HullTone_88: -5641209241334775247
+      HullTone_89: 2736470936963919912
+      HullTone_9: -8852123446262472997
+      HullTone_90: -4567436864846866806
+      HullTone_91: -6306732213785077457
+      HullTone_92: -3540761138070227196
+      HullTone_93: 1162987975273691304
+      HullTone_94: 8449310059514018980
+      HullTone_95: -3652557259841405193
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

@@ -1,0 +1,567 @@
+fileFormatVersion: 2
+guid: e97de391d37040346891515123a6a873
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3190639851777705955
+    second: FuelDepotSiteLight_0
+  - first:
+      213: -1451035467726628397
+    second: FuelDepotSiteLight_1
+  - first:
+      213: -936658820980701980
+    second: FuelDepotSiteLight_2
+  - first:
+      213: -6918347402944018089
+    second: FuelDepotSiteLight_3
+  - first:
+      213: -3774418588467546718
+    second: FuelDepotSiteLight_4
+  - first:
+      213: 9127019556518477311
+    second: FuelDepotSiteLight_5
+  - first:
+      213: 1211842791229392974
+    second: FuelDepotSiteLight_6
+  - first:
+      213: -1888749123969476683
+    second: FuelDepotSiteLight_7
+  - first:
+      213: 408221385609280859
+    second: FuelDepotSiteLight_8
+  - first:
+      213: 2559595313603559799
+    second: FuelDepotSiteLight_9
+  - first:
+      213: -8550805262198364561
+    second: FuelDepotSiteLight_10
+  - first:
+      213: 6709491315370027559
+    second: FuelDepotSiteLight_11
+  - first:
+      213: -557950972600790183
+    second: FuelDepotSiteLight_12
+  - first:
+      213: 6679486144704603922
+    second: FuelDepotSiteLight_13
+  - first:
+      213: -8649223108457827632
+    second: FuelDepotSiteLight_14
+  - first:
+      213: -6212345539869038583
+    second: FuelDepotSiteLight_15
+  - first:
+      213: 2820607712857618478
+    second: FuelDepotSiteLight_16
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 4
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 75
+        width: 512
+        height: 168
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d18b594a5f198b3d0800000000000000
+      internalID: -3190639851777705955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 37
+        width: 51
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d959a51ee2ecdbe0800000000000000
+      internalID: -1451035467726628397
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_2
+      rect:
+        serializedVersion: 2
+        x: 41
+        y: 66
+        width: 69
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e485b3d3c15003f0800000000000000
+      internalID: -936658820980701980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1
+        width: 79
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75986c621b71dff90800000000000000
+      internalID: -6918347402944018089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_4
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 35
+        width: 18
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a5b2c0aa429e9bc0800000000000000
+      internalID: -3774418588467546718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_5
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 0
+        width: 171
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffdb35cfdefa9ae70800000000000000
+      internalID: 9127019556518477311
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_6
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 38
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4888d6199451d010800000000000000
+      internalID: 1211842791229392974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_7
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 38
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b718f3cda0d9c5e0800000000000000
+      internalID: -1888749123969476683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_8
+      rect:
+        serializedVersion: 2
+        x: 113
+        y: 38
+        width: 21
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5d75f6ff2b4aa500800000000000000
+      internalID: 408221385609280859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_9
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 38
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 771481c5062858320800000000000000
+      internalID: 2559595313603559799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_10
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 38
+        width: 11
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f66202b0bef655980800000000000000
+      internalID: -8550805262198364561
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_11
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 38
+        width: 17
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72ae23c8dc6ec1d50800000000000000
+      internalID: 6709491315370027559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_12
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 38
+        width: 16
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 953db0ceb82c148f0800000000000000
+      internalID: -557950972600790183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_13
+      rect:
+        serializedVersion: 2
+        x: 227
+        y: 37
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 217e249524d42bc50800000000000000
+      internalID: 6679486144704603922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_14
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 38
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d2754d8869c7f780800000000000000
+      internalID: -8649223108457827632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_15
+      rect:
+        serializedVersion: 2
+        x: 27
+        y: 0
+        width: 43
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 908af1a55a059c9a0800000000000000
+      internalID: -6212345539869038583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FuelDepotSiteLight_16
+      rect:
+        serializedVersion: 2
+        x: 249
+        y: 0
+        width: 176
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e28fa9745cfc42720800000000000000
+      internalID: 2820607712857618478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      FuelDepotSiteLight_0: -3190639851777705955
+      FuelDepotSiteLight_1: -1451035467726628397
+      FuelDepotSiteLight_10: -8550805262198364561
+      FuelDepotSiteLight_11: 6709491315370027559
+      FuelDepotSiteLight_12: -557950972600790183
+      FuelDepotSiteLight_13: 6679486144704603922
+      FuelDepotSiteLight_14: -8649223108457827632
+      FuelDepotSiteLight_15: -6212345539869038583
+      FuelDepotSiteLight_16: 2820607712857618478
+      FuelDepotSiteLight_2: -936658820980701980
+      FuelDepotSiteLight_3: -6918347402944018089
+      FuelDepotSiteLight_4: -3774418588467546718
+      FuelDepotSiteLight_5: 9127019556518477311
+      FuelDepotSiteLight_6: 1211842791229392974
+      FuelDepotSiteLight_7: -1888749123969476683
+      FuelDepotSiteLight_8: 408221385609280859
+      FuelDepotSiteLight_9: 2559595313603559799
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

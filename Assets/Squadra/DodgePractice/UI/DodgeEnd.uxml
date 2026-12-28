@@ -36,7 +36,7 @@
             </ui:VisualElement>
             <ui:VisualElement class="results__actions">
                 <ui:Button name="againButton" text="Practice Again" class="pill-button pill-button--filled results__button" />
-                <ui:Button name="menuButton" text="Back to Menu" class="pill-button results__button" />
+                <ui:Button name="menuButton" text="Back to Base" class="pill-button results__button" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="dodgeEndFade" picking-mode="Ignore" class="fade" />

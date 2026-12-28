@@ -21,8 +21,8 @@ namespace Squadra
     /// a run lasts until the Dart's shield is gone, and a fresh one begins from the end screen or by leaving practice and
     /// entering it again. Paused, manoeuvres, threats, launches, Orb
     /// flights and sounds stand still, the music plays at half its level and the arrow keys belong to the menu;
-    /// Resume carries on from the same moment. Quit to Menu ends the run, lets the Dart be seen flying away and opens the
-    /// main menu; what the run earned toward the Dodge level and the challenge stays with the session.
+    /// Resume carries on from the same moment. Back to Base ends the run, lets the Dart be seen flying away and opens the
+    /// base; what the run earned toward the Dodge level and the challenge stays with the session.
     ///
     /// A last-call dodge slows the whole drill for a moment, its threats, moves, effects and the display's
     /// animations alike, the earned Orb's flight to the counter included, and lets it speed back up: the near
@@ -108,6 +108,8 @@ namespace Squadra
         public bool CanPause => running && !quitting && !leaving && !ended;
 
         bool IPausableRun.OffersRestart => false;
+
+        bool IPausableRun.LeadsToBase => true;
 
         bool IPausableRun.HasResultsBackdrop => false;
 
@@ -303,7 +305,7 @@ namespace Squadra
             if (ending == null || ended) return;
 
             ending.Advance(deltaTime);
-            // Whoever quit goes to the menu from here, not to the end screen.
+            // Whoever quit goes to the base from here, not to the end screen.
             if (ending.Finished && !quitting) End();
         }
 
@@ -400,14 +402,14 @@ namespace Squadra
             return ending.LeaveNow(stage, hud, sounds);
         }
 
-        /// <summary>Ends the run and opens the main menu. What it earned is already the session's.</summary>
+        /// <summary>Ends the run and opens the base. What it earned is already the session's.</summary>
         public void BackToMenu()
         {
             if (leaving) return;
 
             leaving = true;
             MusicPlayer.SetPaused(false);
-            MainMenu.Open();
+            BaseArrival.ReturnFrom(gameObject.scene.path);
         }
 
         /// <summary>Closes the game from practice.</summary>

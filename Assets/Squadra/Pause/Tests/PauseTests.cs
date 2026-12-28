@@ -274,8 +274,8 @@ namespace Squadra.Tests
             QuitPrompt menu = QuitPrompt.For(QuitDestination.Menu, standing);
             QuitPrompt desktop = QuitPrompt.For(QuitDestination.Desktop, standing);
 
-            Assert.AreEqual(QuitPrompt.MenuTitle, menu.Title);
-            StringAssert.Contains(QuitPrompt.MenuDestination, menu.Message);
+            Assert.AreEqual(QuitPrompt.BaseTitle, menu.Title);
+            StringAssert.Contains(QuitPrompt.BaseDestination, menu.Message);
             Assert.AreEqual(QuitPrompt.DesktopTitle, desktop.Title);
             StringAssert.Contains(QuitPrompt.DesktopDestination, desktop.Message);
         }
@@ -327,8 +327,8 @@ namespace Squadra.Tests
             Assert.AreEqual(QuitPrompt.MenuTitle, prompt.Title);
             StringAssert.Contains(QuitPrompt.SandboxMenuDestination, prompt.Message);
             StringAssert.Contains(QuitPrompt.SandboxDiscarded, prompt.Message);
-            StringAssert.DoesNotContain(QuitPrompt.MenuDestination, prompt.Message,
-                "a sandbox run has no mission map to return to");
+            StringAssert.DoesNotContain(QuitPrompt.BaseDestination, prompt.Message,
+                "a sandbox run was not opened from the base");
         }
 
         [Test]
@@ -343,7 +343,7 @@ namespace Squadra.Tests
         }
 
         [Test]
-        public void Quitting_practice_to_the_menu_asks_nothing()
+        public void Leaving_practice_for_the_base_asks_nothing()
         {
             Assert.IsFalse(QuitPrompt.ForPractice(QuitDestination.Menu).Asks);
         }

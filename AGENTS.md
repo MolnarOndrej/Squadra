@@ -25,12 +25,12 @@ Squadra is a Unity 7 beta real-time space strategy game. `README.md` describes w
 
 - **Simulation order:** within one instant: production → capture completion → arrivals in launch order → battle casualties. One large time step equals many small ones. Don't weaken the tests that hold this.
 - **Mission file format:** every field required, unknown/duplicate fields rejected, invariant-culture numbers that round-trip, UTF-8, atomic save, no silent overwrite of an externally changed file.
-- **Stable ids:** a mission catalog id is never reused or changed once shipped; progress is tracked by it.
+- **Stable ids:** a mission catalog id is never reused or changed once shipped; progress is tracked by it. The same goes for the id of a place at the base (`HomeBase/Places.asset`).
 - **`.meta` files:** move/rename a script with its `.meta`. `MonoBehaviour`/`ScriptableObject` class name = file name.
 - **Serialized fields:** renaming a `[SerializeField]` needs `[FormerlySerializedAs]`, and the builders set fields by name via `SceneWiring`: update them too.
 - **UI Toolkit:** rename element names and USS classes in `.uxml`, `.uss` and C# queries together.
 - **Path strings:** a move must update UXML `Style`/`Template` `src` (relative), builder path constants, `ProjectSettings/EditorBuildSettings.asset` and mission catalog scene paths.
-- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild. `SquadraShowcaseBuilder` does the same for the Showcase scene and its list of models: its lights, the list's entries and the values tuned in the scene must survive a rebuild. `SquadraDodgePracticeBuilder` does the same for the Dodge Practice scene: its lights and the values tuned in the scene must survive a rebuild.
+- **Generated scenes:** `SquadraSceneBuilder`, `SquadraMenuBuilder` and `SquadraMissionEditorBuilder` generate their scenes, so lasting scene changes go into the builder too. Don't regenerate as a side effect. `SquadraSandboxBuilder` only creates the Sandbox scene and adds missing structure: its worlds, samples and overrides are authored in the scene and must survive a rebuild. `SquadraShowcaseBuilder` does the same for the Showcase scene and its list of models: its lights, the list's entries and the values tuned in the scene must survive a rebuild. `SquadraDodgePracticeBuilder` does the same for the Dodge Practice scene: its lights and the values tuned in the scene must survive a rebuild. `SquadraHomeBaseBuilder` does the same for the Base of Operations scene and its list of places: its lights, the list's entries and the values tuned in the scene must survive a rebuild.
 - **Don't commit** changes to `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset` or unrelated scene reserialization from play mode or saves.
 
 ## Architecture
@@ -49,6 +49,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.Visuals` | `Visuals/Rules` | How a Dart's motion becomes its engine state and bank, where shots strike an energy shield, how their impact grows with their strength and when a worn one flares |
 | `Squadra.Training` | `Training/Rules` | What every training shares: how long failing one keeps the player from it |
 | `Squadra.DodgePractice` | `DodgePractice/Rules` | The Dodge Practice drill: moves, lanes, hits, pace, outcomes, the shield's energy, session progress |
+| `Squadra.HomeBase` | `HomeBase/Rules` | The base's places: their state and its line, what is wrong with their list, where a key moves the highlight; the timetables of its trams, carts, shuttles, builder drones and squadrons |
 | `Squadra.Missions` | `MissionEditor/Missions` | Mission file format |
 | `Squadra.MissionEditing` | `MissionEditor/Editing` | References `Squadra.Missions` only |
 | `Assembly-CSharp` (ns `Squadra`) | everything else | Unity, UI Toolkit, audio, `PlayerPrefs`, OS dialogs |

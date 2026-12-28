@@ -47,9 +47,19 @@ namespace Squadra
         /// <summary>The track on the source, or null when the current pool is empty.</summary>
         public static AudioClip CurrentTrack => current != null ? current.source.clip : null;
 
+        /// <summary>
+        /// Plays the menu's music: a fresh track after a mission, and the one already playing on the way between the main
+        /// menu and the base.
+        /// </summary>
         public static void PlayMenu()
         {
             MusicPlayer player = GetOrCreate();
+            if (player.requested != null && player.requested == player.menu)
+            {
+                player.Select(player.menu);
+                return;
+            }
+
             if (player.visitedMenu) player.menu.Reset();
             if (player.requested != null && player.requested != player.menu)
             {

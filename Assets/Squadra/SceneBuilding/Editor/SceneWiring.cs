@@ -70,6 +70,13 @@ namespace Squadra.EditorTools
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void WireVector(Object target, string field, Vector3 value)
+        {
+            var serialized = new SerializedObject(target);
+            Property(serialized, field).vector3Value = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void WireRect(Object target, string field, Rect value)
         {
             var serialized = new SerializedObject(target);

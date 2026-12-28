@@ -1,0 +1,2465 @@
+fileFormatVersion: 2
+guid: 5e617248f9544124e8c0176b17caafc5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3442122288669599528
+    second: WheelLight_0
+  - first:
+      213: 3892676162244992685
+    second: WheelLight_1
+  - first:
+      213: 6931953585522999682
+    second: WheelLight_2
+  - first:
+      213: 8881482930684114716
+    second: WheelLight_3
+  - first:
+      213: 757835045143497530
+    second: WheelLight_4
+  - first:
+      213: 1937781604797898892
+    second: WheelLight_5
+  - first:
+      213: 1353144154360567935
+    second: WheelLight_6
+  - first:
+      213: 8072991138712658785
+    second: WheelLight_7
+  - first:
+      213: -5023339812051276864
+    second: WheelLight_8
+  - first:
+      213: -5595270918309700977
+    second: WheelLight_9
+  - first:
+      213: -7010708410037324400
+    second: WheelLight_10
+  - first:
+      213: -250601992236327884
+    second: WheelLight_11
+  - first:
+      213: 8375071681053659295
+    second: WheelLight_12
+  - first:
+      213: -6157514421158655287
+    second: WheelLight_13
+  - first:
+      213: 6051169193612886319
+    second: WheelLight_14
+  - first:
+      213: -4429562832494347641
+    second: WheelLight_15
+  - first:
+      213: 1141457024760901004
+    second: WheelLight_16
+  - first:
+      213: 8378729525436439466
+    second: WheelLight_17
+  - first:
+      213: -5915606432178284371
+    second: WheelLight_18
+  - first:
+      213: -4952188143504339935
+    second: WheelLight_19
+  - first:
+      213: 1032850900972161267
+    second: WheelLight_20
+  - first:
+      213: -3023231928244396927
+    second: WheelLight_21
+  - first:
+      213: -3476413411764342881
+    second: WheelLight_22
+  - first:
+      213: -1138360876976935198
+    second: WheelLight_23
+  - first:
+      213: -8966689968476716774
+    second: WheelLight_24
+  - first:
+      213: -5770091107577515829
+    second: WheelLight_25
+  - first:
+      213: 7604312616810337527
+    second: WheelLight_26
+  - first:
+      213: -5427570231802856956
+    second: WheelLight_27
+  - first:
+      213: -3351520224441014104
+    second: WheelLight_28
+  - first:
+      213: 924522832190338177
+    second: WheelLight_29
+  - first:
+      213: 4029189600316035930
+    second: WheelLight_30
+  - first:
+      213: -1207642237941092468
+    second: WheelLight_31
+  - first:
+      213: -196788312874783903
+    second: WheelLight_32
+  - first:
+      213: -6840933982688441151
+    second: WheelLight_33
+  - first:
+      213: 5813378447291703052
+    second: WheelLight_34
+  - first:
+      213: -3294297923157773613
+    second: WheelLight_35
+  - first:
+      213: 6083098020158598136
+    second: WheelLight_36
+  - first:
+      213: -8327291814325677070
+    second: WheelLight_37
+  - first:
+      213: -4791115631254702475
+    second: WheelLight_38
+  - first:
+      213: 2143246092575452145
+    second: WheelLight_39
+  - first:
+      213: -534359490116405966
+    second: WheelLight_40
+  - first:
+      213: -4205469755385846399
+    second: WheelLight_41
+  - first:
+      213: 6438191067004849755
+    second: WheelLight_42
+  - first:
+      213: -2782501232252781180
+    second: WheelLight_43
+  - first:
+      213: -3373460641953107527
+    second: WheelLight_44
+  - first:
+      213: 2877330669806383512
+    second: WheelLight_45
+  - first:
+      213: 5846397245821311494
+    second: WheelLight_46
+  - first:
+      213: 8659156363601355380
+    second: WheelLight_47
+  - first:
+      213: -7427130522739831335
+    second: WheelLight_48
+  - first:
+      213: 8748933401943946312
+    second: WheelLight_49
+  - first:
+      213: -3736974667359578398
+    second: WheelLight_50
+  - first:
+      213: 1120719265910164641
+    second: WheelLight_51
+  - first:
+      213: -4629245981405194794
+    second: WheelLight_52
+  - first:
+      213: -387127044722863666
+    second: WheelLight_53
+  - first:
+      213: 3473851322726964217
+    second: WheelLight_54
+  - first:
+      213: 3638535856996816424
+    second: WheelLight_55
+  - first:
+      213: 1303600205773045412
+    second: WheelLight_56
+  - first:
+      213: -3752187980475967557
+    second: WheelLight_57
+  - first:
+      213: 2795877000333479344
+    second: WheelLight_58
+  - first:
+      213: -3643200029013618618
+    second: WheelLight_59
+  - first:
+      213: 2606165164173429480
+    second: WheelLight_60
+  - first:
+      213: -8558279308016792200
+    second: WheelLight_61
+  - first:
+      213: -6220324467325257956
+    second: WheelLight_62
+  - first:
+      213: -5734369293912666025
+    second: WheelLight_63
+  - first:
+      213: 6058006185469905424
+    second: WheelLight_64
+  - first:
+      213: -6972150254610995
+    second: WheelLight_65
+  - first:
+      213: 7332103242040953627
+    second: WheelLight_66
+  - first:
+      213: 7478350358146805521
+    second: WheelLight_67
+  - first:
+      213: -1975106864755052569
+    second: WheelLight_68
+  - first:
+      213: -2576428392131247173
+    second: WheelLight_69
+  - first:
+      213: -2929714078393626193
+    second: WheelLight_70
+  - first:
+      213: -6772404035258214492
+    second: WheelLight_71
+  - first:
+      213: 3933709208068895814
+    second: WheelLight_72
+  - first:
+      213: -6302034760689545508
+    second: WheelLight_73
+  - first:
+      213: -9040435874574880476
+    second: WheelLight_74
+  - first:
+      213: -2830437546158926144
+    second: WheelLight_75
+  - first:
+      213: 1087353800619340803
+    second: WheelLight_76
+  - first:
+      213: 668243443547070269
+    second: WheelLight_77
+  - first:
+      213: -2026082260136409490
+    second: WheelLight_78
+  - first:
+      213: -2736019771503404273
+    second: WheelLight_79
+  - first:
+      213: -2408475329874477260
+    second: WheelLight_80
+  - first:
+      213: -6225809602538422423
+    second: WheelLight_81
+  - first:
+      213: 2545088360506542018
+    second: WheelLight_82
+  - first:
+      213: 2450593579894081790
+    second: WheelLight_83
+  - first:
+      213: -4880572618557886625
+    second: WheelLight_84
+  - first:
+      213: 1106820279365936347
+    second: WheelLight_85
+  - first:
+      213: -3802424255667955381
+    second: WheelLight_86
+  - first:
+      213: -5104436184666600192
+    second: WheelLight_87
+  - first:
+      213: 6476853370329967420
+    second: WheelLight_88
+  - first:
+      213: 8010900634000712831
+    second: WheelLight_89
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 4
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: WheelLight_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 579
+        width: 2048
+        height: 1469
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8272b910cffd4cf20800000000000000
+      internalID: 3442122288669599528
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 229
+        width: 2030
+        height: 386
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dae5e346850950630800000000000000
+      internalID: 3892676162244992685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 180
+        width: 418
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28108981f0f333060800000000000000
+      internalID: 6931953585522999682
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_3
+      rect:
+        serializedVersion: 2
+        x: 526
+        y: 182
+        width: 884
+        height: 128
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c173f1a5bad514b70800000000000000
+      internalID: 8881482930684114716
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_4
+      rect:
+        serializedVersion: 2
+        x: 1393
+        y: 269
+        width: 55
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3bce1855fe548a00800000000000000
+      internalID: 757835045143497530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_5
+      rect:
+        serializedVersion: 2
+        x: 1396
+        y: 286
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c80e34e4a1264ea10800000000000000
+      internalID: 1937781604797898892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_6
+      rect:
+        serializedVersion: 2
+        x: 1410
+        y: 283
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f78de8a607557c210800000000000000
+      internalID: 1353144154360567935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_7
+      rect:
+        serializedVersion: 2
+        x: 1418
+        y: 294
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16328d90ba6090070800000000000000
+      internalID: 8072991138712658785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_8
+      rect:
+        serializedVersion: 2
+        x: 1442
+        y: 262
+        width: 541
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0cb2b944e03894ab0800000000000000
+      internalID: -5023339812051276864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_9
+      rect:
+        serializedVersion: 2
+        x: 1097
+        y: 182
+        width: 74
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8a931caeba9952b0800000000000000
+      internalID: -5595270918309700977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_10
+      rect:
+        serializedVersion: 2
+        x: 1312
+        y: 217
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 095b1eb68d5f4be90800000000000000
+      internalID: -7010708410037324400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_11
+      rect:
+        serializedVersion: 2
+        x: 1395
+        y: 201
+        width: 19
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43c9fb8d0dea58cf0800000000000000
+      internalID: -250601992236327884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_12
+      rect:
+        serializedVersion: 2
+        x: 1409
+        y: 4
+        width: 395
+        height: 224
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9013a5225b3a3470800000000000000
+      internalID: 8375071681053659295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_13
+      rect:
+        serializedVersion: 2
+        x: 1715
+        y: 222
+        width: 25
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ca4e73024d1c8aa0800000000000000
+      internalID: -6157514421158655287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_14
+      rect:
+        serializedVersion: 2
+        x: 1715
+        y: 183
+        width: 29
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f21451532521af350800000000000000
+      internalID: 6051169193612886319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_15
+      rect:
+        serializedVersion: 2
+        x: 1165
+        y: 205
+        width: 20
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78ab6ea92180782c0800000000000000
+      internalID: -4429562832494347641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_16
+      rect:
+        serializedVersion: 2
+        x: 1182
+        y: 209
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8d6f37cd1547df00800000000000000
+      internalID: 1141457024760901004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_17
+      rect:
+        serializedVersion: 2
+        x: 1194
+        y: 207
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aab57b86c1a374470800000000000000
+      internalID: 8378729525436439466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_18
+      rect:
+        serializedVersion: 2
+        x: 1206
+        y: 214
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da85ffaca4b87eda0800000000000000
+      internalID: -5915606432178284371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_19
+      rect:
+        serializedVersion: 2
+        x: 1209
+        y: 207
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12cc58d0f1b464bb0800000000000000
+      internalID: -4952188143504339935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_20
+      rect:
+        serializedVersion: 2
+        x: 1218
+        y: 206
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f843621c6c655e00800000000000000
+      internalID: 1032850900972161267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_21
+      rect:
+        serializedVersion: 2
+        x: 1243
+        y: 203
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18c9f5b34925b06d0800000000000000
+      internalID: -3023231928244396927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_22
+      rect:
+        serializedVersion: 2
+        x: 1259
+        y: 190
+        width: 14
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9fe16bbb6c41cfc0800000000000000
+      internalID: -3476413411764342881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_23
+      rect:
+        serializedVersion: 2
+        x: 1157
+        y: 199
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ee669d40dab330f0800000000000000
+      internalID: -1138360876976935198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_24
+      rect:
+        serializedVersion: 2
+        x: 1169
+        y: 200
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1103e13bfaef8380800000000000000
+      internalID: -8966689968476716774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_25
+      rect:
+        serializedVersion: 2
+        x: 1174
+        y: 185
+        width: 22
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc0b33b75b48cefa0800000000000000
+      internalID: -5770091107577515829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_26
+      rect:
+        serializedVersion: 2
+        x: 1183
+        y: 204
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f4500e1902f78960800000000000000
+      internalID: 7604312616810337527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_27
+      rect:
+        serializedVersion: 2
+        x: 1199
+        y: 198
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40af7e371a56da4b0800000000000000
+      internalID: -5427570231802856956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_28
+      rect:
+        serializedVersion: 2
+        x: 1207
+        y: 194
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a8e7acec120d71d0800000000000000
+      internalID: -3351520224441014104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_29
+      rect:
+        serializedVersion: 2
+        x: 1220
+        y: 198
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18471771e9094dc00800000000000000
+      internalID: 924522832190338177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_30
+      rect:
+        serializedVersion: 2
+        x: 1231
+        y: 198
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a53198b089e8ae730800000000000000
+      internalID: 4029189600316035930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_31
+      rect:
+        serializedVersion: 2
+        x: 1238
+        y: 189
+        width: 19
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8f63cf68c79d3fe0800000000000000
+      internalID: -1207642237941092468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_32
+      rect:
+        serializedVersion: 2
+        x: 1433
+        y: 202
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16b6623721ed44df0800000000000000
+      internalID: -196788312874783903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_33
+      rect:
+        serializedVersion: 2
+        x: 1188
+        y: 185
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1cc05fd99ce1011a0800000000000000
+      internalID: -6840933982688441151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_34
+      rect:
+        serializedVersion: 2
+        x: 1201
+        y: 195
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0fdbbfa5e44da050800000000000000
+      internalID: 5813378447291703052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_35
+      rect:
+        serializedVersion: 2
+        x: 1220
+        y: 188
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d2bfd92e7d4842d0800000000000000
+      internalID: -3294297923157773613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_36
+      rect:
+        serializedVersion: 2
+        x: 1237
+        y: 187
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fb6f617b618b6450800000000000000
+      internalID: 6083098020158598136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_37
+      rect:
+        serializedVersion: 2
+        x: 1287
+        y: 189
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f3991af6348f6c80800000000000000
+      internalID: -8327291814325677070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_38
+      rect:
+        serializedVersion: 2
+        x: 1297
+        y: 184
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 576fd31c7b9828db0800000000000000
+      internalID: -4791115631254702475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_39
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 190
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1fb243e37f65ebd10800000000000000
+      internalID: 2143246092575452145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_40
+      rect:
+        serializedVersion: 2
+        x: 1319
+        y: 189
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 235b049ffd29598f0800000000000000
+      internalID: -534359490116405966
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_41
+      rect:
+        serializedVersion: 2
+        x: 1329
+        y: 190
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 185e39cf98b23a5c0800000000000000
+      internalID: -4205469755385846399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_42
+      rect:
+        serializedVersion: 2
+        x: 1419
+        y: 193
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5ecae81aac095950800000000000000
+      internalID: 6438191067004849755
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_43
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 95
+        width: 45
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48d7c702fd19269d0800000000000000
+      internalID: -2782501232252781180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_44
+      rect:
+        serializedVersion: 2
+        x: 35
+        y: 182
+        width: 25
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b1bf946b6f0f21d0800000000000000
+      internalID: -3373460641953107527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_45
+      rect:
+        serializedVersion: 2
+        x: 172
+        y: 178
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 891752bdff45ee720800000000000000
+      internalID: 2877330669806383512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_46
+      rect:
+        serializedVersion: 2
+        x: 187
+        y: 178
+        width: 16
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60a500dc153922150800000000000000
+      internalID: 5846397245821311494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_47
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 178
+        width: 101
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 472a503a5d08b2870800000000000000
+      internalID: 8659156363601355380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_48
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 35
+        width: 91
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dd81a3e3288de890800000000000000
+      internalID: -7427130522739831335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_49
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 178
+        width: 49
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8443b6243947a6970800000000000000
+      internalID: 8748933401943946312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_50
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 178
+        width: 34
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e61661e659932cc0800000000000000
+      internalID: -3736974667359578398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_51
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 178
+        width: 67
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ac03890c389d8f00800000000000000
+      internalID: 1120719265910164641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_52
+      rect:
+        serializedVersion: 2
+        x: 827
+        y: 178
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d550748e4d91cfb0800000000000000
+      internalID: -4629245981405194794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_53
+      rect:
+        serializedVersion: 2
+        x: 885
+        y: 178
+        width: 56
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec1d8500106a0aaf0800000000000000
+      internalID: -387127044722863666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_54
+      rect:
+        serializedVersion: 2
+        x: 893
+        y: 6
+        width: 302
+        height: 185
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fb59ad6f59953030800000000000000
+      internalID: 3473851322726964217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_55
+      rect:
+        serializedVersion: 2
+        x: 1168
+        y: 187
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82611da851dae7230800000000000000
+      internalID: 3638535856996816424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_56
+      rect:
+        serializedVersion: 2
+        x: 1262
+        y: 186
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ae7a3afa71571210800000000000000
+      internalID: 1303600205773045412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_57
+      rect:
+        serializedVersion: 2
+        x: 1315
+        y: 186
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb75d3569ec8debc0800000000000000
+      internalID: -3752187980475967557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_58
+      rect:
+        serializedVersion: 2
+        x: 1316
+        y: 178
+        width: 17
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bdcf809153fcc620800000000000000
+      internalID: 2795877000333479344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_59
+      rect:
+        serializedVersion: 2
+        x: 1333
+        y: 186
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64053f840e0c07dc0800000000000000
+      internalID: -3643200029013618618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_60
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 178
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ea0e84a865fa2420800000000000000
+      internalID: 2606165164173429480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_61
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 178
+        width: 19
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87d45152052ea3980800000000000000
+      internalID: -8558279308016792200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_62
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 178
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1738698ad7fca9a0800000000000000
+      internalID: -6220324467325257956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_63
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 178
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7509d69528d6b60b0800000000000000
+      internalID: -5734369293912666025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_64
+      rect:
+        serializedVersion: 2
+        x: 409
+        y: 178
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01a8d0c678c521450800000000000000
+      internalID: 6058006185469905424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_65
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 178
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc5d0c4cdda37eff0800000000000000
+      internalID: -6972150254610995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_66
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 178
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1b475e2d0dd0c560800000000000000
+      internalID: 7332103242040953627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_67
+      rect:
+        serializedVersion: 2
+        x: 660
+        y: 178
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11f614b570078c760800000000000000
+      internalID: 7478350358146805521
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_68
+      rect:
+        serializedVersion: 2
+        x: 672
+        y: 178
+        width: 16
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7efe6d465c20794e0800000000000000
+      internalID: -1975106864755052569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_69
+      rect:
+        serializedVersion: 2
+        x: 702
+        y: 178
+        width: 13
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb349c12700be3cd0800000000000000
+      internalID: -2576428392131247173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_70
+      rect:
+        serializedVersion: 2
+        x: 754
+        y: 178
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa113e761909757d0800000000000000
+      internalID: -2929714078393626193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_71
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 178
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a7130369669302a0800000000000000
+      internalID: -6772404035258214492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_72
+      rect:
+        serializedVersion: 2
+        x: 788
+        y: 178
+        width: 19
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64431acdea7579630800000000000000
+      internalID: 3933709208068895814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_73
+      rect:
+        serializedVersion: 2
+        x: 808
+        y: 178
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cde8fe656ccaa88a0800000000000000
+      internalID: -6302034760689545508
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_74
+      rect:
+        serializedVersion: 2
+        x: 849
+        y: 178
+        width: 27
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4213449687be98280800000000000000
+      internalID: -9040435874574880476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_75
+      rect:
+        serializedVersion: 2
+        x: 1170
+        y: 178
+        width: 16
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c6d44e4c0448b8d0800000000000000
+      internalID: -2830437546158926144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_76
+      rect:
+        serializedVersion: 2
+        x: 1214
+        y: 178
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3043617458e071f00800000000000000
+      internalID: 1087353800619340803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_77
+      rect:
+        serializedVersion: 2
+        x: 1250
+        y: 178
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3f5b141fd3164900800000000000000
+      internalID: 668243443547070269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_78
+      rect:
+        serializedVersion: 2
+        x: 1293
+        y: 178
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6649d64be8e1e3e0800000000000000
+      internalID: -2026082260136409490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_79
+      rect:
+        serializedVersion: 2
+        x: 1304
+        y: 178
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0b181d8384b70ad0800000000000000
+      internalID: -2736019771503404273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_80
+      rect:
+        serializedVersion: 2
+        x: 1465
+        y: 178
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43f3a88b270639ed0800000000000000
+      internalID: -2408475329874477260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_81
+      rect:
+        serializedVersion: 2
+        x: 1481
+        y: 178
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96f3b79f62b7999a0800000000000000
+      internalID: -6225809602538422423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_82
+      rect:
+        serializedVersion: 2
+        x: 1494
+        y: 178
+        width: 15
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c749f12168f15320800000000000000
+      internalID: 2545088360506542018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_83
+      rect:
+        serializedVersion: 2
+        x: 1516
+        y: 178
+        width: 12
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef8807a80e1420220800000000000000
+      internalID: 2450593579894081790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_84
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 178
+        width: 13
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5feb52df09b44cb0800000000000000
+      internalID: -4880572618557886625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_85
+      rect:
+        serializedVersion: 2
+        x: 1570
+        y: 178
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd42ecd0e273c5f00800000000000000
+      internalID: 1106820279365936347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_86
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 25
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b49159b19431b3bc0800000000000000
+      internalID: -3802424255667955381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_87
+      rect:
+        serializedVersion: 2
+        x: 194
+        y: 20
+        width: 99
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00d0c42a5566929b0800000000000000
+      internalID: -5104436184666600192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_88
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 0
+        width: 255
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3b2fc013d762e950800000000000000
+      internalID: 6476853370329967420
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: WheelLight_89
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 1
+        width: 25
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f74609cdeaf6c2f60800000000000000
+      internalID: 8010900634000712831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      WheelLight_0: 3442122288669599528
+      WheelLight_1: 3892676162244992685
+      WheelLight_10: -7010708410037324400
+      WheelLight_11: -250601992236327884
+      WheelLight_12: 8375071681053659295
+      WheelLight_13: -6157514421158655287
+      WheelLight_14: 6051169193612886319
+      WheelLight_15: -4429562832494347641
+      WheelLight_16: 1141457024760901004
+      WheelLight_17: 8378729525436439466
+      WheelLight_18: -5915606432178284371
+      WheelLight_19: -4952188143504339935
+      WheelLight_2: 6931953585522999682
+      WheelLight_20: 1032850900972161267
+      WheelLight_21: -3023231928244396927
+      WheelLight_22: -3476413411764342881
+      WheelLight_23: -1138360876976935198
+      WheelLight_24: -8966689968476716774
+      WheelLight_25: -5770091107577515829
+      WheelLight_26: 7604312616810337527
+      WheelLight_27: -5427570231802856956
+      WheelLight_28: -3351520224441014104
+      WheelLight_29: 924522832190338177
+      WheelLight_3: 8881482930684114716
+      WheelLight_30: 4029189600316035930
+      WheelLight_31: -1207642237941092468
+      WheelLight_32: -196788312874783903
+      WheelLight_33: -6840933982688441151
+      WheelLight_34: 5813378447291703052
+      WheelLight_35: -3294297923157773613
+      WheelLight_36: 6083098020158598136
+      WheelLight_37: -8327291814325677070
+      WheelLight_38: -4791115631254702475
+      WheelLight_39: 2143246092575452145
+      WheelLight_4: 757835045143497530
+      WheelLight_40: -534359490116405966
+      WheelLight_41: -4205469755385846399
+      WheelLight_42: 6438191067004849755
+      WheelLight_43: -2782501232252781180
+      WheelLight_44: -3373460641953107527
+      WheelLight_45: 2877330669806383512
+      WheelLight_46: 5846397245821311494
+      WheelLight_47: 8659156363601355380
+      WheelLight_48: -7427130522739831335
+      WheelLight_49: 8748933401943946312
+      WheelLight_5: 1937781604797898892
+      WheelLight_50: -3736974667359578398
+      WheelLight_51: 1120719265910164641
+      WheelLight_52: -4629245981405194794
+      WheelLight_53: -387127044722863666
+      WheelLight_54: 3473851322726964217
+      WheelLight_55: 3638535856996816424
+      WheelLight_56: 1303600205773045412
+      WheelLight_57: -3752187980475967557
+      WheelLight_58: 2795877000333479344
+      WheelLight_59: -3643200029013618618
+      WheelLight_6: 1353144154360567935
+      WheelLight_60: 2606165164173429480
+      WheelLight_61: -8558279308016792200
+      WheelLight_62: -6220324467325257956
+      WheelLight_63: -5734369293912666025
+      WheelLight_64: 6058006185469905424
+      WheelLight_65: -6972150254610995
+      WheelLight_66: 7332103242040953627
+      WheelLight_67: 7478350358146805521
+      WheelLight_68: -1975106864755052569
+      WheelLight_69: -2576428392131247173
+      WheelLight_7: 8072991138712658785
+      WheelLight_70: -2929714078393626193
+      WheelLight_71: -6772404035258214492
+      WheelLight_72: 3933709208068895814
+      WheelLight_73: -6302034760689545508
+      WheelLight_74: -9040435874574880476
+      WheelLight_75: -2830437546158926144
+      WheelLight_76: 1087353800619340803
+      WheelLight_77: 668243443547070269
+      WheelLight_78: -2026082260136409490
+      WheelLight_79: -2736019771503404273
+      WheelLight_8: -5023339812051276864
+      WheelLight_80: -2408475329874477260
+      WheelLight_81: -6225809602538422423
+      WheelLight_82: 2545088360506542018
+      WheelLight_83: 2450593579894081790
+      WheelLight_84: -4880572618557886625
+      WheelLight_85: 1106820279365936347
+      WheelLight_86: -3802424255667955381
+      WheelLight_87: -5104436184666600192
+      WheelLight_88: 6476853370329967420
+      WheelLight_89: 8010900634000712831
+      WheelLight_9: -5595270918309700977
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+  blockCollection:
+    blocks: []
+  references:
+    version: 2
+    RefIds: []

@@ -28,7 +28,7 @@
                     <ui:Label name="nextMissionTooltip" picking-mode="Ignore" class="results__tooltip" />
                 </ui:VisualElement>
                 <ui:Button name="restartButton" text="Restart" class="pill-button results__button" />
-                <ui:Button name="backToMenuButton" text="Back to Menu" class="pill-button results__button" />
+                <ui:Button name="backToMenuButton" text="Back to Base" class="pill-button results__button" />
             </ui:VisualElement>
         </ui:VisualElement>
 

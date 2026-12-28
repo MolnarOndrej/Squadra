@@ -52,7 +52,10 @@ A string returned by `script eval` goes to stdout. Keep stderr separate for CLI 
 - **Starting Play Mode while an asynchronous Edit Mode run is finishing can interrupt scene restoration.** Wait for `unity command test status -- --detail failures` to report `completed` before entering play. If the Console shows `RestoreSceneSetupTask` throwing “This cannot be used during play mode”, stop play, reopen the intended scene and rerun the tests. The totals alone can still show every test passing.
   Seen 2026-12-23. During a domain reload the Pipeline server also logged a disposed `HttpRequestQueueV2Handle` for a command sent while the editor was compiling. Wait for `script recompile_status` to report completion before starting play.
 - **`capture game_view` defaults to 1280×720.** Set `--width 1920 --height 1080` to capture a 1920×1080 Game view at full resolution, including UI Toolkit. Match the Game view aspect ratio to avoid stretching.
+- **`capture game_view` enlarges instead of rendering larger.** Asked for 3840×2160 from a 1920×1080 Game view, it returned a picture of that size in which every pixel was an exact 2×2 copy (seen 2026-12-25). For a true 4K picture, set the Game view itself to 3840×2160 (add a fixed size through `UnityEditor.GameViewSizes` by reflection, and remove it afterwards), then use `ScreenCapture.CaptureScreenshot`; `Camera.main.pixelWidth` says what was really rendered.
   Check: compare the PNG dimensions with and without explicit dimensions at a 1920×1080 Game view. Seen 2026-12-21.
+- **`capture game_view` misses meshes drawn for one camera.** It renders through a camera of its own, so `Graphics.RenderMesh` and its relatives with `RenderParams.camera` set are not in the picture, though the player sees them. Use `ScreenCapture.CaptureScreenshot(<path>)` from an eval in Play Mode, which writes the frame as shown, or leave `camera` unset.
+  Check: draw a mesh each frame with `RenderParams.camera = Camera.main` and compare both pictures. Seen 2026-12-23 with the outline of the base's places.
 - **The Game view can have focus inside a background editor.** Check `UnityEditorInternal.InternalEditorUtility.isApplicationActive` for the editor and `Application.isFocused` for the game. With `editor.playmode start` the game ran in the background. The editor stayed inactive while the game reported focus.
   Check: log both flags before and after starting Play Mode with another application in front. Seen 2026-12-21.
 - **A simulated key press can be too short for navigation.** In MainMenu, `unity command runtime simulate_key --key DownArrow` left focus unchanged. Send `--action down` and `--action up` on separate frames. Always release the key.
@@ -101,6 +104,8 @@ What Unity does that a driving tool could absorb but does not yet.
   Check: in an eval, load `FleetStyle.asset`, call `NewScene`, test the reference for null. Seen 2026-12-21.
 - **A shader drawn for the first time shows as flat cyan** until its compile in the background finishes, so a capture right after opening a scene or importing a shader can catch the placeholder. Call `ShaderUtil.CompilePass(material, 0, true)` for the material first, or capture again a moment later.
   Check: change a shader, open a scene that uses it and capture the Game view at once; cyan in place of the material = still true. Seen 2026-12-21.
+- **A scene started directly in Play Mode can have about a third of its ambient light.** With gradient (Trilight) ambient, `RenderSettings.ambientProbe` of the Base of Operations came out 0.32 times as bright when Play Mode started in that scene as when it was loaded from the main menu. Judge such a scene's light, and take its pictures, after entering it from another scene.
+  Check: start Play Mode in `HomeBase.unity` and evaluate `RenderSettings.ambientProbe` upward, then load `MainMenu`, load `HomeBase` again and compare; different values = still true. Seen 2026-12-25.
 
 ### Headless (`-batchmode`)
 

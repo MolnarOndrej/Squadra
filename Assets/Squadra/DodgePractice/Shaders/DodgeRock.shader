@@ -111,17 +111,43 @@ Shader "Squadra/DodgeRock"
             float _HazeStart;
             float _HazeEnd;
 
-            // The surface turned by a height field without tangents (Mikkelsen 2010, bump mapping unparametrized
-            // surfaces): the height's change across the pixel against the surface's own.
-            float3 Bumped(float3 normalWS, float3 positionWS, float height, float strength)
+            // Which way ValueNoise3 rises and how steeply. Worked out, not measured between pixels: those share one slope
+            // in every two by two, and the rocks looked made of small blocks.
+            float3 NoiseSlope(float3 p)
             {
-                float3 alongX = ddx(positionWS);
-                float3 alongY = ddy(positionWS);
-                float3 r1 = cross(alongY, normalWS);
-                float3 r2 = cross(normalWS, alongX);
-                float determinant = dot(alongX, r1);
-                float3 gradient = sign(determinant) * (ddx(height) * r1 + ddy(height) * r2);
-                return normalize(abs(determinant) * normalWS - gradient * strength);
+                float3 cell = floor(p);
+                float3 f = p - cell;
+                float3 on = f * f * (3.0 - 2.0 * f);
+                float4 left = float4(Hash31(cell), Hash31(cell + float3(0, 1, 0)),
+                    Hash31(cell + float3(0, 0, 1)), Hash31(cell + float3(0, 1, 1)));
+                float4 right = float4(Hash31(cell + float3(1, 0, 0)), Hash31(cell + float3(1, 1, 0)),
+                    Hash31(cell + float3(1, 0, 1)), Hash31(cell + float3(1, 1, 1)));
+                float4 rise = right - left;
+                float4 middle = lerp(left, right, on.x);
+                return 6.0 * f * (1.0 - f) * float3(
+                    lerp(lerp(rise.x, rise.y, on.y), lerp(rise.z, rise.w, on.y), on.z),
+                    lerp(middle.y - middle.x, middle.w - middle.z, on.z),
+                    lerp(middle.z - middle.x, middle.w - middle.y, on.y));
+            }
+
+            // The slope of the rock's small bumps, three sizes of noise and a finer one between them. Bumps no larger than
+            // a pixel (in the rock's own units) fade out instead of glittering.
+            float3 BumpSlope(float3 p, float pixel)
+            {
+                float often = _RockBumpScale;
+                float3 slope = 0.35 * 3.1 * often * NoiseSlope(p * often * 3.1) * saturate(2.0 - 2.0 * 3.1 * often * pixel);
+                float much = 0.57;
+                float3 at = p * often;
+                [unroll]
+                for (int i = 0; i < 3; i++)
+                {
+                    slope += much * often * NoiseSlope(at) * saturate(2.0 - 2.0 * often * pixel);
+                    at = at * 2.02 + float3(13.1, 7.7, 21.3);
+                    often *= 2.02;
+                    much *= 0.5;
+                }
+
+                return slope;
             }
 
             void DodgeRockFragment(
@@ -153,11 +179,12 @@ Shader "Squadra/DodgeRock"
 
                 InputData inputData;
                 InitializeInputData(input, surfaceData.normalTS, inputData);
-                float height = Fbm3Lite(positionOS * _RockBumpScale) + 0.35 * ValueNoise3(positionOS * _RockBumpScale * 3.1);
-                // In world units, so a bump is as steep on a small rock as on a large one.
+                // A bump is as steep on a small rock as on a large one.
                 float objectScale = length(GetObjectToWorldMatrix()._m00_m10_m20);
-                inputData.normalWS = Bumped(inputData.normalWS, input.positionWS, height * 0.04 * objectScale,
-                    _RockBumpStrength);
+                float3 slope = mul(BumpSlope(positionOS, length(fwidth(positionOS))), (float3x3)GetWorldToObjectMatrix())
+                    * (0.04 * objectScale * _RockBumpStrength);
+                float3 normal = inputData.normalWS;
+                inputData.normalWS = normalize(normal - slope + normal * dot(slope, normal));
 
                 half facing = saturate(dot(inputData.normalWS, inputData.viewDirectionWS));
                 surfaceData.emission = _RimColor.rgb * pow(1.0 - facing, _RimPower);

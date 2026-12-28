@@ -76,6 +76,8 @@ namespace Squadra
 
         bool IPausableRun.OffersRestart => true;
 
+        bool IPausableRun.LeadsToBase => false;
+
         bool IPausableRun.HasResultsBackdrop => false;
 
         /// <summary>The index of the world the panel edits, or -1.</summary>
@@ -310,7 +312,7 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Throws the run away and returns to the main menu's main screen, not the mission map. The
+        /// Throws the run away and returns to the main menu it was opened from, not to the base. The
         /// campaign is left as it was: a run is no campaign mission and never has a result.
         /// </summary>
         public void BackToMenu()
