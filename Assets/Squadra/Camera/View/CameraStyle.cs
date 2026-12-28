@@ -54,6 +54,10 @@ namespace Squadra
             + "before the press pans the map instead of being a click.")]
         [Range(0.001f, 0.05f)]
         [SerializeField] float dragThresholdShare = 0.01f;
+        [Tooltip("How far the cursor may stray with the left button held, as a share of the window's height, "
+            + "and still click where the map has no room to pan, as when all of it is shown.")]
+        [Range(0.001f, 0.2f)]
+        [SerializeField] float clickReachShare = 0.05f;
         [Tooltip("Seconds between zoom steps while + or - is held.")]
         [Min(0.02f)]
         [SerializeField] float zoomRepeatSeconds = 0.1f;
@@ -78,6 +82,7 @@ namespace Squadra
         public float WholeMapEaseSeconds => wholeMapEaseSeconds;
         public float EdgeStripShare => edgeStripShare;
         public float DragThresholdShare => dragThresholdShare;
+        public float ClickReachShare => clickReachShare;
         public float ZoomRepeatSeconds => zoomRepeatSeconds;
         public float ShakeDecay => shakeDecay;
         public float MaxShake => maxShake;

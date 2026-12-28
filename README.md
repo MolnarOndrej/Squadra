@@ -35,7 +35,7 @@ The camera, in a mission and in the Sandbox:
 
 - **Opening view:** the same scale whatever the size of the map, centred on your starting world (with several, the one furthest from the middle of the map). A map whose worlds are small, or only a little larger than that view, is shown whole (the camera style's whole-map opening limit, 1.5 times the view's height by default).
 - **Zoom:** the mouse wheel, which keeps the point under the cursor where it is, or `+` and `-`, which zoom toward the centre of the screen. `Home` shows the whole map, the furthest zoom out.
-- **Movement:** the arrow keys or WASD, a drag with the left mouse button, or the cursor at the edge of the window. A click counts when the button is released without the cursor having moved, so a drag never gives an order.
+- **Movement:** the arrow keys or WASD, a drag with the left mouse button, or the cursor at the edge of the window. A click counts when the button is released, unless the press has dragged the map, so a drag never gives an order. Where the map cannot move, as when all of it is shown, the cursor may stray a little during a click (the camera style's click reach, 5% of the window's height by default).
 - **Limits:** the view stops a little past the outermost worlds, so that a world at the edge can be brought out from under the HUD. Once every world fits on screen in one direction, the view no longer moves that way and glides into place.
 - The camera runs at the same pace at every game speed. It holds still under the pause menu and eases back to the whole map when the match ends. Impacts shake it harder the closer it is zoomed in, and not at all when they are far outside the view. The view is never saved: a restart or the next mission opens on the starting view again.
 

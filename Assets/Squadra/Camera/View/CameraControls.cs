@@ -12,12 +12,11 @@ namespace Squadra
     /// dragging with the left mouse button pans the map. A scene without this component, such as the main
     /// menu, has a camera that nothing moves.
     ///
-    /// The left button is shared with the scene's orders, and this decides which a press is: one that moves
-    /// further than the drag threshold pans the map and gives no order; one that does not is a
-    /// <see cref="Clicked"/> on release.
+    /// The left button is shared with the scene's orders, and <see cref="MapPress"/> decides which a press is:
+    /// one that pans the map gives no order; any other is a <see cref="Clicked"/> on release.
     ///
-    /// How wide the edges are, how far a press moves before it pans and how fast + and - repeat come from
-    /// the rig's <see cref="CameraStyle"/>, with the rest of the camera's tuning.
+    /// How wide the edges are, how far a press moves before it pans, how far a click may stray and how fast
+    /// + and - repeat come from the rig's <see cref="CameraStyle"/>, with the rest of the camera's tuning.
     ///
     /// The scene runs it once a frame, before anything reads the view, and says whether the camera takes
     /// input now (not under the pause menu, not after the mission ended), whether the pointer is over its
@@ -36,10 +35,8 @@ namespace Squadra
         // its own: the edges count only once the mouse has moved since the window last had the focus.
         bool pointerMoved;
 
-        // A left press on the battlefield, until it is released, and whether it has turned into a drag.
-        bool pressing;
-        bool dragging;
-        Vector2 pressedAt;
+        // The left press on the battlefield.
+        readonly MapPress press = new MapPress();
 
         /// <summary>
         /// True on the frame the left button was released from a press on the battlefield that did not pan
@@ -65,8 +62,7 @@ namespace Squadra
             else
             {
                 heldZoom = 0;
-                pressing = false;
-                dragging = false;
+                press.Cancel(lens);
                 lens.Steer(default);
             }
 
@@ -126,35 +122,25 @@ namespace Squadra
             lens.Steer(new MapPoint(Mathf.Clamp(x, -1f, 1f), Mathf.Clamp(y, -1f, 1f)));
         }
 
-        // A press on the battlefield pans the map once it moves past the threshold, and is a click if it
-        // never does. A press on the scene's UI is the UI's.
+        // A press on the scene's UI is the UI's.
         void ReadLeftButton(ButtonControl button, Vector2 position, bool pointerOverUi, CameraView lens)
         {
             if (button.wasPressedThisFrame)
             {
-                pressing = !pointerOverUi;
-                dragging = false;
-                pressedAt = position;
+                if (pointerOverUi) press.Cancel(lens);
+                else press.Begin(ToScreen(position));
             }
-            else if (pressing)
+            else
             {
                 // Also on the frame of the release: a quick drag, or a slow frame, can move past the threshold
-                // and let go between two frames, and is still a drag, not a click.
-                if (!dragging && (position - pressedAt).magnitude >= rig.Style.DragThresholdShare * Screen.height)
-                {
-                    dragging = true;
-                    lens.BeginDrag(ToScreen(pressedAt)); // the map catches up with the cursor from where it was pressed
-                }
-
-                if (dragging) lens.DragTo(ToScreen(position));
+                // and let go between two frames, and still pans the map.
+                press.MoveTo(lens, ToScreen(position), rig.Style.DragThresholdShare, rig.Style.ClickReachShare);
             }
 
             if (!button.isPressed)
             {
-                if (button.wasReleasedThisFrame && pressing && !dragging) Clicked = true;
-                pressing = false;
-                dragging = false;
-                lens.EndDrag();
+                bool click = press.Release(lens);
+                Clicked = click && button.wasReleasedThisFrame;
             }
         }
 
