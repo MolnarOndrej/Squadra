@@ -1,9 +1,9 @@
 namespace Squadra.Missions
 {
     /// <summary>
-    /// The colors a mission player can be drawn in. A color is presentation only: a blue player is not
-    /// the game's Blue faction, a human or any particular AI. Neutral is not a color; a node without an
-    /// owner has no player at all.
+    /// The colors a mission player can be drawn in. A color does not say who the player is: a blue player
+    /// is not the human or any particular AI, and the game tells its players apart by their IDs. Neutral is
+    /// not a color; a node without an owner has no player at all.
     /// </summary>
     public enum PlayerColor
     {

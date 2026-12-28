@@ -10,15 +10,18 @@ namespace Squadra.Preparation
     /// </summary>
     public sealed class PreparedMission
     {
+        readonly List<Faction> players;
         readonly List<PreparedWorld> worlds;
         readonly Dictionary<string, int> indices = new Dictionary<string, int>(StringComparer.Ordinal);
 
-        internal PreparedMission(string id, string name, bool epicMusic, List<PreparedWorld> worlds,
-            WorldAssignment assignment)
+        internal PreparedMission(string id, string name, bool epicMusic, List<Faction> players, Faction human,
+            List<PreparedWorld> worlds, WorldAssignment assignment)
         {
             Id = id;
             Name = name;
             EpicMusic = epicMusic;
+            this.players = players;
+            Human = human;
             this.worlds = worlds;
             Assignment = assignment;
             foreach (PreparedWorld world in worlds)
@@ -31,6 +34,12 @@ namespace Squadra.Preparation
         /// <summary>The name the author gave the mission.</summary>
         public string Name { get; }
         public bool EpicMusic { get; }
+
+        /// <summary>Everyone taking part, in the order of the file's player list. Results keep this order after the human.</summary>
+        public IReadOnlyList<Faction> Players => players;
+
+        /// <summary>The player at the controls.</summary>
+        public Faction Human { get; }
 
         /// <summary>The worlds in match index order, which is the order of the file's node list.</summary>
         public IReadOnlyList<PreparedWorld> Worlds => worlds;
@@ -45,14 +54,14 @@ namespace Squadra.Preparation
         }
 
         /// <summary>
-        /// A new match configuration with this mission's players and worlds. Blue is the human
-        /// player. The match rules (fleet speed, capture, battles) keep their defaults for the caller to set.
+        /// A new match configuration with this mission's players and worlds. The match rules (fleet speed,
+        /// capture, battles) keep their defaults for the caller to set.
         /// </summary>
         public MatchConfig CreateConfig()
         {
-            var config = new MatchConfig { Human = Faction.Blue };
-            config.Players.Add(new MatchPlayer(Faction.Blue));
-            config.Players.Add(new MatchPlayer(Faction.Red));
+            var config = new MatchConfig { Human = Human };
+            foreach (Faction player in players)
+                config.Players.Add(new MatchPlayer(player));
 
             foreach (PreparedWorld world in worlds)
             {

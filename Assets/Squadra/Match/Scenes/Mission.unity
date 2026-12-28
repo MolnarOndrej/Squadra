@@ -608,8 +608,8 @@ MonoBehaviour:
   margin: 0.45
   title: {fileID: 1238789570}
   subtitle: {fileID: 1985177376}
-  blueTally: {fileID: 1860702904}
-  redTally: {fileID: 848597621}
+  humanTally: {fileID: 1860702904}
+  opponentTally: {fileID: 848597621}
   versus: {fileID: 1607208665}
   clock: {fileID: 1845406641}
   clockCaption: {fileID: 1976905382}
@@ -1125,7 +1125,7 @@ GameObject:
   - component: {fileID: 848597620}
   - component: {fileID: 848597621}
   m_Layer: 0
-  m_Name: Red Tally
+  m_Name: Opponent Tally
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2935,7 +2935,7 @@ GameObject:
   - component: {fileID: 1860702903}
   - component: {fileID: 1860702904}
   m_Layer: 0
-  m_Name: Blue Tally
+  m_Name: Human Tally
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -109,9 +109,9 @@ namespace Squadra.EditorTools
         }
 
         /// <summary>
-        /// The mission catalog, created when missing: Mission 1 is First Contact and Missions 2-5 are
-        /// previews until their mission files exist. The catalog only gets the mission scene once that
-        /// scene has been saved, so create the catalog after the mission scene.
+        /// The mission catalog, created when missing: Missions 1 and 2 are First Contact and Three Corners,
+        /// and Missions 3-5 are previews until their mission files exist. The catalog only gets the mission
+        /// scene once that scene has been saved, so create the catalog after the mission scene.
         /// </summary>
         internal static MissionCatalog EnsureCatalog()
         {
@@ -122,7 +122,7 @@ namespace Squadra.EditorTools
             AssetDatabase.Refresh();
             catalog = MissionCatalog.Create(SquadraSceneBuilder.ScenePath, null,
                 ("mission-01", Load<TextAsset>(SquadraSceneBuilder.FirstMissionPath)),
-                ("mission-02", null),
+                ("mission-02", Load<TextAsset>(SquadraSceneBuilder.SecondMissionPath)),
                 ("mission-03", null),
                 ("mission-04", null),
                 ("mission-05", null));

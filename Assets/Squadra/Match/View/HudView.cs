@@ -1,12 +1,16 @@
+using System.Collections.Generic;
 using Squadra.Simulation;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Squadra
 {
     /// <summary>
     /// The heads-up display, drawn as world-space text pinned to the edges of the camera view:
-    /// title, fleet totals, match clock and a contextual hint. When the match ends it fades the
+    /// title, fleet totals, match clock and a contextual hint. The human's total stands on the left of the
+    /// "VS" and a single opponent's on the right in the same size; several opponents share that side in
+    /// smaller columns, and one that is out of the match is dimmed. When the match ends it fades the
     /// battlefield behind a scrim; the results panel is drawn over that by <see cref="ResultsScreen"/>.
     /// The results scrim is suspended while the shared pause menu covers the battlefield.
     /// </summary>
@@ -22,14 +26,24 @@ namespace Squadra
         // HUD grows with the view so that it keeps its size on screen.
         const float ReferenceViewHeight = 10f;
 
+        // Several opponents, in the same units: how far from the center their row starts, how wide a column
+        // gets at most, what the clock needs at the end of the row, and their size beside the human's.
+        const float TallyOffset = 0.55f;
+        const float WidestColumn = 1.3f;
+        const float ClockRoom = 2.2f;
+        const float ColumnGap = 0.12f;
+        const float ColumnTextSize = 0.68f;
+        const float OutOpacity = 0.35f;
+
         [SerializeField] CameraRig rig;
         [SerializeField] float margin = 0.45f;
 
         [Header("Top bar")]
         [SerializeField] TextMeshPro title;
         [SerializeField] TextMeshPro subtitle;
-        [SerializeField] TextMeshPro blueTally;
-        [SerializeField] TextMeshPro redTally;
+        [SerializeField, FormerlySerializedAs("blueTally")] TextMeshPro humanTally;
+        [Tooltip("The opponent's total. With several opponents it is copied, one column for each.")]
+        [SerializeField, FormerlySerializedAs("redTally")] TextMeshPro opponentTally;
         [SerializeField] TextMeshPro versus;
         [SerializeField] TextMeshPro clock;
         [SerializeField] TextMeshPro clockCaption;
@@ -41,10 +55,20 @@ namespace Squadra
         [SerializeField] GameObject resultRoot;
         [SerializeField] MeshRenderer scrim;
 
+        /// <summary>One opponent's total on the HUD and what it shows now.</summary>
+        sealed class Column
+        {
+            public Faction Faction;
+            public TextMeshPro Text;
+            public int Shown = -1;
+            public bool Out;
+        }
+
+        readonly List<Column> opponents = new List<Column>();
         MaterialPropertyBlock scrimBlock;
         string shownHint;
-        int shownBlue = -1;
-        int shownRed = -1;
+        Faction human;
+        int shownHuman = -1;
         int shownSeconds = -1;
         float resultAge = -1f;
         bool resultBackdropSuspended;
@@ -61,6 +85,38 @@ namespace Squadra
             if (subtitle != null) subtitle.text = text;
         }
 
+        /// <summary>Gives every player of the match its total, in its own color. Called once, as the match is set up.</summary>
+        public void ShowPlayers(Match match)
+        {
+            if (humanTally == null || opponentTally == null) return;
+
+            human = match.Human;
+            humanTally.color = TallyColor(human);
+            foreach (MatchPlayer player in match.Players)
+            {
+                if (player.Faction == human) continue;
+
+                TextMeshPro text = opponents.Count == 0
+                    ? opponentTally
+                    : Instantiate(opponentTally, opponentTally.transform.parent);
+                text.color = TallyColor(player.Faction);
+                opponents.Add(new Column { Faction = player.Faction, Text = text });
+            }
+
+            if (opponents.Count < 2) return;
+
+            // A count too long for its column gets smaller instead of running into the next one.
+            float size = opponentTally.fontSize * ColumnTextSize;
+            foreach (Column column in opponents)
+            {
+                column.Text.enableAutoSizing = true;
+                column.Text.fontSizeMin = size * 0.3f;
+                column.Text.fontSizeMax = size;
+            }
+        }
+
+        static Color TallyColor(Faction faction) => Palette.Bright(Palette.Of(faction), 0.25f);
+
         public void SetHint(string text)
         {
             if (hint == null || text == shownHint) return;
@@ -70,19 +126,15 @@ namespace Squadra
 
         public void SetStatus(Match match)
         {
-            int blue = match.TotalDarts(Faction.Blue);
-            if (blue != shownBlue && blueTally != null)
+            int darts = match.TotalDarts(human);
+            if (darts != shownHuman && humanTally != null)
             {
-                shownBlue = blue;
-                blueTally.text = blue + "\n<size=34%><cspace=0.12em>BLUE FLEET</cspace></size>";
+                shownHuman = darts;
+                humanTally.text = darts + "\n<size=34%><cspace=0.12em>" + Palette.NameOf(human) + " FLEET</cspace></size>";
             }
 
-            int red = match.TotalDarts(Faction.Red);
-            if (red != shownRed && redTally != null)
-            {
-                shownRed = red;
-                redTally.text = red + "\n<size=34%><cspace=0.12em>RED FLEET</cspace></size>";
-            }
+            foreach (Column opponent in opponents)
+                Refresh(opponent, match);
 
             int seconds = (int)MatchClock.WholeSeconds(match.Elapsed);
             if (seconds != shownSeconds && clock != null)
@@ -90,6 +142,24 @@ namespace Squadra
                 shownSeconds = seconds;
                 clock.text = MatchClock.Format(seconds);
             }
+        }
+
+        void Refresh(Column opponent, Match match)
+        {
+            bool several = opponents.Count > 1;
+            int darts = match.TotalDarts(opponent.Faction);
+            if (darts != opponent.Shown)
+            {
+                opponent.Shown = darts;
+                opponent.Text.text = darts + (several ? "\n<size=46%><cspace=0.08em>" : "\n<size=34%><cspace=0.12em>")
+                    + Palette.NameOf(opponent.Faction) + (several ? "</cspace></size>" : " FLEET</cspace></size>");
+            }
+
+            // Out of a match that goes on. A side without Darts that still owns a world stays bright.
+            if (!several || opponent.Out || match.IsAlive(opponent.Faction)) return;
+
+            opponent.Out = true;
+            opponent.Text.alpha = OutOpacity;
         }
 
         /// <summary>Fades the battlefield for the results panel and clears the gameplay hint.</summary>
@@ -132,8 +202,11 @@ namespace Squadra
 
             Place(title, left, top, scale);
             Place(subtitle, left, top - 0.72f * scale, scale);
-            Place(blueTally, centerX - 0.55f * scale, top + 0.05f * scale, scale);
-            Place(redTally, centerX + 0.55f * scale, top + 0.05f * scale, scale);
+            float tallyTop = top + 0.05f * scale;
+            float opponentsLeft = centerX + TallyOffset * scale;
+            Place(humanTally, centerX - TallyOffset * scale, tallyTop, scale);
+            if (opponents.Count > 1) PlaceColumns(opponentsLeft, right - ClockRoom * scale, tallyTop, scale);
+            else Place(opponentTally, opponentsLeft, tallyTop, scale);
             Place(versus, centerX, top - 0.3f * scale, scale);
             // Keep the clock below the Pause Menu button in the top-right corner.
             float clockTop = top - 0.3f * scale;
@@ -167,6 +240,20 @@ namespace Squadra
             Color cover = Palette.Void.linear;
             scrimBlock.SetVector(TintId, new Vector4(cover.r, cover.g, cover.b, ScrimOpacity));
             scrim.SetPropertyBlock(scrimBlock);
+        }
+
+        void PlaceColumns(float left, float right, float y, float scale)
+        {
+            float width = Mathf.Min(WidestColumn, (right - left) / scale / opponents.Count);
+            for (int i = 0; i < opponents.Count; i++)
+            {
+                TextMeshPro text = opponents[i].Text;
+                Vector2 size = text.rectTransform.sizeDelta;
+                // Only a window of another shape changes the width; setting it lays the text out again.
+                if (!Mathf.Approximately(size.x, width - ColumnGap))
+                    text.rectTransform.sizeDelta = new Vector2(width - ColumnGap, size.y);
+                Place(text, left + i * width * scale, y, scale);
+            }
         }
 
         static void Place(TextMeshPro text, float x, float y, float scale)

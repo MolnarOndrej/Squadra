@@ -13,17 +13,18 @@ namespace Squadra.Preparation
     /// unfinished map. Preparing a mission creates no match and advances no time.
     ///
     /// Map positions become game positions by the distance scale, X to the right and Y up; body sizes are
-    /// radii in game units already and are kept as they are. Nodes and players keep their file IDs; the
-    /// match gets node indices in file order. Every world is dealt a surface variant from its type's
+    /// radii in game units already and are kept as they are. Nodes keep their file IDs, and the match gets
+    /// node indices in file order. A player's ID says who it is and its color which faction it plays: the
+    /// human is always <see cref="HumanPlayerId"/>, in whatever color the author chose. Every world is dealt a surface variant from its type's
     /// pool, and the mission is given one space backdrop.
     /// </summary>
     public static class MissionPreparation
     {
-        /// <summary>The player the human controls, shown as Blue.</summary>
+        /// <summary>The player the human controls, whatever its color. Everyone else is an opponent.</summary>
         public const string HumanPlayerId = "player1";
 
-        /// <summary>The opponent, shown as Red.</summary>
-        public const string OpponentPlayerId = "player2";
+        /// <summary>The fewest players a mission can be played with: the human and one opponent.</summary>
+        public const int MinPlayers = 2;
 
         /// <summary>
         /// The largest game coordinate, either sign, after the distance scale. Positions are single
@@ -106,32 +107,19 @@ namespace Squadra.Preparation
 
         static void CheckPlayers(MissionDefinition mission, List<string> problems)
         {
-            MissionPlayer human = mission.FindPlayer(HumanPlayerId);
-            MissionPlayer opponent = mission.FindPlayer(OpponentPlayerId);
-            if (mission.Players.Count != 2 || human == null || opponent == null)
+            // The format itself limits how many players there can be and gives each a color of its own.
+            if (mission.Players.Count < MinPlayers || mission.FindPlayer(HumanPlayerId) == null)
             {
                 var ids = new List<string>();
                 foreach (MissionPlayer player in mission.Players) ids.Add("\"" + player.Id + "\"");
-                problems.Add("players: The game plays exactly two players so far, \"" + HumanPlayerId
-                    + "\" (blue, the human player) and \"" + OpponentPlayerId + "\" (red). This mission has "
+                problems.Add("players: The game plays " + MinPlayers + " to " + MatchConfig.MaxPlayers
+                    + " players, one of them \"" + HumanPlayerId + "\", the human player. This mission has "
                     + (ids.Count == 0 ? "none" : string.Join(", ", ids)) + ".");
                 return;
             }
 
-            CheckColor(mission, human, PlayerColor.Blue, "Blue", problems);
-            CheckColor(mission, opponent, PlayerColor.Red, "Red", problems);
-            CheckOwnsANode(mission, HumanPlayerId, problems);
-            CheckOwnsANode(mission, OpponentPlayerId, problems);
-        }
-
-        static void CheckColor(MissionDefinition mission, MissionPlayer player, PlayerColor color, string side,
-            List<string> problems)
-        {
-            if (player.Color == color) return;
-
-            problems.Add("players[" + mission.Players.IndexOf(player) + "].color: \"" + player.Id + "\" plays " + side
-                + ", so its color must be \"" + MissionRules.NameOf(color) + "\", not \""
-                + MissionRules.NameOf(player.Color) + "\".");
+            foreach (MissionPlayer player in mission.Players)
+                CheckOwnsANode(mission, player.Id, problems);
         }
 
         static void CheckOwnsANode(MissionDefinition mission, string playerId, List<string> problems)
@@ -261,11 +249,16 @@ namespace Squadra.Preparation
             {
                 MissionNode node = mission.Nodes[i];
                 var position = new MapPoint((float)(node.X * mission.DistanceScale), (float)(node.Y * mission.DistanceScale));
-                worlds.Add(new PreparedWorld(node.Id, i, KindOf(node.Type), FactionOf(node.Owner), node.Darts, position,
+                worlds.Add(new PreparedWorld(node.Id, i, KindOf(node.Type), FactionOf(mission, node.Owner), node.Darts, position,
                     (float)node.Size, looks.For(node.Id)));
             }
 
-            return new PreparedMission(mission.Id, mission.Name, mission.EpicMusic, worlds, looks);
+            var players = new List<Faction>();
+            foreach (MissionPlayer player in mission.Players)
+                players.Add(FactionOf(player.Color));
+
+            return new PreparedMission(mission.Id, mission.Name, mission.EpicMusic, players,
+                FactionOf(mission, HumanPlayerId), worlds, looks);
         }
 
         static NodeKind KindOf(MissionNodeType type)
@@ -278,11 +271,24 @@ namespace Squadra.Preparation
             }
         }
 
-        // The player IDs, not their colors, decide the side: the colors are checked to agree.
-        static Faction FactionOf(string owner)
+        static Faction FactionOf(MissionDefinition mission, string owner)
         {
-            if (owner == null) return Faction.Neutral;
-            return MissionRules.SameId(owner, HumanPlayerId) ? Faction.Blue : Faction.Red;
+            return owner == null ? Faction.Neutral : FactionOf(mission.FindPlayer(owner).Color);
+        }
+
+        // A faction is drawn and named by its color, so each player plays the faction of its own.
+        static Faction FactionOf(PlayerColor color)
+        {
+            switch (color)
+            {
+                case PlayerColor.Blue: return Faction.Blue;
+                case PlayerColor.Red: return Faction.Red;
+                case PlayerColor.Green: return Faction.Green;
+                case PlayerColor.Yellow: return Faction.Yellow;
+                case PlayerColor.Purple: return Faction.Purple;
+                case PlayerColor.Orange: return Faction.Orange;
+                default: throw new ArgumentOutOfRangeException(nameof(color));
+            }
         }
 
         static string Number(double value) => value.ToString("G6", CultureInfo.InvariantCulture);

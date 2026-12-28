@@ -445,6 +445,40 @@ namespace Squadra.Tests
             Assert.AreEqual(2, green.DartsLost);
         }
 
+        [Test]
+        public void A_victory_over_several_opponents_lists_each_of_them_with_its_own_totals([Values(3, 6)] int players)
+        {
+            // The human plays Green and takes the opponents' planets one after another: 1 Dart, then 2, 3 ...
+            Faction[] roster = { Faction.Orange, Faction.Purple, Faction.Green, Faction.Red, Faction.Blue, Faction.Yellow };
+            var config = new MatchConfig { FleetSpeed = 2, Human = Faction.Green, BattleTiming = EvenBattles.Timing };
+            for (int i = 0; i < players; i++) config.Players.Add(new MatchPlayer(roster[i]));
+            Faction[] opponents = Array.FindAll(roster, faction => faction != Faction.Green);
+            Array.Resize(ref opponents, players - 1);
+            config.Nodes.Add(Idle(0, Faction.Green, 50));
+            for (int i = 0; i < opponents.Length; i++) config.Nodes.Add(Idle(10 * (i + 1), opponents[i], i + 1));
+            var match = new Match(config);
+
+            int destroyed = 0;
+            for (int i = 0; i < opponents.Length; i++)
+            {
+                Assert.AreEqual(MatchStatus.InProgress, match.Status);
+                Assert.IsTrue(match.TryLaunch(Faction.Green, i, i + 1));
+                match.Advance(20);
+                destroyed += i + 1;
+            }
+
+            MatchResults results = match.Results;
+            Assert.IsTrue(results.IsVictory);
+            Assert.AreEqual(players, results.Players.Count);
+            AssertRow(results.Players[0], Faction.Green, destroyed, destroyed);
+            Assert.IsTrue(results.Players[0].IsHuman);
+            for (int i = 0; i < opponents.Length; i++)
+            {
+                AssertRow(results.Players[i + 1], opponents[i], i + 1, i + 1);
+                Assert.IsFalse(results.Players[i + 1].IsHuman);
+            }
+        }
+
         // ------------------------------------------------------------ the final snapshot
 
         [Test]

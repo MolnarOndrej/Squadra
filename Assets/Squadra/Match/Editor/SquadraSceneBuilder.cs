@@ -30,6 +30,7 @@ namespace Squadra.EditorTools
 
         /// <summary>First Contact: Mission 1, and the mission the scene plays when opened on its own.</summary>
         internal const string FirstMissionPath = ProjectFolders.Root + "/Match/Scenes/mission-01.json";
+        internal const string SecondMissionPath = ProjectFolders.Root + "/Match/Scenes/mission-02.json";
 
         const string ResultsLayoutPath = ProjectFolders.Root + "/Results/UI/MissionResults.uxml";
         const string PauseLayoutPath = ProjectFolders.Root + "/Pause/UI/PauseMenu.uxml";
@@ -341,14 +342,14 @@ namespace Squadra.EditorTools
             TextMeshPro subtitle = Text("Subtitle", root, "SECTOR 01  -  FIRST CONTACT", 1.6f, Palette.TextDim,
                 TextAlignmentOptions.TopLeft, topLeft, new Vector2(8f, 0.4f), OrderText, FontStyles.Normal, 22f);
 
-            TextMeshPro blueTally = Text("Blue Tally", root, "30\n<size=34%><cspace=0.12em>BLUE FLEET</cspace></size>",
+            TextMeshPro humanTally = Text("Human Tally", root, "30\n<size=34%><cspace=0.12em>BLUE FLEET</cspace></size>",
                 5.6f, Palette.Bright(Palette.Blue, 0.25f), TextAlignmentOptions.TopRight, topRight,
                 new Vector2(5f, 1.2f), OrderText, FontStyles.Bold);
-            blueTally.lineSpacing = 8f;
-            TextMeshPro redTally = Text("Red Tally", root, "30\n<size=34%><cspace=0.12em>RED FLEET</cspace></size>",
+            humanTally.lineSpacing = 8f;
+            TextMeshPro opponentTally = Text("Opponent Tally", root, "30\n<size=34%><cspace=0.12em>RED FLEET</cspace></size>",
                 5.6f, Palette.Bright(Palette.Red, 0.25f), TextAlignmentOptions.TopLeft, topLeft,
                 new Vector2(5f, 1.2f), OrderText, FontStyles.Bold);
-            redTally.lineSpacing = 8f;
+            opponentTally.lineSpacing = 8f;
             TextMeshPro versus = Text("Versus", root, "VS", 1.6f, Palette.TextDim, TextAlignmentOptions.Top,
                 topCenter, new Vector2(1f, 0.4f), OrderText, FontStyles.Normal, 10f);
 
@@ -372,8 +373,8 @@ namespace Squadra.EditorTools
             Wire(hud, "rig", rig);
             Wire(hud, "title", title);
             Wire(hud, "subtitle", subtitle);
-            Wire(hud, "blueTally", blueTally);
-            Wire(hud, "redTally", redTally);
+            Wire(hud, "humanTally", humanTally);
+            Wire(hud, "opponentTally", opponentTally);
             Wire(hud, "versus", versus);
             Wire(hud, "clock", clock);
             Wire(hud, "clockCaption", clockCaption);

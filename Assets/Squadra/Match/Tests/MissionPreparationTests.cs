@@ -17,6 +17,7 @@ namespace Squadra.Tests
     public class MissionPreparationTests
     {
         const string FirstContactPath = "Assets/Squadra/Match/Scenes/mission-01.json";
+        const string ThreeCornersPath = "Assets/Squadra/Match/Scenes/mission-02.json";
 
         static WorldPools Pools => new WorldPools(
             new WorldPool(new[] { "planet-a", "planet-b", "planet-c" }),
@@ -60,6 +61,28 @@ namespace Squadra.Tests
                 + x.ToString(System.Globalization.CultureInfo.InvariantCulture) + ", \"y\": "
                 + y.ToString(System.Globalization.CultureInfo.InvariantCulture) + " }, \"owner\": " + ownerText
                 + ", \"darts\": " + darts + " }";
+        }
+
+        static string Player(string id, string color) => "{ \"id\": \"" + id + "\", \"color\": \"" + color + "\" }";
+
+        // player1 and its opponents, each in the next color of this list and with one planet 4 units further on.
+        static readonly string[] Colors = { "orange", "red", "blue", "purple", "green", "yellow" };
+
+        static readonly Faction[] Factions =
+            { Faction.Orange, Faction.Red, Faction.Blue, Faction.Purple, Faction.Green, Faction.Yellow };
+
+        static string Everyone(int count, int humanDarts = 10, int opponentDarts = 10)
+        {
+            var players = new List<string>();
+            var nodes = new List<string>();
+            for (int i = 0; i < count; i++)
+            {
+                string id = i == 0 ? "player1" : "rival-" + i;
+                players.Add(Player(id, Colors[i]));
+                nodes.Add(Node("W" + i, "planet", 4 * i, 0, id, i == 0 ? humanDarts : opponentDarts));
+            }
+
+            return Mission(string.Join(", ", nodes), string.Join(", ", players));
         }
 
         static string TwoSides(string extraNodes = "") =>
@@ -141,6 +164,22 @@ namespace Squadra.Tests
             Assert.IsTrue(outcome.Ok, outcome.Explanation);
         }
 
+        // ------------------------------------------------------------ Three Corners
+
+        [Test]
+        public void Three_Corners_is_played_by_three_with_the_human_in_green()
+        {
+            PreparationOutcome outcome = MissionPreparation.Prepare("mission-02", "mission-02", Bundled(ThreeCornersPath), Pools,
+                new Random(1));
+
+            Assert.IsTrue(outcome.Ok, outcome.Explanation);
+            Assert.AreEqual("Three Corners", outcome.Mission.Name);
+            Assert.AreEqual(Faction.Green, outcome.Mission.Human);
+            CollectionAssert.AreEqual(new[] { Faction.Green, Faction.Red, Faction.Blue }, outcome.Mission.Players);
+            foreach (Faction player in outcome.Mission.Players)
+                Assert.AreEqual(1, outcome.Mission.Worlds.Count(world => world.Owner == player), player + " starts with one world");
+        }
+
         // ------------------------------------------------------------ identity
 
         [Test]
@@ -175,22 +214,28 @@ namespace Squadra.Tests
         [Test]
         public void An_unfinished_editor_mission_is_refused_rather_than_started()
         {
-            AssertRefused(Prepare(Mission("", players: "")), "exactly two players");
+            AssertRefused(Prepare(Mission("", players: "")), "2 to 6 players");
             AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10))), "\"player2\" owns no node");
         }
 
         [Test]
-        public void Only_player1_in_blue_and_player2_in_red_can_play_so_far()
+        public void A_mission_needs_player1_and_at_least_one_opponent()
         {
-            string three = "{ \"id\": \"player1\", \"color\": \"blue\" }, { \"id\": \"player2\", \"color\": \"red\" }, "
-                + "{ \"id\": \"player3\", \"color\": \"green\" }";
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"), three)), "exactly two players");
+            string alone = Player("player1", "blue");
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10), alone)), "2 to 6 players");
 
-            string renamed = "{ \"id\": \"human\", \"color\": \"blue\" }, { \"id\": \"player2\", \"color\": \"red\" }";
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "human", 10) + ", " + Node("B", "planet", 6, 0, "player2"), renamed)), "exactly two players");
+            string noHuman = Player("human", "blue") + ", " + Player("player2", "red");
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "human", 10) + ", " + Node("B", "planet", 6, 0, "player2"), noHuman)),
+                "\"player1\", the human player");
+        }
 
-            string swapped = "{ \"id\": \"player1\", \"color\": \"red\" }, { \"id\": \"player2\", \"color\": \"blue\" }";
-            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"), swapped)), "players[0].color");
+        [Test]
+        public void Every_player_must_own_a_world()
+        {
+            string three = Player("player1", "blue") + ", " + Player("player2", "red") + ", " + Player("player3", "green");
+
+            AssertRefused(Prepare(Mission(Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2"), three)),
+                "\"player3\" owns no node");
         }
 
         [Test]
@@ -294,6 +339,70 @@ namespace Squadra.Tests
             Assert.AreEqual(0, again.Fleets.Count);
             Assert.AreEqual(0, again.Elapsed);
             Assert.AreEqual(10, mission.Worlds[0].Darts, "the prepared mission is never changed by play");
+        }
+
+        // ------------------------------------------------------------ players
+
+        [Test]
+        public void Everyone_in_the_file_plays_in_its_own_color_with_player1_as_the_human([Range(2, 6)] int count)
+        {
+            PreparedMission mission = Ready(Everyone(count));
+
+            CollectionAssert.AreEqual(Factions.Take(count), mission.Players);
+            Assert.AreEqual(Faction.Orange, mission.Human);
+            CollectionAssert.AreEqual(Factions.Take(count), mission.Worlds.Select(world => world.Owner));
+
+            var match = new Match(mission.CreateConfig());
+            Assert.AreEqual(Faction.Orange, match.Human);
+            CollectionAssert.AreEqual(Factions.Take(count), match.Players.Select(player => player.Faction));
+            match.Advance(5);
+            Assert.AreEqual(MatchStatus.InProgress, match.Status);
+            foreach (Faction player in Factions.Take(count))
+                Assert.AreEqual(15, match.TotalDarts(player), player + " builds Darts without any orders");
+        }
+
+        [Test]
+        public void The_human_plays_player1_wherever_the_file_lists_it()
+        {
+            string swapped = Player("player2", "blue") + ", " + Player("player1", "red");
+            PreparedMission mission = Ready(Mission(
+                Node("A", "planet", 0, 0, "player1", 10) + ", " + Node("B", "planet", 6, 0, "player2", 20), swapped));
+
+            var match = new Match(mission.CreateConfig());
+
+            Assert.AreEqual(Faction.Red, match.Human);
+            Assert.AreEqual(Faction.Red, match.Nodes[0].Owner);
+            Assert.AreEqual(Faction.Red, match.Players[0].Faction, "results list the human first");
+        }
+
+        [Test]
+        public void A_prepared_mission_is_won_by_taking_every_opponents_world([Values(2, 3, 6)] int count)
+        {
+            var match = new Match(Ready(Everyone(count, 1000, 5)).CreateConfig());
+
+            for (int i = 1; i < count; i++)
+            {
+                Assert.AreEqual(MatchStatus.InProgress, match.Status, (count - i) + " opponents are left");
+                Assert.IsTrue(match.TryLaunch(Faction.Orange, i - 1, i));
+                match.Advance(20); // the flight, the battle and the capture
+            }
+
+            Assert.AreEqual(MatchStatus.Victory, match.Status);
+            CollectionAssert.AreEqual(Factions.Take(count), match.Results.Players.Select(player => player.Faction));
+            Assert.IsTrue(match.Results.Players[0].IsHuman);
+            Assert.AreEqual(match.Results.Players[0].DartsLost, match.Results.Players.Skip(1).Sum(player => player.DartsLost));
+        }
+
+        [Test]
+        public void A_third_player_reaching_a_battle_of_a_mission_is_refused_as_before()
+        {
+            // Only the human gives orders in a mission, so it takes an order of an opponent's to get here.
+            var match = new Match(Ready(Everyone(3, 100, 100)).CreateConfig());
+            match.TryLaunch(Faction.Orange, 0, 1);
+            match.Advance(1);
+            match.TryLaunch(Faction.Blue, 2, 1);
+
+            Assert.Throws<NotSupportedException>(() => match.Advance(5));
         }
 
         // ------------------------------------------------------------ looks
