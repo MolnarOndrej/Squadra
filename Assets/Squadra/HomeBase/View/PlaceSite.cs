@@ -58,6 +58,7 @@ namespace Squadra
         PlaceOutline outline;
         IPlaceLoop[] loops;
         IPlaceAnswer[] answers;
+        AnswerRest answerRest;
         BuilderDrone[] crew = System.Array.Empty<BuilderDrone>();
         SiteWork work;
         Pose[] points;
@@ -124,6 +125,7 @@ namespace Squadra
             if (seats.Count > 0 && hulls.Count > 0) campaign = new CampaignLamps(seats.Values, FirstHull(), place.Color);
             loops = GetComponentsInChildren<IPlaceLoop>();
             answers = GetComponentsInChildren<IPlaceAnswer>();
+            answerRest = new AnswerRest(look.answerRest);
             SetPulse();
 
             pool = new GameObject("Light").AddComponent<Light>();
@@ -308,12 +310,20 @@ namespace Squadra
         }
 
         /// <summary>
-        /// Lets the place answer that the player has chosen it, also one that can't be entered yet: call it on the click.
+        /// Lets the place answer that the player has chosen it, also one that can't be entered yet: call it on every click. It
+        /// answers once, and then again only after a rest. The light that already runs through its plan, as it does from the
+        /// moment the place is highlighted, goes on as it is.
         /// </summary>
         /// <param name="eye">Where the player looks from, in the scene.</param>
         public void Answer(Vector3 eye)
         {
-            if (!Place.Built) pulseSeconds = 0.0;
+            float left = Place.Built ? 0f : pulse.LeftAt(pulseSeconds);
+            bool lights = !Place.Built && left <= 0f;
+            float seconds = lights ? pulse.BurstSeconds : left;
+            for (int i = 0; i < answers.Length; i++) seconds = Mathf.Max(seconds, answers[i].AnswerSeconds);
+            if (!answerRest.TryAnswer(Time.unscaledTimeAsDouble, seconds)) return;
+
+            if (lights) pulseSeconds = 0.0;
             for (int i = 0; i < answers.Length; i++) answers[i].Answer(eye);
         }
 

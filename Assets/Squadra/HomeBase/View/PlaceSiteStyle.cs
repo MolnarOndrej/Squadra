@@ -9,6 +9,8 @@ namespace Squadra
     {
         [Tooltip("Seconds the highlight takes to come up on a place, and to go out.")]
         [Min(0.01f)] public float fadeSeconds = 0.22f;
+        [Tooltip("Seconds a place rests after it has answered a click, before it answers another.")]
+        [Min(0f)] public float answerRest = 2f;
 
         [Header("The place's light")]
         [Min(0f)] public float openLight = 7f;

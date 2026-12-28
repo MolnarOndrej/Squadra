@@ -32,6 +32,7 @@ namespace Squadra.Tests
         {
             var burst = new PulseRound(4f, 2f, 4f, 3);
 
+            Assert.AreEqual(1.5f, burst.BurstSeconds, 1e-4f);
             for (int shot = 0; shot < 3; shot++)
             {
                 Assert.AreEqual(shot, burst.At(shot * 0.5 + 0.1, out float front, out _));
@@ -41,6 +42,18 @@ namespace Squadra.Tests
             Assert.AreEqual(2, burst.At(3.0, out _, out float paused));
             Assert.AreEqual(0f, paused, 1e-4f);
             Assert.AreEqual(3, burst.At(4.1, out _, out _));
+        }
+
+        [Test]
+        public void A_burst_tells_how_long_it_still_runs()
+        {
+            var burst = new PulseRound(4f, 2f, 4f, 3);
+
+            Assert.AreEqual(1.5f, burst.LeftAt(0.0), 1e-4f, "about to start");
+            Assert.AreEqual(0.4f, burst.LeftAt(1.1), 1e-4f, "in its last pulse");
+            Assert.AreEqual(0f, burst.LeftAt(1.6), "in the pause");
+            Assert.AreEqual(0f, burst.LeftAt(3.9), "in the pause");
+            Assert.AreEqual(1f, burst.LeftAt(4.5), 1e-4f, "in the next burst");
         }
 
         [Test]

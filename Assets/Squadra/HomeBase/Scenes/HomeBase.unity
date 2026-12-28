@@ -510,6 +510,7 @@ MonoBehaviour:
   dodging: {fileID: 11400000, guid: b075493e5f3a8e5458b798a45f1b7f1e, type: 2}
   style:
     fadeSeconds: 0.22
+    answerRest: 2
     openLight: 7
     openLightHighlighted: 20
     siteLightColor: {r: 1, g: 0.86, b: 0.68, a: 1}

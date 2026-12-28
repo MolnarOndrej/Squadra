@@ -22,7 +22,7 @@ namespace Squadra
         static readonly Vector3 Carried = new Vector3(0f, -WorkPoint.HoldsBelow, WorkPoint.HoldsAhead);
 
         // It looks up at the player for this long, coming round and going back to its work within the shares at both ends.
-        const float AnswerSeconds = 1.3f;
+        const float LooksUpSeconds = 1.3f;
         const float AnswerTurn = 0.25f;
 
         [Tooltip("The plate it carries, shown while it has one.")]
@@ -53,7 +53,7 @@ namespace Squadra
         int tasks;
         int welds;
         float level;
-        float answering = AnswerSeconds;
+        float answering = LooksUpSeconds;
         Vector3 eye;
         Vector3 at;
         Quaternion facing;
@@ -100,10 +100,12 @@ namespace Squadra
             level = highlight;
         }
 
+        public float AnswerSeconds => LooksUpSeconds;
+
         public void Answer(Vector3 eye)
         {
             this.eye = transform.parent.InverseTransformPoint(eye);
-            if (answering >= AnswerSeconds) answering = 0f;
+            answering = 0f;
         }
 
         /// <summary>Tells of a weld that has just been closed, once.</summary>
@@ -123,7 +125,7 @@ namespace Squadra
             float step = Mathf.Min(Time.unscaledDeltaTime, LongestStep);
             float seconds = 0f;
             // It stops working while it answers.
-            if (answering < AnswerSeconds)
+            if (answering < LooksUpSeconds)
             {
                 answering += step;
                 Blink();
@@ -183,7 +185,7 @@ namespace Squadra
                 hot.Advance(step, 0f, 0f);
             }
 
-            float looking = Mathf.Min(answering, AnswerSeconds - answering) / AnswerTurn;
+            float looking = Mathf.Min(answering, LooksUpSeconds - answering) / AnswerTurn;
             Quaternion seen = facing;
             // Not while it still holds a plate against the building.
             bool holds = member.Task == BuilderTask.Place && !site.IsPlaced(member.Point) && busy > 0f;
@@ -210,7 +212,7 @@ namespace Squadra
         {
             Pose point = points[member.Point];
             float burns = WeldRun.Arc(busy, out float along);
-            if (answering < AnswerSeconds) burns = 0f;
+            if (answering < LooksUpSeconds) burns = 0f;
             Vector2 torch = Torch(along);
             hot.Advance(step, burns, along);
             if (burns > 0f)
@@ -241,7 +243,7 @@ namespace Squadra
         void Blink()
         {
             float bright = 1f;
-            if (answering < AnswerSeconds)
+            if (answering < LooksUpSeconds)
             {
                 float blink = Mathf.Max(1f - Mathf.Abs(answering - 0.4f) / 0.13f, 1f - Mathf.Abs(answering - 0.75f) / 0.13f);
                 bright = 1f + 2.2f * Mathf.Max(blink, 0f);

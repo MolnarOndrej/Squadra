@@ -35,6 +35,16 @@ namespace Squadra.HomeBase
         /// <summary>How long one pulse is on its way.</summary>
         public float PulseSeconds => reach / speed;
 
+        /// <summary>How long all the pulses of one burst are on their way.</summary>
+        public float BurstSeconds => burst * PulseSeconds;
+
+        /// <summary>How long the burst of a moment still runs: 0 in the pause between two bursts.</summary>
+        public float LeftAt(double seconds)
+        {
+            double at = Math.Max(seconds, 0.0);
+            return (float)Math.Max(BurstSeconds - (at - Math.Floor(at / every) * every), 0.0);
+        }
+
         /// <summary>How far the pulse of a moment has got, and how strong it is: 0 in the pause between two bursts.</summary>
         /// <returns>The number of that pulse, counted from the start.</returns>
         public int At(double seconds, out float front, out float strength)

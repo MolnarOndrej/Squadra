@@ -66,9 +66,12 @@ namespace Squadra
             level = highlight;
         }
 
+        public float AnswerSeconds => surge > 0f ? surge * settleSeconds : settleSeconds;
+
+        // Highlighted a moment ago it is still settling, and goes on with that.
         public void Answer(Vector3 eye)
         {
-            surge = 1f;
+            if (surge <= 0f) surge = 1f;
         }
 
         /// <summary>Shows the campaign's worlds, in their order.</summary>
