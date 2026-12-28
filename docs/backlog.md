@@ -92,16 +92,6 @@ Give Darts a warp: a look and a sound for a fleet that jumps away, and maybe for
 
 Why: [flying out to a mission](#flying-out-to-a-mission) needs it first. It is probably a feature of its own, so that other scenes can use it later. Open questions for its specification: what it looks like, chosen from concept pictures; whether the whole fleet jumps at once or one Dart shortly after another; whether arriving looks different from leaving; and whether it is only seen close up or also from above on the battlefield, where it has to stay affordable with hundreds of Darts.
 
-## A livelier planet below the base
-
-Improve the look of Aureole below the [base of operations](../README.md#base-of-operations) with finer details and weather, so that it looks like an active planet, at the standard of the base above it:
-
-- **Weather:** something is going on in the clouds, such as a storm that turns and changes while the player watches.
-- **Planet details:** finer clouds and rings, and movement in them, such as the rings slowly rotating.
-- **No signs of people:** no lights, ships or buildings on the planet or in its clouds. The life of people belongs to the base.
-
-Why: the planet is a big part of the picture at the base, where the player keeps coming back, so it needs detail to match. Today it hardly changes ([what it looks like](visual-catalog.md#base-of-operations)): the clouds are one tiling picture, laid over itself at two sizes and creeping along slowly, the storms are swirls that keep their shape, and the rings take over four hours to turn once. Only soft lightning and a thin aurora move on the dark side. Open questions for its specification: which weather there is besides storms, and whether clouds get real height and shadows; how fast the storms and the rings turn, so that it shows and the planet still looks huge; how much may move before the base and its titles stop standing out ([readability](#base-of-operations-readability)); and what it may cost, since the sky is worked out for every pixel ([performance](#base-of-operations-performance-on-weaker-computers)). Dodge Practice shows the same sky, so it has to be checked there too.
-
 ## Keyboard focus after clicking a place at the base
 
 When the player clicks a building, move keyboard focus to its title, even if it is under construction. Check by moving from Command toward the card's Enter button, clicking the Repair Dock building on the way and pressing Enter immediately. The Repair Dock should stay selected and the mission map should stay closed.

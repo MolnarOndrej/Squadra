@@ -127,6 +127,7 @@ Many steps change files that are not part of the work. Restore them before the h
 | Play tests | The real PlayerPrefs (volumes, `settings.audio.muteInBackground`) | Put the values back. |
 | Saving, or closing the editor, after a style asset (`WorldStyle`, `OrderPreviewStyle`, `FleetStyle`), the Showcase's list (`Showcase/Models.asset`, such as a temporary second model) the Dart look (`Visuals/Models/Dart/DartLook.asset`, such as engine states tried out) or a material (such as `DartHull.mat`, values tried from an eval, which `git status` doesn't show until saved) was edited in memory | The asset | Put the values back, `AssetDatabase.SaveAssetIfDirty` it, check `git diff`. |
 | **Squadra > Build Showcase Scene** on a project without the `Showcase` layer or the Universal renderer | `Assets/Settings/UniversalRP.asset` and `ProjectSettings/TagManager.asset` reserialized with fields of the current Unity beside the added renderer and layer | Keep only the renderer list entry and the layer line, unless the change is meant to add them. |
+| **Squadra > Build Base of Operations Scene** | `Menus/UI/MenuPanel.asset`, saved with fields of the current Unity (`m_FilterMaterials` and others) | Restore. |
 | Timed and dump runs | `Time.timeScale`, `Time.captureDeltaTime`, auto tick, a custom Game view size | Back to 1, 0 and the auto tick state it had; tell the user about the size. |
 | Scratch assets | Scratch folders under `Assets` | Delete with their `.meta`. |
 

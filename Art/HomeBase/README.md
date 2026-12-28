@@ -19,7 +19,8 @@ blender --background --factory-startup --python Art/HomeBase/build_base.py -- --
 | `build_base.py -- --draft` | the same at half size and with few samples, for looking at | half a minute |
 | `build_base.py -- --check --no-export` | nothing: it lists faces that would flicker and pieces that float (`check.py`) | 15 seconds |
 | `surfaces.py` | the tiling surfaces, `HullShape.png` and `HullTone.png` | 15 seconds |
-| `clouds.py` | the planet's clouds, `Clouds.png` | a minute |
+| `clouds.py` | the planet's weather: `Clouds.png`, `Storm.png` and `CloudsFine.png` | 2 to 3 minutes |
+| `clouds.py --draft --preview <folder>` | the same at a quarter of the size into another folder, for looking at | some seconds |
 
 `--only <model> ...` keeps it to some models. The others still darken and light them in the bake. Commit only maps baked with `--bake`, never drafts.
 
@@ -76,6 +77,18 @@ An object whose name ends in `.Detail` holds the small parts of the one beside i
 - **Lamps cost nothing while playing.** `part.lamp(...)` puts a lamp into the bake only. The map holds how open a point is, the light of the place's own lamps, of the white lamps, and the star's light bounced back, so the game can brighten each kind by itself. Cycles doesn't denoise what it bakes, so `bake.settled` takes the grain out, patch by patch.
 
 - **No two faces in one plane.** They would flicker as the camera moves. Paint, strewn parts and crossing girders therefore each lie a hair higher or are a hair thinner than their neighbors (`Part.hair` in `kit.py`).
+
+## The planet's weather
+
+`clouds.py` simulates weather on a steady wind, draws the clouds it leaves and lights them with the low star. [`OrbitSky.shader`](../../Assets/Squadra/HomeBase/Shaders/OrbitSky.shader) lays the pictures on the planet and carries them along by the same wind. The values are on `HomeBase/Materials/OrbitSky.mat`, and the base and Dodge Practice share it.
+
+- **One wind moves everything.** It is a formula without an edge anywhere (`wind` in the script, `Wind` in the shader): jets that alternate across the bands, and the Great Storm, which turns as the jets on both its sides push it. An earlier version moved each band as one stiff piece and turned the storm like a disc; it looked like paper cutouts sliding past each other and was rejected. So nothing on the planet gets a motion of its own.
+- **Slow is what makes it look huge.** At 1080p nothing moves faster than about 1.5 pixels a second, most less than half of that, and the storm turns once in about half an hour (`_Wind`). The earlier version had up to 13 pixels a second, and the planet looked like a puddle.
+- **A cloud lasts five minutes.** The wind would draw it out into threads for ever, so two skies, half a life apart, take turns, the highest clouds first and never everywhere at once. This shows no double image because the clouds are drawn along the wind that moves them.
+- **The sky doesn't repeat.** Each time clouds form they are taken from another place along the bands. That is why the storm has a picture of its own: it stays where it is, and four drawings of it take turns over ten minutes.
+- **The storm's rim follows the wind** (`stream_line`), so nothing blows across it while it turns.
+- **Script and shader have to match:** `TILE`, `JET`, `REACH`, `COLLAR` and `STORM_REACHES` say the same as `_CloudTile`, `_Wind`, `_StormPlace` and `CloudAt`, and `TO_STAR` follows `_SunDirection`. After a change of either, make the pictures again.
+- **After any change of the sky,** delete `SkyReflection.exr` and run the builder, so that the hull mirrors the new one.
 
 ## Adding a place
 

@@ -33,7 +33,6 @@ namespace Squadra.EditorTools
         const string DroneTrimPath = ProjectFolders.Root + "/DodgePractice/Materials/DroneTrim.mat";
 
         const string TextureFolder = ModelFolder + "/Textures";
-        const string CloudsPath = TextureFolder + "/Clouds.png";
         const string HullShader = "Squadra/HomeBaseHull";
         const string HullName = "Hull";
         // The sheets of the tiling surfaces (SHEET in surfaces.py): tiles across and down.
@@ -233,7 +232,9 @@ namespace Squadra.EditorTools
                 ImportWith(ModelFolder + "/" + name + ".fbx", materials, stands);
             }
 
-            ImportMap(CloudsPath, TextureWrapMode.Repeat, 16);
+            ImportWeather("Clouds");
+            ImportWeather("Storm");
+            ImportWeather("CloudsFine");
             foreach (string name in new[] { "OrbitSky", "HoloGalaxy", "GalaxyBeam", "LaneBeam", "MeteorRock", "Spark", "WeldSeam", "StarDust", "RoadLight", "PlaceMask", "PlaceOutline" })
                 EnsureMaterial(name);
             DartLookAsset.Ensure();
@@ -334,6 +335,15 @@ namespace Squadra.EditorTools
             SaveData(importer, settings, size);
         }
 
+        // A picture of the planet's weather. The project is a 2D one, where Unity takes each new picture for a sheet of
+        // sprites and looks for them in the clouds.
+        static void ImportWeather(string name)
+        {
+            string path = TextureFolder + "/" + name + ".png";
+            ((TextureImporter)AssetImporter.GetAtPath(path)).textureType = TextureImporterType.Default;
+            ImportMap(path, TextureWrapMode.Repeat, 16);
+        }
+
         static void ImportMap(string path, TextureWrapMode wrap, int anisotropy)
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
@@ -388,7 +398,8 @@ namespace Squadra.EditorTools
                     return made;
                 case "OrbitSky":
                     made = Made("Squadra/OrbitSky");
-                    made.SetTexture("_Clouds", AssetDatabase.LoadAssetAtPath<Texture2D>(CloudsPath));
+                    foreach (string map in new[] { "Clouds", "Storm", "CloudsFine" })
+                        made.SetTexture("_" + map, AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "/" + map + ".png"));
                     return made;
                 case "HoloGalaxy":
                     return Made("Squadra/HoloGalaxy");
