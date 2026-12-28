@@ -5,7 +5,7 @@ toolkit (`.claude/skills/scenario-blender-expert/scripts`: `bx_audit`, `bx_revie
 Run from the repository root with Blender 5.3:
 
     blender -b Art/Darts/model/dart-a.blend --factory-startup --python-exit-code 1 \
-        -P Art/ConceptToModel/gate.py -- --root Dart --out <dir> [--exclude Plume,Flame,Puff] [--res 400] \
+        -P Art/ConceptToModel/gate.py -- --root Dart --out <dir> [--exclude Plume,Flame,Puff,.Jet.] [--res 400] \
         [--closeups Engine,Gun.L] [--mirror y]
 
 `--root` is the empty the look's parts hang under; every mesh under it is a part, except those whose names hold
