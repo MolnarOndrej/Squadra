@@ -15,7 +15,7 @@ The descriptions also say what still shows at gameplay scale: the default size o
 
 ## Battlefield indicators
 
-World surfaces, Dart counts and an aura in the owner's color identify worlds during play. The aura is equally bright at the edge of a planet, a moon or an asteroid, so it doesn't swallow the Darts of a small world. The ring that used to mark the owner isn't drawn until it gets a [new look](../specifications/backlog.md#owner-ring-look). A single animated dashed line connects the orbits of the selected source and a valid destination under the pointer. Missions and the Sandbox use the same [order preview style](../Assets/Squadra/Visuals/Styles/OrderPreviewStyle.asset). The Sandbox shows a frozen example in Edit Mode. In flight, fleets are visible as moving Darts with a fleet count.
+World surfaces, Dart counts and an aura in the owner's color identify worlds during play. The aura is equally bright at the edge of a planet, a moon or an asteroid, so it doesn't swallow the Darts of a small world. The ring that used to mark the owner isn't drawn until it gets a [new look](backlog.md#owner-ring-look). A single animated dashed line connects the orbits of the selected source and a valid destination under the pointer. Missions and the Sandbox use the same [order preview style](../Assets/Squadra/Visuals/Styles/OrderPreviewStyle.asset). The Sandbox shows a frozen example in Edit Mode. In flight, fleets are visible as moving Darts with a fleet count.
 
 ## Planets
 

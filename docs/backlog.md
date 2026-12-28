@@ -1,6 +1,6 @@
 # Squadra backlog
 
-Features agreed as worth doing but not yet specified. Each entry says what it is and why it came up. When one is picked up, give it its own specification in this folder and remove it here.
+Features agreed as worth doing but not yet specified. Each entry says what it is and why it came up. When one is picked up, give it its own specification in `specifications/` and remove it here.
 
 ## Off-screen warnings
 
@@ -52,7 +52,7 @@ Why: the Dart is the heart of the game, and the [Dart's close-up model](../Art/D
 
 Let the galaxy view change as the player conquers it. Worlds belong to systems, systems to sectors and sectors to the galaxy, and the view shows who holds each: winning missions takes a system, holding its systems takes a sector, and the front moves across the galaxy over the campaign.
 
-Why: the game is about conquering worlds, so the campaign should show the conquest growing beyond one battlefield, and the author would like it to carry over to multiplayer later, where players or factions could fight over the same galaxy. It came up while designing the [base of operations](base-of-operations-spec.md), whose Command place opens the mission map for now and is meant to open a galaxy view later; that view comes first and can stand still, and this makes it evolve. Open questions for its specification: how many layers the player really needs (systems and sectors, or only one of them); whether a mission takes one system or several take it together; whether the enemy can take a system back, and what the player does about it; what holding a sector gives, such as an upgrade or a new mission; what makes a system open to attack, for example a lane from one the player holds; how it fits missions that unlock in a fixed order; and how much of it is saved with [campaign progress](#saved-campaign-progress).
+Why: the game is about conquering worlds, so the campaign should show the conquest growing beyond one battlefield, and the author would like it to carry over to multiplayer later, where players or factions could fight over the same galaxy. It came up while designing the [base of operations](../specifications/base-of-operations-spec.md), whose Command place opens the mission map for now and is meant to open a galaxy view later; that view comes first and can stand still, and this makes it evolve. Open questions for its specification: how many layers the player really needs (systems and sectors, or only one of them); whether a mission takes one system or several take it together; whether the enemy can take a system back, and what the player does about it; what holding a sector gives, such as an upgrade or a new mission; what makes a system open to attack, for example a lane from one the player holds; how it fits missions that unlock in a fixed order; and how much of it is saved with [campaign progress](#saved-campaign-progress).
 
 ## Speed training
 
@@ -70,7 +70,7 @@ Why: seven of the base's eight places can only be looked at, and the drill, flow
 
 Start Dodge Practice with something simpler than drones: rocks, coming only from ahead, which any move dodges. The [training drones](../README.md#dodge-practice) and the other lanes join later, once the player has the moves.
 
-The [base of operations](base-of-operations-spec.md#the-evasion-field) sets the two stages: the player first flies inside the meteor shower that passes the base, and once skilled moves to open space and dodges the drones' shots. At the base, the doors of the drones' hangar then open only when the player reaches the drones, and the Dart seen from there practices where the player does.
+The [base of operations](../specifications/base-of-operations-spec.md#the-evasion-field) sets the two stages: the player first flies inside the meteor shower that passes the base, and once skilled moves to open space and dodges the drones' shots. At the base, the doors of the drones' hangar then open only when the player reaches the drones, and the Dart seen from there practices where the player does.
 
 Why: a new player learns to move first and to read shooters after, and a field of drifting rocks explains itself. Today the drill opens with a drone straight ahead. Open questions for its specification: which level or feat moves the player on to the drones, and whether they can go back to the shower; how a rock that must be dodged is told apart from those that only pass by, and which cue it gives in place of a drone's laser; how much of the shield it takes; and how it fits [dust and small rocks on the shield](#dust-and-small-rocks-on-the-darts-shield), which strike without being a threat.
 
@@ -78,7 +78,29 @@ Why: a new player learns to move first and to read shooters after, and a field o
 
 Let the player see that the base grows because of what they do: the building sites get on with the campaign, and a place opens when its building is finished.
 
-Why: today the drones' work stays only while the game runs and leads to nothing, so a building site is a promise without a date. The [base of operations](base-of-operations-spec.md) is meant to show the player's progress. It needs [saved campaign progress](#saved-campaign-progress) first. Open questions for its specification: whether missions won, trainings or a currency move a building on; whether the player chooses what is built next; how much of a building each step adds, and whether it is shown when the player comes home.
+Why: today the drones' work stays only while the game runs and leads to nothing, so a building site is a promise without a date. The [base of operations](../specifications/base-of-operations-spec.md) is meant to show the player's progress. It needs [saved campaign progress](#saved-campaign-progress) first. Open questions for its specification: whether missions won, trainings or a currency move a building on; whether the player chooses what is built next; how much of a building each step adds, and whether it is shown when the player comes home.
+
+## Flying out to a mission
+
+When the player starts a mission from the base, show the squadron setting out in place of today's short fade: a fleet of Darts flies away from the base in formation and [warps out](#warp-effect), and the mission opens after it. The commander sends the fleet off with a spoken line, in the voice that orders to abort at the end of [Dodge Practice](../README.md#dodge-practice).
+
+Why: nothing connects the base with the battlefield today, and this shows the player's own fleet going from one to the other. Two parts of it exist: five Darts already pass the base in an arrow and burn as they leave, as the salute after a first win (`BaseSalute`), and `Art/DodgePractice/voice/speak_abort_orders.py` records lines in the commander's voice. The base has no gate that fleets leave through, by the author's choice, so the fleet warps out in open space. Open questions for its specification: how long it lasts and whether the player can skip it; whether it plays every time; what happens with missions started without the base, by Next Mission or from the main menu's quick-play card; how many lines there are, and whether they fit the mission; and whether the fleet is seen coming out of warp at the battlefield.
+
+## Warp effect
+
+Give Darts a warp: a look and a sound for a fleet that jumps away, and maybe for one that arrives.
+
+Why: [flying out to a mission](#flying-out-to-a-mission) needs it first. It is probably a feature of its own, so that other scenes can use it later. Open questions for its specification: what it looks like, chosen from concept pictures; whether the whole fleet jumps at once or one Dart shortly after another; whether arriving looks different from leaving; and whether it is only seen close up or also from above on the battlefield, where it has to stay affordable with hundreds of Darts.
+
+## A livelier planet below the base
+
+Improve the look of Aureole below the [base of operations](../README.md#base-of-operations) with finer details and weather, so that it looks like an active planet, at the standard of the base above it:
+
+- **Weather:** something is going on in the clouds, such as a storm that turns and changes while the player watches.
+- **Planet details:** finer clouds and rings, and movement in them, such as the rings slowly rotating.
+- **No signs of people:** no lights, ships or buildings on the planet or in its clouds. The life of people belongs to the base.
+
+Why: the planet is a big part of the picture at the base, where the player keeps coming back, so it needs detail to match. Today it hardly changes ([what it looks like](visual-catalog.md#base-of-operations)): the clouds are one tiling picture, laid over itself at two sizes and creeping along slowly, the storms are swirls that keep their shape, and the rings take over four hours to turn once. Only soft lightning and a thin aurora move on the dark side. Open questions for its specification: which weather there is besides storms, and whether clouds get real height and shadows; how fast the storms and the rings turn, so that it shows and the planet still looks huge; how much may move before the base and its titles stop standing out ([readability](#base-of-operations-readability)); and what it may cost, since the sky is worked out for every pixel ([performance](#base-of-operations-performance-on-weaker-computers)). Dodge Practice shows the same sky, so it has to be checked there too.
 
 ## Keyboard focus after clicking a place at the base
 
@@ -131,11 +153,11 @@ Why: the base reports these as it starts, so they are found only when somebody o
 
 Make the Base of Operations scene look the same when it is opened directly in the editor as when the player comes to it from the main menu.
 
-Why: started directly, the scene gets about a third of its ambient light ([editor notes](../docs/unity-tool-workarounds.md)), so a look judged there comes out too dark. The game itself is not affected. The base is the only scene lit this way. Open question for its specification: whether the scene can set its ambient light itself as it starts.
+Why: started directly, the scene gets about a third of its ambient light ([editor notes](unity-tool-workarounds.md)), so a look judged there comes out too dark. The game itself is not affected. The base is the only scene lit this way. Open question for its specification: whether the scene can set its ambient light itself as it starts.
 
 ## Training drone look
 
-Give Dodge Practice's training drones a real model, made through the [concept-to-model](../docs/concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, keeping the placeholder's five barrels in a plus, spaced like the Dart's spots, each with a lens its targeting laser comes from, and the rail its bars leave. Maybe a few kinds as more drones join.
+Give Dodge Practice's training drones a real model, made through the [concept-to-model](concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, keeping the placeholder's five barrels in a plus, spaced like the Dart's spots, each with a lens its targeting laser comes from, and the rail its bars leave. Maybe a few kinds as more drones join.
 
 Why: [Dodge Practice's home range](../README.md#dodge-practice) brought drones that fire the shots, drawn for now as a placeholder hull made in code, since there was no model for them. Other trainings may want shooters or targets of the same family.
 
@@ -213,7 +235,7 @@ Play direct-travel maps before deciding whether fleets should have a maximum ran
 
 Give the ring that shows a world's owner a new look, or replace it with something else that does its job.
 
-Why: [Equatorial orbits](equatorial-orbits-spec.md) tilts the Darts' orbits, so the round ring no longer frames them. The author plans new visuals for it, and it is hidden until then, with a stronger aura showing the owner's color. In a [prototype](../Art/Darts/renders/battlefield/orbits/ownership.webp), today's ring laid in the tilted orbit, passing behind the globe with the Darts, tied the owner, the orbit and the fleet together and stayed clear at whole-map zoom. Open questions for its specification: whether it lies in the orbit or stays round, how it goes with planetary rings and with the capture and selection rings, what a neutral world shows, and whether the aura goes back to its former strength.
+Why: the Darts' [orbits](../Art/Darts/README.md#orbits) are tilted now, so the round ring no longer frames them. The author plans new visuals for it, and it is hidden until then, with a stronger aura showing the owner's color. In a [prototype](../Art/Darts/renders/battlefield/orbits/ownership.webp), today's ring laid in the tilted orbit, passing behind the globe with the Darts, tied the owner, the orbit and the fleet together and stayed clear at whole-map zoom. Open questions for its specification: whether it lies in the orbit or stays round, how it goes with planetary rings and with the capture and selection rings, what a neutral world shows, and whether the aura goes back to its former strength.
 
 ## Saved campaign progress
 
