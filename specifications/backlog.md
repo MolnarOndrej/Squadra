@@ -186,7 +186,7 @@ Why: the author plans to revisit the game's sound, and the new Dart engine state
 
 Add **Anti-aliasing** to Settings > Graphics, saved with the other preferences, offering the techniques the render pipeline (URP) has: Off, FXAA (fast, softens the whole image a little), SMAA (sharper, a little slower), MSAA at 2x, 4x or 8x (smooths the edges of models only, costs more at higher counts) and TAA (smoothest, can blur or ghost in motion).
 
-Why: players should be able to trade smoother edges for better performance. Mission and Sandbox used 8x MSAA in the [Package 02 review](../Art/Darts/README.md#package-02-lighting-review). The [Off and 8x comparison](../Art/Darts/renders/battlefield/lighting/samples.png) shows stepped wing and nose edges with MSAA off. The review did not test 2x or 4x.
+Why: players should be able to trade smoother edges for better performance. Mission and Sandbox draw with 8x MSAA. The [Off and 8x comparison](../Art/Darts/renders/battlefield/lighting/samples.png) shows stepped wing and nose edges with MSAA off. 2x and 4x have not been compared.
 
 Compare Off, 2x, 4x and 8x in Mission and Sandbox. Verify the effective sample count and measure GPU frame time on representative hardware. At opening and closest zoom, check blue, red and neutral Darts alone and in fleets against bright and dark backgrounds. Watch for shimmer during turns and slow movement, and check that silhouettes and owner colors stay readable even with AA off. Evaluate 4x as the default and 8x as an optional higher-quality setting. If lower settings hurt readability, test shader edge smoothing on the Darts and measure its cost.
 

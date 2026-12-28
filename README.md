@@ -72,7 +72,7 @@ Click the three-line icon in the top-right corner or press Esc at any point of a
 - **Restart** asks for confirmation, then starts a fresh attempt at the same mission. A victory already recorded stays in the campaign.
 - **Settings** is the same Settings as in the main menu. A Game Speed chosen here applies when the mission is resumed. Esc first closes an open dropdown list, then cancels a display confirmation, and only then leaves Settings. The 12-second display confirmation keeps counting while the mission is paused.
 - **Back to Base** and **Quit to Desktop** ask for confirmation. An unfinished match is dropped; a victory that was already on screen stays recorded.
-- Every confirmation opens with Cancel focused.
+- These confirmations open with Cancel focused.
 - The mission music keeps playing at half its level, and the menu cues sound as usual.
 - In [Dodge Practice](#dodge-practice) the menu has no Restart, and Back to Base ends the run without asking: the Dart flies away and the base opens about two seconds later. The experience and challenge progress earned so far stay for the session.
 
