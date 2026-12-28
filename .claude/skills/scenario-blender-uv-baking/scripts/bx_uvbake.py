@@ -1997,8 +1997,8 @@ def bake_high_to_low(low, highs, out_dir, res=2048, maps=("NORMAL", "AO"), uv_ma
         depth = max(ray - ext, 0.0)
         order = list(maps)
         if factors:
-            # The NORMAL pass picks each texel's extrusion for every later pass, so it runs first
-            # (only as the choice map when not asked for, then not saved; scenario-labs/skills#474).
+            # The NORMAL pass picks each texel's extrusion (choice) that every later pass reuses,
+            # so it runs first whatever order maps lists; it is saved only when maps asks for it.
             order = ["NORMAL"] + [k for k in order if k != "NORMAL"]
         choice = None
         for kind in order:
@@ -2129,8 +2129,8 @@ def bake_id(low, highs, out_dir, res=2048, source="MATERIAL", attribute=None, pr
                 h.data.materials.append(None)
             for j, s in enumerate(h.material_slots):
                 key = i if source == "OBJECT" else (s.material.name if s.material else f"{h.name}_{j}")
-                # crc32, not hash(): Python seeds str hashes per process, so a rerun would recolor
-                # every material (scenario-labs/skills#476).
+                # crc32, not hash(): str hashes are seeded per process, so the same material got a
+                # different color on every run (#476).
                 hue = ((zlib.crc32(str(key).encode()) % 997) / 997.0 if source != "OBJECT"
                        else (i * 0.618034) % 1.0)
                 m = bpy.data.materials.new("BX_ID")
@@ -2222,13 +2222,22 @@ def unexplode(objs):
     return {"restored": len(objs)}
 
 
-def _enabled(sockets, name):
-    """First ENABLED socket called `name`: Mix has an A, B and Result per data type, and a
-    lookup by name may return a disabled one (scenario-labs/skills#477)."""
-    for s in sockets:
-        if s.name == name and s.enabled:
-            return s
-    raise KeyError(name)
+def _rgba_mix_sockets(mix):
+    """Enabled Factor, A, B and Result sockets of an RGBA Mix node.
+
+    ShaderNodeMix keeps one socket per data type under the same name, so
+    `inputs["A"]` is ambiguous and can hit a disabled float socket. After
+    data_type is set, take the socket that matches the name and is enabled.
+    A missing name raises KeyError.
+    """
+    def pick(sockets, name):
+        for socket in sockets:
+            if socket.name == name and socket.enabled:
+                return socket
+        raise KeyError(name)
+
+    return (pick(mix.inputs, "Factor"), pick(mix.inputs, "A"),
+            pick(mix.inputs, "B"), pick(mix.outputs, "Result"))
 
 
 def hookup_maps(low, normal=None, ao=None, uv_map=None, directx=False, ao_preview=False):
@@ -2266,14 +2275,15 @@ def hookup_maps(low, normal=None, ao=None, uv_map=None, directx=False, ao_previe
             mix = nt.nodes.new("ShaderNodeMix")
             mix.data_type = "RGBA"
             mix.blend_type = "MULTIPLY"
-            _enabled(mix.inputs, "Factor").default_value = 1.0
+            fac, a, b, result = _rgba_mix_sockets(mix)
+            fac.default_value = 1.0
             src = bsdf.inputs["Base Color"]
             if src.links:
-                nt.links.new(src.links[0].from_socket, _enabled(mix.inputs, "A"))
+                nt.links.new(src.links[0].from_socket, a)
             else:
-                _enabled(mix.inputs, "A").default_value = src.default_value
-            nt.links.new(ta.outputs["Color"], _enabled(mix.inputs, "B"))
-            nt.links.new(_enabled(mix.outputs, "Result"), src)
+                a.default_value = src.default_value
+            nt.links.new(ta.outputs["Color"], b)
+            nt.links.new(result, src)
         done += 1
     return {"materials": done}
 
@@ -2315,10 +2325,11 @@ def bake_review(low, highs, maps, out_dir, views=("front", "threequarter", "righ
         ta.image = img
         mix = nt.nodes.new("ShaderNodeMix")
         mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
-        _enabled(mix.inputs, "Factor").default_value = 1.0
-        _enabled(mix.inputs, "A").default_value = (0.62, 0.6, 0.58, 1)
-        nt.links.new(ta.outputs["Color"], _enabled(mix.inputs, "B"))
-        nt.links.new(_enabled(mix.outputs, "Result"), b2.inputs["Base Color"])
+        fac, a, b, result = _rgba_mix_sockets(mix)
+        fac.default_value = 1.0
+        a.default_value = (0.62, 0.6, 0.58, 1)
+        nt.links.new(ta.outputs["Color"], b)
+        nt.links.new(result, b2.inputs["Base Color"])
     sc, cam, world = _temp_scene("BX_BakeReview", res, engine)
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.03, 0.03, 0.035, 1)
