@@ -188,12 +188,6 @@ def report_rewritten(project, before, restore):
     if rewritten and restore:
         subprocess.run(["git", "restore", "--", *rewritten], cwd=project, check=True)
     new = [path for path in after if path not in before and after[path][0] == "??"]
-    # The GDK package makes this folder on entering Play Mode and leaves it behind empty.
-    resources = project / "Assets" / "Resources"
-    if restore and "Assets/Resources.meta" in new and resources.is_dir() and not any(resources.iterdir()):
-        resources.rmdir()
-        (project / "Assets" / "Resources.meta").unlink()
-        new.remove("Assets/Resources.meta")
     for title, paths in [
         ("Restored" if restore else "Rewritten during the run (--restore puts these back)", rewritten),
         ("New files", new),

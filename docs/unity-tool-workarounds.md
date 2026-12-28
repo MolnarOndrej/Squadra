@@ -139,7 +139,7 @@ How Unity, UI Toolkit and .NET work. Only the names are rechecked.
 - **`ScreenCapture.CaptureScreenshot`** writes at the end of the frame: read the file in a later step.
 - **`PlayModeWindow.SetCustomRenderingResolution`** leaves a named custom size in the user's Game view list; tell the user if you used it.
 - **A ScriptableObject field set through `SerializedObject` to an in-memory Mesh or Material** (never saved as an asset) silently stays null. `AssetDatabase.CreateAsset` it under a scratch folder in `Assets` and delete the folder afterwards.
-- **Entering play mode or saving writes ScriptableObjects edited in memory** to disk, also mid-test. Put the values back, `AssetDatabase.SaveAssetIfDirty` the asset, and check `git diff`.
+- **Saving, or closing the editor, writes ScriptableObjects and materials edited in memory** to disk. Put the values back, `AssetDatabase.SaveAssetIfDirty` the asset, and check `git diff`. Entering Play Mode writes nothing by itself, but a package can save the whole project then: the Microsoft GDK package did at every start, and left an empty `Assets/Resources` behind, until it was removed on 2026-12-28.
 - **UI Toolkit events sent from code** (`PointerEnterEvent`, `PointerMoveEvent`, `PointerDownEvent.GetPooled(Event)`, `NavigationMoveEvent`, `NavigationSubmitEvent`) need `e.target = element` before `element.SendEvent(e)`; without it pointer events throw a NullReferenceException in `PreDispatch`.
 - **A synthetic pointer move can make the panel send a second, real enter,** so hover counts may read double.
 - **`PointerEnterEvent` trickles down and does not bubble,** so a root `TrickleDown` listener sees every enter. Propagation flags can be read by reflection on `EventBase` (`propagation`, `tricklesDown`, `bubbles`).
