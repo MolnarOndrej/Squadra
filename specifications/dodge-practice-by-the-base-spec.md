@@ -1,5 +1,7 @@
 # Squadra Dodge Practice by the base
 
+**Status:** built on the branch of this specification, which waits for the author's play test. The decisions below say what was built; the pull request that lands it deletes this file.
+
 ## Problem Statement
 
 [Dodge Practice](../README.md#dodge-practice) was made before the [base of operations](base-of-operations-spec.md) and has surroundings of its own: a painted nebula, a small globe of Aureole in the corner, a moon, a star with a lens flare, and a light that changes with the Dodge level. The base hangs high over the same Aureole, which fills half its view, under one light that never changes. A player who flies from the base into the Evasion Field would land in a completely different place, and come back from it the same way.
@@ -26,16 +28,16 @@ The drill is flown at the edge of the meteor shower that passes the base. Aureol
 ### Where the drill is flown
 
 - **One space, one camera.** The drill is flown in the base's own space, at true size: a unit is a Dart's length in both scenes. The sky is worked out from where the camera stands, so Aureole, its rings, its moons and the star come out right by themselves. The second camera and its backdrop go.
-- **The view** looks along the way approved in the mock-up: the Dart heads up the shower's stream, Aureole's horizon lies behind the Dart, and dark space lies behind the side lanes. Bright rings or clouds behind a lane wash out its laser, so the heading is not free.
+- **The view** has what the approved mock-up has: the Dart heads up the shower's stream, Aureole's horizon lies behind the Dart, and dark space lies behind the side lanes. Bright rings or clouds behind a lane wash out its laser, so the heading is not free. From the mock-up's own spot the shower passes above the picture and is never seen, so the drill stands on its other side, turned 25° to the left: the shower streams by in the upper left, and none of its rocks flies through the lanes or the drones.
 - **The view never changes.** No time of day and no other places as the level rises. The eight orbit points go, with their names. A level-up is called out as "Level N" with its fanfare.
-- **The base** stands in the upper right, about 60 Dart lengths off, a clear landmark (picture 2, "Medium", of the mock-ups), a little further left and up than there so that the drone on the right doesn't touch it. It keeps clear of the hints and the pause button.
+- **The base** stands in the upper right, about 64 Dart lengths off, a clear landmark (picture 2, "Medium", of the mock-ups), a little further left and up than there so that the drone on the right doesn't touch it. It keeps clear of the pause button. The hint of the right lane stands in front of it, so the hints get a dark plate that keeps their words readable, over passing rocks too.
 
 ### What is there
 
 - **The base** is the real one: the wheel with every place as its list has it, finished or under construction, the galaxy and the lamps showing the campaign. It is only looked at: nothing lights up under the pointer and no titles show.
-- **The shower** is the base's own, in its place, with its rocks and its way. The drill's small and large rocks keep their paths, clear of the lanes and hints, and become rocks of that shower: the same stone in the same light.
-- **The traffic** keeps its rules: how many flights at which level, two to four Darts in a V, never across a lane or a hint. What changes is the far end of their way, which is the base: a flight heading out grows out of it and passes over the edge of the view, one coming home flies off to it and brakes as it gets there, and the rest pass in front of it.
-- **The end of a run:** the Dart flies off toward the base, and the camera turns after it as before.
+- **The shower** is the base's own, in its place, with its rocks and its way. It passes at the speed at which the Dart flies past the drill's own rocks, not at the slow drift seen from the base. The drill's small and large rocks keep their paths, clear of the lanes and hints, and become rocks of that shower: the same stone in the same light.
+- **The traffic** keeps its rules: how many flights at which level, two to four Darts in a V, never across a lane or a hint. What changes is the far end of their way, which is the base: a flight heading out grows out of it and passes over the edge of the view, one coming home flies off to it and brakes as it gets there, and the rest pass in front of it. They carry the position lights of the base's squadrons, since a dark Dart far off is hardly seen against dark space.
+- **The end of a run:** the Dart flies off to the base and shrinks away beside its tower. The camera turns after it less than before, so that the base stays in view beside the end panel.
 
 ### Light and color
 
@@ -55,7 +57,8 @@ The shower and the traffic run on the drill's time: they stand still under the p
 | Standing the places on their docks | `HomeBaseScreen` | The base's screen; now the distant base | Moves to `PlaceSite`, which both call |
 | The orbit's sky, lights, wheel and shower in a scene | The base's scene builder | The base's builder; now the drill's | Moves to a builder class of its own that both call. A test compares the two saved scenes, since each keeps values tuned in it |
 | The meteor shower (`MeteorShower`) | The base | The base's scene; now the drill's | Its owner may take its clock (`IClockControl`), as with the Dart's model. The base doesn't |
-| The rocks' stone | The base's `MeteorRock.mat` | The shower; now the drill's rocks | The drill's own `Rock.mat` goes, if the base's reads as well up close |
+| The rocks' stone | The base's `MeteorRock.mat` | The shower; now the drill's rocks | The drill's own `Rock.mat` goes |
+| The Darts' position lights (`SquadronLights`) | The base | The base's squadrons; now the drill's traffic | The same class and material |
 | The camera's drift and zoom (`CameraRig`) | The camera | Dodge Practice's backdrop only | Go with the backdrop |
 
 `StarDust` and the drill's own dust only look alike: the base's drifts slowly round a still camera, while the drill's streams past and thickens in a rush. They stay apart. So do the base's squadrons and the drill's traffic, as the base's specification already decided.
