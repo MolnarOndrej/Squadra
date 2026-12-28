@@ -28,3 +28,4 @@ MonoBehaviour:
   shakeDecay: 5
   maxShake: 0.3
   shakeReach: 0.5
+  immersiveShake: 2

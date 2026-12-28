@@ -479,7 +479,7 @@
     -unity-background-image-tint-color: var(--text-dim);
 }
 
-/* Volume sliders: the part up to the handle filled in the accent, a white handle with an accent ring. */
+/* Sliders: the part up to the handle filled in the accent, a white handle with an accent ring. */
 
 .setting-row__control .unity-base-slider__input {
     height: var(--control-height);

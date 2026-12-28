@@ -1,3 +1,4 @@
+using Squadra.Viewpoint;
 using UnityEngine;
 
 namespace Squadra
@@ -6,8 +7,10 @@ namespace Squadra
     /// How the camera feels, tuned in the Inspector: the starting view, how far and how fast it zooms and
     /// moves, how the mouse and keys drive it, and how impacts shake it. One asset is shared by every scene's
     /// camera, so a change is made once and holds in the main menu, every mission and the Sandbox; it is
-    /// read every frame, so it can be tuned while playing. The scene builders create the asset with these
-    /// defaults when it is missing and otherwise leave it as edited.
+    /// read every frame, so it can be tuned while playing. What it holds is the standard the player's
+    /// sensitivities and screen shake in Settings start from. Dodge Practice's camera, tuned in its own scene,
+    /// takes only <see cref="ShakeStrength"/> from it, so that the setting means the same everywhere.
+    /// The scene builders create the asset with these defaults when it is missing and otherwise leave it as edited.
     /// </summary>
     [CreateAssetMenu(menuName = "Squadra/Camera Style", fileName = "CameraStyle")]
     public sealed class CameraStyle : ScriptableObject
@@ -70,6 +73,10 @@ namespace Squadra
             + "view. An impact in view shakes it fully.")]
         [Min(0f)]
         [SerializeField] float shakeReach = 0.5f;
+        [Tooltip("How many times as far every camera shakes with Screen Shake at Immersive in Settings as at "
+            + "Standard, which is the shake as tuned here and in Dodge Practice. Off never shakes.")]
+        [Min(1f)]
+        [SerializeField] float immersiveShake = 2f;
 
         public Vector2 StartingArea => startingArea;
         public float WholeMapOpeningLimit => wholeMapOpeningLimit;
@@ -87,5 +94,11 @@ namespace Squadra
         public float ShakeDecay => shakeDecay;
         public float MaxShake => maxShake;
         public float ShakeReach => shakeReach;
+
+        /// <summary>The factor on every camera's shake at the player's choice: 0 at Off, 1 at Standard.</summary>
+        public float ShakeStrength(ScreenShake shake)
+        {
+            return (float)CameraPreferences.ShakeStrength(shake, immersiveShake);
+        }
     }
 }

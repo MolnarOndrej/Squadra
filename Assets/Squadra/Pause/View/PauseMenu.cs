@@ -235,7 +235,7 @@ namespace Squadra
             if (DialogOpen) dialog.Cancel(true);
         }
 
-        /// <summary>Shows one of the Settings categories: 0 General, 1 Graphics, 2 Sound.</summary>
+        /// <summary>Shows one of the Settings categories: 0 General, 1 Graphics, 2 Sound, 3 Camera.</summary>
         public void ShowSettingsTab(int index)
         {
             if (flow.Screen == PauseScreen.Settings && !DialogOpen && !flow.Leaving) settings.ShowTab(index);

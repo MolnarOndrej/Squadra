@@ -1,16 +1,17 @@
 using System.Collections.Generic;
 using Squadra.Menus;
 using Squadra.Pause;
+using Squadra.Viewpoint;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Squadra
 {
     /// <summary>
-    /// The Settings screen: General (language, game speed), Graphics (display mode, resolution, VSync) and Sound
-    /// (master, music and effects volume, Mute in Background). Every control applies its change at once
-    /// and saves it when the player finishes with the control. A display change is only previewed until
-    /// the player confirms it. The main menu and the pause menu each show their own copy of the screen
+    /// The Settings screen: General (language, game speed), Graphics (display mode, resolution, VSync), Sound
+    /// (master, music and effects volume, Mute in Background) and Camera (movement and zoom sensitivity,
+    /// screen shake). Every control applies its change at once and saves it when the player finishes with the
+    /// control. A display change is only previewed until the player confirms it. The main menu and the pause menu each show their own copy of the screen
     /// over the same preferences; the host supplies the confirmation dialog and decides where Back leads.
     /// </summary>
     sealed class SettingsScreen
@@ -31,6 +32,9 @@ namespace Squadra
         readonly Slider musicSlider;
         readonly Slider sfxSlider;
         readonly Toggle muteToggle;
+        readonly Slider moveSensitivitySlider;
+        readonly Slider zoomSensitivitySlider;
+        readonly DropdownField screenShakeField;
         readonly VisualElement[] fields;
 
         List<DisplayMode> modes = new List<DisplayMode>();
@@ -46,8 +50,12 @@ namespace Squadra
             tabs = new[]
             {
                 screen.Q<Button>("generalTab"), screen.Q<Button>("graphicsTab"), screen.Q<Button>("soundTab"),
+                screen.Q<Button>("cameraTab"),
             };
-            panels = new[] { screen.Q("generalPanel"), screen.Q("graphicsPanel"), screen.Q("soundPanel") };
+            panels = new[]
+            {
+                screen.Q("generalPanel"), screen.Q("graphicsPanel"), screen.Q("soundPanel"), screen.Q("cameraPanel"),
+            };
             for (int i = 0; i < tabs.Length; i++)
             {
                 int index = i;
@@ -94,10 +102,20 @@ namespace Squadra
                 sounds.Select();
             });
 
+            moveSensitivitySlider = BindSensitivity(screen, "moveSensitivity", value => GameSettings.MoveSensitivity = value);
+            zoomSensitivitySlider = BindSensitivity(screen, "zoomSensitivity", value => GameSettings.ZoomSensitivity = value);
+
+            screenShakeField = screen.Q<DropdownField>("screenShakeField");
+            var shakeNames = new List<string>();
+            foreach (ScreenShake shake in CameraPreferences.Shakes)
+                shakeNames.Add(CameraPreferences.NameOf(shake));
+            screenShakeField.choices = shakeNames;
+            screenShakeField.RegisterValueChangedCallback(_ => OnScreenShakePicked());
+
             fields = new VisualElement[]
             {
                 language, gameSpeedField, displayModeField, resolutionField, vsyncToggle, masterSlider, musicSlider, sfxSlider,
-                muteToggle,
+                muteToggle, moveSensitivitySlider, zoomSensitivitySlider, screenShakeField,
             };
             backButton = screen.Q<Button>("settingsBackButton");
             DeclareLayout(navigation);
@@ -117,9 +135,12 @@ namespace Squadra
             ShowPercent(musicSlider, GameSettings.MusicVolume);
             ShowPercent(sfxSlider, GameSettings.SfxVolume);
             muteToggle.SetValueWithoutNotify(GameSettings.MuteInBackground);
+            ShowPercent(moveSensitivitySlider, GameSettings.MoveSensitivity);
+            ShowPercent(zoomSensitivitySlider, GameSettings.ZoomSensitivity);
+            screenShakeField.SetValueWithoutNotify(CameraPreferences.NameOf(GameSettings.ScreenShake));
         }
 
-        /// <summary>The category that is showing: 0 General, 1 Graphics, 2 Sound.</summary>
+        /// <summary>The category that is showing: 0 General, 1 Graphics, 2 Sound, 3 Camera.</summary>
         public int Tab => tab;
 
         /// <summary>What activating a category's tab does. The one already showing changes nothing: no cue.</summary>
@@ -156,6 +177,8 @@ namespace Squadra
             navigation.KeepAcross(masterSlider);
             navigation.KeepAcross(musicSlider);
             navigation.KeepAcross(sfxSlider);
+            navigation.KeepAcross(moveSensitivitySlider);
+            navigation.KeepAcross(zoomSensitivitySlider);
         }
 
         // Back, the tab bar and the rows of the category showing. Hidden rows cannot take the focus and
@@ -264,6 +287,27 @@ namespace Squadra
         static string NameOf(Vector2Int size)
         {
             return size.x + " x " + size.y;
+        }
+
+        // ------------------------------------------------------------------ camera
+
+        // The range is set before the slider is bound, so that setting it never counts as the player's change.
+        Slider BindSensitivity(VisualElement screen, string name, System.Action<float> apply)
+        {
+            var slider = screen.Q<Slider>(name + "Slider");
+            slider.lowValue = (float)CameraPreferences.LeastSensitivity * 100f;
+            slider.highValue = (float)CameraPreferences.MostSensitivity * 100f;
+            return BindPercent(screen, name, apply);
+        }
+
+        void OnScreenShakePicked()
+        {
+            int index = screenShakeField.index;
+            if (index < 0 || index >= CameraPreferences.Shakes.Count) return;
+
+            GameSettings.ScreenShake = CameraPreferences.Shakes[index];
+            GameSettings.Save();
+            sounds.Select();
         }
 
         // ------------------------------------------------------------------ sliders

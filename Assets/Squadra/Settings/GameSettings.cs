@@ -1,15 +1,16 @@
 using System.Collections.Generic;
 using Squadra.Pause;
+using Squadra.Viewpoint;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 namespace Squadra
 {
     /// <summary>
-    /// The player's preferences: game speed, audio volumes, Mute in Background, VSync and the display. Setting a value
-    /// applies it at once; <see cref="Save"/> writes everything to the local player preferences, and the
-    /// saved values are applied again at every launch before the first scene loads. Volumes default to 1,
-    /// which is the mix the scenes were balanced at. The game keeps running while another application is
+    /// The player's preferences: game speed, audio volumes, Mute in Background, VSync, the display, and the camera's
+    /// sensitivities and shake. Setting a value applies it at once; <see cref="Save"/> writes everything to the
+    /// local player preferences, and the saved values are applied again at every launch before the first scene
+    /// loads. Volumes default to 1, which is the mix the scenes were balanced at. The game keeps running while another application is
     /// in front; Mute in Background only decides whether it can be heard then. It also keeps the game's
     /// one <see cref="GameClock"/>, which combines the game speed with the pause and a sandbox run's
     /// speed, and is the only thing that sets Unity's time scale.
@@ -26,6 +27,9 @@ namespace Squadra
         const string DisplayModeKey = "settings.display.mode";
         const string DisplayWidthKey = "settings.display.width";
         const string DisplayHeightKey = "settings.display.height";
+        const string MoveSensitivityKey = "settings.camera.moveSensitivity";
+        const string ZoomSensitivityKey = "settings.camera.zoomSensitivity";
+        const string ScreenShakeKey = "settings.camera.screenShake";
 
         // Below this the menu and the map stop being readable.
         const int MinWidth = 1024;
@@ -41,6 +45,9 @@ namespace Squadra
         static DisplayMode displayMode;
         static Vector2Int resolution;
         static bool displayChosen;
+        static float moveSensitivity;
+        static float zoomSensitivity;
+        static ScreenShake screenShake;
 
         // ------------------------------------------------------------------ game speed
 
@@ -260,6 +267,62 @@ namespace Squadra
             if (!Application.isEditor) Screen.SetResolution(size.x, size.y, ToFullScreenMode(mode));
         }
 
+        // ------------------------------------------------------------------ camera
+
+        /// <summary>
+        /// The factor on how fast the keys and the screen edges move the battlefield's camera, 1 as tuned. The
+        /// camera's controls read it every frame.
+        /// </summary>
+        public static float MoveSensitivity
+        {
+            get
+            {
+                EnsureLoaded();
+                return moveSensitivity;
+            }
+            set
+            {
+                EnsureLoaded();
+                moveSensitivity = (float)CameraPreferences.ClampSensitivity(value);
+            }
+        }
+
+        /// <summary>
+        /// The factor on how far a step of the wheel or of + and - zooms the battlefield's camera, 1 as tuned.
+        /// The camera's controls read it every frame.
+        /// </summary>
+        public static float ZoomSensitivity
+        {
+            get
+            {
+                EnsureLoaded();
+                return zoomSensitivity;
+            }
+            set
+            {
+                EnsureLoaded();
+                zoomSensitivity = (float)CameraPreferences.ClampSensitivity(value);
+            }
+        }
+
+        /// <summary>
+        /// How hard impacts shake every camera that shakes: the battlefield's and Dodge Practice's. They read
+        /// it every frame. Only the shake of the camera follows it, never another effect of an impact.
+        /// </summary>
+        public static ScreenShake ScreenShake
+        {
+            get
+            {
+                EnsureLoaded();
+                return screenShake;
+            }
+            set
+            {
+                EnsureLoaded();
+                screenShake = value;
+            }
+        }
+
         // ------------------------------------------------------------------ persistence
 
         /// <summary>
@@ -276,6 +339,9 @@ namespace Squadra
             PlayerPrefs.SetFloat(SfxKey, sfx);
             PlayerPrefs.SetInt(MuteInBackgroundKey, muteInBackground ? 1 : 0);
             PlayerPrefs.SetInt(VSyncKey, VSync ? 1 : 0);
+            PlayerPrefs.SetFloat(MoveSensitivityKey, moveSensitivity);
+            PlayerPrefs.SetFloat(ZoomSensitivityKey, zoomSensitivity);
+            PlayerPrefs.SetString(ScreenShakeKey, CameraPreferences.KeyOf(screenShake));
             if (displayChosen)
             {
                 PlayerPrefs.SetInt(DisplayModeKey, (int)displayMode);
@@ -327,6 +393,9 @@ namespace Squadra
             music = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 1f));
             sfx = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxKey, 1f));
             muteInBackground = PlayerPrefs.GetInt(MuteInBackgroundKey, 0) != 0;
+            moveSensitivity = LoadSensitivity(MoveSensitivityKey);
+            zoomSensitivity = LoadSensitivity(ZoomSensitivityKey);
+            screenShake = CameraPreferences.FromKey(PlayerPrefs.GetString(ScreenShakeKey, ""));
 
             // Without a saved choice, describe the display as the player finds it.
             displayMode = ToDisplayMode(Screen.fullScreenMode);
@@ -346,6 +415,12 @@ namespace Squadra
         }
 
         // ------------------------------------------------------------------ helpers
+
+        static float LoadSensitivity(string key)
+        {
+            return (float)CameraPreferences.ClampSensitivity(
+                PlayerPrefs.GetFloat(key, (float)CameraPreferences.StandardSensitivity));
+        }
 
         static bool IsDesktop
         {

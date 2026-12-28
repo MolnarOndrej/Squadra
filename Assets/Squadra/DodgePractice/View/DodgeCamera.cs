@@ -6,7 +6,8 @@ namespace Squadra
     /// Dodge Practice's chase camera, close behind the Dart and a little above it. It trails a little of the Dart's
     /// move, a moment late, and keeps its heading, holding its framing whatever the Dart does. Its view widens a touch
     /// as each move starts, more for a last-call dodge, and a little as the world's pace rises and through a rush; a
-    /// hit shakes it. Everything runs on the drill's time, and placing it allocates nothing.
+    /// hit shakes it, as hard as the player chose in Settings. Everything runs on the drill's time, and placing it
+    /// allocates nothing.
     ///
     /// It sits on the stage (<see cref="DodgeStage"/>), in whose space it is placed, and moves the camera it is given.
     /// </summary>
@@ -14,6 +15,8 @@ namespace Squadra
     public sealed class DodgeCamera : MonoBehaviour
     {
         [SerializeField] Camera view;
+        [Tooltip("The style every scene's camera shares; it says how strong each Screen Shake choice in Settings is.")]
+        [SerializeField] CameraStyle style;
         [Tooltip("Where the camera sits, from the Dart's middle: close behind it and a little above, so the Dart's "
             + "moves and its thrusters show up close, high enough to see the lanes from the sides and below.")]
         [SerializeField] Vector3 cameraOffset = new Vector3(0f, 0.85f, -2.1f);
@@ -52,6 +55,13 @@ namespace Squadra
 
         /// <summary>Where the camera sits at rest, from the Dart's middle, in the stage's space.</summary>
         public Vector3 Offset => cameraOffset;
+
+        void Awake()
+        {
+            if (style == null)
+                Debug.LogError("Squadra: Dodge Practice's camera has no camera style and ignores the Screen Shake setting. "
+                    + "Run Squadra > Build Dodge Practice Scene.", this);
+        }
 
         /// <summary>A move starts at <paramref name="at"/>: the view widens a touch.</summary>
         public void StartMove(double at)
@@ -94,7 +104,9 @@ namespace Squadra
             if (since >= 0f && since < shakeSeconds)
             {
                 float left = 1f - since / shakeSeconds;
-                shake = new Vector3(Mathf.Sin(since * 61f), Mathf.Sin(since * 47f + 1.3f), 0f) * (shakeDistance * hitWeight * left * left);
+                float strength = style != null ? style.ShakeStrength(GameSettings.ScreenShake) : 1f;
+                shake = new Vector3(Mathf.Sin(since * 61f), Mathf.Sin(since * 47f + 1.3f), 0f)
+                    * (shakeDistance * hitWeight * left * left * strength);
             }
 
             Vector3 ahead = lookAt - cameraOffset;
