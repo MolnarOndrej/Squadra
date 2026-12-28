@@ -23,6 +23,7 @@ MonoBehaviour:
   wholeMapEaseSeconds: 1
   edgeStripShare: 0.03
   dragThresholdShare: 0.01
+  clickReachShare: 0.05
   zoomRepeatSeconds: 0.1
   shakeDecay: 5
   maxShake: 0.3
