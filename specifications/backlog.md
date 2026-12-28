@@ -12,10 +12,10 @@ Why: camera zoom and panning mean a mission no longer opens on the whole map, so
 
 Add a camera section to the shared Settings (main menu and pause menu), saved with the other preferences:
 
-- **Movement sensitivity:** how fast the view pans with the keys, edge scrolling and the middle-button drag.
+- **Movement sensitivity:** how fast the view pans with the keys and edge scrolling.
 - **Screen shake:** Off, Standard or Immersive.
 
-Why: players differ in how fast they want the view to move, and some find screen shake uncomfortable while others want more of it. It was left out of the camera zoom specification because it adds saved settings and Settings controls; the zoom specification's Inspector values become the standard setting. Screen shake already exists, so its option does not have to wait for zoom.
+Why: players differ in how fast they want the view to move, and some find screen shake uncomfortable while others want more of it. It was left out of the camera zoom specification because it adds saved settings and Settings controls; today's Inspector values become the standard setting. Screen shake already exists, so its option does not have to wait for zoom.
 
 Open questions for its specification: whether Immersive is stronger than today's shake, whether sensitivity also changes zoom speed, and whether Off also turns off other impact effects or only the shake.
 
@@ -37,15 +37,16 @@ Let the player make their Darts better, as one connected feature designed togeth
 - **Training:** mini-games where the player trains and upgrades Darts, showing a Dart close up: still in the middle of the screen in some, moving around the screen in others. No mini-game shows it closer than the still view. The kind of feature Swords & Souls: Neverseen has for its hero is the inspiration, not something to copy.
 - **A Dart in every training:** the player always flies a Dart, on the gunnery range too, where they hit targets with its own guns. Each training improves a stat that the player's Darts then have on the missions' battlefields.
 - **Failing a training:** every training closes for a while once the player fails it, as [Dodge Practice](../README.md#dodge-practice) does, and only that one: the others stay open.
+- **Orbs:** every training rewards good timing with Orbs, as Dodge Practice does. An Orb gives bonus experience for the stat being trained and counts toward that training's own challenge. Each training sets how they are earned.
 - **What training raises:** speed, dodging, shooting accuracy, energy shield efficiency, fuel efficiency and repair efficiency. More may come; range and critical hits are possible later ones.
 - **What upgrades raise:** the weapons (attack damage), health, energy shield capacity and fuel capacity. Health is taken only while the shield is missing or used up, and a Dart whose health reaches 0 is destroyed. How and when the player gets an upgrade is open.
 - **Speed:** trained on a [course flown against the clock](#speed-training), not bought as an engine upgrade. The two may be combined later.
 - **Upgrades:** Darts that are bigger, stronger, better protected and so on. In single player they apply per player (the AI opponents included): every Dart of a player is the same at any moment, and an upgrade applies to that player's Darts already built. How upgrades work in multiplayer is open.
 - **Shields:** energy shields drawn as a separate part around the hull, not part of the hull model.
 - Upgrades may later change the Dart's look through the Dart look's mount points (a bigger engine, extra guns, a shield emitter).
-- **Dodging:** Darts dodge by sidestepping on their RCS thrusters ([Dart flight](dart-flight-spec.md)). The player trains dodging in close-up mini-games, and getting better at it raises the Darts' dodge chance on the battlefield; stronger RCS clusters, an upgrade on their mount points, make sidesteps quicker and longer.
+- **Dodging:** Darts dodge by sidestepping on their positioning thrusters. The player trains dodging in close-up mini-games, and getting better at it gives each of the player's Darts a small, capped chance to evade a shot on the battlefield; stronger thrusters, an upgrade on their mount points, make sidesteps quicker and longer.
 
-Why: the Dart is the heart of the game, and the Dart look specifications ([stage 1](dart-look-stage-1-concept-spec.md)) were shaped so the close-up model, the separate parts and the mount points are ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles). A dodge chance changes who wins, so it needs battles that are no longer decided one for one; Dart flight only shows sidesteps, with no effect on a battle.
+Why: the Dart is the heart of the game, and the [Dart's close-up model](../Art/Darts/README.md) was made with its separate parts and mount points ready for this. Shields only mean something once battles are per-Dart (see Per-Dart battles). A dodge chance changes who wins, so it needs battles that are no longer decided one for one; today's sidesteps are only shown, with no effect on a battle.
 
 ## Galaxy conquest
 
@@ -61,7 +62,7 @@ Why: the author wants speed to be earned by flying rather than bought as an engi
 
 ## Rocks before drones in Dodge Practice
 
-Start Dodge Practice with something simpler than drones: rocks, coming only from ahead, which any move dodges. The [training drones](dodge-practice-range-spec.md) and the other lanes join later, once the player has the moves.
+Start Dodge Practice with something simpler than drones: rocks, coming only from ahead, which any move dodges. The [training drones](../README.md#dodge-practice) and the other lanes join later, once the player has the moves.
 
 The [base of operations](base-of-operations-spec.md#the-evasion-field) sets the two stages: the player first flies inside the meteor shower that passes the base, and once skilled moves to open space and dodges the drones' shots. At the base, the doors of the drones' hangar then open only when the player reaches the drones, and the Dart seen from there practices where the player does.
 
@@ -69,7 +70,7 @@ Why: a new player learns to move first and to read shooters after, and a field o
 
 ## Dodge Practice in the base's surroundings
 
-Make [Dodge Practice](dart-dodge-practice-spec.md) look like it is flown next to the [base of operations](base-of-operations-spec.md), so that going there and back doesn't feel like a jump to a completely different place: the same world Aureole below with its rings, the same star and color of light, the same meteor shower, and the base itself in the distance where today's own orbit and base traffic are.
+Make [Dodge Practice](../README.md#dodge-practice) look like it is flown next to the [base of operations](base-of-operations-spec.md), so that going there and back doesn't feel like a jump to a completely different place: the same world Aureole below with its rings, the same star and color of light, the same meteor shower, and the base itself in the distance where today's own orbit and base traffic are.
 
 Why: the drill was made before the base and has an orbit, a planet and a light of its own. Seen after flying into the Evasion Field, they don't belong together. It should be done before the Evasion Field opens, since the player can't get from the base to the drill until then, and after the base has its final look, which the drill then follows. Until the first training opens, seven of the base's eight places can only be looked at, so it is also what gives the player a second thing to do there.
 
@@ -138,7 +139,7 @@ Why: started directly, the scene gets about a third of its ambient light ([edito
 
 Give Dodge Practice's training drones a real model, made through the [concept-to-model](../docs/concept-to-model.md) pipeline: a gunnery drone that reads as the squadron's own training gear, keeping the placeholder's five barrels in a plus, spaced like the Dart's spots, each with a lens its targeting laser comes from, and the rail its bars leave. Maybe a few kinds as more drones join.
 
-Why: [Dodge Practice's home range](dodge-practice-range-spec.md) brought drones that fire the shots, drawn for now as a placeholder hull made in code, since there was no model for them. Other trainings may want shooters or targets of the same family.
+Why: [Dodge Practice's home range](../README.md#dodge-practice) brought drones that fire the shots, drawn for now as a placeholder hull made in code, since there was no model for them. Other trainings may want shooters or targets of the same family.
 
 ## Dust and small rocks on the Dart's shield
 
@@ -151,9 +152,14 @@ Why: hits on the shield already differ by how hard the projectile strikes, and t
 
 ## Per-Dart battles
 
-[Dart weapons and destruction](dart-weapons-spec.md) specifies the battlefield effects ahead of the simulation. Per-Dart combat will decide hits, misses, successful dodges and losses. On a miss or successful dodge the bolt continues straight past the target and slowly fades. A hit stops it at the hull or shield.
-
 Replace the count-based battle with a real simulation of each Dart: Darts move freely around the battle, turn, shoot and dodge, against several enemies at once, and shots that miss fly on through space and fade. Shots get one look of their own, not the owner's color, which upgrades may change later. Shooting gets effects of its own: the guns charge before firing (the Dart look's charge glow), and a muzzle flash and the shot start at the gun's muzzle point. Particles for these must stay affordable with hundreds of Darts.
+
+The battle decides how each shot ends, and the drawing only shows it. Agreed so far:
+
+- **Miss:** the bolt flies straight on past the target and slowly fades, without steering, a sudden end or sparks.
+- **Dodge:** looks like a miss, even if the drawn bolt briefly overlaps the dodging Dart: that Dart shows no hit on its hull or shield.
+- **Hit on the hull:** the bolt ends where it meets the hull, in a small spray along its way.
+- **Hit on the shield:** the bolt ends at the shield's surface and only the shield answers it. No bolt or sparks reach the hull behind it.
 
 Why: today's battle is decided by counts (one-for-one losses over three to eight seconds) and the fight on screen only shows it, although its Darts already [fly in flights and shoot each other down](../Art/Darts/README.md#battles-in-motion). The author wants Darts to fight for real. It was kept out of the Dart look specifications, which only make the Dart ready for it: banking, the engine states, the separate parts, the fixed forward guns with their muzzle points and the charge glow are what a dogfight will drive. Open questions for its specification include determinism and tests, the cost with hundreds of Darts, what happens to "one drawn Dart stands for several", and third factions in a battle.
 
@@ -174,7 +180,7 @@ Why: the author may want factions later; not planned soon. The Dart look specifi
 
 Review and redo the existing sounds, and add engine sounds for Darts.
 
-Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications. [Dodge Practice waves, crossfire and sound](dodge-practice-waves-spec.md) gave Dodge Practice layered sounds and music that opens up and quickens with the streak (its engine hum was dropped in play), synthesized like the battlefield's sounds; the review covers them too, and music written for the drill in layers that come in with the streak.
+Why: the author plans to revisit the game's sound, and the new Dart engine states (pushing, cruising, holding, braking) call for sounds of their own. Engine sound for dozens or hundreds of Darts needs its own decisions, such as one combined sound per fleet, levels, and how it changes with zoom, so it was kept out of the Dart look specifications. [Dodge Practice](../README.md#dodge-practice) already has layered sounds and music that opens up and quickens with the streak (its engine hum was dropped in play), synthesized like the battlefield's sounds; the review covers them too, and music written for the drill in layers that come in with the streak.
 
 ## Anti-aliasing setting
 
@@ -199,7 +205,7 @@ Let the author take screenshots in the Showcase that an agent can reproduce exac
 - **Screenshots:** a key or a panel button saves the game view as a picture, with a small file beside it recording the view: the model, the camera's preset or pose, the zoom, the paint color, the engine state, the bank and the resolution. An agent renders the same picture from that file, at the same resolution, from the editor.
 - **Markup:** the author draws on a screenshot freehand, for example in one color for what they like and another for what they don't, maybe with numbered pins and short notes. The marked-up picture is saved beside the clean one, so an agent can read both.
 
-Why: while the Dart's paint and lighting were tuned (step 2 of the [Dart's clean look](dart-clean-look-plan.md)), the agent took its captures with scripts of its own that don't always match the author's view, so the author's feedback came as words ("reflecting way too much light") rather than marked-up pictures. Open questions for its specification: where the pictures are saved and how an agent finds the newest; a key, a button or both, and whether the side panel shows in the picture; which drawing tools (pens, colors, pins, text, undo); whether the Sandbox and the mission scene need it later; and how the comparison sheets shown at visual gates fit in.
+Why: while the Dart's paint and lighting were tuned, the agent took its captures with scripts of its own that don't always match the author's view, so the author's feedback came as words ("reflecting way too much light") rather than marked-up pictures. Open questions for its specification: where the pictures are saved and how an agent finds the newest; a key, a button or both, and whether the side panel shows in the picture; which drawing tools (pens, colors, pins, text, undo); whether the Sandbox and the mission scene need it later; and how the comparison sheets shown at visual gates fit in.
 
 ## Fleet travel range and fuel
 
@@ -215,7 +221,7 @@ Why: [Equatorial orbits](equatorial-orbits-spec.md) tilts the Darts' orbits, so 
 
 Keep the campaign's progress when the game closes: which missions are won and which unlocks the mission map has already shown, so a new launch picks up where the player left off instead of starting at Mission 1.
 
-Why: campaign progress lasts one session today (the [main menu specification](main-menu-spec.md) left saving out of scope), and the author plans to add saving. The [menu look](menu-look-spec.md)'s quick-play card is for a returning player and the campaign moods color the menus by progress, so both pay off only once progress outlasts a launch. Open questions for its specification: where it is saved and in what format (next to the preferences or a file of its own); what happens to a saved mission id that the catalog no longer has, and to progress when missions are added or reordered; one profile or several save slots; a way to reset the campaign; and whether Dart progression's upgrades are saved with it.
+Why: campaign progress lasts one session today, and the author plans to add saving. The main menu's quick-play card is for a returning player and the campaign moods color the menus by progress, so both pay off only once progress outlasts a launch. Open questions for its specification: where it is saved and in what format (next to the preferences or a file of its own); what happens to a saved mission id that the catalog no longer has, and to progress when missions are added or reordered; one profile or several save slots; a way to reset the campaign; and whether Dart progression's upgrades are saved with it.
 
 ## Saved practice progress
 
@@ -225,6 +231,6 @@ Why: practice progress lasts one session today, like the campaign's. The author 
 
 ## Campaign moods
 
-Recolor the menus as the campaign goes on, from cool blue to red for the hardest, last missions. A mission's place in the campaign, from 0 for the first to 1 for the last, picks one of four moods in steps of a quarter: Frontier (the [menu look](menu-look-spec.md)'s blue), Dusk (violet and indigo), Ember (warm peach and coral, a glowing planet edge) and Red Giant (near-black and crimson, a large red star). The last mission is always Red Giant, however many missions there are. The main menu takes the mood of the next mission to play, and each card on the mission map takes its own mission's mood, so the map runs from blue to red. Sandbox and Settings stay Frontier. In Red Giant the backdrop is red but the focus stays a hot orange-gold, so red keeps meaning the enemy and the focus stays readable.
+Recolor the menus as the campaign goes on, from cool blue to red for the hardest, last missions. A mission's place in the campaign, from 0 for the first to 1 for the last, picks one of four moods in steps of a quarter: Frontier (today's blue), Dusk (violet and indigo), Ember (warm peach and coral, a glowing planet edge) and Red Giant (near-black and crimson, a large red star). The last mission is always Red Giant, however many missions there are. The main menu takes the mood of the next mission to play, and each card on the mission map takes its own mission's mood, so the map runs from blue to red. Sandbox and Settings stay Frontier. In Red Giant the backdrop is red but the focus stays a hot orange-gold, so red keeps meaning the enemy and the focus stays readable.
 
 Why: the author wants the campaign's rising difficulty to show, without knowing yet how many missions there will be. The menu look puts every color in named colors so that a mood only swaps them (one USS class per mood). Mockups of the four moods and the mission map are on the design canvas next to the menu look's. It waits for the menu look, and pays off fully once campaign progress is saved across launches. Open questions for its specification: whether the pause menu and results take the mood of the mission being played, and what the menu shows after the last mission is won.

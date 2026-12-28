@@ -264,7 +264,7 @@ The [visual catalog](docs/visual-catalog.md) shows every look the game has (plan
 
 `Art/` holds the art sources that are not part of the Unity project, one folder per look, such as the Blender scripts and the generated concept references for the Dart in `Art/Darts/` (whose script also exports the draft the Showcase shows), the Showcase's studio reflections in `Art/Showcase/`, the generated concept references for Dodge Practice's look in `Art/DodgePractice/` with the script that has a voice speak its orders to abort, the script that builds the logo's font from Sora Bold in `Art/LogoFont/`, the concept references for the base of operations in `Art/HomeBase/` with the scripts that build, bake and export its models, surfaces and clouds, and in `Art/ConceptToModel/` the image tools and shared Blender code for building a model from a concept ([`docs/concept-to-model.md`](docs/concept-to-model.md)). Unity never imports them; what the game uses is exported into `Assets/Squadra/Visuals` (the Showcase's reflections into `Assets/Squadra/Showcase/Lighting`).
 
-The specifications are in `specifications/`. New ones start from `spec-template.md`, and `backlog.md` lists features agreed but not yet specified. `dart-battle-spec.md` is the current word on the basic unit's name and on combat; the older specifications keep their original wording and carry a note where it replaces them.
+`specifications/` holds the specifications of work still to be done; one is deleted once its work has landed, and git history keeps it. New ones start from `spec-template.md`, and `backlog.md` lists features agreed but not yet specified.
 
 ## Mission map
 

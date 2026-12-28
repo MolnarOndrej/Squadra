@@ -1,6 +1,6 @@
 # Dart art sources
 
-The Dart's art sources: the Blender script, the close-up model it builds, its renders and the references. Unity never imports this folder. The specifications are [stage 1, concept](../../specifications/dart-look-stage-1-concept-spec.md), [stage 2, close-up model](../../specifications/dart-look-stage-2-close-up-model-spec.md) and [stage 3, battlefield](../../specifications/dart-look-stage-3-battlefield-spec.md).
+The Dart's art sources: the Blender script, the close-up model it builds, its renders and the references. Unity never imports this folder.
 
 | Path | What it is |
 | --- | --- |
@@ -8,7 +8,7 @@ The Dart's art sources: the Blender script, the close-up model it builds, its re
 | `dart_finish.py` | Composes the hull's finish (below) from what the bake gives about each texel of the atlas: the wear, grime, tone and heat, and the markings. `build_dart.py` calls it; it also runs alone, with plain Python, from a bake saved with `--bake-cache`, in under two minutes. |
 | `panel_lines.py` | Writes `DartPanelLines.png`, the panel lines and screw heads the hull's shader draws (below), from the detail map, in under a second. `build_dart.py` and `dart_finish.py` use it; it also runs alone with plain Python: `python Art/Darts/panel_lines.py`. |
 | `make_markings.py`, `markings.png`, `markings-sides.png` | Draws the markings the finish lays on the hull, in the model's own top view and in a side view of each side of the blue body (4000 pixels per unit): the hull number, the service and warning stencils, the emblem and the unit's code, and the hazard chevrons, in Sora. |
-| `make_grain.py` | Makes `DartGrain.png`, a tiling grain (a fine normal grain, a speckle of tone and gloss, a broad mottling) that the hull's shader can project from the model's three axes. A first try for the material's feel; it is off (every grain strength in `DartHull.mat` is 0) until the plan's grain step decides whether it stays. |
+| `make_grain.py` | Makes `DartGrain.png`, a tiling grain (a fine normal grain, a speckle of tone and gloss, a broad mottling) that the hull's shader can project from the model's three axes. Its mottling makes the tone slightly uneven and says where the metal's scratches gather, and its speckle varies the tone a little. Its normal and gloss are off (0 in `DartHull.mat`): strong enough to see, they turned the grey to hammered stone and the paint to orange peel. |
 | `model/dart-a.blend` | The close-up model, rebuilt from scratch on every run. Its hull material reads the maps the run writes into `Assets/Squadra/Visuals/Models/Dart/Textures`. |
 | `renders/a/` | The review pictures (below). |
 | `detail-map.json`, `detail-map-model.json` | The surface detail's part maps (below): what the concept shows, and what the model draws. |
@@ -328,7 +328,11 @@ The ordered scans in [ReviewCombatCosts.cs](ReviewCombatCosts.cs) check the opti
 
 ### Package 09 · Battlefield weapons and destruction
 
-[Three seconds of Mission combat](renders/battlefield/weapons.webp) from the Unity camera at a view height of 3.5 units. The clip plays 90 lossless frames at 30 fps. The [specification](../../specifications/dart-weapons-spec.md) describes the difference between a hit, a visible loss and an aggregated loss.
+[Three seconds of Mission combat](renders/battlefield/weapons.webp) from the Unity camera at a view height of 3.5 units. The clip plays 90 lossless frames at 30 fps. It shows three different things:
+
+- **A bolt strikes a Dart that survives:** a small spray of sparks at the contact, along the bolt's way, and no flash.
+- **A loss removes a drawn Dart:** the hull goes on the casualty step, with a tight white-hot explosion that briefly lights the hulls nearby.
+- **A loss leaves the drawn count unchanged,** where one drawn Dart stands for several: a smaller flash near the formation, and no hull disappears.
 
 The gun bands use the relief's existing charge code. Each Dart charges one side at a time. The barrel positions come from the named points on the same look, transformed with the hull at release. A bolt follows the barrel direction. Contact uses the relative travel of the bolt and each opposing Dart over the step, with two tapered sections approximating the nose and wings. The two heights are for drawing. A miss keeps its heading while the core and tail fade over 0.36 game seconds. When drawing many losses at once, only twelve recent full flashes can light the surrounding hulls. The strongest nearby contribution wins.
 

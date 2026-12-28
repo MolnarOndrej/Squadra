@@ -68,7 +68,7 @@ Model each part against its detail sheet. Each round, send the author one `revie
 
 ## 7. Close-up detail and maps
 
-A model shown large gets its edges and larger forms in geometry (phase 6) and its small surface detail in maps baked by the same script. The Dart (`build_dart.py`) is the worked example; how it got there is in `specifications/dart-clean-look-plan.md`.
+A model shown large gets its edges and larger forms in geometry (phase 6) and its small surface detail in maps baked by the same script. The Dart (`build_dart.py`) is the worked example; how its finish is made is in [its README](../Art/Darts/README.md#the-finish).
 
 - **Judge at the zoom the player has,** in the game's renderer. The Dart is about 540 pixels long at the Showcase's presets, and the camera zooms in to about 0.15 of the model's closest height. Captures closer than that show flaws the author can't see; Blender's renders are lit and painted differently from the game.
 - **Draw the concept's detail, not a rule's.** The author numbers every panel seam, fastener, vent and hatch the concept shows (phase 3) before any is drawn. A concept's detail is sparse and grouped (fasteners at panel corners, calm areas between busy ones); evenly repeated rows of fasteners and rivets read as noise.
