@@ -131,17 +131,11 @@ namespace Squadra
                 EmitNearDust(Random.Range(-4f, dustAhead));
         }
 
-        /// <summary>A copy of the glow material showing a soft round dot in <paramref name="color"/>.</summary>
-        public Material Glow(Color color)
+        // A copy of the glow material showing a soft round dot in a color.
+        Material Glow(Color color)
         {
-            return Glow(color, dot);
-        }
-
-        /// <summary>A copy of the glow material showing <paramref name="texture"/> in <paramref name="color"/>.</summary>
-        public Material Glow(Color color, Texture texture)
-        {
-            var material = new Material(glowMaterial) { name = glowMaterial.name + " " + texture.name };
-            material.SetTexture(BaseMapId, texture);
+            var material = new Material(glowMaterial) { name = glowMaterial.name + " " + dot.name };
+            material.SetTexture(BaseMapId, dot);
             material.SetColor(BaseColorId, color);
             return material;
         }

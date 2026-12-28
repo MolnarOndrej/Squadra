@@ -265,12 +265,12 @@ namespace Squadra
         }
 
         /// <summary>
-        /// A Dodge level reached, with the name of the orbit point it brings: called out where the milestones are,
-        /// over a milestone or a cleared rush the same outcome reached.
+        /// A Dodge level reached: called out where the milestones are, over a milestone or a cleared rush the same
+        /// outcome reached.
         /// </summary>
-        public void LevelUp(int level, string orbitPoint)
+        public void LevelUp(int level)
         {
-            CallOut(string.IsNullOrEmpty(orbitPoint) ? "Level " + level : "Level " + level + " \u00B7 " + orbitPoint, MilestoneLevelClass);
+            CallOut("Level " + level, MilestoneLevelClass);
         }
 
         /// <summary>

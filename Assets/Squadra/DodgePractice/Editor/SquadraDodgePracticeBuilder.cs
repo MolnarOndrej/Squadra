@@ -11,19 +11,17 @@ namespace Squadra.EditorTools
 {
     /// <summary>
     /// Makes the Dodge Practice scene, its tuning, its materials and its look's post-processing, from <c>Squadra
-    /// &gt; Build Dodge Practice Scene</c>. The first run makes the scene: a still camera that only draws the space
-    /// backdrop, as a mission shows it at its starting view; the drill's camera, drawn over it, with the game's
-    /// post-processing and the practice's own on top (a deeper vignette), and the grade's looks for a hit, a
-    /// last call and a rush, weighted in by the drill as they happen; lights and studio
-    /// reflections for the close-up Dart, the rim light coming from the scenery's star; the stage with the Dart look's
-    /// close-up model, its effects, its scenery, the training drones, the orbit each level moves
-    /// the base round its world, and the base's traffic; the display, the sounds, the run and the shared pause menu.
-    /// The orbit's points are filled when its list is empty. From then on the scene is the author's, as the Showcase is: a later
+    /// &gt; Build Dodge Practice Scene</c>. The first run makes the scene, set beside the base: the base's sky, light,
+    /// wheel and meteor shower (<see cref="BaseOrbitBuilder"/>), the wheel with the base's places on it in the distance;
+    /// the drill's camera, with the game's post-processing and the practice's own on top (a deeper vignette), and the
+    /// grade's looks for a hit, a last call and a rush, weighted in by the drill as they happen; the stage with the Dart
+    /// look's close-up model, its effects, its scenery, the training drones and the base's traffic; the display, the
+    /// sounds, the run and the shared pause menu. From then on the scene is the author's, as the Showcase is: a later
     /// run adds only what is missing and points it at the shared looks, the tuning and the materials again, and keeps
     /// the lights and every value tuned in the scene. The tuning and the materials are made when missing and left as
     /// edited otherwise. To start over, delete the scene and run it again.
     ///
-    /// The scene is entered on its own in the Editor: it is not put in the game's build. Both cameras use the
+    /// The scene is entered on its own in the Editor: it is not put in the game's build. Its camera uses the
     /// Universal renderer the Showcase uses, which lights 3D models as the game's 2D renderer does not.
     /// </summary>
     public static class SquadraDodgePracticeBuilder
@@ -41,18 +39,18 @@ namespace Squadra.EditorTools
         const string HitLookPath = ProjectFolders.Root + "/DodgePractice/PracticeHitLook.asset";
         const string LastCallLookPath = ProjectFolders.Root + "/DodgePractice/PracticeLastCallLook.asset";
         const string RushLookPath = ProjectFolders.Root + "/DodgePractice/PracticeRushLook.asset";
-        // The scenery's planet and moon are the game's own.
-        const string PlanetPath = SquadraAssetBuilder.PlanetFolder + "/Aureole.mat";
-        const string MoonPath = SquadraAssetBuilder.MoonFolder + "/Lune.mat";
         const string LitShader = "Universal Render Pipeline/Lit";
         const string CrystalShader = "Squadra/OrbCrystal";
         const string BeamShader = "Squadra/DodgeBeam";
-        const string RockShader = "Squadra/DodgeRock";
         const string PlasmaShader = "Squadra/DodgePlasma";
         const string DroneShader = "Squadra/DodgeDrone";
 
-        // Far beyond the backdrop camera's far plane, so neither camera draws what the other shows.
-        static readonly Vector3 StagePosition = new Vector3(0f, 0f, 100f);
+        // Beside the meteor shower, some 64 Dart lengths from the base, and turned so that the Dart heads up the shower's
+        // stream: the base hangs in the upper right, clear of the right drone, the shower passes on the left, and Aureole's
+        // horizon lies behind the Dart. None of the shower's rocks flies through the drones or the lanes from here, and
+        // nothing bright lies behind the side lanes, where it would wash out their lasers: check both before moving it.
+        static readonly Vector3 StagePosition = new Vector3(-5.8f, -7.1f, 61.2f);
+        static readonly Quaternion StageRotation = Quaternion.Euler(-14f, 149f, 0f);
 
         [MenuItem("Squadra/Build Dodge Practice Scene")]
         public static void Build()
@@ -72,7 +70,6 @@ namespace Squadra.EditorTools
             EnsureBeamMaterial("Laser", 2f, 0.5f, 0.3f);
             EnsureBeamMaterial("Halo", 2.5f, 0.4f, 0.25f);
             EnsureGlowMaterial("Glow");
-            EnsureShaderMaterial("Rock", RockShader);
             EnsureShaderMaterial("OrbCrystal", CrystalShader);
             EnsureShaderMaterial("Drone", DroneShader);
             EnsureMetalMaterial("DroneTrim", new Color(0.8f, 0.85f, 0.9f), 0.15f, 0.5f);
@@ -82,7 +79,11 @@ namespace Squadra.EditorTools
             EnsureRushLook();
             DartLookAsset.Ensure();
             AssetDatabase.SaveAssets();
+            // The base in the distance; after the drones' materials, which its Evasion Field takes.
+            if (!HomeBaseAssets.Ensure()) return;
+
             SquadraMenuBuilder.EnsurePanel(); // before the scene opens: opening it drops assets created just now
+            SquadraMenuBuilder.EnsureCatalog();
 
             bool exists = File.Exists(ScenePath);
             var scene = exists
@@ -90,40 +91,31 @@ namespace Squadra.EditorTools
                 : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // Loaded only now: an asset loaded before the scene was opened could be wired as nothing.
-            SceneMaterials materials = SquadraAssetBuilder.EnsureMaterials();
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(SquadraAssetBuilder.SettingsFolder + "/SpaceVolume.asset");
             var tuning = AssetDatabase.LoadAssetAtPath<DodgePracticeTuning>(TuningPath);
             var dart = AssetDatabase.LoadAssetAtPath<GameObject>(DartLookAsset.PrefabPath);
 
-            // The backdrop's camera: still, drawing the space backdrop only.
-            CameraRig rig = Object.FindAnyObjectByType<CameraRig>();
-            if (rig == null)
-            {
-                rig = SquadraSceneBuilder.BuildCamera();
-                rig.name = "Backdrop Camera";
-            }
-
-            Wire(rig, "style", CameraStyleAsset.Ensure());
-            UniversalAdditionalCameraData backdropData = rig.Camera.GetUniversalAdditionalCameraData();
-            backdropData.renderType = CameraRenderType.Base;
-            backdropData.SetRenderer(rendererIndex);
-            // Post-processing runs once, on the drill's camera, the stack's last, over the backdrop and the stage.
-            backdropData.renderPostProcessing = false;
-
             if (Object.FindAnyObjectByType<Volume>() == null) SquadraSceneBuilder.BuildVolume(profile);
             if (FindVolume(LookPath) == null) BuildLookVolume();
-            if (Object.FindAnyObjectByType<Backdrop>() == null) SquadraSceneBuilder.BuildBackdrop(materials, rig);
+
+            if (Object.FindAnyObjectByType<Light>() == null) BaseOrbitBuilder.BuildLights();
+            if (!exists) BaseOrbitBuilder.LightScene();
+            Transform wheel = BaseOrbitBuilder.EnsureWheel();
+            DistantBase distant = Object.FindAnyObjectByType<DistantBase>();
+            if (distant == null) distant = new GameObject("Distant Base").AddComponent<DistantBase>();
+            Wire(distant, "places", AssetDatabase.LoadAssetAtPath<HomePlaces>(HomeBaseAssets.PlacesPath));
+            Wire(distant, "wheel", wheel);
+            Wire(distant, "style", AssetDatabase.LoadAssetAtPath<PlaceSiteStyle>(HomeBaseAssets.StylePath));
+            Wire(distant, "missions", SquadraMenuBuilder.EnsureCatalog());
 
             DodgeStage stage = Object.FindAnyObjectByType<DodgeStage>();
             if (stage == null) stage = BuildStage();
             DodgeCamera chase = Ensure<DodgeCamera>(stage);
             Camera view = chase.View != null ? chase.View : BuildView(stage);
             UniversalAdditionalCameraData viewData = view.GetUniversalAdditionalCameraData();
-            viewData.renderType = CameraRenderType.Overlay;
+            viewData.renderType = CameraRenderType.Base;
             viewData.SetRenderer(rendererIndex);
             viewData.renderPostProcessing = true;
-            if (!backdropData.cameraStack.Contains(view)) backdropData.cameraStack.Add(view);
-            EditorUtility.SetDirty(backdropData);
             EditorUtility.SetDirty(viewData);
             Wire(chase, "view", view);
             Wire(stage, "chase", chase);
@@ -147,14 +139,13 @@ namespace Squadra.EditorTools
             Wire(stage, "effects", effects);
 
             DodgeScenery scenery = Ensure<DodgeScenery>(stage);
-            Wire(scenery, "effects", effects);
-            Wire(scenery, "planetMaterial", AssetDatabase.LoadAssetAtPath<Material>(PlanetPath));
-            Wire(scenery, "moonMaterial", AssetDatabase.LoadAssetAtPath<Material>(MoonPath));
-            Wire(scenery, "rockMaterial", LoadMaterial("Rock"));
-            Wire(scenery, "backdrop", rig);
+            Wire(scenery, "shower", BaseOrbitBuilder.EnsureShower());
+            Wire(scenery, "rockMaterial", HomeBaseAssets.LoadMaterial("MeteorRock"));
 
             DodgeTraffic traffic = Ensure<DodgeTraffic>(stage);
             Wire(traffic, "dartModel", dart);
+            Wire(traffic, "home", wheel);
+            Wire(traffic, "lights", AssetDatabase.LoadAssetAtPath<Material>(SquadronDartAsset.LightsPath));
 
             TrainingDrones drones = stage.GetComponentInChildren<TrainingDrones>();
             if (drones == null) drones = BuildDrones(stage);
@@ -162,18 +153,6 @@ namespace Squadra.EditorTools
             Wire(drones, "lensMaterial", LoadMaterial("Bolt"));
             Wire(drones, "flashMaterial", LoadMaterial("Halo"));
             Wire(drones, "trimMaterial", LoadMaterial("DroneTrim"));
-
-            if (Object.FindAnyObjectByType<Light>() == null) BuildLights();
-            DodgeOrbit orbit = Ensure<DodgeOrbit>(stage);
-            Wire(orbit, "scenery", scenery);
-            Light fill = FindLight("Fill Light");
-            if (fill != null) Wire(orbit, "fill", fill);
-            Light starLight = FindLight("Star Light");
-            if (starLight != null) Wire(orbit, "starLight", starLight);
-            FillOrbit(orbit);
-
-            if (Object.FindAnyObjectByType<ReflectionProbe>() == null) BuildReflections();
-            if (!exists) LightScene();
 
             DodgeHud hud = Object.FindAnyObjectByType<DodgeHud>();
             if (hud == null) hud = BuildHud();
@@ -193,7 +172,6 @@ namespace Squadra.EditorTools
             Wire(run, "stage", stage);
             Wire(run, "effects", effects);
             Wire(run, "scenery", scenery);
-            Wire(run, "orbit", orbit);
             Wire(run, "drones", drones);
             Wire(run, "traffic", traffic);
             Wire(run, "hud", hud);
@@ -274,7 +252,6 @@ namespace Squadra.EditorTools
         }
 
         // The practice's own post-processing over the game's: a deeper vignette that draws the eye to the Dart.
-        // The star's lens flare is the scenery's own, so no bright bolt casts a ghost that could pass for a threat.
         static void EnsureLook()
         {
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(LookPath) != null) return;
@@ -410,73 +387,23 @@ namespace Squadra.EditorTools
         static DodgeStage BuildStage()
         {
             var go = new GameObject("Stage");
-            go.transform.position = StagePosition;
+            go.transform.SetPositionAndRotation(StagePosition, StageRotation);
             return go.AddComponent<DodgeStage>();
         }
 
         static Camera BuildView(DodgeStage stage)
         {
-            var go = new GameObject("Practice Camera");
-            go.transform.position = stage.transform.position + new Vector3(0f, 0.6f, -2.6f);
+            var go = new GameObject("Practice Camera") { tag = "MainCamera" };
+            go.transform.position = stage.transform.TransformPoint(0f, 0.6f, -2.6f);
             var camera = go.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.Depth;
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.backgroundColor = Palette.Void;
             camera.allowHDR = true;
             camera.nearClipPlane = 0.05f;
-            camera.farClipPlane = 120f; // the scenery's planet and star stand some 55 away
+            camera.farClipPlane = 260f; // beyond all of the base and its shower, as the base's own camera sees them
             camera.fieldOfView = 48f;
+            go.AddComponent<AudioListener>();
             return camera;
-        }
-
-        // Seen from behind and above: a key from above and behind on the left, so the top and the back read
-        // brightest; a cool fill from the right, level, so it shows the paint on the spine's side that the key leaves
-        // in the dark; and a warm rim from the scenery's star, ahead and to the left, nearly level, that catches the
-        // leading edges. The rim stays faint: lit from straight ahead and seen from behind, the edges it catches are
-        // slivers narrower than a pixel, and any brighter they break up into a dotted white line along the wings.
-        static void BuildLights()
-        {
-            var root = new GameObject("Lights").transform;
-            Color white = new Color(1f, 0.98f, 0.95f);
-            BuildLight(root, "Key Light", new Vector3(0.35f, -0.8f, 0.5f), white, 1.1f, LightShadows.Soft);
-            BuildLight(root, "Fill Light", new Vector3(-0.85f, -0.05f, 0.45f), new Color(0.75f, 0.82f, 1f), 0.5f, LightShadows.None);
-            BuildLight(root, "Star Light", new Vector3(0.23f, -0.02f, -0.97f), new Color(1f, 0.86f, 0.68f), 0.35f, LightShadows.None);
-        }
-
-        static void BuildLight(Transform parent, string name, Vector3 direction, Color color, float intensity, LightShadows shadows)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-            var light = go.AddComponent<Light>();
-            light.type = LightType.Directional;
-            light.color = color;
-            light.intensity = intensity;
-            light.shadows = shadows;
-        }
-
-        // The studio the Showcase's close-up Dart is judged against, so its paint and metal reflect the same room.
-        static void BuildReflections()
-        {
-            var cubemap = AssetDatabase.LoadAssetAtPath<Cubemap>(SquadraShowcaseBuilder.ReflectionsPath);
-            if (cubemap == null) Debug.LogError("Squadra: the studio reflections (" + SquadraShowcaseBuilder.ReflectionsPath + ") are missing.");
-
-            var probe = new GameObject("Studio Reflections").AddComponent<ReflectionProbe>();
-            probe.transform.position = StagePosition;
-            probe.mode = ReflectionProbeMode.Custom;
-            probe.customBakedTexture = cubemap;
-            probe.size = new Vector3(200f, 200f, 200f);
-            probe.boxProjection = false;
-            probe.intensity = 0.3f;
-        }
-
-        // Only the lights light the Dart: a dim, flat ambient and no sky.
-        static void LightScene()
-        {
-            RenderSettings.skybox = null;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.05f, 0.055f, 0.08f);
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = null;
-            RenderSettings.reflectionIntensity = 0f;
         }
 
         static DodgeHud BuildHud()
@@ -573,49 +500,6 @@ namespace Squadra.EditorTools
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
-
-        // The orbit's points, a level each, from day through dusk and night to dawn: the light on the worlds turning
-        // round from in front of them to behind and back, the star setting and rising, and the fill warm cream by
-        // day, cooler and bluer at night. Only an empty list is filled: the author's points stay.
-        static void FillOrbit(DodgeOrbit orbit)
-        {
-            var serialized = new SerializedObject(orbit);
-            SerializedProperty list = Property(serialized, "points");
-            if (list.arraySize > 0) return;
-
-            var entries = new[]
-            {
-                new DodgeOrbitPoint("Dayside", 40f, 1f, Rgb((0.88f, 0.84f, 0.8f))),
-                new DodgeOrbitPoint("Afternoon", 75f, 1f, Rgb((0.92f, 0.83f, 0.74f))),
-                new DodgeOrbitPoint("Dusk", 110f, 0.7f, Rgb((0.9f, 0.74f, 0.72f))),
-                new DodgeOrbitPoint("Twilight", 145f, 0.35f, Rgb((0.7f, 0.7f, 0.92f))),
-                new DodgeOrbitPoint("Nightside", 172f, 0f, Rgb((0.55f, 0.66f, 1f))),
-                new DodgeOrbitPoint("First light", 140f, 0.3f, Rgb((0.64f, 0.76f, 1f))),
-                new DodgeOrbitPoint("Dawn", 100f, 0.7f, Rgb((0.84f, 0.82f, 0.94f))),
-                new DodgeOrbitPoint("Morning", 62f, 1f, Rgb((0.9f, 0.86f, 0.82f))),
-            };
-
-            list.arraySize = entries.Length;
-            for (int i = 0; i < entries.Length; i++)
-            {
-                SerializedProperty entry = list.GetArrayElementAtIndex(i);
-                entry.FindPropertyRelative("name").stringValue = entries[i].Name;
-                entry.FindPropertyRelative("lightAngle").floatValue = entries[i].LightAngle;
-                entry.FindPropertyRelative("star").floatValue = entries[i].Star;
-                entry.FindPropertyRelative("fill").colorValue = entries[i].Fill;
-            }
-
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static Light FindLight(string name)
-        {
-            foreach (Light light in Object.FindObjectsByType<Light>())
-                if (light.name == name) return light;
-            return null;
-        }
-
-        static Color Rgb((float, float, float) c) => new Color(c.Item1, c.Item2, c.Item3);
 
         static AudioClip[] Own(string sound)
         {

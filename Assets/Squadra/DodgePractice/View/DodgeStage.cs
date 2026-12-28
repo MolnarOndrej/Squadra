@@ -22,9 +22,9 @@ namespace Squadra
     /// any dodge.
     ///
     /// The stage's own frame has the Dart's neutral middle at its origin, its nose along +Z and its top along +Y, and
-    /// the lanes run in it as <see cref="DodgeLanes"/> has them. The stage stands far beyond the backdrop camera's far
-    /// plane, so neither camera draws what the other one shows. Everything is made when the run starts; nothing is made
-    /// or found per frame.
+    /// the lanes run in it as <see cref="DodgeLanes"/> has them. Where the stage stands and which way it is turned in the
+    /// scene is where the drill is flown: beside the base. Everything is made when the run starts; nothing is made or
+    /// found per frame.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgeStage : MonoBehaviour
@@ -106,15 +106,6 @@ namespace Squadra
 
         /// <summary>The Dart's middle as it stands now, in the world.</summary>
         public Vector3 DartPoint => built ? flight.Pivot.position : transform.position;
-
-        /// <summary>
-        /// Where the Dart is drawn now, from the stage's middle, in the stage's space; as it leaves the drill, its place
-        /// in it.
-        /// </summary>
-        public Vector3 DartOffset => built ? flight.Offset - flight.Away : Vector3.zero;
-
-        /// <summary>How far the view ahead has slid as the camera turned; see <see cref="DodgeCamera.Slid"/>.</summary>
-        public Vector2 ViewSlid => built ? chase.Slid : Vector2.zero;
 
         /// <summary>
         /// Somewhere across the view, in the stage's space, that something <paramref name="radius"/> wide flying

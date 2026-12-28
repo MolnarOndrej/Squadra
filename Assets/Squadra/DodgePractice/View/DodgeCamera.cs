@@ -39,7 +39,7 @@ namespace Squadra
         [Tooltip("Degrees the view widens more through a rush.")]
         [SerializeField] float rushWidening = 3f;
         [Tooltip("How far the camera turns after the Dart as it flies away: 0 looks on ahead, 1 keeps it in the middle.")]
-        [SerializeField, Range(0f, 1f)] float watchLeaving = 0.6f;
+        [SerializeField, Range(0f, 1f)] float watchLeaving = 0.25f;
 
         Vector3 cameraFollow;
         double hitAt = double.NegativeInfinity;
@@ -52,12 +52,6 @@ namespace Squadra
 
         /// <summary>Where the camera sits at rest, from the Dart's middle, in the stage's space.</summary>
         public Vector3 Offset => cameraOffset;
-
-        /// <summary>
-        /// How far what lies straight ahead during the drill has slid across the view, right and up, as shares of the
-        /// view's height: none until the camera turns after the Dart as it leaves.
-        /// </summary>
-        public Vector2 Slid { get; private set; }
 
         /// <summary>A move starts at <paramref name="at"/>: the view widens a touch.</summary>
         public void StartMove(double at)
@@ -103,8 +97,7 @@ namespace Squadra
                 shake = new Vector3(Mathf.Sin(since * 61f), Mathf.Sin(since * 47f + 1.3f), 0f) * (shakeDistance * hitWeight * left * left);
             }
 
-            Vector3 rest = lookAt - cameraOffset;
-            Vector3 ahead = rest;
+            Vector3 ahead = lookAt - cameraOffset;
             if (away.sqrMagnitude > 0f)
             {
                 // It takes its eyes off the drill gently: more as the Dart gets farther.
@@ -115,9 +108,6 @@ namespace Squadra
             view.transform.SetPositionAndRotation(transform.TransformPoint(cameraOffset + cameraFollow + shake),
                 Quaternion.LookRotation(transform.TransformDirection(ahead), transform.up));
             view.fieldOfView = fieldOfView + KickAt(now) + paceWidening * Mathf.Max(0f, pace - 1f) + rushWidening * rush;
-
-            Vector3 seen = away.sqrMagnitude > 0f ? Quaternion.Inverse(Quaternion.LookRotation(ahead, Vector3.up)) * rest : Vector3.forward;
-            Slid = new Vector2(seen.x, seen.y) / (seen.z * 2f * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad));
         }
 
         void Kick(double at, float size)

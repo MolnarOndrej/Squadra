@@ -37,6 +37,12 @@ namespace Squadra
             if (dart.Shown && count < places.Length) places[count++] = SquadronBatch.PlaceOf(dart);
         }
 
+        /// <summary>A Dart at <paramref name="point"/> that <paramref name="lies"/> with its nose along +Z and its top along +Y.</summary>
+        public void Add(Vector3 point, Quaternion lies, float size)
+        {
+            if (size > 0f && count < places.Length) places[count++] = Matrix4x4.TRS(point, lies, Vector3.one * size);
+        }
+
         public void Draw()
         {
             if (count > 0) Graphics.RenderMeshInstanced(how, quads, 0, places, count);

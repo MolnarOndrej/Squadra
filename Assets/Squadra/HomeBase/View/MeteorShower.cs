@@ -143,7 +143,13 @@ namespace Squadra
         }
 
         /// <summary>Moves the rocks on by <paramref name="deltaTime"/> seconds and draws them.</summary>
-        public void Advance(float deltaTime)
+        public void Advance(float deltaTime) => Pass(speed * deltaTime, deltaTime);
+
+        /// <summary>
+        /// Moves the rocks <paramref name="distance"/> on, tumbling for <paramref name="deltaTime"/> seconds, and draws them:
+        /// for one who flies against the stream, whom they pass faster than they drift.
+        /// </summary>
+        public void Pass(float distance, float deltaTime)
         {
             if (shapes == null) return;
 
@@ -161,7 +167,7 @@ namespace Squadra
                 for (int i = 0; i < group.Length; i++)
                 {
                     ref Rock rock = ref group[i];
-                    rock.Along = Mathf.Repeat(rock.Along + speed * deltaTime / length, 1f);
+                    rock.Along = Mathf.Repeat(rock.Along + distance / length, 1f);
                     rock.Turned = Mathf.Repeat(rock.Turned + rock.Spin * deltaTime, 360f);
                     // Grows out of nothing at the head and shrinks away at the tail, so none pops in or out.
                     float shown = Mathf.SmoothStep(0f, 1f, Mathf.Min(rock.Along / ComesIn, (1f - rock.Along) / Goes));
