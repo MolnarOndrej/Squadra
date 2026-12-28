@@ -35,7 +35,7 @@ namespace Squadra.Preparation
         public string Name { get; }
         public bool EpicMusic { get; }
 
-        /// <summary>Everyone taking part, in the order of the file's player list. Results keep this order after the human.</summary>
+        /// <summary>Everyone taking part, the human included, in the order of the file's player list.</summary>
         public IReadOnlyList<Faction> Players => players;
 
         /// <summary>The player at the controls.</summary>

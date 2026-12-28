@@ -26,12 +26,17 @@ namespace Squadra
         // HUD grows with the view so that it keeps its size on screen.
         const float ReferenceViewHeight = 10f;
 
-        // Several opponents, in the same units: how far from the center their row starts, how wide a column
-        // gets at most, what the clock needs at the end of the row, and their size beside the human's.
+        // How far from the center the totals start, in the same units.
         const float TallyOffset = 0.55f;
+
+        // Several opponents: how wide a column gets at most, the width from which four digits fit in full size,
+        // the room between two columns, what the clock needs at the end of the row, how far the row is lowered
+        // to stand level with the human's total, and the size of its text beside that one.
         const float WidestColumn = 1.3f;
-        const float ClockRoom = 2.2f;
-        const float ColumnGap = 0.12f;
+        const float FullSizeColumn = 1.1f;
+        const float ColumnGap = 0.1f;
+        const float ClockRoom = 1.9f;
+        const float ColumnDrop = 0.15f;
         const float ColumnTextSize = 0.68f;
         const float OutOpacity = 0.35f;
 
@@ -69,6 +74,8 @@ namespace Squadra
         string shownHint;
         Faction human;
         int shownHuman = -1;
+        float columnWidth;
+        float tallySize;
         int shownSeconds = -1;
         float resultAge = -1f;
         bool resultBackdropSuspended;
@@ -105,14 +112,8 @@ namespace Squadra
 
             if (opponents.Count < 2) return;
 
-            // A count too long for its column gets smaller instead of running into the next one.
-            float size = opponentTally.fontSize * ColumnTextSize;
-            foreach (Column column in opponents)
-            {
-                column.Text.enableAutoSizing = true;
-                column.Text.fontSizeMin = size * 0.3f;
-                column.Text.fontSizeMax = size;
-            }
+            tallySize = opponentTally.fontSize;
+            foreach (Column column in opponents) column.Text.enableAutoSizing = true;
         }
 
         static Color TallyColor(Faction faction) => Palette.Bright(Palette.Of(faction), 0.25f);
@@ -205,7 +206,7 @@ namespace Squadra
             float tallyTop = top + 0.05f * scale;
             float opponentsLeft = centerX + TallyOffset * scale;
             Place(humanTally, centerX - TallyOffset * scale, tallyTop, scale);
-            if (opponents.Count > 1) PlaceColumns(opponentsLeft, right - ClockRoom * scale, tallyTop, scale);
+            if (opponents.Count > 1) PlaceColumns(opponentsLeft, right - ClockRoom * scale, tallyTop - ColumnDrop * scale, scale);
             else Place(opponentTally, opponentsLeft, tallyTop, scale);
             Place(versus, centerX, top - 0.3f * scale, scale);
             // Keep the clock below the Pause Menu button in the top-right corner.
@@ -244,15 +245,26 @@ namespace Squadra
 
         void PlaceColumns(float left, float right, float y, float scale)
         {
+            // Only a window of another shape changes the width; setting it lays the texts out again.
             float width = Mathf.Min(WidestColumn, (right - left) / scale / opponents.Count);
+            if (Mathf.Abs(width - columnWidth) > 0.001f) SizeColumns(width);
+
             for (int i = 0; i < opponents.Count; i++)
+                Place(opponents[i].Text, left + i * width * scale, y, scale);
+        }
+
+        // One size for all, smaller in a narrow window. Only a count of five digits or more that is still
+        // too long for its column gets smaller on its own, rather than run into the next one.
+        void SizeColumns(float width)
+        {
+            columnWidth = width;
+            float size = tallySize * ColumnTextSize * Mathf.Min(1f, width / FullSizeColumn);
+            foreach (Column column in opponents)
             {
-                TextMeshPro text = opponents[i].Text;
-                Vector2 size = text.rectTransform.sizeDelta;
-                // Only a window of another shape changes the width; setting it lays the text out again.
-                if (!Mathf.Approximately(size.x, width - ColumnGap))
-                    text.rectTransform.sizeDelta = new Vector2(width - ColumnGap, size.y);
-                Place(text, left + i * width * scale, y, scale);
+                column.Text.fontSizeMin = size * 0.3f;
+                column.Text.fontSizeMax = size;
+                RectTransform area = column.Text.rectTransform;
+                area.sizeDelta = new Vector2(width - ColumnGap, area.sizeDelta.y);
             }
         }
 

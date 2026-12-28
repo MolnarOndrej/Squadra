@@ -30,6 +30,8 @@ namespace Squadra.EditorTools
 
         /// <summary>First Contact: Mission 1, and the mission the scene plays when opened on its own.</summary>
         internal const string FirstMissionPath = ProjectFolders.Root + "/Match/Scenes/mission-01.json";
+
+        /// <summary>Three Corners: Mission 2, for three players.</summary>
         internal const string SecondMissionPath = ProjectFolders.Root + "/Match/Scenes/mission-02.json";
 
         const string ResultsLayoutPath = ProjectFolders.Root + "/Results/UI/MissionResults.uxml";

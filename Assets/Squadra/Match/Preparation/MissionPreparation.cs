@@ -15,8 +15,8 @@ namespace Squadra.Preparation
     /// Map positions become game positions by the distance scale, X to the right and Y up; body sizes are
     /// radii in game units already and are kept as they are. Nodes keep their file IDs, and the match gets
     /// node indices in file order. A player's ID says who it is and its color which faction it plays: the
-    /// human is always <see cref="HumanPlayerId"/>, in whatever color the author chose. Every world is dealt a surface variant from its type's
-    /// pool, and the mission is given one space backdrop.
+    /// human is always <see cref="HumanPlayerId"/>, in whatever color the author chose. Every world is dealt
+    /// a surface variant from its type's pool, and the mission is given one space backdrop.
     /// </summary>
     public static class MissionPreparation
     {

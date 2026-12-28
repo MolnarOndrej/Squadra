@@ -12,8 +12,8 @@ namespace Squadra
     /// <summary>
     /// Runs one match in the shared mission scene. It builds the active campaign mission's battlefield
     /// from the mission as it was prepared at startup, opens the camera on it, and only then starts the
-    /// <see cref="Match"/>. It turns clicks into fleet orders for the human player, advances time and tells the views
-    /// what to show: fleets leaving and arriving, battles beginning, their casualties as they happen and
+    /// <see cref="Match"/>. It turns clicks into fleet orders for the human player, advances time and
+    /// tells the views what to show: fleets leaving and arriving, battles beginning, their casualties as they happen and
     /// how they end. When the match ends it hands the results to the results screen and carries out the
     /// action picked there. All game rules live in the match; nothing here decides an outcome. It also
     /// owns the pause: while paused the match gets no time and no orders, the scene's animation and
