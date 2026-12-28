@@ -60,6 +60,12 @@ Train the Darts' speed on a course at the base: the player flies a Dart close up
 
 Why: the author wants speed to be earned by flying rather than bought as an engine upgrade, and it gives the base's Flight Range a training of its own, apart from dodging. Open questions for its specification: what the player steers with, since Dodge Practice only knows sidesteps between fixed spots; whether missing a gate costs time or ends the run; what counts as failing, which closes the training for a while; how much faster a Dart can get before the missions' balance has to follow; and whether an engine upgrade joins it later.
 
+## Opening the Evasion Field
+
+Let the player fly [Dodge Practice](../README.md#dodge-practice) from the [base of operations](../README.md#base-of-operations): tick **Built** on the Evasion Field in the base's list of places and add the drill's scene to the build.
+
+Why: seven of the base's eight places can only be looked at, and the drill, flown beside the base now, would be the second thing to do there. The way there and back works in the Editor with the tick set for a trial; it was never tried in a built game. Open question: whether it opens with the drones first, as the drill is today, or waits for [the rocks](#rocks-before-drones-in-dodge-practice).
+
 ## Rocks before drones in Dodge Practice
 
 Start Dodge Practice with something simpler than drones: rocks, coming only from ahead, which any move dodges. The [training drones](../README.md#dodge-practice) and the other lanes join later, once the player has the moves.

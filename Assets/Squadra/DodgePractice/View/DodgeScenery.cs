@@ -16,8 +16,8 @@ namespace Squadra
     ///
     /// The world flies past at its pace: 1 at the drill's base speed, more as the drill speeds up. It follows the
     /// speed new threats are launched at, easing toward it, so after a hit it slows over about a second rather than
-    /// stopping short. The shower passes at the same speed and in the drill's time too. Everything is made when the run starts;
-    /// moving the rocks allocates nothing.
+    /// stopping short. The shower passes at the same speed and in the drill's time too. Everything is made when the run
+    /// starts; moving the rocks allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DodgeScenery : MonoBehaviour

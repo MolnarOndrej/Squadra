@@ -8,6 +8,8 @@ namespace Squadra
     /// shines only where it lies toward the star, as dust in front of a lamp does; elsewhere hardly a flake is seen, and
     /// none before the planet.
     /// <c>StarDust.shader</c> moves it on its own, so it costs nothing a frame here.
+    /// Dodge Practice's dust (<see cref="DodgeEffects"/>) only looks alike: it streams past a flying Dart and thickens in a
+    /// rush, so the two stay apart.
     /// </summary>
     public sealed class StarDust : MonoBehaviour
     {
