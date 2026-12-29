@@ -21,7 +21,6 @@ namespace Squadra.Tests
             {
                 Assert.That(carry.Offset(time), Is.EqualTo(Vector2.Zero));
                 Assert.That(carry.Velocity(time), Is.EqualTo(Vector2.Zero));
-                Assert.That(carry.Share(time), Is.EqualTo(1f));
             }
         }
 
@@ -39,9 +38,9 @@ namespace Squadra.Tests
 
         [TestCase(0.4f, 1f)]
         [TestCase(3f, 1.2f)]
-        public void Given_its_time_it_only_ever_slows_down(float distance, float speed)
+        public void Given_half_as_much_time_again_as_its_speed_takes_it_only_ever_slows_down(float distance, float speed)
         {
-            var carry = new DartCarry(new Vector2(-distance, 0f), new Vector2(speed, 0f), DartCarry.SecondsFor(distance, speed));
+            var carry = new DartCarry(new Vector2(-distance, 0f), new Vector2(speed, 0f), 1.5f * distance / speed);
             float last = speed;
             for (float time = 0f; time < carry.Seconds; time += 0.01f)
             {
@@ -50,17 +49,6 @@ namespace Squadra.Tests
                 last = carry.Velocity(time).X;
             }
             Assert.That(carry.Velocity(0.5f * carry.Seconds).X, Is.EqualTo(0.75f * speed).Within(1e-3f), "it dawdles");
-        }
-
-        [Test]
-        public void It_comes_over_steadily()
-        {
-            var carry = new DartCarry(Vector2.One, Vector2.Zero, 2f);
-            Assert.That(carry.Share(-1f), Is.Zero);
-            Assert.That(carry.Offset(-1f), Is.EqualTo(Vector2.One));
-            Assert.That(carry.Share(1f), Is.EqualTo(0.5f).Within(1e-6f));
-            for (float time = 0f; time < 1.9f; time += 0.05f)
-                Assert.That(carry.Share(time + 0.05f), Is.GreaterThan(carry.Share(time)));
         }
     }
 }

@@ -8,9 +8,10 @@ namespace Squadra
     sealed class DartEffects
     {
         const int MaxSparks = 700;
-        // A final explosion can add its debris after reaching the cap. Leave space
-        // for landing and capture bursts too.
-        const int SparkCapacity = MaxSparks + 64;
+        // Every loss burns, however many there are: a hull that is gone without a fire has vanished. So many can burn at
+        // once in the largest battles a sandbox can have. Leave space for landing and capture bursts too.
+        const int MostLosses = 400;
+        const int SparkCapacity = MaxSparks + MostLosses + 64;
         public const int QuadCapacity = SparkCapacity * 3 + DartBolts.QuadCapacity;
 
         public readonly DartBolts Bolts = new DartBolts();
@@ -135,7 +136,9 @@ namespace Squadra
         /// <param name="paint">The owner's color, linear. Some of what is left of a ship shows whose it was.</param>
         public void Explode(Vector2 position, Vector2 velocity, Vector2 incoming, Color paint, bool visibleLoss, float dotRadius)
         {
-            if (sparks.Count >= MaxSparks) return;
+            // Only what is torn off is left out.
+            bool full = sparks.Count >= MaxSparks;
+            if (full && !visibleLoss) return;
             float scale = visibleLoss ? 1f : 0.7f;
             int first = sparks.Count;
             var loss = new Spark
@@ -163,7 +166,7 @@ namespace Squadra
                 float speed = Random.Range(0.6f, 2.2f);
                 float life = Random.Range(0.28f, 0.55f);
                 float size = Random.Range(0.6f, 1.2f);
-                sparks.Add(new Spark
+                if (!full) sparks.Add(new Spark
                 {
                     Kind = Kind.Streak,
                     Position = position + velocity * ignites,

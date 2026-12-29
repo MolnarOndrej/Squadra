@@ -85,12 +85,15 @@ namespace Squadra.Tests
         {
             DartDeparture way = Leaving(Parked(angle), course);
             Vector2 last = Place(way, 0f);
+            way.At(0f, out _, out Vector2 speed);
             float slowest = way.Pace, heading = way.Course(0f) + way.Nose(0f);
             for (float time = Step; time < way.Ends; time += Step)
             {
                 way.At(time, out Vector2 position, out Vector2 velocity);
                 Assert.That((position + way.Sway(time) - last).Length() / Step, Is.LessThan(1.9f), "jumped at " + time);
                 Assert.That(velocity.Length(), Is.GreaterThan(0.8f * slowest), "stopped at " + time);
+                Assert.That((velocity - speed).Length() / Step, Is.LessThan(9f), "jerked at " + time);
+                speed = velocity;
                 // Its nose stays on its way, but for what it was off it in its orbit.
                 Assert.That(Apart(way.Course(time), Heading(velocity)), Is.LessThan(0.01f), "slid at " + time);
                 float turned = way.Course(time) + way.Nose(time);
@@ -151,10 +154,13 @@ namespace Squadra.Tests
             way.At(0f, out Vector2 position, out Vector2 velocity);
             Assert.That(position, Is.EqualTo(from.Position));
             Assert.That((velocity - from.Velocity).Length(), Is.LessThan(1e-4f));
+            Vector2 last = velocity;
             for (float time = 0f; time < way.Ends; time += Step)
             {
                 way.At(time, out position, out velocity);
                 Assert.That(velocity.Length(), Is.GreaterThan(1.5f), "at " + time);
+                Assert.That((velocity - last).Length() / Step, Is.LessThan(9f), "jerked at " + time);
+                last = velocity;
                 if (position.Length() < Clear) Assert.That(way.Behind(time, position), Is.EqualTo(beyond), "changed sides at " + time);
                 else Assert.That(way.Behind(time, position), Is.False);
             }

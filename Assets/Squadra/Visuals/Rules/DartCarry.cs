@@ -25,9 +25,6 @@ namespace Squadra.Visuals
             Seconds = MathF.Max(seconds, 1e-3f);
         }
 
-        /// <summary>How long a change over a distance takes without speeding up first, from a speed to rest.</summary>
-        public static float SecondsFor(float distance, float speed) => 1.5f * distance / speed;
-
         /// <summary>How far it still is from the new motion.</summary>
         public Vector2 Offset(float time)
         {
@@ -43,14 +40,6 @@ namespace Squadra.Visuals
             if (time >= Seconds) return default;
             float t = MathF.Max(0f, time / Seconds);
             return offset * (-6f * t * (1f - t) / Seconds) + velocity * ((1f - t) * (1f - 3f * t));
-        }
-
-        /// <summary>How far it has come over to the new motion, from 0 to 1.</summary>
-        public float Share(float time)
-        {
-            if (time >= Seconds) return 1f;
-            float t = MathF.Max(0f, time / Seconds);
-            return t * t * (3f - 2f * t);
         }
     }
 }
