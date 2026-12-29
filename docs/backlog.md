@@ -216,6 +216,12 @@ Give the ring that shows a world's owner a new look, or replace it with somethin
 
 Why: the Darts' [orbits](../Art/Darts/README.md#orbits) are tilted now, so the round ring no longer frames them. The author plans new visuals for it, and it is hidden until then, with a stronger aura showing the owner's color. In a [prototype](../Art/Darts/renders/battlefield/orbits/ownership.webp), today's ring laid in the tilted orbit, passing behind the globe with the Darts, tied the owner, the orbit and the fleet together and stayed clear at whole-map zoom. Open questions for its specification: whether it lies in the orbit or stays round, how it goes with planetary rings and with the capture and selection rings, what a neutral world shows, and whether the aura goes back to its former strength.
 
+## Missions sealed into the game
+
+Pack the campaign's missions into the game's own data when it is built, in place of the plain files in `StreamingAssets/Missions`, so that players can't open, change or add them. Adding a mission stays as it is for the author: its file goes into the missions folder and the game finds it by its ID, with nothing to assign by hand. In a built game a new mission then needs a new build.
+
+Why: the plain files were chosen on 2026-12-29 because a finished build finds a mission added later, which helps while missions are being made; the author wants them sealed later. The rules reach the files only through `IMissionFolder`, so a sealed folder takes the place of `LocalMissionFolder` and the rules stay. Open questions for its specification: when to switch; how they are packed (a `Resources` folder or a list written by the build); whether a development build keeps reading the plain folder, to try missions without a new build; and whether the Mission Editor's own build stops carrying a copy of them.
+
 ## Saved campaign progress
 
 Keep the campaign's progress when the game closes: which missions are won and which unlocks the mission map has already shown, so a new launch picks up where the player left off instead of starting at Mission 1.
