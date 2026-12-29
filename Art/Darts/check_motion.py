@@ -385,7 +385,7 @@ def strobe(folder, first, last, crop):
 
 def clip(folder, first, last, out, crop):
     every = view(folder)[5]
-    images = [i.resize((960, 720), Image.LANCZOS) for _, i in pictures(folder, first, last, every, crop)]
+    images = [i.resize((800, 600), Image.LANCZOS) for _, i in pictures(folder, first, last, every, crop)]
     images[0].save(out, save_all=True, append_images=images[1:], duration=round(1000 * every * DT), loop=0, quality=72, method=2)
     return out
 

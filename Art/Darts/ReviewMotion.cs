@@ -50,6 +50,9 @@ var scenarios = new (string name, Vector2[] places, (Faction owner, int darts)[]
     // The usual fight: a fleet comes, fights and loses, and the defenders go home.
     ("skirmish", new[] { At(2.6f, 0.4f), At(-5.2f, -1.2f), At(30, 0), At(30, 10) },
         new[] { (red, 34), (blue, 24), (none, 0), (none, 0) }, 21f, 9.6f, At(-0.9f, 0f), new[] { (1f, blue, 1, 0) }),
+    // The same from close by, to judge the guns, the wakes and the losses.
+    ("close", new[] { At(2.6f, 0.4f), At(-5.2f, -1.2f), At(30, 0), At(30, 10) },
+        new[] { (red, 34), (blue, 24), (none, 0), (none, 0) }, 13f, 3.9f, At(0.0f, 0.1f), new[] { (1f, blue, 1, 0) }),
     // The attackers win and settle in.
     ("conquest", new[] { At(-2.6f, -0.6f), At(4.6f, 2.0f), At(30, 0), At(30, 10) },
         new[] { (red, 16), (blue, 30), (none, 0), (none, 0) }, 21f, 9.6f, At(0.4f, 0.3f), new[] { (1f, blue, 1, 0) }),

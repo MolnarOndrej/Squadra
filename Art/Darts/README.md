@@ -13,7 +13,7 @@ How the Dart is built, exported, drawn and tested: the Blender scripts, the clos
 | `detail-map.json`, `detail-map-model.json`, `renders/detail/` | The surface detail's part maps, and the maps drawn on the concept and on the model's own top view (`model-top.png`). |
 | `renders/a/`, `renders/sandbox-10-units-high.png` | The [review pictures](#the-renders), and the game capture they compare sizes with. |
 | `renders/battlefield/`, `renders/flight/` | Captures from the game: the battlefield model with its drives, weapons, orbits and battles, and the Showcase's flight. |
-| `Review*`, `CompareHulls.cs`, `check_formations.py`, `pack_*.py`, `FormationBoards.ps1` | [Checks and captures](#checks-and-captures) of the battlefield model and the flight. |
+| `Review*`, `CompareHulls.cs`, `check_formations.py`, `check_motion.py`, `pack_*.py`, `FormationBoards.ps1` | [Checks and captures](#checks-and-captures) of the battlefield model and the flight. |
 | `reference/` | The generated references. They set the direction only; they are never textures, never traced and never ship. |
 
 ## The references
@@ -178,17 +178,26 @@ Only the two wing nozzles and the spine nozzle steer, straight through the hull.
 
 ## Weapons and losses
 
-[Three seconds of combat in Mission](renders/battlefield/weapons.webp) show three different things:
+[Five seconds of a battle from close by](renders/battlefield/weapons.webp) show three different things:
 
 - **A bolt strikes a Dart that survives:** a small spray of sparks at the contact, along the bolt's way, and no flash.
-- **A loss removes a drawn Dart:** the hull goes on the casualty step, with a tight white-hot explosion that briefly lights the hulls nearby.
+- **A loss removes a drawn Dart:** the hull flies on for an eighth of a second, glowing where the bolt struck, and breaks apart in a fire of three uneven tongues. It keeps most of the ship's speed, cools from white to orange within a quarter of a second and sheds embers and splinters in the ship's color. A round white flash, as before, read as a disc laid over the battle.
+- **Where many fall at once,** each later fire dims once its hull is gone, so that the Darts that fight on stay in sight.
 - **A loss leaves the drawn count unchanged,** where one drawn Dart stands for several: a smaller flash near the formation, and no hull disappears.
 
-Each Dart charges one gun at a time, on the relief's charge band. The barrel's place comes from the look's named points, turned with the hull at release, and the bolt flies the way the barrel points. Contact uses the relative travel of the bolt and each opposing Dart over the step, with two tapered sections for the nose and the wings; the two heights are for drawing only. A miss keeps its heading and fades over 0.36 game seconds. Only the twelve latest full flashes light other hulls, the strongest nearby one winning.
+Each Dart charges one gun at a time, on the relief's charge band. The barrel's place comes from the look's named points, turned with the hull at release, and the bolt flies the way the barrel points. A bolt is one even streak, drawn out along its way, with one long muzzle flash along the barrel. Contact uses the relative travel of the bolt and each opposing Dart over the step, with two tapered sections for the nose and the wings; the two heights are for drawing only. A miss keeps its heading and fades over 0.36 game seconds. Only the twelve latest full flashes light other hulls, the strongest nearby one winning.
+
+## Wakes
+
+A main drive that burns leaves its exhaust hanging for a quarter of a second (`DartWakes`): one soft ribbon a Dart, in the owner's color, from the nozzle back along the very way the nozzle flew. It shows how a ship moves, which a hull a quarter of a unit long can't by itself.
+
+- `WakeStrength` says how much of it there is. It grows out of the nozzle as the drive comes up and dims everywhere at once as the drive is cut, so it never hangs apart from its ship. An earlier version did, and looked like stray blue lines far from the wings.
+- Only a drive that pushes the Dart on leaves one. A Dart that coasts or is parked has none, and one that brakes tail first flies into its own exhaust.
+- All wakes are one mesh in front of the worlds and one behind them, filled by a compiled job and drawn with the drives' own material, below the hulls.
 
 ## Orbits
 
-[Seven seconds of the finished orbits](renders/battlefield/orbits/live.webp): fleets circling, a launch, a fleet stringing out and a battle.
+[A fleet of 40 on a long way home](renders/battlefield/orbits/live.webp): it leaves its orbit, draws up to a column, turns over, brakes, and joins those who circle there.
 
 Settled by comparing pictures from the game's renderer:
 
@@ -199,45 +208,49 @@ Settled by comparing pictures from the game's renderer:
 
 A Dart keeps its place as an angle and a distance in the plane of its world's orbit. `WorldOrbit` tilts that plane into the view and says where the Dart is seen, how its hull leans and whether it is beyond the world. Leaving, a Dart levels out of the plane as it goes, and changes sides only outside the world's outline.
 
-- **In the lane:** `OrbitRing` shares it out. Everyone keeps their order, and one more Dart moves nobody by more than half a place; before that rule, parked Darts jumped along the orbit each time a planet built one. `OrbitPace` takes a Dart to its place at between 0.4 and 1.15 times the orbit's speed, never backwards. `DartNudge` is the push and catch of the thrusters for small corrections.
-- **Leaving:** `DartDeparture` carries a Dart out of its orbit: it glides on, banks round to the course and closes in on its place in the formation during the flight. Short trips halve the time of their half-turns at most; a hop on the thrusters alone is left for trips under about two seconds.
-- **Arriving:** `DartTrip` ends in a glide. Fleets brake down to 0.8 of their mean speed 1.6 seconds before they arrive, later on short trips, and turn nose first meanwhile. Braking to a stop left them hanging in front of the world. The Showcase still brakes to a stop.
-- **From one motion to another:** `DartCarry` fades away what a Dart is off by, in place and speed, along one smooth curve.
+- **In the lane:** `OrbitRing` shares it out. Everyone keeps their order, and one more Dart moves nobody by more than half a place; before that rule, parked Darts jumped along the orbit each time a planet built one. `OrbitPace` takes a Dart to its place at between 0.7 and 1.15 times the orbit's speed, never backwards. `DartNudge` is the push and catch of the thrusters for small corrections.
+- **Leaving:** neighbours in the orbit leave together, as the flight they then travel in. `DartDeparture` has each one fly on round the orbit until it is its turn, then bend round to its course under power. It never slows down for that. Before, a Dart fell to half the orbit's speed or less, and most of their ways broke by more than 45 degrees.
+- **On the way:** `TravellingFleet` works a whole trip out as the fleet sets out, so where everyone is depends on the time alone. The flights draw up to a column (`FleetFormation`), one in front and the others in two wings behind it. The larger the fleet, the longer the column; it hardly gets wider. `FleetSchedule` says when they burn, coast and charge, and `FleetTrip` flies one flight by it.
+- **Arriving:** a fleet that comes to fight, or to a world that isn't its own, lights up again and flies nose first all the way. One that comes home and has the time for it turns over, brakes tail first and turns nose first again, one flight after the other. All of a fleet doing that at once looked like a machine. Its speed only changes twice either way. The Showcase still brakes to a stop (`DartTrip`).
+- **Into the lane:** `LaneEntry` has a Dart bear off towards its lane at a slight angle while it circles on, as an aircraft changes lanes, with its nose along its way. How far it has come over depends on the way it has flown, not on the time. Moved over in a fixed time instead, Darts slid sideways and spun on the spot at the ends of the orbit, where they barely move over the map.
+- **From one motion to another:** `DartBlend` fades away what a Dart is off by, in place, in speed and in the bend it is in, along one smooth curve. `DartCarry`, which leaves the bend out, does so for a whole fleet that is to arrive earlier or later than it set out to.
 
 The aura alone shows the owner for now. Its opacity is 0.34 at a planet of radius 1, and lower at smaller worlds, which cover less of its bright middle, until it is equally bright at their edge. At its former 0.11, an owned world with no Darts looked neutral.
 
 ## Battles in motion
 
-[A battle of 24 against 34](renders/battlefield/battle/motion.webp), from the defenders leaving their orbit to the way home, [one of 150 against 210](renders/battlefield/battle/large.webp) and [a landing](renders/battlefield/battle/landing.webp).
+[A battle of 24 against 34](renders/battlefield/battle/motion.webp), from the launch to the way home, [one of 150 against 210](renders/battlefield/battle/large.webp) and [a landing](renders/battlefield/battle/landing.webp).
 
 Nobody decides alone: Darts fly in flights, and a flight flies a course that is planned before it is flown. When every Dart picked its own enemy, the fight looked random, and measured much like random walkers. Chance has no part in it now. Flights differ by a few hundredths of a unit in the line they keep, and Darts by a small sway in their seats.
 
 - **A flight** (`DartFlight`, `FlightSeats`) is three to six Darts, fewer in small fleets. Its leader is a point that flies along a course. The Darts sit behind it and beside each other, on the way it has flown, so they turn where it turned, one after another. When one falls, the others close up.
 - **A Dart** (`FlownDart`, `DartPilot`) follows its seat within what its engines can do. The main drive pushes along the nose, the thrusters bend its way, and all pushes have limits, so nothing it is told makes it jump.
-- **A battle** (`BattleOval`) is an oval that both sides fly in opposite directions. They charge at each other on one straight, wheel to the same flank and meet again on the other straight, passing beside each other. From four flights on one side there are two ovals next to each other, out of step, both turned away from the counts below the world. When a battle outgrows its ovals, or another fleet joins, it is laid out anew and the flights fly over to their new places.
+- **A battle** (`BattleGround`, `BattleLoops`) is two wide loops side by side that cross in the middle, a lying eight. Both sides fly it in opposite directions, so they always meet head-on in the crossing, and every flight breaks to the left after one charge and to the right after the next. The loops slowly turn about the crossing, so nobody flies its own old line again. A battle keeps clear of the counts below the world. When it outgrows its loops, or another fleet joins, it is laid out anew and the flights fly over to their new places. The narrow ovals that came before had every flight wheel at its hardest at both ends, always to the same side, and read as laps.
 - **The way there and back** (`FlightPlanner`, `FlightRoute`, `FlightTraffic`) is made of straights and bends no tighter than a flight can fly. Among the ways it could take, a flight picks a short one that keeps clear of the globe, the counts and the other flights.
-- **A landing** gives each flight its own stretch of the orbit. Some join it on the near side. The others pass the far side in a line, break out of it one flight at a time and turn in, slowing down to the pace of the orbit.
+- **A landing** gives each flight its own stretch of the orbit, where there is room for it as seen on the map (`OrbitCrowd`). Some join it on the near side. The others pass the far side in a line, break out of it one flight at a time and turn in, slowing down to the pace of the orbit.
+- **Nobody waits for anybody.** What is left of a flight joins one ahead of it that flies much the same way, and one ahead has those behind close up to it. Closing up is tied to the flight's own speed, so nobody hangs in a slow bend.
 
 The match decides how many fall and when. The drawing picks who, and has every one of them shot down:
 
 - `BattleHulls` takes the ships of a side from the number at the start of a battle to the number at its end in proportion to the losses.
-- `BattleLosses` knows the losses of the next two seconds. It picks a Dart together with an enemy that has it before its nose, and that enemy fires so that the bolt arrives as the other falls. The ship may fall about half a second early, one of the last up to 1.5 seconds; if there is no shot, the loss waits for one. It takes the smallest flight first, and when only one or two of a flight are left, they join another.
+- `BattleLosses` knows the losses of the next few seconds, more of them in small battles. It picks a Dart together with an enemy that has it before its nose, and that enemy fires so that the bolt arrives as the other falls. The ship may fall about half a second early, one of the last, or one in a small battle, up to 1.5 seconds; if there is no shot, the loss waits for one. It takes the smallest flight first, and when only one or two of a flight are left, they join another.
 - `BattleAim` says how good a shot is. The later it is for one, the poorer a one will do.
 - `BattleGuns` has the others fire, a flight at a time, and only at an enemy in front of them. Those bolts pass just beside it.
 - **The end:** the losses come further and further apart (`BattleTiming.Taper`), so that there is time to hunt down the last ones. The last two flights hurry or dawdle so that they come at each other head-on right before the end. A bolt that is to kill follows its target if that turns off. Only a Dart hidden behind the globe just then drops out unseen.
 
 Nothing assumes that both sides lose the same or at even intervals. [What hit points, shields and weapon strength still need](../../docs/backlog.md) is in the backlog.
 
-To compare a change with, measured from every Dart's recorded path:
+To compare a change with: what `check_motion.py` measures in the fights that `ReviewMotion.cs` stages, before the wide loops, the wakes and the new launches and landings, and with them.
 
-| | 24 against 34 | 150 against 210 | Darts wandering at random |
-| --- | ---: | ---: | ---: |
-| Time with a mate alongside, flying the same way | 94 % | 95 % | 40 to 51 % |
-| Neighbours turn together (1 as one, 0 unrelated) | 0.96 | 0.95 | about 0.05 |
-| Steep crossings of fresh trails, per Dart and second | 0.4 | 0.8 | 2.5 to 5.4 |
-| Time flying straight | 38 % | 39 % | 11 to 13 % |
-
-No Dart changes speed by more than 12 units/s², and in a battle none turns faster than 272 degrees a second. Nine of ten Darts of a landing fleet are in their places after 6 to 7.5 seconds.
+| | 24 against 34 | 150 against 210 |
+| --- | ---: | ---: |
+| Slowest at the launch, as a share of the orbit's speed, median Dart | 0.48 → 0.97 | 0.49 → 0.96 |
+| Darts whose way breaks by over 45 degrees within 0.1 s at the launch | 54 % → 0 | 54 % → 0 |
+| Greatest fall of a fleet's speed on the way | 48 % → 2 % | 49 % → 5 % |
+| Turn rate in battle, 95th percentile, degrees a second | 241 → 153 | 239 → 131 |
+| Share of a battle at the hardest turn | 8 % → 0 | 6 % → 0 |
+| Darts that turn on the spot as they come into the orbit | – | 58 % → 0 |
+| Slip as they come into the orbit, 95th percentile, degrees | – | 16.2 → 2.4 |
 
 ## Checks and captures
 
@@ -246,6 +259,7 @@ All but the packers and the geometry check run inside the open editor, in the sc
 | Script | Scene | What it does |
 | --- | --- | --- |
 | `ReviewIntegration.cs` | Sandbox, in Edit Mode and again in Play Mode; Mission, just after starting play | Renders the scene's camera at map scale, 10 and 3.5 units high into `Temp/DartIntegration`, checks the hull and drive meshes, and reports what 320 paused fleet ticks allocate. If it pauses the opening layout, run it again after a frame |
+| `ReviewMotion.cs`, then `check_motion.py` | Sandbox, in Play Mode | Stages eight fights and trips at a fixed step, films them and records where every Dart is in every frame. The Python script measures the record, compares two runs (`--against`) and cuts contact sheets, strobes and the clips above. `Logs/DartMotion/run.txt` says what to film; the script's head explains it |
 | `ReviewStress.cs`, `ReviewCombatCosts.cs`, `CompareHulls.cs` | Sandbox, in Play Mode | The [stress run](#performance) |
 | `ReviewFlight.cs`, then `pack_flight.py` | Showcase, in Play Mode, with the blue Dart (add `--timeout 200`) | Captures the default loop into `Temp/DartFlight` and packs the clip and the comparison |
 | `ReviewDrive.ps1`, with `-Loop` for the clip, then `pack_drive.py` | Sandbox, in Play Mode | Captures the drives and jets into `Temp/DartDrive` |
@@ -271,14 +285,14 @@ unity command script eval -- --file Art/Darts/CompareHulls.cs --timeout 120
 
 The latest times for `FleetLayer.Tick`, median and 95th percentile in milliseconds, in the editor (Unity 7000.0.0b2) on an i5-14600KF and RTX 4080 SUPER, without a Game view and without a frame rate limit:
 
-| Visible Darts | Orbit | Battle | Losses |
-| ---: | ---: | ---: | ---: |
-| 100 | 0.24 / 0.35 | 0.51 / 0.84 | 0.54 / 0.75 |
-| 500 | 0.96 / 1.20 | 2.38 / 3.96 | 2.44 / 3.79 |
-| 1,000 | 1.69 / 1.93 | 4.26 / 5.72 | 5.02 / 6.56 |
-| 2,000 | 3.13 / 3.72 | 8.43 / 13.30 | 9.92 / 12.31 |
+| Visible Darts | Orbit | Flight | Battle | Losses |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 0.23 / 0.26 | 0.24 / 0.28 | 0.66 / 1.18 | 0.69 / 1.48 |
+| 500 | 0.86 / 0.94 | 0.81 / 1.00 | 3.20 / 3.99 | 3.20 / 4.27 |
+| 1,000 | 1.70 / 1.89 | 1.54 / 1.93 | 5.54 / 7.72 | 6.49 / 8.10 |
+| 2,000 | 3.17 / 3.42 | 2.98 / 3.89 | 11.93 / 15.38 | 13.50 / 15.66 |
 
-- The median for 2,000 Darts in flight is 3.26 ms, and while as many land 6.0 ms.
+- With the wide loops, the wakes and the burning losses, a battle costs a fifth to a third more than before, and a flight half as much. The game draws at most 64 Darts per side at a world and per fleet, unless told otherwise, so a battle of 2,000 is there to compare changes by.
 - The median frame allocates nothing. Up to ten frames of a run allocate at most 1 KB, as lists grow.
 - **Whole frames** were last measured before the orbits and the flights: two battles with 2,000 visible Darts took 9.4 ms on the main thread and 6.4 ms on the graphics card, at 1920 × 1080 with 8× anti-aliasing, and held 60 frames per second. A standalone build has not been measured.
 - Unity's frame timings are sensitive to the machine's load: compare runs made on the same machine, one right after the other.
