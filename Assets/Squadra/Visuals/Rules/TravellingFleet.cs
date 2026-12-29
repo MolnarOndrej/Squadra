@@ -13,10 +13,9 @@ namespace Squadra.Visuals
     public sealed class TravellingFleet
     {
         // In a flight those leave first who have the longest way to their place. For every unit that a Dart is further ahead it
-        // waits so long, but no longer than this. And how long after the one before it a Dart turns over.
+        // waits so long, but no longer than this.
         const float Waits = 0.4f;
         const float LongestWait = 0.45f;
-        const float FlipsLate = 0.05f;
 
         // How fast a Dart closes up to its place in its flight if there is time, and the shortest time it takes for it. No Dart
         // or flight closes up to the side faster than at this share of the slowest speed along the way, or it would fly
@@ -218,7 +217,7 @@ namespace Squadra.Visuals
             int flight = formation.Flight(dart);
             DartDeparture way = ways?[dart];
             float late = way == null ? 0f : way.Leaves - flight * schedule.Follows;
-            FlightSample sample = trips[flight].Sample(time, late, (dart - formation.First(flight)) * FlipsLate, heatSeconds);
+            FlightSample sample = trips[flight].Sample(time, late, (dart - formation.First(flight)) * FleetSchedule.FlipsLate, heatSeconds);
             return way == null || time >= way.Ends ? sample : sample.WithThrust(way.Thrust(time, sample.Thrust.Main));
         }
 
@@ -228,7 +227,7 @@ namespace Squadra.Visuals
         /// </summary>
         public bool Together(int flight, float time)
         {
-            float turnsLate = (formation.First(flight + 1) - formation.First(flight) - 1) * FlipsLate;
+            float turnsLate = (formation.First(flight + 1) - formation.First(flight) - 1) * FleetSchedule.FlipsLate;
             return time >= formed[flight] && trips[flight].Alike(time, latest[flight], turnsLate, heatSeconds);
         }
 

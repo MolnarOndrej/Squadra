@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using NUnit.Framework;
 using Squadra.Visuals;
 
@@ -53,6 +54,28 @@ namespace Squadra.Tests
             float last = schedule.Changes(flights - 1) + schedule.Change + schedule.FlipSeconds;
             Assert.That(last, Is.LessThanOrEqualTo(schedule.HandsOver + 1e-3f));
             Assert.That(schedule.LevelSeconds, Is.InRange(0.6f, 1.6f));
+        }
+
+        // The Darts of a flight turn over one after the other, so the last one of the last flight is the one to wait for.
+        [TestCase(3, 10.3f)]
+        [TestCase(14, 13f)]
+        [TestCase(30, 19f)]
+        [TestCase(40, 13f)]
+        [TestCase(200, 19f)]
+        public void Every_single_Dart_is_level_when_the_fleet_is_taken_over(int darts, float apart)
+        {
+            var formation = new FleetFormation(darts);
+            FleetSchedule schedule = For(apart, formation.Flights, true);
+            Assert.That(schedule.TurnsOver);
+            var fleet = new TravellingFleet(formation, schedule, Vector2.UnitX, schedule.FlipSeconds, 2.5f);
+            for (int i = 0; i < darts; i++)
+            {
+                FlightSample sample = fleet.Sample(i, schedule.HandsOver);
+                Vector3 nose = Vector3.Transform(Vector3.UnitX, sample.State.Rotation);
+                float off = MathF.Acos(Math.Clamp(nose.X, -1f, 1f)) * 180f / MathF.PI;
+                Assert.That(off, Is.LessThan(0.1f), i + " of " + darts);
+                Assert.That(sample.Phase, Is.EqualTo(FlightPhase.Coast), i + " of " + darts);
+            }
         }
 
         [TestCase(7f)]

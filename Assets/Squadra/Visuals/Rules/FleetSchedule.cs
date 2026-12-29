@@ -39,6 +39,10 @@ namespace Squadra.Visuals
         // more than about a quarter of them are at the same time.
         const float FlipsWithin = 1.2f;
 
+        /// <summary>In a flight they turn over one after the other as well, each so long after the one before it.</summary>
+        public const float FlipsLate = 0.05f;
+        const float LastTurnsOver = (FlightSeats.Most - 1) * FlipsLate;
+
         // One flight sets out so long after the other, but all of them within this share of the time they have.
         const float OneByOne = 0.1f;
         const float SetOutWithin = 0.08f;
@@ -97,7 +101,7 @@ namespace Squadra.Visuals
             FlipSeconds = flipSeconds;
             Follows = !launches || flights < 2 ? 0f : MathF.Min(OneByOne, SetOutWithin * seconds / (flights - 1));
             flipsAfter = FlipsWithin / Math.Max(1, flights);
-            float turning = 2f * flipSeconds + BrakeSeconds + (flights - 1) * flipsAfter;
+            float turning = 2f * flipSeconds + BrakeSeconds + (flights - 1) * flipsAfter + LastTurnsOver;
             float level = seconds - (launches ? UnderWay : 0.5f) - turning;
             TurnsOver = home && level >= LevelAfterFlips;
             LevelSeconds = TurnsOver ? MathF.Min(level, LongestLevel)
@@ -111,7 +115,7 @@ namespace Squadra.Visuals
             {
                 flips = HandsOver - turning;
                 // From its middle flight's point of view: so long at full speed, and so long at its speed after braking.
-                float slow = 0.5f * Change + flipSeconds + 0.5f * (flights - 1) * flipsAfter + LevelSeconds;
+                float slow = 0.5f * Change + flipSeconds + 0.5f * (flights - 1) * flipsAfter + LastTurnsOver + LevelSeconds;
                 Speed = Braked * goes / (free + LevelSeconds - 0.5f * Surge - slow + Braked * slow);
                 Reaches = distance - Speed * LevelSeconds;
                 Slowest = MathF.Max(Dawdles, DawdlesBy * Speed / Braked);

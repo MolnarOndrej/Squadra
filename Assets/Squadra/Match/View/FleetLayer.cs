@@ -1318,7 +1318,7 @@ namespace Squadra
         }
 
         // Has the flights that circle their world with the rest break up, to take places in its lanes.
-        static bool Park(List<Dot> dots, WorldView world)
+        bool Park(List<Dot> dots, WorldView world)
         {
             bool parks = false;
             foreach (Dot dot in dots)
@@ -1579,11 +1579,12 @@ namespace Squadra
             }
         }
 
-        // Has a Dart make its way into its lane from wherever it is and however it flies, to go on along it.
-        static void Enter(Dot dot, WorldView world, Vector2 velocity)
+        // Has a Dart make its way into its lane from wherever it is and however it flies, to go on along it. Which one that
+        // is may not be settled yet, but the lanes of a world go round the same way.
+        void Enter(Dot dot, WorldView world, Vector2 velocity)
         {
             dot.Entry = new LaneEntry(world.Orbit, ToPoint(dot.Position - world.Position), ToPoint(velocity), dot.Heading,
-                dot.Turning + dot.HeadingSpeed * Mathf.Deg2Rad, dot.Roll);
+                dot.Turning + dot.HeadingSpeed * Mathf.Deg2Rad, dot.Roll, lanes[0].Speed);
             dot.Carrying = true;
             dot.Angle = dot.Entry.Angle;
             dot.Radius = dot.Entry.Radius;
@@ -1610,9 +1611,10 @@ namespace Squadra
             Vector2 outward = DartFormations.Polar(dot.Angle, 1f);
             float ahead = (lane.Speed < 0f ? -1f : 1f) * (outward.x * dot.Crowded.y - outward.y * dot.Crowded.x);
             dot.Pace.Speed += Mathf.Clamp(30f * ahead, -1f, 1f) * deltaTime / dot.Radius;
+            dot.Entry.Calm(orbit, ref dot.Pace, lane.Speed, deltaTime);
             float radius = Circle(dot, lane, count, deltaTime);
             float aside = 6f * Vector2.Dot(dot.Crowded, outward) * DartFormations.Seen(orbit, outward, 1f).magnitude;
-            dot.Entry.Fly(orbit, dot.Angle, dot.AngleSpeed, radius, Mathf.Clamp(aside, -0.3f, 0.3f), deltaTime);
+            dot.Entry.Fly(orbit, dot.Angle, dot.AngleSpeed, lane.Speed, radius, Mathf.Clamp(aside, -0.3f, 0.3f), deltaTime);
             dot.Radius = dot.Entry.Radius;
             dot.RadiusSpeed = dot.Entry.RadiusSpeed;
             // Only the hull has yet to lean as it does in the orbit.
