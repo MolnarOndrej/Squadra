@@ -18,7 +18,7 @@ namespace Squadra
         const float TrailSeconds = 0.045f;
         const float ShortestTrail = 3.6f;
         const float LongestTrail = 6.5f;
-        const float TrailWidth = 0.38f;
+        const float TrailWidth = 0.3f;
 
         // By how much a shot and the loss it is meant for may miss each other: a loss is drawn a frame late.
         const float MarkSlack = 0.09f;
@@ -295,9 +295,7 @@ namespace Squadra
                 {
                     light.w = 1f - shot.Age / FlashSeconds;
                     Vector2 tip = shot.Muzzle + shot.Moves * shot.Age;
-                    batch.Flare(tip, direction, radius * 0.85f, radius * 0.6f, light);
-                    batch.Flare(tip, Vector2.Perpendicular(direction), radius, radius * 0.16f,
-                        new Vector4(3f, 1.8f, 3f, light.w));
+                    batch.Flare(tip + direction * (0.5f * radius), direction, radius * 1.3f, radius * 0.42f, light);
                 }
                 if (shot.Age == 0f) continue;
                 Vector2 head = ToVector(shot.Path.At(shot.Age));
@@ -312,8 +310,8 @@ namespace Squadra
         {
             float t = Mathf.Clamp01(shot.Age / SparkSeconds);
             float fade = (1f - t) * (1f - t);
-            Vector4 glow = emission * 3f;
-            glow.w = fade;
+            // Warm, unlike the light of a gun: being hit must not look like firing.
+            var glow = new Vector4(3.2f, 1.9f, 1.1f, fade);
             Vector2 strike = shot.Strike + shot.Moves * shot.Age;
             batch.Flare(strike, shot.Direction, radius * 0.75f, radius, glow);
             int pieces = contacts > 16 ? 2 : 5;

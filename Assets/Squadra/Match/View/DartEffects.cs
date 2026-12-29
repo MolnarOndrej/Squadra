@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace Squadra
@@ -30,10 +31,19 @@ namespace Squadra
         // tongues of it have come apart, each on its way with what was torn off there, so that no two look alike.
         const float OpenSeconds = 0.08f;
         const float HotSeconds = 0.09f;
-        const float CoolSeconds = 0.065f;
-        const float HeartSeconds = 0.24f;
-        const float TongueSeconds = 0.28f;
+        const float CoolSeconds = 0.052f;
+        const float HeartSeconds = 0.21f;
+        const float TongueSeconds = 0.22f;
         const int Tongues = 3;
+
+        // Where many fall at once, their fires would flow together to one cloud over the Darts that fight on. So each that
+        // still burns close by takes from a new one, but only once its own hull is gone: that one it still has to hide.
+        const float CrowdSeconds = 0.4f;
+        const float CrowdReach = 0.45f;
+        const float CrowdShare = 0.35f;
+        const int MostOthers = 4;
+        const float CalmSeconds = 0.07f;
+        const float CalmSize = 0.7f;
 
         // Everything flies on as the ship did. From here on the blast keeps most of that speed, is pushed the way the
         // shot flew, in units a second, and slows down.
@@ -53,7 +63,7 @@ namespace Squadra
         // The light a loss casts on the hulls close by.
         const float LightSeconds = 0.22f;
         const float LightFalloff = 6f;
-        const float LightStrength = 0.2f;
+        const float LightStrength = 0.12f;
 
         enum Kind { Burst, Loss, Aggregate, Streak }
 
@@ -67,6 +77,9 @@ namespace Squadra
             public float Life;
             public float Size;
             public Vector4 Color;
+
+            /// <summary>How much of the fire of a loss is left once its hull is gone, from 0 to 1. Less among others.</summary>
+            public float Calm;
 
             /// <summary>What the first pieces of a loss drew, from 0 to 1 each: which way they fly and how large they are.</summary>
             public Vector4 Ways;
@@ -87,9 +100,10 @@ namespace Squadra
             // the same lights and transparent quads in the same order as the live frame.
             if (dt > 0f) AdvanceSparks(dt);
             lightCount = 0;
-            for (int i = sparks.Count - 1; i >= 0 && lightCount < lights.Length; i--)
+            System.Span<Spark> all = CollectionsMarshal.AsSpan(sparks);
+            for (int i = all.Length - 1; i >= 0 && lightCount < lights.Length; i--)
             {
-                Spark spark = sparks[i];
+                ref Spark spark = ref all[i];
                 if (spark.Kind != Kind.Loss) continue;
                 float light = 1f - spark.Age / LightSeconds;
                 if (light <= 0f) continue;
@@ -132,6 +146,7 @@ namespace Squadra
                 Hit = incoming,
                 Life = visibleLoss ? LossSeconds : 0.22f,
                 Size = dotRadius * (visibleLoss ? 1f : 1.1f),
+                Calm = visibleLoss ? CalmAmongOthers(position) : 1f,
             };
             sparks.Add(loss);
             Vector2 blast = KeptSpeed * velocity + (visibleLoss ? Push * incoming : default);
@@ -163,6 +178,18 @@ namespace Squadra
                 loss.Sizes[i] = (size - 0.6f) / 0.6f;
             }
             sparks[first] = loss;
+        }
+
+        float CalmAmongOthers(Vector2 position)
+        {
+            int others = 0;
+            for (int i = sparks.Count - 1; i >= 0 && others < MostOthers; i--)
+            {
+                Spark spark = sparks[i];
+                if (spark.Kind != Kind.Loss || spark.Age > CrowdSeconds) continue;
+                if ((Blasted(spark) - position).sqrMagnitude < CrowdReach * CrowdReach) others++;
+            }
+            return 1f / (1f + CrowdShare * others);
         }
 
         // Which way a piece flies off: most of them on with the shot, every third one back toward where it came from.
@@ -205,14 +232,17 @@ namespace Squadra
         void AdvanceSparks(float deltaTime)
         {
             float drag = Mathf.Exp(-BurstDrag * deltaTime);
-            for (int i = sparks.Count - 1; i >= 0; i--)
+            float streakDrag = Mathf.Exp(-StreakDrag * deltaTime), flies = Slowed(deltaTime, StreakDrag);
+            // There are hundreds of them in a large battle, and each is large. So they are changed in place.
+            System.Span<Spark> all = CollectionsMarshal.AsSpan(sparks);
+            int left = all.Length;
+            for (int i = left - 1; i >= 0; i--)
             {
-                Spark spark = sparks[i];
+                ref Spark spark = ref all[i];
                 spark.Age += deltaTime;
                 if (spark.Age >= spark.Life)
                 {
-                    sparks[i] = sparks[sparks.Count - 1];
-                    sparks.RemoveAt(sparks.Count - 1);
+                    spark = all[--left];
                     continue;
                 }
 
@@ -224,12 +254,12 @@ namespace Squadra
                 else if (spark.Kind == Kind.Streak && spark.Age > 0f)
                 {
                     // It may have been torn off only in the course of this step.
-                    float step = Mathf.Min(deltaTime, spark.Age);
-                    spark.Position += spark.Velocity * Slowed(step, StreakDrag);
-                    spark.Velocity *= Mathf.Exp(-StreakDrag * step);
+                    bool whole = spark.Age >= deltaTime;
+                    spark.Position += spark.Velocity * (whole ? flies : Slowed(spark.Age, StreakDrag));
+                    spark.Velocity *= whole ? streakDrag : Mathf.Exp(-StreakDrag * spark.Age);
                 }
-                sparks[i] = spark;
             }
+            sparks.RemoveRange(left, sparks.Count - left);
         }
 
         // For how long something would have flown at its first speed that has slowed down for some seconds since.
@@ -253,8 +283,8 @@ namespace Squadra
                 // A splash drawn out along the shot, a little on the side it came from. Only its heart may be brighter
                 // than the screen can show: anything larger would be cut off to a flat white disc.
                 float flash = strike * strike;
-                batch.Spark(center - loss.Hit * (0.6f * radius), loss.Hit, 3f * radius, 2.3f * radius,
-                    new Vector4(0.35f, 0.2f, 0.1f, flash));
+                batch.Spark(center - loss.Hit * (0.6f * radius), loss.Hit, 2.2f * radius, 1.6f * radius,
+                    new Vector4(0.16f, 0.08f, 0.035f, flash));
                 batch.Flare(center - loss.Hit * (0.3f * radius), loss.Hit, 2f * radius, 0.8f * radius,
                     new Vector4(4f, 2.7f, 1.7f, flash));
             }
@@ -262,27 +292,30 @@ namespace Squadra
             float burning = loss.Age - Ignites;
             if (burning <= 0f) return;
             Vector2 way = loss.Velocity.sqrMagnitude > 1e-4f ? loss.Velocity.normalized : loss.Hit;
-            DrawFire(batch, loss, center - way * (0.35f * radius), way, burning);
+            float calm = Mathf.Lerp(1f, loss.Calm, Mathf.SmoothStep(0f, 1f, (loss.Age - HullSeconds) / CalmSeconds));
+            float size = radius * Mathf.Lerp(CalmSize, 1f, calm);
+            DrawFire(batch, loss, center - way * (0.35f * radius), way, burning, size, calm);
 
             float glow = burning / GlowSeconds;
-            float left = 0.42f * (1f - glow) * (1f - glow) * Mathf.SmoothStep(0f, 1f, 4f * glow - 0.2f);
-            float wide = radius * (1.7f + 1.4f * glow);
+            float left = 0.42f * calm * (1f - glow) * (1f - glow) * Mathf.SmoothStep(0f, 1f, 4f * glow - 0.2f);
+            float wide = size * (1.7f + 1.4f * glow);
             batch.Spark(center - way * (0.55f * radius), way, wide * (1.35f + 0.4f * loss.Sizes.y), wide * 0.8f,
                 new Vector4(0.9f, 0.22f, 0.05f, left));
         }
 
-        static void DrawFire(DotBatch batch, in Spark loss, Vector2 center, Vector2 way, float burning)
+        static void DrawFire(DotBatch batch, in Spark loss, Vector2 center, Vector2 way, float burning, float radius, float calm)
         {
             float open = Mathf.SmoothStep(0f, 1f, burning / OpenSeconds);
+            float shown = open * calm;
             float grown = 0.5f + 0.5f * open;
-            float large = loss.Size * (0.85f + 0.35f * loss.Sizes.w);
+            float large = radius * (0.85f + 0.35f * loss.Sizes.w);
             float heat = Mathf.Exp(-Mathf.Max(0f, burning - HotSeconds) / CoolSeconds) * (0.7f + 0.6f * loss.Sizes.w);
             float heart = 1f - burning / HeartSeconds;
             if (heart > 0f)
             {
                 float size = 1.7f * large * grown;
                 batch.Flare(center, way, size * (1.35f + 0.35f * loss.Sizes.x), size * 0.95f,
-                    new Vector4(3.2f, 0.95f + 1.35f * heat, 0.13f + 1.1f * heat, Mathf.Pow(heart, 1.6f) * open));
+                    new Vector4(3.2f, 0.95f + 1.35f * heat, 0.13f + 1.1f * heat, Mathf.Pow(heart, 1.6f) * shown));
             }
 
             for (int i = 0; i < Tongues; i++)
@@ -291,10 +324,10 @@ namespace Squadra
                 float left = 1f - burning / (TongueSeconds * (1f + 0.65f * size));
                 if (left <= 0f) continue;
                 Vector2 ray = Thrown(loss.Hit, loss.Ways[i], i);
-                float reach = loss.Size * (0.5f + (4.3f + 2.7f * loss.Sizes[(i + 1) % Tongues]) * Slowed(burning, 6f));
+                float reach = radius * (0.5f + (4.3f + 2.7f * loss.Sizes[(i + 1) % Tongues]) * Slowed(burning, 6f));
                 batch.Spark(center + ray * reach, (ray + 0.35f * way).normalized,
                     large * (1.5f + 0.6f * size) * (grown + 1.4f * burning), large * (0.95f + 0.4f * size) * (grown + 1.8f * burning),
-                    new Vector4(1.9f, 0.4f + 0.7f * heat, 0.05f + 0.42f * heat, left * Mathf.Sqrt(left) * open));
+                    new Vector4(1.9f, 0.4f + 0.7f * heat, 0.05f + 0.42f * heat, left * Mathf.Sqrt(left) * shown));
             }
         }
 

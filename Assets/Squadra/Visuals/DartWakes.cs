@@ -67,7 +67,7 @@ namespace Squadra
             public Quaternion Pose;
             public float Size;
             public float Main;
-            public Color32 Paint;
+            public Color Paint;
             public bool Behind;
             public bool Seen;
         }
@@ -203,12 +203,13 @@ namespace Squadra
 
         readonly Ribbons near;
         readonly Ribbons far;
-        readonly Stack<int> free = new Stack<int>(256);
         readonly List<Fading> fading = new List<Fading>(256);
         NativeArray<Drive> drives;
         NativeArray<Wake> wakes;
         NativeArray<Piece> pieces;
         NativeArray<int> drawn;
+        int[] free = System.Array.Empty<int>(); // the numbers given back, and how many of them there are
+        int unused;
         int used; // the highest number given out so far
         float seconds;
 
@@ -232,6 +233,8 @@ namespace Squadra
             Grow(ref drives, size);
             Grow(ref wakes, size);
             Grow(ref pieces, size * Kept);
+            System.Array.Resize(ref free, size);
+            fading.Capacity = Mathf.Max(fading.Capacity, size);
             near.Reserve(size);
             far.Reserve(size);
         }
@@ -260,7 +263,7 @@ namespace Squadra
                 fading[i] = wake;
                 if (wake.Left > 0f) continue;
                 wakes[wake.Wake] = default;
-                free.Push(wake.Wake);
+                free[unused++] = wake.Wake;
                 fading[i] = fading[fading.Count - 1];
                 fading.RemoveAt(fading.Count - 1);
             }
@@ -278,16 +281,15 @@ namespace Squadra
                 if (main <= WakeStrength.LeastDrive) return;
                 wake = Rent();
             }
-            drives[wake] = new Drive
-            {
-                Center = center,
-                Pose = pose,
-                Size = size,
-                Main = (float)main,
-                Paint = paint,
-                Behind = behind,
-                Seen = true
-            };
+            // Every Dart comes by here in every frame: written in place, and what can wait is left to the compiled job.
+            ref Drive drive = ref drives.AsSpan()[wake];
+            drive.Center = center;
+            drive.Pose = pose;
+            drive.Size = size;
+            drive.Main = (float)main;
+            drive.Paint = paint;
+            drive.Behind = behind;
+            drive.Seen = true;
         }
 
         /// <summary>Leaves the wake of a Dart that is gone to fade where it is.</summary>
@@ -300,7 +302,7 @@ namespace Squadra
 
         int Rent()
         {
-            int wake = free.Count > 0 ? free.Pop() : ++used;
+            int wake = unused > 0 ? free[--unused] : ++used;
             if (used >= wakes.Length) Grow(2 * wakes.Length);
             wakes[wake] = default;
             return wake;
@@ -332,7 +334,7 @@ namespace Squadra
                 wakes[i] = default;
                 drives[i] = default;
             }
-            free.Clear();
+            unused = 0;
             fading.Clear();
             used = 0;
             near.Hide();
@@ -361,6 +363,8 @@ namespace Squadra
                 public bool Behind;
             }
 
+            const int None = -1;
+
             public NativeArray<Drive> Drives;
             public NativeArray<Wake> Wakes;
             public NativeArray<Piece> Pieces;
@@ -378,7 +382,7 @@ namespace Squadra
                     Wake wake = Wakes[i];
                     Drive drive = Drives[i];
                     if (!drive.Seen && wake.Count == 0) continue;
-                    Age(i, ref wake);
+                    Age(i, ref wake, out bool onNear, out bool onFar);
                     if (drive.Seen)
                     {
                         Follow(i, ref wake, drive);
@@ -387,14 +391,17 @@ namespace Squadra
                     }
                     else
                     {
-                        // Its Dart is gone. What had left the nozzle by then stays.
+                        // Its Dart is gone. What had left the nozzle by then stays, but not for long: it belongs to nobody.
                         if (wake.Held) Keep(i, ref wake, Seconds);
                         wake.Held = false;
-                        wake.Strength.Advance(0f, Seconds);
+                        wake.Strength.Advance(0f, 4f * Seconds);
                     }
                     Wakes[i] = wake;
                     if (wake.Strength.Now < Unseen) continue;
-                    Lay(i, wake, near * Corners, far * Corners, out bool here, out bool beyond);
+                    // Few wakes reach from one side of a world to the other, so most are laid out on one side only.
+                    onNear |= !wake.Behind;
+                    onFar |= wake.Behind;
+                    Lay(i, wake, onNear ? near * Corners : None, onFar ? far * Corners : None, out bool here, out bool beyond);
                     if (here) near++;
                     if (beyond) far++;
                 }
@@ -404,14 +411,17 @@ namespace Squadra
 
             static int At(int i, in Wake wake, int back) => i * Kept + (wake.Newest - back + Kept) % Kept;
 
-            void Age(int i, ref Wake wake)
+            void Age(int i, ref Wake wake, out bool onNear, out bool onFar)
             {
+                onNear = onFar = false;
                 for (int k = 0; k < wake.Count; k++)
                 {
                     int at = At(i, wake, k);
                     Piece piece = Pieces[at];
                     piece.Age += Seconds;
                     Pieces[at] = piece;
+                    onNear |= !piece.Behind;
+                    onFar |= piece.Behind;
                 }
                 // The first one past its time still says which way the last bit of the ribbon goes.
                 while (wake.Count > 1 && Pieces[At(i, wake, wake.Count - 2)].Age >= WakeStrength.Lasts) wake.Count--;
@@ -458,7 +468,7 @@ namespace Squadra
             }
 
             // Lays the ribbon through the nozzle and the places it was at, into both meshes: into each, only what lies on
-            // its side of the world shows.
+            // its side of the world shows. None if there is nothing of it on a side.
             void Lay(int i, in Wake wake, int near, int far, out bool here, out bool beyond)
             {
                 here = beyond = false;
@@ -520,8 +530,8 @@ namespace Squadra
                 Color32 none = wake.Paint;
                 paint.a = (byte)(255f * point.Strength + 0.5f);
                 none.a = 0;
-                Put(Near, near + 2 * p, point, side, NearDepth, point.Behind ? none : paint);
-                Put(Far, far + 2 * p, point, side, FarDepth, point.Behind ? paint : none);
+                if (near != None) Put(Near, near + 2 * p, point, side, NearDepth, point.Behind ? none : paint);
+                if (far != None) Put(Far, far + 2 * p, point, side, FarDepth, point.Behind ? paint : none);
             }
 
             static void Put(NativeArray<Corner> into, int at, in Point point, Vector2 side, float depth, Color32 paint)
