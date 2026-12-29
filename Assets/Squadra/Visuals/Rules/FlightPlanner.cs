@@ -446,8 +446,13 @@ namespace Squadra.Visuals
         // What it costs to circle where a flight is going to, and to pass others on the way there along the orbit.
         internal float Crowding(in FlightSpace space, in FlightPlan plan, float along, float now)
         {
-            float to = plan.Place(space, along, now);
-            return PerNeighbour * Crowd.At(to) + PerPassed * Crowd.Between(space.Way * space.Ring * plan.Entry - space.Pace * plan.Due, to);
+            return PerNeighbour * Crowd.At(plan.Place(space, along, now)) + PerPassed * Passed(space, plan, along, now);
+        }
+
+        /// <summary>How many a flight passes along the orbit on its way to where it is to circle.</summary>
+        internal float Passed(in FlightSpace space, in FlightPlan plan, float along, float now)
+        {
+            return Crowd.Between(space.Way * space.Ring * plan.Entry - space.Pace * plan.Due, plan.Place(space, along, now));
         }
 
         // What it costs to fly away from the world, further than it has been so far, or across its count.

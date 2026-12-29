@@ -977,6 +977,18 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Few_of_those_who_land_where_nobody_lives_swing_out([Values(9, 18, 30)] int count, [Values(0f, 0.8f, 2.2f, 2.9f, -1.6f, -2.4f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Come(count, from, 3.9f);
+            foreach (FlownDart dart in scene.Others) dart.Here = false;
+            scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+            scene.Flights.Land(true);
+            // They spread round the orbit, so few of them come by another one on their way.
+            Assert.That(scene.Flights.Defending.Count(f => f.Outside != 0f), Is.LessThanOrEqualTo(scene.Flights.Defending.Count / 3));
+        }
+
+        [Test]
         public void A_landing_that_turns_into_a_battle_is_flown_on()
         {
             var scene = new FlightScene(FlightScene.Room());

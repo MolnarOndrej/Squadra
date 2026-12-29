@@ -22,6 +22,9 @@ namespace Squadra.Visuals
         // How far outside those who circle here already the others pass them.
         const float Passes = 0.45f;
 
+        // If there are at least so many to pass.
+        const float PassesFrom = 2f;
+
         // How fast a fleet comes in: no faster than it has travelled.
         const float ComesIn = 1.6f;
 
@@ -173,8 +176,9 @@ namespace Squadra.Visuals
                     least = cost;
                     flight.Plan.Stops = stops;
                 }
-                // Whoever gets there first has nobody to pass.
-                if (flights.Space.Residents > 0 || flight != homing[0]) flight.Outside = -flights.Space.Way * Passes;
+                // One that comes to an empty stretch has nobody to pass.
+                if (flights.Space.Residents > 0 || flights.Planner.Passed(flights.Space, flight.Plan, flight.Along, flights.Clock) >= PassesFrom)
+                    flight.Outside = -flights.Space.Way * Passes;
             }
         }
     }
