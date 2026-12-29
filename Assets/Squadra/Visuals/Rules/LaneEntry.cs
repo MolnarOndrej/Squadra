@@ -53,9 +53,10 @@ namespace Squadra.Visuals
         const float TurnsAtMost = 1.7f;
 
         // One that comes with its nose further off the way of its lane than any that comes along its orbit, in radians, takes a
-        // firmer hand, and all of it so much further off. As long as its nose is off by more than so much, it turns quicker and
-        // its turning changes faster, by so much for every radian more. The latter also goes for a nose that turns so much
-        // quicker or slower than its way does, or it would swing past it. But it never changes faster than the last of these.
+        // firmer hand, and all of it so much further off. So does one that comes in a quick turn. As long as its nose is off by
+        // more than so much, it turns quicker and its turning changes faster, by so much for every radian more. The latter also
+        // goes for a nose that turns so much quicker or slower than its way does, or it would swing past it. But it never changes
+        // faster than the last of these.
         const float Usual = 0.45f;
         const float Unusual = 0.15f;
         const float FarOff = 0.1f;
@@ -161,6 +162,9 @@ namespace Squadra.Visuals
             // And it goes on turning as it does.
             const float Moment = 0.01f;
             float turns = Apart(way, Steered(orbit, Angle + Moment * AngleSpeed)) / Moment;
+            // One that turns quicker than its way does, or the other way, would swing past it. One that turns slower only lags.
+            float whirls = MathF.Abs(turn - Math.Clamp(turn, MathF.Min(0f, turns), MathF.Max(0f, turns)));
+            firmly = MathF.Max(firmly, Math.Clamp((whirls - Whirling) / Whirling, 0f, 1f));
             Vector2 steered = along + slope * out1;
             bearing = Math.Clamp((turn - turns) * steered.LengthSquared() / square, slope <= -Steepest ? 0f : -1f, slope >= Most ? 0f : 1f);
         }

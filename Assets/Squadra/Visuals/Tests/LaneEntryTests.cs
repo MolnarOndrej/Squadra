@@ -200,6 +200,26 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void One_that_arrives_in_a_quick_turn_does_not_swing_past_its_way(
+            [Values(0f, 0.6f, 1.2f, 1.8f, 2.4f, 3f, 3.6f, 4.8f)] float angle, [Values(-1f, 1f)] float way, [Values(1.6f, 2.7f)] float radius,
+            [Values(-2f, 2f)] float turn, [Values(-0.4f, 0f, 0.4f)] float off, [Values(0.2f, 0.5f)] float speed)
+        {
+            Vector2 outward = Polar(angle);
+            Vector2 along = Vector2.Normalize(Orbit.Seen(way * new Vector2(-outward.Y, outward.X), 1f));
+            var dart = new LaneEntry(Orbit, Orbit.Seen(radius * outward, 1f), speed * along, MathF.Atan2(along.Y, along.X) + off, turn, 0f, way);
+            OrbitPace pace = Pace(dart, way);
+            float beside = 0f;
+            for (float time = 0f; time < 4f; time += Frame)
+            {
+                Fly(ref dart, ref pace, way, Frame);
+                if (dart.Velocity.Length() < 0.15f) continue;
+                float slip = MathF.Abs(Apart(dart.Heading, MathF.Atan2(dart.Velocity.Y, dart.Velocity.X)));
+                if (slip > 0.6f) beside += Frame;
+            }
+            Assert.That(beside, Is.LessThan(0.25f), "for how long it flies sideways");
+        }
+
+        [Test]
         public void Nothing_it_arrives_with_throws_it_off(
             [Values(0f, 1.3f, 2.6f, 3.9f, 5.2f)] float angle, [Values(1.15f, 2.4f)] float radius, [Values(0f, 1.6f, 3.2f, 4.8f)] float to,
             [Values(0f, 0.3f, 2.6f)] float speed, [Values(-1.5f, 0f, 3f)] float off, [Values(-1f, 1f)] float way)
