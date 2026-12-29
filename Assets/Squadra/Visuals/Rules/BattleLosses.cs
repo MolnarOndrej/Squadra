@@ -41,6 +41,10 @@ namespace Squadra.Visuals
         static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f };
         const float PerSecondOff = 1.5f;
 
+        // The two flights that are to meet as the battle ends are only hit if it is this pressing: a moment after somebody was
+        // to fall nobody else could be hit.
+        const float NoChoice = 1.5f;
+
         // Those of the last seconds may fall so much sooner, for there is no later for them. The very last ones are to, by this
         // much, so that there is time to wait until somebody has them before its guns.
         const float Endgame = 1.5f;
@@ -68,6 +72,12 @@ namespace Squadra.Visuals
 
         // How long after a shot that kills a Dart may fire the next one.
         const float Reloads = 0.2f;
+
+        // One that moves faster than this to the side, to its seat in a flight, doesn't fire.
+        const float MovesOver = 0.5f;
+
+        // In the last salvo there may be nobody else, but anybody within so many units is better than one that has just fired.
+        const float JustFired = 10f;
 
         // The last ones of both sides fire at each other together: their bolts leave within so many seconds. In what steps it is
         // tried when the second one gets there, and how much later than the first that may be.
@@ -143,7 +153,7 @@ namespace Squadra.Visuals
             parts = 1 + 2 * ((darts - 1) / Many);
             most[side] = Math.Max(most[side], darts);
             int ahead = Ahead + most[side] / OneMoreFor;
-            if (flights.Lasts > Presses) comes[side] = false;
+            if (flights.Lasts > Early) comes[side] = false;
             else if (MathF.Abs(flights.Clock - looked[side]) >= AsksEvery)
             {
                 looked[side] = flights.Clock;
@@ -253,7 +263,7 @@ namespace Squadra.Visuals
                             foreach (FlownDart gun in foes.Members)
                             {
                                 if (!gun.Here || !BattleAim.Reaches(gun, dart, dart.Pilot.Position, outline)) continue;
-                                float cost = BattleAim.AtOnce(gun, dart, out float takes);
+                                float cost = BattleAim.AtOnce(gun, dart, out float takes) + (flights.Clock < gun.Loaded ? JustFired : 0f);
                                 if (cost >= least) continue;
                                 least = cost;
                                 mark.Target = dart;
@@ -406,7 +416,7 @@ namespace Squadra.Visuals
         // What speaks against losing somebody of a flight.
         float Against(DartFlight flight)
         {
-            return flights.Small ? -EvensOut * flight.Count : Finishes * flight.Count - flights.Crowd(flight);
+            return (flights.Small ? -EvensOut : Finishes) * flight.Count + flights.Spares(flight);
         }
 
         // Whoever is in sight can be hit, also one that waits in the orbit, is only just coming or is on its way home. Beside the
@@ -419,11 +429,12 @@ namespace Squadra.Visuals
             return flight != null && flight.Defends == defends && dart.Here && (!dart.Beyond || BattleAim.InSight(dart.Pilot.Position, outline));
         }
 
-        // And so can everyone on this side of the world fire at an enemy ahead of it.
+        // And so can everyone on this side of the world fire at an enemy ahead of it, unless it is only just moving over into a
+        // flight: then its nose is not where its flight goes.
         static bool CanFire(FlownDart dart, bool defends)
         {
             DartFlight flight = dart.Flight;
-            return flight != null && flight.Defends == defends && dart.Here && !dart.Beyond;
+            return flight != null && flight.Defends == defends && dart.Here && !dart.Beyond && MathF.Abs(dart.AsideSpeed) < MovesOver;
         }
 
         bool Marked(FlownDart dart)
@@ -563,7 +574,7 @@ namespace Squadra.Visuals
                 for (int i = part % parts; i < side.Count; i += parts)
                 {
                     DartFlight flight = side[i];
-                    if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
+                    if (Math.Min(flight.Count, FlightSeats.Most) != size || size == 1 && pressing < NoChoice && flights.Spares(flight) > 0f) continue;
                     float cost = against + Against(flight);
                     if (cost >= least) continue;
                     foreach (FlownDart dart in flight.Members)

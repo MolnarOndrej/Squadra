@@ -60,6 +60,23 @@ namespace Squadra.Tests
             }
         }
 
+        /// <summary>Has a fleet come in the flights it has travelled in, to be here 1.6 seconds from now. Tells who is in which one.</summary>
+        public FleetFormation ComeInFlights(int count, float from, bool defends, float speed = 1.4f, float away = 4.25f)
+        {
+            var way = -new Vector2(MathF.Cos(from), MathF.Sin(from));
+            var left = new Vector2(-way.Y, way.X);
+            var formation = new FleetFormation(count);
+            List<FlownDart> side = defends ? Home : Others;
+            int before = side.Count;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 place = formation.Place(i);
+                side.Add(Dart((place.X - formation.Lead - away) * way + place.Y * left, speed * way, false));
+            }
+            Flights.Enter(side.GetRange(before, count), defends, way, speed, 1.6f, formation.FlightNumbers);
+            return formation;
+        }
+
         FlownDart Dart(Vector2 at, Vector2 velocity, bool beyond) => new FlownDart
         {
             Id = ++next,

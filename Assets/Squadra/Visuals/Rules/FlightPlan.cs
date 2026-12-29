@@ -6,12 +6,18 @@ namespace Squadra.Visuals
     struct FlightPlan
     {
         // A flight that comes out of the orbit takes its time until it has to be this fast to get there when it is
-        // expected: it circles on, and then flies out at an easy speed. So those who are too early don't get there too early.
+        // expected: it circles on, and then speeds up steadily to its charge, about so fast. So those who are too early don't
+        // get there too early.
         const float SetsOut = 1.6f;
-        const float Easy = 0.85f;
+        const float Charges = 1.9f;
 
-        const float Slowest = 1.2f;
+        const float Slowest = 1f;
         const float Fastest = 2.4f;
+
+        // The same in a fight, and how quickly it makes up for being behind there or ahead.
+        const float SlowestInFight = 1f;
+        const float FastestInFight = 2.6f;
+        const float CatchesUp = 1.8f;
 
         public FlightRoute Route;
         public FlightTask Task;
@@ -22,12 +28,22 @@ namespace Squadra.Visuals
         /// <summary>How far it turns on the way to a battle, in radians.</summary>
         public float Turning;
 
+        /// <summary>How many seconds it is too early for its turn in a battle, or too late if that is below zero.</summary>
+        public float Early;
+
+        /// <summary>By which share it hurries for its turn now, or dawdles if that is below zero.</summary>
+        public float Hurries;
+
         /// <summary>When it is at the end of its route.</summary>
         public float Due;
 
-        /// <summary>The oval it leads to, and when it passes the middle of its first charge there.</summary>
-        public int Oval;
+        /// <summary>
+        /// Whose turn it takes in a battle, or -1 if it goes between two others, when it is at the middle of its first charge
+        /// there, and whether that is on the branch that leans to the left of the way out.
+        /// </summary>
+        public int Turn;
         public float Middle;
+        public bool Mirrored;
 
         /// <summary>The angle at which it joins the orbit, how fast it comes, and how far along it slows down.</summary>
         public float Entry;
@@ -65,14 +81,14 @@ namespace Squadra.Visuals
             {
                 case FlightTask.Joins when along < Route.Length:
                     float needed = (Route.Length - along) / MathF.Max(0.05f, Due - clock);
-                    if (!left && needed < SetsOut && Route.LeavesOrbit) return Route.Orbits(along) ? pace : MathF.Max(Easy, pace);
+                    if (!left && needed < SetsOut && Route.LeavesOrbit) return Route.Orbits(along) ? pace : MathF.Max(2f * needed - Charges, pace);
                     left = true;
                     return Math.Clamp(needed, Slowest, Fastest);
                 case FlightTask.Joins:
                 case FlightTask.Fights:
                     float time = clock - Middle;
-                    BattleOval oval = Route.Oval;
-                    return Math.Clamp(oval.SpeedAfter(time) + 1.8f * (oval.Along(time) - Route.OnOvalAt(along)), 1f, Fastest);
+                    BattleLoops loops = Route.Loops;
+                    return Math.Clamp((1f + Hurries) * loops.SpeedAfter(time) + CatchesUp * (loops.Along(time) - Route.OnLoopsAt(along)), SlowestInFight, FastestInFight);
                 case FlightTask.Home:
                     float goes = MathF.Max(0f, Route.Length + Stops - along);
                     return MathF.Min(Cruise, MathF.Sqrt(pace * pace + 2f * Slowing * goes));

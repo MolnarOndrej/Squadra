@@ -107,17 +107,19 @@ namespace Squadra.Visuals
         /// <summary>Whether it fights for the world it is at, or comes to take it.</summary>
         public bool Defends { get; internal set; }
 
+        /// <summary>The side of its fleet it came in on: 1 left, -1 right, 0 not with one.</summary>
+        public int Flank { get; internal set; }
+
         internal bool Left;          // it has set out from its orbit
         internal bool Lands;
         internal float EndsUp;       // where along the orbit it is going to circle, to tell who is ahead of whom
         internal float Arrives;      // when it is really here
         internal int Row;            // how many have come in ahead of it, one behind the other
         internal int Behind;         // and how many come in behind it
-        internal int Flank;          // the side of its fleet it came in on: 1 left, -1 right, 0 not with one
-        internal float Asks;         // when it may look for another oval again
+        internal float Asks;         // when it may look for a way again
         internal DartFlight Joins;   // the one it is about to become part of, as few as there are left of it
         internal float Alone;        // since when it has had no enemy on its own
-        internal float Line;         // how far beside its way it keeps in a battle
+        internal float Line;         // how far to its left it keeps in the loops of a battle
         internal bool Done;          // it has left the battle early
 
         // Starts on a route as if it had always been on it.
@@ -282,7 +284,7 @@ namespace Squadra.Visuals
         {
             Vector2 seat = FlightSeats.Place(dart.Seat, mirrored);
             float squeeze = 1f - 0.18f * MathF.Min(1f, MathF.Abs(Bend));
-            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : Task == FlightTask.Home && Along > plan.Route.Length - Before ? Outside : 0f) + seat.Y * squeeze);
+            return new Vector2(seat.X, (Task == FlightTask.Home && Along > plan.Route.Length - Before ? Outside : 0f) + seat.Y * squeeze);
         }
 
         /// <summary>Where one is going to be in a moment that sits some way back and to the left, and the way it flies there.</summary>

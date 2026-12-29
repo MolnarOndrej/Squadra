@@ -565,7 +565,7 @@ namespace Squadra
             bool defends = Defends(fleet.Faction, match.Nodes[fleet.TargetId]);
             if (!defends && match.Nodes[fleet.TargetId].Battle != null)
             {
-                garrison.FrontAngle = BattleOvals.Front(garrison.FrontAngle, Attackers(garrison),
+                garrison.FrontAngle = BattleGround.Front(garrison.FrontAngle, Attackers(garrison),
                     Mathf.Atan2(-swarm.Direction.y, -swarm.Direction.x), swarm.Count);
             }
             crew.Clear();
@@ -593,9 +593,8 @@ namespace Squadra
             }
             SetSpace(garrison, world, Mathf.Max(garrison.Stationed.Count, swarm.Count));
             Vector2 way = swarm.Direction;
-            // The crew is in the order of the flights it travelled in, swarm.Flights, which it could keep here.
             garrison.Flights.Enter(crew, defends, ToPoint(way),
-                Mathf.Max(0.3f, Vector2.Dot(velocity, way)), Mathf.Max(0f, (float)fleet.Remaining));
+                Mathf.Max(0.3f, Vector2.Dot(velocity, way)), Mathf.Max(0f, (float)fleet.Remaining), swarm.Flights);
             garrison.Rerank = true;
         }
 
@@ -1396,7 +1395,7 @@ namespace Squadra
             // for the place it has.
             bool again = false;
             if (!garrison.LaidOut || garrison.Decided || Mathf.Abs(Turn(garrison.LaidOutFor, garrison.FrontAngle)) > 0.3f
-                || !flights.HasOvalsFor(defenders, attackers))
+                || !flights.HasRoomFor(defenders, attackers))
             {
                 again = garrison.LaidOut;
                 garrison.LaidOut = true;
