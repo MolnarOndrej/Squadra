@@ -23,6 +23,10 @@ namespace Squadra.Visuals
         const float SpeedingUp = 4f;
         const float SlowingDown = 3f;
 
+        // How firmly it goes for the speed it is to have, per second, and how quickly its push to get there builds up.
+        const float Hurry = 6f;
+        const float PushEases = 25f;
+
         // One that closes up faster than this is not to take a place in the orbit yet.
         const float Hurries = 0.4f;
 
@@ -32,14 +36,21 @@ namespace Squadra.Visuals
         // It joins those who circle here where the world hides all of it, this far inside its outline.
         const float Hidden = 0.85f;
 
+        // What is left of the way before fades over no less than this, so that a flight never bends hard to change over.
+        const float ShortestFade = 0.9f;
+
+        // How far either way it looks to tell how a way leads and bends.
+        const float Reach = 2f * Step;
+
         // How far ahead a Dart looks to begin its bank before the bend.
         const float Lead = 0.16f;
 
         readonly FlightPoint[] trail = new FlightPoint[Kept];
         readonly List<FlownDart> darts = new List<FlownDart>(FlightSeats.Most + 2);
         FlightPlan plan;
-        DartCarry shift;
+        DartBlend shift;
         float begun;       // how far it had flown when it took its route
+        float push;        // how hard it speeds up
         int laid;
         bool mirrored;
 
@@ -119,7 +130,7 @@ namespace Squadra.Visuals
             Joins = null;
             plan = new FlightPlan { Route = taken, Cruise = speed };
             shift = default;
-            Flown = begun = 0f;
+            Flown = begun = push = 0f;
             Clock = 0f;
             mirrored = mirror;
             for (int i = Ahead - Kept + 1; i <= Ahead; i++) trail[Index(i)] = plan.Route.At(i * Step);
@@ -134,16 +145,23 @@ namespace Squadra.Visuals
         // Turns onto another route from where it is. What is left between the two fades out over a distance.
         internal void Take(in FlightPlan next, float fades, float clear)
         {
-            FlightPoint here = At(Flown);
-            Vector2 going = (At(Flown + Step).Position - At(Flown - Step).Position) / (2f * Step);
-            Vector2 goes = (next.Route.At(Step).Position - next.Route.At(-Step).Position) / (2f * Step);
+            Bending(At(Flown - Reach).Position, At(Flown).Position, At(Flown + Reach).Position, out Vector2 going, out Vector2 bending);
+            Vector2 start = next.Route.At(0f).Position;
+            Bending(next.Route.At(-Reach).Position, start, next.Route.At(Reach).Position, out Vector2 goes, out Vector2 bends);
             plan = next;
             plan.Route = next.Route.Passing(clear);
             begun = Flown;
             Left = Back = false;
-            shift = new DartCarry(here.Position - next.Route.At(0f).Position, going - goes, fades);
+            shift = new DartBlend(At(Flown).Position - start, going - goes, bending - bends, MathF.Max(fades, ShortestFade));
             laid = (int)MathF.Floor(Flown / Step);
             Lay();
+        }
+
+        // The way a line leads, per unit, and how it bends, from three points of it.
+        static void Bending(Vector2 before, Vector2 at, Vector2 after, out Vector2 way, out Vector2 bend)
+        {
+            way = (after - before) / (2f * Reach);
+            bend = (after - 2f * at + before) / (Reach * Reach);
         }
 
         // Takes in a Dart where it is and however it flies. It is given the last seat.
@@ -220,7 +238,9 @@ namespace Squadra.Visuals
             Clock += seconds;
             float wanted = plan.Speed(Along, now, space.Pace, ref Left);
             if (plan.Task == FlightTask.Joins && Along >= plan.Route.Length) plan.Task = FlightTask.Fights;
-            Speed += Math.Clamp(wanted - Speed, -SlowingDown * seconds, SpeedingUp * seconds);
+            float wants = Math.Clamp(Hurry * (wanted - Speed), -SlowingDown, SpeedingUp);
+            push += Math.Clamp(wants - push, -PushEases * seconds, PushEases * seconds);
+            Speed += push * seconds;
             Flown += Speed * seconds;
             Lay();
             Look();

@@ -12,9 +12,11 @@ namespace Squadra.Visuals
     {
         enum Track : byte { None, Orbit, Oval }
 
-        // A bend begins and ends gradually: every point is the mean of the way around it, this far either way.
-        const float Ease = 0.3f;
-        const int Samples = 4;
+        // A bend begins and ends gradually: every point is the mean of the way around it, this far either way. The
+        // places it takes the mean of lie no further apart than the points of a flight's trail, or a turn or a seat
+        // that changes at one place would come through as a flight of stairs.
+        const float Ease = 0.4f;
+        const int Samples = 8;
 
         const float Narrowest = 0.75f;
 
@@ -169,17 +171,16 @@ namespace Squadra.Visuals
         /// <summary>A point of the way, with its bends eased.</summary>
         public readonly FlightPoint At(float distance)
         {
-            // An orbit has no bends to ease.
-            if (before == Track.Orbit && distance <= stays - Ease || after == Track.Orbit && distance >= length + Ease)
-                return Sharp(distance);
+            float ease = Easing(distance);
+            if (ease <= 0f) return Sharp(distance);
             FlightPoint middle = Sharp(distance);
             Vector2 position = (Samples + 1f) * middle.Position;
             Vector2 side = (Samples + 1f) * middle.Side;
             for (int i = 1; i <= Samples; i++)
             {
                 float weight = Samples + 1f - i;
-                FlightPoint back = Sharp(distance - Ease * i / Samples);
-                FlightPoint on = Sharp(distance + Ease * i / Samples);
+                FlightPoint back = Sharp(distance - ease * i / Samples);
+                FlightPoint on = Sharp(distance + ease * i / Samples);
                 position += weight * (back.Position + on.Position);
                 side += weight * (back.Side + on.Side);
             }
@@ -187,6 +188,23 @@ namespace Squadra.Visuals
             middle.Position = position / Whole;
             middle.Side = side / Whole;
             return middle;
+        }
+
+        // How far either way it eases at a distance. An orbit is flown as it is. Easing pulls a bend a little inwards, so
+        // it fades on the stretch of the orbit next to the course, as a flight would hop if it ended at once.
+        readonly float Easing(float distance)
+        {
+            if (before == Track.Orbit && after == Track.Orbit && length <= stays) return 0f;
+            float share = 1f;
+            if (before == Track.Orbit) share = Smooth((distance - stays + 3f * Ease) / (2f * Ease));
+            if (after == Track.Orbit) share = MathF.Min(share, Smooth((length + 3f * Ease - distance) / (2f * Ease)));
+            return Ease * share;
+        }
+
+        static float Smooth(float t)
+        {
+            t = Math.Clamp(t, 0f, 1f);
+            return t * t * (3f - 2f * t);
         }
 
         /// <summary>A point of the way as it was planned, with bends that begin at once.</summary>

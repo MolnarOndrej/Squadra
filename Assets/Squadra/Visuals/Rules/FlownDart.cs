@@ -18,6 +18,9 @@ namespace Squadra.Visuals
         const float Regains = 2f;
         const float Loose = 0.16f;
 
+        // The same for its nose, which lags behind a bend that begins or ends.
+        const float Rights = 5f;
+
         /// <summary>Its own small way of keeping its place, so that a flight breathes.</summary>
         const float Drift = 0.025f;
 
@@ -57,6 +60,7 @@ namespace Squadra.Visuals
 
         float drive;
         Vector2 off;       // how far it is from where it is to be
+        float turned;      // and how far its nose is from the way it is to go
 
         /// <summary>It is over the world, but on the wrong side of it. That is to pass before it takes a place in the orbit.</summary>
         internal bool Astray { get; private set; }
@@ -73,6 +77,8 @@ namespace Squadra.Visuals
             Vector2 seat = Flight.Place(this);
             Flight.Soon(Eased(Back, BackSpeed, seat.X, seconds), Eased(Aside, AsideSpeed, seat.Y, seconds), seconds, out place, out nose);
             place += off * MathF.Max(0f, 1f - Regains * seconds);
+            float still = turned * MathF.Max(0f, 1f - Rights * seconds), sin = MathF.Sin(still), cos = MathF.Cos(still);
+            nose = new Vector2(cos * nose.X - sin * nose.Y, sin * nose.X + cos * nose.Y);
         }
 
         /// <summary>The same for a shot that follows it, seen from its world. False if it flies in no flight any more.</summary>
@@ -92,10 +98,15 @@ namespace Squadra.Visuals
             Flight = null;
             Push = default;
             off = default;
+            turned = 0f;
         }
 
         // One that begins to fly here may have shown another one before. Those who only change flights keep their engines running.
-        internal void Starts() => drive = Loaded = 0f;
+        internal void Starts()
+        {
+            drive = Pilot.Burn;
+            Loaded = 0f;
+        }
 
         // Closes up to its seat and flies on with the flight.
         internal void Fly(DartFlight flight, float clear, float seconds)
@@ -109,6 +120,8 @@ namespace Squadra.Visuals
             drive += (flight.Drive - drive) * (1f - MathF.Exp(-7f * seconds));
             Pilot.Follow(place, velocity, turn, soon, Push, seconds);
             off = Pilot.Position - place;
+            Vector2 nose = Pilot.Nose;
+            turned = MathF.Atan2(velocity.X * nose.Y - velocity.Y * nose.X, Vector2.Dot(velocity, nose));
             if (Pilot.Position.LengthSquared() > clear * clear) Beyond = beyond;
             Astray = Beyond != beyond;
         }

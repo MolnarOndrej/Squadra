@@ -46,7 +46,8 @@ namespace Squadra.Tests
             DartPilot pilot = Flying(new Vector2(2f, 0f));
             for (int i = 1; i <= 8; i++) pilot.Follow(new Vector2(2f * i * Step, 0f), new Vector2(2f, 0f), 0f, 2.5f, Vector2.Zero, Step);
             Assert.That(pilot.Roll, Is.GreaterThan(12f));
-            Assert.That(MathF.Abs(pilot.Heading), Is.LessThan(0.02f));
+            // The nose leads the bend a little too, about four degrees: the push that turns it takes a moment to build up.
+            Assert.That(pilot.Heading, Is.InRange(0.01f, 0.08f));
         }
 
         [Test]
@@ -89,6 +90,68 @@ namespace Squadra.Tests
                 Assert.That(MathF.Abs(pilot.Roll), Is.LessThanOrEqualTo(DartPilot.MostBank));
                 Assert.That(MathF.Abs(pilot.Roll - before.Roll), Is.LessThan(18f), "it rolls over at once");
             }
+        }
+
+        // A way that bends to the left and then to the right, and moves over at once in the middle of it.
+        struct Winding
+        {
+            const float Speed = 1.8f, Moment = 1f / 1440f;
+            const float Bends = 3f, Later = 0.1f;
+
+            Vector2 place;
+            int moments;
+
+            static float Turn(float time) => time < 0.4f || time > 2.4f ? 0f : Bends * MathF.Sin(MathF.PI * (time - 0.4f));
+
+            static float Heading(float time)
+            {
+                time = Math.Clamp(time - 0.4f, 0f, 2f);
+                return Bends / MathF.PI * (1f - MathF.Cos(MathF.PI * time));
+            }
+
+            public void Follow(ref DartPilot pilot, int frame, int rate)
+            {
+                for (; moments < frame * (1440 / rate); moments++) place += Speed * Moment * Way((moments + 0.5f) * Moment);
+                float time = (float)frame / rate;
+                Vector2 aside = time > 1.2f ? new Vector2(0.1f, 0.1f) : default;
+                pilot.Follow(place + aside, Speed * Way(time), Turn(time), Turn(time + Later), Vector2.Zero, 1f / rate);
+            }
+
+            static Vector2 Way(float time) => new Vector2(MathF.Cos(Heading(time)), MathF.Sin(Heading(time)));
+        }
+
+        [TestCase(30)]
+        [TestCase(144)]
+        public void It_flies_the_same_way_at_any_frame_rate(int rate)
+        {
+            const int Checked = 6;    // times a second, when both have a frame
+            DartPilot pilot = Flying(new Vector2(1.8f, 0f)), usual = pilot;
+            Winding way = default, usualWay = default;
+            for (int i = 0; i < 4 * Checked; i++)
+            {
+                for (int k = 1; k <= rate / Checked; k++) way.Follow(ref pilot, i * rate / Checked + k, rate);
+                for (int k = 1; k <= 60 / Checked; k++) usualWay.Follow(ref usual, i * 60 / Checked + k, 60);
+                Assert.That(pilot.Heading, Is.EqualTo(usual.Heading).Within(0.018f), $"after {i + 1} sixths of a second");
+                Assert.That(Vector2.Distance(pilot.Position, usual.Position), Is.LessThan(0.01f), $"after {i + 1} sixths of a second");
+            }
+        }
+
+        [Test]
+        public void Its_turning_builds_up_and_dies_down()
+        {
+            DartPilot pilot = Flying(new Vector2(1.8f, 0f));
+            Winding way = default;
+            float turn = 0f, push = 0f, hardest = 0f;
+            for (int i = 1; i < 240; i++)
+            {
+                way.Follow(ref pilot, i, 60);
+                float pushed = (pilot.Turn - turn) / Step;
+                Assert.That(MathF.Abs(pushed - push), Is.LessThan(0.1f * DartPilot.TurnPush), $"in step {i}");
+                hardest = MathF.Max(hardest, MathF.Abs(pushed));
+                push = pushed;
+                turn = pilot.Turn;
+            }
+            Assert.That(hardest, Is.GreaterThan(0.3f * DartPilot.TurnPush), "it does turn");
         }
 
         [Test]

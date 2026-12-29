@@ -4,73 +4,172 @@ using System.Numerics;
 namespace Squadra.Visuals
 {
     /// <summary>
-    /// How a Dart leaves its orbit for a place in a travelling formation. It glides on along the orbit, slower and
-    /// slower, while it banks round to its course. Then its trip begins: the main drive takes over from the glide,
-    /// and the Dart closes in on its place in the formation on the way, so nothing ever stops or turns back.
-    /// Positions are offsets from the world it leaves.
+    /// How a Dart leaves its orbit for its way to another world: it flies on round the orbit until it is its turn, then
+    /// bends its way round to the new one under power. It leans into the bend, its nose stays on its way, and it only gets
+    /// faster or slower steadily, so it never slides, stops or spins on the spot. <see cref="Aim"/> works the bend out
+    /// once. Positions are offsets from the world it leaves.
     /// </summary>
-    public readonly struct DartDeparture
+    public sealed class DartDeparture
     {
-        const float MostBank = 42f;
-        const float GlideOn = 1.35f; // how much longer than the longest turn the glide lasts
+        // It leans into its bend a moment early, as a DartPilot does, and leans all the way in one of so many radians per second.
+        const float Lead = 0.16f;
+        const float FullBank = 2.9f;
+
+        // A bend takes at least so long, and so much longer for half a turn. Any quicker and its way looks broken.
+        const float ShortestBend = 0.4f;
+        const float HalfTurn = 0.85f;
+
+        // Over this share of the bend at either end the turning builds up and dies down, and over this one its speed changes.
+        const float Eases = 0.32f;
+        const float Burns = 0.65f;
+
+        // How long it takes to lose what it had of its own at first: its roll and a nose off its way, and its sway, which can be
+        // as much as it takes to keep clear of another Dart.
+        const float Settles = 0.5f;
+        const float StopsSwaying = 0.9f;
+
+        // Slower than this it has no way of its own yet. Its nose says where it is off to.
+        const float Still = 0.02f;
+
+        // The quickest bend it takes over from its orbit or hands on to its new way, in radians per second.
+        const float Gentle = 1.5f;
+
+        // It turns round by more than this only away from its world. The short way would lead right across it.
+        const float Across = 150f * MathF.PI / 180f;
+
+        const int Steps = 16;
 
         readonly WorldOrbit orbit;
         readonly OrbitingDart from;
-        readonly Vector2 slot;
-        readonly Vector2 course;
-        readonly Vector2 aside;     // from its place in the formation to where the glide ends
-        readonly Vector2 glideEnd;
-        readonly float run;
-        readonly float glide;
-        readonly float turn;
-        readonly float closing;
+        readonly float hurry;
         readonly float clear;
         readonly bool beyond;
+        readonly float bends;   // how fast its way turns as its bend begins
+        readonly float nose;    // how far its nose is off its way at first
+        readonly Vector2[] way = new Vector2[Steps + 1];
+        float turn;
+        float most;             // how fast it turns in the middle of the bend, and at the end
+        float after;
+        float faster;           // by how much its speed changes
+
+        /// <summary>Until then it flies on round its orbit.</summary>
+        public float Leaves { get; }
+
+        /// <summary>How fast it is then, and which way it flies.</summary>
+        public float Pace { get; }
+        public float Begins { get; }
+
+        /// <summary>How long its bend takes.</summary>
+        public float Seconds { get; private set; }
+
+        /// <summary>When it is on its new way.</summary>
+        public float Ends => Leaves + Seconds;
+
+        /// <summary>Where it is then, how it moves and how that changes.</summary>
+        public Vector2 End => way[Steps];
+        public Vector2 EndVelocity => Flying(Seconds);
+        public Vector2 EndPush => after * new Vector2(-EndVelocity.Y, EndVelocity.X);
 
         /// <summary>How far it was laid into the plane of its orbit.</summary>
         public float Laid => from.Laid;
 
-        /// <summary>Seconds until it has turned and its trip begins. The less it has to turn, the sooner.</summary>
-        public float LeavesAfter { get; }
-
-        /// <param name="slot">Its place in the formation, were the formation centered on the world.</param>
-        /// <param name="course">The way the fleet flies, of length 1.</param>
-        /// <param name="run">How far the formation flies.</param>
-        /// <param name="turning">Seconds a Dart that faces the other way takes to turn.</param>
+        /// <param name="leaves">When its bend begins.</param>
+        /// <param name="hurry">The share of the usual time that its bend may take.</param>
         /// <param name="clear">How far from the world a hull no longer overlaps it.</param>
-        public DartDeparture(in WorldOrbit orbit, in OrbitingDart from, Vector2 slot, Vector2 course, float run,
-            float turning, float clear)
+        public DartDeparture(in WorldOrbit orbit, in OrbitingDart from, float leaves, float hurry, float clear)
         {
             this.orbit = orbit;
             this.from = from;
-            this.slot = slot;
-            this.course = course;
-            this.run = MathF.Max(run, 1e-3f);
+            this.hurry = hurry;
             this.clear = clear;
-            glide = MathF.Max(1e-3f, turning * GlideOn);
-            aside = glideEnd = default;
-            closing = turn = LeavesAfter = 0f;
-            beyond = false;
-            glideEnd = Orbiting(glide);
-            aside = glideEnd - slot;
-            // Close in early where there is room, and evenly on a short route, where a Dart
-            // that starts ahead of its place would otherwise have to wait for it.
-            closing = Math.Clamp(0.8f * this.run / MathF.Max(aside.Length(), 1e-3f), 1f, 2f);
-            Vector2 way = course - aside * (closing / this.run);
-            turn = MathF.IEEERemainder(MathF.Atan2(way.Y, way.X) - from.Heading, 2f * MathF.PI);
-            LeavesAfter = turning * (0.35f + 0.65f * MathF.Abs(turn) / MathF.PI);
+            Leaves = leaves;
+            Circle(0f, out Vector2 now, out Vector2 velocity);
+            if (velocity.Length() > Still)
+                nose = MathF.IEEERemainder(from.Heading - MathF.Atan2(velocity.Y, velocity.X), 2f * MathF.PI);
+            Circle(leaves, out way[0], out velocity);
+            Pace = velocity.Length();
+            Begins = Pace > Still ? MathF.Atan2(velocity.Y, velocity.X) : from.Heading;
             beyond = from.Beyond;
-            if (!from.Free) beyond = orbit.Behind(Gliding(LeavesAfter), from.Laid);
+            if (from.Free) return;
+
+            if (Pace > Still)
+            {
+                Vector2 pull = orbit.Seen(-from.Speed * from.Speed * from.Radius * Direction(from.Angle + from.Speed * leaves), from.Laid);
+                bends = Math.Clamp((velocity.X * pull.Y - velocity.Y * pull.X) / (Pace * Pace), -Gentle, Gentle);
+            }
+            // Beside its world it is on neither side of it yet. Then the side counts that it is about to fly on to.
+            float side = now.LengthSquared() < clear * clear ? 0f : leaves + 0.5f * ShortestBend;
+            beyond = orbit.Behind(from.Radius * Direction(from.Angle + from.Speed * side), from.Laid);
         }
 
-        /// <summary>Where it is, <paramref name="flown"/> of the formation's way into its trip.</summary>
-        public Vector2 Position(float time, float flown)
+        /// <summary>Which way round and how far it turns from one heading to another, in radians.</summary>
+        /// <param name="round">The way it circles its world: 1 counter-clockwise, -1 clockwise.</param>
+        public static float Turning(float heading, float course, float round)
         {
-            float left = Math.Clamp(flown / run, 0f, 1f);
-            left = 1f - left * (closing + left * (3f - 2f * closing + left * (closing - 2f)));
-            Vector2 position = slot + course * flown + aside * left;
-            if (time >= glide) return position;
-            return position + Orbiting(time) - glideEnd + from.Sway * (1f - Smooth(time / glide));
+            float turns = MathF.IEEERemainder(course - heading, 2f * MathF.PI);
+            return turns * round > Across ? turns - 2f * MathF.PI * round : turns;
+        }
+
+        /// <summary>How long a bend takes that turns so far, if there is no hurry.</summary>
+        public static float BendSeconds(float turning) => ShortestBend + HalfTurn * MathF.Abs(turning) / MathF.PI;
+
+        /// <summary>Works the bend out. Until then nothing below is known.</summary>
+        /// <param name="velocity">How it is to fly at the end of it.</param>
+        /// <param name="push">How fast that changes then.</param>
+        /// <param name="turning">About how far it turns, which says which way round.</param>
+        public void Aim(Vector2 velocity, Vector2 push, float turning)
+        {
+            float speed = MathF.Max(velocity.Length(), 1e-3f);
+            turn = turning + MathF.IEEERemainder(MathF.Atan2(velocity.Y, velocity.X) - Begins - turning, 2f * MathF.PI);
+            Seconds = hurry * BendSeconds(turn);
+            after = Math.Clamp((velocity.X * push.Y - velocity.Y * push.X) / (speed * speed), -Gentle, Gentle);
+            most = (turn / Seconds - 0.5f * Eases * (bends + after)) / (1f - Eases);
+            faster = speed - Pace;
+
+            float step = Seconds / Steps;
+            Vector2 last = Flying(0f);
+            for (int i = 0; i < Steps; i++)
+            {
+                Vector2 middle = Flying((i + 0.5f) * step), next = Flying((i + 1) * step);
+                way[i + 1] = way[i] + step / 6f * (last + 4f * middle + next);
+                last = next;
+            }
+        }
+
+        /// <summary>Where it is and how it moves, up to the end of its bend.</summary>
+        public void At(float time, out Vector2 position, out Vector2 velocity)
+        {
+            if (time < Leaves) Circle(time, out position, out velocity);
+            else
+            {
+                float into = Math.Clamp(time - Leaves, 0f, Seconds), step = Seconds / Steps;
+                int i = Math.Min((int)(into / step), Steps - 1);
+                float left = into - i * step;
+                velocity = Flying(into);
+                position = way[i] + left / 6f * (Flying(i * step) + 4f * Flying(i * step + 0.5f * left) + velocity);
+            }
+        }
+
+        /// <summary>How far beside its way it still is, as it was in its orbit.</summary>
+        public Vector2 Sway(float time) => from.Sway * (1f - Smooth(time / StopsSwaying));
+
+        /// <summary>How far its nose is still off its way, in radians.</summary>
+        public float Nose(float time) => nose * (1f - Smooth(time / Settles));
+
+        /// <summary>The way it flies, up to the end of its bend.</summary>
+        public float Course(float time)
+        {
+            if (time >= Leaves) return Begins + Turned(time - Leaves, out _);
+            Circle(time, out _, out Vector2 velocity);
+            return Pace > Still ? MathF.Atan2(velocity.Y, velocity.X) : from.Heading;
+        }
+
+        /// <summary>How fast that turns, in radians per second.</summary>
+        public float Turns(float time)
+        {
+            if (time < Leaves) return bends;
+            Turned(time - Leaves, out float turns);
+            return turns;
         }
 
         /// <summary>
@@ -79,62 +178,72 @@ namespace Squadra.Visuals
         public bool Behind(float time, Vector2 position)
         {
             if (position.LengthSquared() >= clear * clear) return false;
-            return time >= LeavesAfter || from.Free ? beyond : orbit.Behind(Gliding(time), from.Laid);
+            if (time >= Leaves || from.Free) return beyond;
+            return orbit.Behind(from.Radius * Direction(from.Angle + from.Speed * time), from.Laid);
         }
 
-        /// <summary>How far it has turned from its orbit to its course, from 0 to 1.</summary>
-        public float Turned(float time) => Smooth(time / LeavesAfter);
+        /// <summary>How far it has come from its orbit to its new way, from 0 to 1.</summary>
+        public float Gone(float time) => Smooth((time - Leaves) / Seconds);
 
-        /// <summary>The way it faces: along the orbit at first, along its own way into the formation after.</summary>
-        public float Heading(float time, float flown)
-        {
-            if (time < LeavesAfter)
-            {
-                // The nose follows the glide until the turn has taken over.
-                float turned = Turned(time);
-                float along = from.Free ? 0f
-                    : orbit.Heading(from.Angle + from.Speed * Glided(time), from.Laid) - orbit.Heading(from.Angle, from.Laid);
-                return from.Heading + along * (1f - turned) + turn * turned;
-            }
-
-            float share = Math.Clamp(flown / run, 0f, 1f);
-            float closes = closing + share * (6f - 4f * closing + share * 3f * (closing - 2f));
-            Vector2 way = course - aside * (closes / run);
-            return MathF.Atan2(way.Y, way.X);
-        }
-
-        /// <summary>Its roll in degrees: into the turn and level again.</summary>
+        /// <summary>Its roll in degrees: into the bend and level again.</summary>
         public float Roll(float time)
         {
-            if (time >= LeavesAfter) return 0f;
-            float turned = Turned(time);
-            return from.Roll * (1f - turned) + Bank * 4f * turned * (1f - turned);
+            float settled = Smooth(time / Settles);
+            return from.Roll * (1f - settled) + settled * Bank(time + Lead);
         }
 
-        /// <summary>The positioning thrusters bank it, push it through the turn and level it.</summary>
-        public DartThrust Thrust(float time)
+        /// <summary>The thrusters roll it into its bend and out of it. The main drive pushes as told.</summary>
+        public DartThrust Thrust(float time, double main)
         {
-            if (time >= LeavesAfter) return default;
-            float t = time / LeavesAfter;
-            float share = Math.Clamp(MathF.Abs(turn), 0f, 1f);
-            float turned = Turned(time);
-            return new DartThrust(0.7f * share * 4f * turned * (1f - turned),
-                0.6f * Bank / MostBank * MathF.Cos(2f * MathF.PI * t), 0f);
+            const float Moment = 0.1f;
+            float leans = 1.6f * (Bank(time + Lead + Moment) - Bank(time + Lead)) / DartPilot.MostBank;
+            return new DartThrust(MathF.Max(MathF.Abs(leans), 0.3f * MathF.Abs(Bank(time)) / DartPilot.MostBank), leans, 0f, main);
         }
 
-        float Bank => MostBank * Math.Clamp(turn / (0.5f * MathF.PI), -1f, 1f);
-
-        Vector2 Orbiting(float time) =>
-            from.Free ? from.Position + from.Velocity * Glided(time) : orbit.Seen(Gliding(time), from.Laid);
-
-        Vector2 Gliding(float time) => Polar(from.Angle + from.Speed * Glided(time), from.Radius);
-
-        // Its speed fades out smoothly over the glide. This is for how long it would have flown at full speed.
-        float Glided(float time)
+        // How far it leans for the turning it does then, beyond what it did in its orbit and will on its new way.
+        float Bank(float time)
         {
-            float t = Math.Clamp(time / glide, 0f, 1f);
-            return glide * (t - t * t * t * (1f - 0.5f * t));
+            if (time <= Leaves || time >= Ends) return 0f;
+            float t = (time - Leaves) / Seconds;
+            Turned(time - Leaves, out float turns);
+            turns -= bends * (1f - Smooth(t / Eases)) + after * Smooth((t - 1f + Eases) / Eases);
+            return DartPilot.MostBank * Math.Clamp(turns / FullBank, -1f, 1f);
         }
+
+        // Round its orbit, or straight on for one that flies freely.
+        void Circle(float time, out Vector2 position, out Vector2 velocity)
+        {
+            if (from.Free)
+            {
+                position = from.Position + from.Velocity * time;
+                velocity = from.Velocity;
+                return;
+            }
+            Vector2 at = Direction(from.Angle + from.Speed * time);
+            position = orbit.Seen(from.Radius * at, from.Laid);
+            velocity = orbit.Seen(from.Speed * from.Radius * new Vector2(-at.Y, at.X), from.Laid);
+        }
+
+        // Its velocity so long into the bend.
+        Vector2 Flying(float time)
+        {
+            float speed = Pace + faster * Smooth(time / (Burns * Seconds));
+            return speed * Direction(Begins + Turned(time, out _));
+        }
+
+        // How far it has turned so long into the bend, and how fast it turns then: from the bend of its orbit its turning
+        // builds up, holds, and dies down to the bend of its new way.
+        float Turned(float time, out float turns)
+        {
+            float t = Math.Clamp(time / Seconds, 0f, 1f);
+            float on = Math.Clamp(t / Eases, 0f, 1f), off = Math.Clamp((t - 1f + Eases) / Eases, 0f, 1f);
+            turns = bends + (most - bends) * Smooth(on) + (after - most) * Smooth(off);
+            // The areas under the two eases.
+            float up = Eases * Under(on) + MathF.Max(0f, t - Eases), down = Eases * Under(off);
+            return Seconds * (bends * t + (most - bends) * up + (after - most) * down);
+        }
+
+        static float Under(float t) => t * t * t * (1f - 0.5f * t);
 
         static float Smooth(float t)
         {
@@ -142,6 +251,6 @@ namespace Squadra.Visuals
             return t * t * (3f - 2f * t);
         }
 
-        static Vector2 Polar(float angle, float radius) => new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
+        static Vector2 Direction(float angle) => new Vector2(MathF.Cos(angle), MathF.Sin(angle));
     }
 }
