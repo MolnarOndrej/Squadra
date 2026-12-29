@@ -46,14 +46,15 @@ namespace Squadra
         /// <summary>Asks the campaign what to offer and shows it, or hides the card when nothing is offered.</summary>
         public void Refresh(MissionCatalog catalog)
         {
-            offered = catalog != null ? CampaignRules.QuickPlayMission(catalog.ToSlots(), CampaignSession.Progress) : -1;
+            MissionSlot[] missions = catalog != null ? catalog.ToSlots() : Array.Empty<MissionSlot>();
+            offered = CampaignRules.QuickPlayMission(missions, CampaignSession.Progress);
             PreparedMission mission = null;
-            if (offered >= 0 && !MissionLibrary.TryGet(catalog.IdAt(offered), out mission)) offered = -1;
+            if (offered >= 0 && !MissionLibrary.TryGet(missions[offered].Id, out mission)) offered = -1;
 
             card.EnableInClassList(HiddenClass, offered < 0);
             if (offered < 0) return;
 
-            place.text = "Campaign · " + MissionCatalog.LabelFor(offered);
+            place.text = "Campaign · " + CampaignRules.LabelFor(offered);
             missionName.text = mission.Name;
             map.Show(mission);
         }

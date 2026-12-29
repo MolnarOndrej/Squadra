@@ -25,7 +25,7 @@ Squadra is a Unity 7 beta real-time space strategy game. `README.md` describes w
 
 - **Simulation order:** within one instant: production → capture completion → arrivals in launch order → battle casualties. One large time step equals many small ones. Don't weaken the tests that hold this.
 - **Mission file format:** every field required, unknown/duplicate fields rejected, invariant-culture numbers that round-trip, UTF-8, atomic save, no silent overwrite of an externally changed file.
-- **Stable ids:** a mission catalog id is never reused or changed once shipped; progress is tracked by it. The same goes for the id of a place at the base (`HomeBase/Places.asset`).
+- **Stable ids:** a campaign mission's id, which is also its file's name (`mission-01.json` in `Assets/StreamingAssets/Missions`), is never reused or changed once shipped; progress is tracked by it. The same goes for the id of a place at the base (`HomeBase/Places.asset`).
 - **`.meta` files:** move/rename a script with its `.meta`. `MonoBehaviour`/`ScriptableObject` class name = file name.
 - **Serialized fields:** renaming a `[SerializeField]` needs `[FormerlySerializedAs]`, and the builders set fields by name via `SceneWiring`: update them too.
 - **UI Toolkit:** rename element names and USS classes in `.uxml`, `.uss` and C# queries together.
@@ -41,7 +41,7 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | --- | --- | --- |
 | `Squadra.Simulation` | `Match/Simulation` | The match |
 | `Squadra.Preparation` | `Match/Preparation` | Mission file to playable mission and world looks; references `Squadra.Missions` and `Squadra.Simulation` |
-| `Squadra.Campaign` | `Campaign/Rules` | |
+| `Squadra.Campaign` | `Campaign/Rules` | Also which files of the missions folder are the campaign, and their preparation; references `Squadra.Preparation` |
 | `Squadra.Pause` | `Pause/Rules` | Also the game clock and `AudioMix`, the rule for how pausing and background muting scale the volumes |
 | `Squadra.Menus` | `Menus/Rules` | Where a keyboard move goes along a declared line of menu controls |
 | `Squadra.Sandbox` | `Sandbox/Rules` | Sandbox starting setup and session commands; references `Squadra.Simulation` |
@@ -57,13 +57,13 @@ All code is in `Assets/Squadra`, one folder per feature, with fixed subfolders: 
 | `Squadra.<Feature>.Tests` | every `Tests` folder | Edit Mode only |
 
 - Rule assemblies are plain C# with `noEngineReferences`, tested without scenes. Dependencies point presentation → rules, never back; keep the graph acyclic. Change a boundary only for a named need.
-- Rules reach the outside through interfaces they own (`IMissionFileStore`, `IMissionEditorShell`, `IMissionEditorPrompts`). A match reports through events and state; presentation shows it and decides no rule.
+- Rules reach the outside through interfaces they own (`IMissionFolder`, `IMissionFileStore`, `IMissionEditorShell`, `IMissionEditorPrompts`). A match reports through events and state; presentation shows it and decides no rule.
 - Dependencies between presentation features are not compiler-checked. Don't add one without a reason, and state it in the change.
 - Keep apart: the mission editor's JSON model vs. scene configuration (`WorldView`, `GameController`); session-only `CampaignSession` vs. persisted `GameSettings`.
 
 ## Code conventions
 
-- One top-level type per file, named like the file (enforced by `TypeFileConventionTests`). Nest only private helpers; the one public nested type is `MissionCatalog.Entry`, which Unity serializes as the catalog's list element. `partial` only where a source generator needs it (`[UxmlElement]`, `[AutoStaticsCleanup]`).
+- One top-level type per file, named like the file (enforced by `TypeFileConventionTests`). Nest only private helpers. `partial` only where a source generator needs it (`[UxmlElement]`, `[AutoStaticsCleanup]`).
 - Use the game's vocabulary (Darts, fleets, capture, battles, missions, campaign); no `Utils`/`Helpers`/`Types` names; don't rename agreed concepts.
 - One reason to change per type: separate rules, rendering, input, persistence and platform calls. Coordinators only coordinate; state changes stay with the owner (`Battle`, `Node`).
 - Interfaces only for real boundaries or test doubles. No DI framework or service locator; pass collaborators via constructors or serialized fields. Deduplicate only the same rule.

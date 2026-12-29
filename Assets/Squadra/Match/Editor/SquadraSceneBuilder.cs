@@ -28,11 +28,8 @@ namespace Squadra.EditorTools
     {
         internal const string ScenePath = ProjectFolders.Root + "/Match/Scenes/Mission.unity";
 
-        /// <summary>First Contact: Mission 1, and the mission the scene plays when opened on its own.</summary>
-        internal const string FirstMissionPath = ProjectFolders.Root + "/Match/Scenes/mission-01.json";
-
-        /// <summary>Three Corners: Mission 2, for three players.</summary>
-        internal const string SecondMissionPath = ProjectFolders.Root + "/Match/Scenes/mission-02.json";
+        // First Contact, which the scene plays when opened on its own.
+        const string StandaloneMissionId = "mission-01";
 
         const string ResultsLayoutPath = ProjectFolders.Root + "/Results/UI/MissionResults.uxml";
         const string PauseLayoutPath = ProjectFolders.Root + "/Pause/UI/PauseMenu.uxml";
@@ -97,7 +94,7 @@ namespace Squadra.EditorTools
             var game = new GameObject("Game").AddComponent<GameController>();
             Wire(game, "worldTemplate", template);
             Wire(game, "backdrop", backdrop);
-            Wire(game, "standaloneMission", AssetDatabase.LoadAssetAtPath<TextAsset>(FirstMissionPath));
+            Wire(game, "standaloneMissionId", StandaloneMissionId);
             Wire(game, "fleets", fleets);
             Wire(game, "effects", effects);
             Wire(game, "sounds", sounds);

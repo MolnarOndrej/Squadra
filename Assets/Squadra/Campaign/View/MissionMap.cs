@@ -373,7 +373,7 @@ namespace Squadra
                     slot.Status.text = string.Empty; // its outline and play icon say it; only the other states are labeled
                     break;
                 case MissionState.Locked:
-                    slot.Status.text = "Complete " + MissionCatalog.LabelFor(index - 1);
+                    slot.Status.text = "Complete " + CampaignRules.LabelFor(index - 1);
                     break;
                 case MissionState.Unavailable:
                     // The full reason is in the log, written when the mission was prepared.
@@ -392,7 +392,7 @@ namespace Squadra
             if (state == MissionState.Preview) return "Coming soon";
             return MissionLibrary.TryGet(missions[index].Id, out PreparedMission mission)
                 ? mission.Name
-                : MissionCatalog.LabelFor(index);
+                : CampaignRules.LabelFor(index);
         }
 
         void Activate(Slot slot)

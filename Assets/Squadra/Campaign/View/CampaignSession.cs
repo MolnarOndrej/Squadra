@@ -51,11 +51,13 @@ namespace Squadra
         public static bool TryBeginMission(MissionCatalog catalog, int index, out string scenePath)
         {
             scenePath = null;
-            if (catalog == null || index < 0 || index >= catalog.Count) return false;
-            if (!CampaignRules.CanLaunch(catalog.ToSlots(), Progress, index)) return false;
+            if (catalog == null) return false;
+
+            MissionSlot[] missions = catalog.ToSlots();
+            if (!CampaignRules.CanLaunch(missions, Progress, index)) return false;
 
             scenePath = catalog.GameplayScenePath;
-            BeginMission(catalog.IdAt(index));
+            BeginMission(missions[index].Id);
             return true;
         }
 

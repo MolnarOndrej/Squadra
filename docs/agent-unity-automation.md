@@ -35,7 +35,7 @@ Use the `unity` CLI (`unity command script eval -- --file <script>.cs`) for most
 ### Starting
 
 - **Play mode keeps running in the background:** `GameSettings` sets `Application.runInBackground` before the first scene loads, and the Player Setting is on.
-- **A Mission-scene run on a custom layout:** put the mission JSON in a scratch folder under `Assets`, set `GameController.standaloneMission` through a `SerializedObject` without saving the scene (it is used when `CampaignSession.ActiveMissionId` is null), then start play mode. Delete the scratch folder afterwards.
+- **A Mission-scene run on a custom layout:** put the mission JSON into `Assets/StreamingAssets/Missions`, named like its ID but not like a campaign mission (`layout-test.json`), set `GameController.standaloneMissionId` to that ID through a `SerializedObject` without saving the scene (it is used when `CampaignSession.ActiveMissionId` is null), then start play mode. Delete the file and its `.meta` afterwards. The menus log a warning that names the file while it is there.
 - **Throw away the first picture from a cold shader cache.** The first play run in a new worktree, or after `Library/ShaderCache` was cleared, once drew a star as a soft blob in place of its spikes; every later run drew it right. Compare looks only from the second run on.
 
 ### Driving the game

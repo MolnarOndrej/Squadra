@@ -12,17 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9ee08a4acf5c394fbdd5857f4862793, type: 3}
   m_Name: Missions
   m_EditorClassIdentifier: Assembly-CSharp::Squadra.MissionCatalog
-  missions:
-  - id: mission-01
-    definition: {fileID: 4900000, guid: 49a247430ac704a43bfedbb161c53fde, type: 3}
-  - id: mission-02
-    definition: {fileID: 4900000, guid: 1d2ee6b1ffd2b654eb4e1fffac5724b4, type: 3}
-  - id: mission-03
-    definition: {fileID: 0}
-  - id: mission-04
-    definition: {fileID: 0}
-  - id: mission-05
-    definition: {fileID: 0}
+  plannedMissions: 5
   looks: {fileID: 11400000, guid: a451afc116aabe0478379d40be4c90c3, type: 2}
   gameplayScene: {fileID: 102900000, guid: 8c9cfa26abfee488c85f1582747f6a02, type: 3}
   gameplayScenePath: Assets/Squadra/Match/Scenes/Mission.unity

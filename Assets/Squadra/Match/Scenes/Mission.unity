@@ -1682,7 +1682,7 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   catalog: {fileID: 11400000, guid: 0154227386ea9604797fb182ca9eef82, type: 2}
-  standaloneMission: {fileID: 4900000, guid: 49a247430ac704a43bfedbb161c53fde, type: 3}
+  standaloneMissionId: mission-01
   worldTemplate: {fileID: 859414428}
   backdrop: {fileID: 155393189}
   fleets: {fileID: 581580837}

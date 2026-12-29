@@ -16,8 +16,8 @@ namespace Squadra.Tests
     /// </summary>
     public class MissionPreparationTests
     {
-        const string FirstContactPath = "Assets/Squadra/Match/Scenes/mission-01.json";
-        const string ThreeCornersPath = "Assets/Squadra/Match/Scenes/mission-02.json";
+        const string FirstContactPath = "Assets/StreamingAssets/Missions/mission-01.json";
+        const string ThreeCornersPath = "Assets/StreamingAssets/Missions/mission-02.json";
 
         static WorldPools Pools => new WorldPools(
             new WorldPool(new[] { "planet-a", "planet-b", "planet-c" }),

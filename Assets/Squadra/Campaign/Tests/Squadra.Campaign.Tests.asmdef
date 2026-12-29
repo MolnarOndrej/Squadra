@@ -3,6 +3,7 @@
     "rootNamespace": "Squadra.Tests",
     "references": [
         "Squadra.Campaign",
+        "Squadra.Preparation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
