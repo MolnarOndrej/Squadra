@@ -61,6 +61,12 @@ namespace Squadra
 
         const float MostBank = 32f;
 
+        // Since when a Dart burns that has not been shot down.
+        const float Intact = float.PositiveInfinity;
+
+        // How many fading wakes there is room for beside those of the Darts themselves.
+        const int LeftWakes = 64;
+
         /// <summary>One Dart drawn at a world, placed by angle and distance around it in the plane of its orbit.</summary>
         sealed class Dot
         {
@@ -110,6 +116,9 @@ namespace Squadra
             }
 
             public DartThrust Thrust;
+            public int Wake;          // the number of its wake, or 0 while its main drive has yet to push
+            public float HitAt = Intact; // when a shot destroyed it. Its hull burns for a moment longer
+            public float Tumble;      // how fast the shot turns it then, in radians a second
 
             /// <summary>In a flight, on its own way over the map instead of in a lane.</summary>
             public bool Flying => Flown.Flight != null;
@@ -189,6 +198,7 @@ namespace Squadra
 
         DotBatch batch;
         DartPlanes bodies;
+        DartWakes wakes;
         Match match;
         IReadOnlyList<WorldView> worlds;
         DartDisplay display;
@@ -277,6 +287,7 @@ namespace Squadra
             {
                 var own = GetComponent<MeshRenderer>();
                 bodies = new DartPlanes(transform, own.sortingOrder - 1, own.sortingLayerID);
+                wakes = new DartWakes(transform, own.sortingOrder - 1, own.sortingLayerID);
             }
 
             ReserveBodies();
@@ -366,6 +377,7 @@ namespace Squadra
 
             garrisons = null;
             effects.Clear();
+            wakes?.Clear();
         }
 
         /// <summary>
@@ -408,6 +420,7 @@ namespace Squadra
             int count = 2 * worlds.Count * display.MostStationedDots;
             foreach (Transit transit in transits.Values) count += transit.Swarm.Count;
             bodies.Reserve(style.Look, count);
+            wakes.Reserve(count + LeftWakes);
         }
 
         void OnDestroy()
@@ -416,6 +429,7 @@ namespace Squadra
             contacts.Dispose();
             batch?.Dispose();
             bodies?.Dispose();
+            wakes?.Dispose();
         }
 
         // ------------------------------------------------------------------ transit
@@ -460,6 +474,8 @@ namespace Squadra
             {
                 Dot dot = source[i];
                 swarm.Depart(ranks.Slot(i), Underway(dot), dot.Heat, dot.Shown, dot.Low);
+                swarm.Wake(ranks.Slot(i)) = dot.Wake;
+                dot.Wake = 0;
             }
             // Different display limits can split one representative into several or merge some.
             for (int i = moving; i < dots; i++)
@@ -577,6 +593,8 @@ namespace Squadra
                 dot.Shown = 1f;
                 dot.Tint = tint;
                 dot.Fleet = fleet.Id;
+                dot.Wake = swarm.Wake(i);
+                swarm.Wake(i) = 0;
                 TakeOff(dot, world);
                 velocity += dot.Velocity / swarm.Count;
                 garrison.Coming.Add(dot);
@@ -774,13 +792,28 @@ namespace Squadra
                     }
                     direction = Outward(garrison, stationed);
                 }
-                effects.Explode(dot.Position, direction, true, style.DotRadius);
+                Color paint = Palette.Of(stationed ? battle.Stationed : battle.Arriving).linear;
+                effects.Explode(dot.Position, dot.Velocity, direction, paint, true, style.DotRadius);
                 BlastSound(garrison, dot.Position);
                 garrison.Rerank = true;
                 dots[index] = dots[dots.Count - 1];
                 dots.RemoveAt(dots.Count - 1);
-                Return(dot);
+                Burn(garrison, dot, direction, paint);
             }
+        }
+
+        // Leaves the hull of one shot down to fly on, thrown round by the hit, until the fireball has swallowed it.
+        void Burn(Garrison garrison, Dot dot, Vector2 push, Color tint)
+        {
+            Vector2 way = dot.Velocity.normalized;
+            float across = way.x * push.y - way.y * push.x;
+            dot.Tumble = Mathf.Sign(across) * (0.5f + 5f * Mathf.Abs(across));
+            dot.HitAt = elapsed;
+            dot.Tint = tint;
+            dot.Thrust = default;
+            dot.Guns.Cancel();
+            dot.Flown.Leave();
+            garrison.Leaving.Add(dot);
         }
 
         // Tears a little off a hull, but only where a shot has just struck.
@@ -789,7 +822,8 @@ namespace Squadra
             if (flashIn > 0f) return;
             Dot dot = Find(dots, effects.Bolts.LastStruck(battle, stationed));
             if (dot == null) return;
-            effects.Explode(dot.Position + Random.insideUnitCircle * 0.05f, Outward(garrison, stationed), false, style.DotRadius);
+            effects.Explode(dot.Position + Random.insideUnitCircle * 0.05f, dot.Velocity, Outward(garrison, stationed), default,
+                false, style.DotRadius);
             BlastSound(garrison, dot.Position);
             flashIn = Random.Range(0.1f, 0.2f);
         }
@@ -882,8 +916,8 @@ namespace Squadra
             Dot shooter = Find(shot.Defends ? garrison.Stationed : garrison.Arriving, shot.Gun.Id);
             if (shooter == null) return;
             Vector2 world = worlds[battle.NodeId].Position;
-            effects.Bolts.Shoot(battle, shot.Defends, shooter.Position, shooter.Pose(orbit), Size(shooter), shooter.Guns.Barrel,
-                world, world + ToVector(shot.Aim), shot.Takes, shot.Kills ? shot.Target : null);
+            effects.Bolts.Shoot(battle, shot.Defends, shooter.Position, shooter.Velocity, shooter.Pose(orbit), Size(shooter),
+                shooter.Guns.Barrel, world, world + ToVector(shot.Aim), shot.Takes, shot.Kills ? shot.Target : null);
             shooter.Guns.Fire();
             if (sounds == null || garrison.ShotSoundIn > 0f) return;
             sounds.Shot(shooter.Position, Random.Range(0.55f, 0.95f));
@@ -934,6 +968,7 @@ namespace Squadra
             batch.Begin();
             bodies.Begin(style);
             effects.Begin(deltaTime);
+            wakes.Begin(style.Look, deltaTime);
             FindApproaches();
             if (deltaTime > 0f) HandOverFleets();
             for (int n = 0; n < garrisons.Length; n++)
@@ -941,6 +976,7 @@ namespace Squadra
             DrawTransits();
             effects.Draw(batch, style.DotRadius);
             bodies.End();
+            wakes.End();
             batch.End();
         }
 
@@ -1699,8 +1735,10 @@ namespace Squadra
             dot.Heat = Mathf.Max(0f, dot.Heat - deltaTime / style.Look.HeatSeconds);
             Quaternion pose = dot.Pose(orbit);
             float size = Size(dot);
-            Vector4 weapon = effects.Bolts.Charge(dot.Guns, effects.Illumination(dot.Position));
+            float light = dot.HitAt < Intact ? DartEffects.HullLight(elapsed - dot.HitAt) : effects.Illumination(dot.Position);
+            Vector4 weapon = effects.Bolts.Charge(dot.Guns, light);
             bodies.Add(dot.Position, pose, size, paint, dot.Low, dot.Behind, dot.Thrust, dot.Heat, weapon);
+            wakes.Trail(ref dot.Wake, dot.Position, pose, size, paint, dot.Thrust.Main, dot.Behind);
             if (dot.Guns.Charge > 0f && !dot.Behind) effects.Bolts.DrawCharge(batch, dot.Position, pose, size, dot.Guns);
         }
 
@@ -1710,8 +1748,10 @@ namespace Squadra
             for (int i = leaving.Count - 1; i >= 0; i--)
             {
                 Dot dot = leaving[i];
-                dot.Shown -= deltaTime * 7f;
-                if (dot.Shown <= 0f)
+                bool burns = dot.HitAt < Intact;
+                float burnt = elapsed - dot.HitAt;
+                if (!burns) dot.Shown -= deltaTime * 7f;
+                if (dot.Shown <= 0f || burns && burnt >= DartEffects.HullSeconds)
                 {
                     leaving[i] = leaving[leaving.Count - 1];
                     leaving.RemoveAt(leaving.Count - 1);
@@ -1719,7 +1759,10 @@ namespace Squadra
                     continue;
                 }
 
-                dot.Position += dot.Velocity * deltaTime;
+                // One shot down in this very frame has moved already.
+                float step = burns ? Mathf.Min(deltaTime, burnt) : deltaTime;
+                dot.Position += dot.Velocity * step;
+                dot.Heading += dot.Tumble * step;
                 DrawBody(dot, orbit, deltaTime, dot.Tint);
             }
         }
@@ -1731,7 +1774,7 @@ namespace Squadra
                 Fleet fleet = transit.Fleet;
                 DartSwarm swarm = transit.Swarm;
                 swarm.Place(fleet, WorldState.Of(match.Nodes[fleet.TargetId]), display, style);
-                if (!transit.Handed) swarm.Draw(bodies, fleet.Faction, style);
+                if (!transit.Handed) swarm.Draw(bodies, fleet.Faction, style, wakes);
                 transit.Label.transform.position = swarm.LabelPosition;
             }
         }
@@ -1743,6 +1786,7 @@ namespace Squadra
         {
             dot.Id = 0;
             dot.Flown.Leave();
+            wakes.Release(ref dot.Wake);
             dotPool.Push(dot);
         }
 
@@ -1756,6 +1800,8 @@ namespace Squadra
             dot.Giving = default;
             dot.Roll = 0f;
             dot.Thrust = default;
+            dot.HitAt = Intact;
+            dot.Tumble = 0f;
             dot.AngleSpeed = 0f;
             dot.RadiusSpeed = 0f;
             dot.HeadingSpeed = 0f;

@@ -110,7 +110,7 @@ namespace Squadra
         {
             WorldView world = worlds[battle.NodeId];
             effects.Shockwave(world.Position, Palette.Starlight, world.OrbitRadius * 0.8f, world.OrbitRadius * 1.6f,
-                0.5f, 2.2f);
+                0.5f, 1.2f);
             // One line higher than an arrival's text, which may still be on screen.
             effects.FloatText(world.Position + Vector2.up * (world.OrbitRadius + 0.72f), "BATTLE",
                 Palette.Bright(Palette.Accent, 0.2f), 2.6f, 0f, 1.2f);

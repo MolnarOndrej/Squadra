@@ -36,6 +36,16 @@ Shader "Squadra/DartDrive"
                 float y = i.jet.y;
                 float span = i.jet.z;
                 float3 paint = i.paint.rgb;
+                // The wake of DartWakes: x runs from the nozzle to its end, y across it. White-hot for a moment, then
+                // the owner's color. It thins out to nothing at its end and its edges, so that it has no outline.
+                if (i.jet.w > 2.5)
+                {
+                    float across = saturate((exp2(-3 * y*y) - .125) / .875);
+                    float left = (1 - x) * (1 - x);
+                    float3 warm = lerp(paint, float3(.82, .94, 1), .55 * (1 - smoothstep(0, .22, x)));
+                    return half4(warm * across * left * span * i.paint.a, 0);
+                }
+
                 // A short bar of residual heat across the bell, independent of the jet.
                 if (i.jet.w == 1)
                 {

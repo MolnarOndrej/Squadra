@@ -36,6 +36,10 @@ namespace Squadra
         // How long before it arrives a fleet with time to spare flies level, nose first, so that its flights can form.
         const double LongestLevel = 1.6;
 
+        // A formation speeds up on a quarter of the main drive, which looks weaker than what the same ships burn in
+        // battle. Drawn by this power of the push, setting out looks like the strongest burn it is.
+        const double ShownBurn = 0.4;
+
         // The share of a trip a ship may take to turn to its course, and the quickest its half-turns get.
         const double TurnShare = 0.24;
         const double QuickestFlip = 0.43;
@@ -54,6 +58,7 @@ namespace Squadra
         readonly double[] startsAt;
         readonly Vector2[] offsets;
         readonly FlightSample[] samples;
+        readonly int[] wakes;
         readonly FlightPath path;
         readonly int upper;
         readonly float lead;
@@ -88,6 +93,7 @@ namespace Squadra
             course = Mathf.Atan2(Direction.y, Direction.x);
             float span = Mathf.Max(0f, Vector2.Dot(path.End - path.Start, Direction));
             samples = new FlightSample[count];
+            wakes = new int[count];
             offsets = new Vector2[count];
             upper = count > 32 ? count - Mathf.RoundToInt(count * 0.41f) : count;
             Arrange(fleet.Id, style);
@@ -356,7 +362,16 @@ namespace Squadra
             return Mathf.Max(heat, departures[index].Heat - (float)elapsed / cooling);
         }
 
-        public void Draw(DartPlanes bodies, Faction faction, FleetStyle style)
+        /// <summary>The number of a Dart's wake in <see cref="DartWakes"/>, for whoever hands the Dart over.</summary>
+        public ref int Wake(int index) => ref wakes[index];
+
+        static DartThrust Shown(in DartThrust thrust)
+        {
+            return thrust.Main > 0 ? new DartThrust(thrust.Lift, thrust.Roll, thrust.Pitch, System.Math.Pow(thrust.Main, ShownBurn)) : thrust;
+        }
+
+        /// <param name="trails">What the drives leave behind, or null for a formation that only stands there.</param>
+        public void Draw(DartPlanes bodies, Faction faction, FleetStyle style, DartWakes trails = null)
         {
             Color paint = Palette.Of(faction).linear;
             for (int i = 0; i < Count; i++)
@@ -367,7 +382,9 @@ namespace Squadra
                 if (departures == null)
                 {
                     Quaternion level = Quaternion.AngleAxis(Heading(i) * Mathf.Rad2Deg, Vector3.forward);
-                    bodies.Add(position, level * flown, style.DartLength, paint, Lower(i), false, samples[i].Thrust, Heat(i));
+                    DartThrust push = Shown(samples[i].Thrust);
+                    bodies.Add(position, level * flown, style.DartLength, paint, Lower(i), false, push, Heat(i));
+                    trails?.Trail(ref wakes[i], position, level * flown, style.DartLength, paint, push.Main, false);
                     continue;
                 }
 
@@ -376,9 +393,11 @@ namespace Squadra
                 float turned = from.Way.Turned(time);
                 Quaternion pose = DartFormations.Pose(orbit, Heading(i), from.Way.Laid * (1f - turned))
                     * Quaternion.AngleAxis(from.Way.Roll(time), Vector3.right) * flown;
-                bodies.Add(position, pose, style.DartLength * Mathf.Lerp(from.Size, 1f, turned), paint,
-                    turned < 0.5f ? from.Low : Lower(i), Behind(i, position), turned < 1f ? from.Way.Thrust(time) : samples[i].Thrust,
-                    Heat(i));
+                float size = style.DartLength * Mathf.Lerp(from.Size, 1f, turned);
+                bool behind = Behind(i, position);
+                DartThrust thrust = turned < 1f ? from.Way.Thrust(time) : Shown(samples[i].Thrust);
+                bodies.Add(position, pose, size, paint, turned < 0.5f ? from.Low : Lower(i), behind, thrust, Heat(i));
+                trails?.Trail(ref wakes[i], position, pose, size, paint, thrust.Main, behind);
             }
         }
     }
