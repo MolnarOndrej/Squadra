@@ -19,9 +19,8 @@ namespace Squadra.Visuals
         // A flight that turns over brakes no weaker than this, even if it was hardly too fast.
         const float LeastBrake = 0.45f;
 
-        // On a very short way it flies no slower than this and comes further than it was to. The flights at the world take it
-        // from wherever it is, and nobody has to turn back.
-        const float Slowest = 0.45f;
+        // It leaves its Darts this much of the range between the slowest and the fastest speed to close up with, at either end.
+        const float Room = 0.1f;
 
         // If nobody takes it over it slows down in this share of the time that is left.
         const float Slows = 0.6f;
@@ -49,10 +48,15 @@ namespace Squadra.Visuals
         /// <summary>How fast it is while it coasts.</summary>
         public float Cruise { get; }
 
+        /// <summary>How far behind its place in the formation it travels, because it was told to or would have had to hurry to
+        /// get there. One that is less than nothing behind travels ahead of it, or it would have had to dawdle.</summary>
+        public float Behind { get; }
+
         /// <param name="leaves">When it sets out.</param>
         /// <param name="from">How far along the course it is then.</param>
         /// <param name="pace">How fast it is then.</param>
-        public FleetTrip(FleetSchedule schedule, int flight, float leaves, float from, float pace)
+        /// <param name="further">How far ahead of its place it is to travel.</param>
+        public FleetTrip(FleetSchedule schedule, int flight, float leaves, float from, float pace, float further = 0f)
         {
             this.leaves = leaves;
             this.from = from;
@@ -69,14 +73,16 @@ namespace Squadra.Visuals
             // The areas under both changes of speed, and what is flown at either speed, make up the distance.
             float fast = changes - leaves - 0.5f * surge + 0.5f * change;
             float after = hands - changes - 0.5f * change;
-            float cruise = (schedule.Reaches - from - 0.5f * surge * pace - after * speed) / MathF.Max(1e-3f, fast);
-            Cruise = MathF.Max(cruise, Slowest);
-            // One that doesn't set out from anywhere is that fast already.
-            if (schedule.Surge <= 0f) this.pace = Cruise;
-            reaches = schedule.Reaches + (Cruise - cruise) * fast;
+            float cruise = (schedule.Reaches + further - from - 0.5f * surge * pace - after * speed) / MathF.Max(1e-3f, fast);
+            float room = Room * (schedule.Fastest - schedule.Slowest);
+            Cruise = Math.Clamp(cruise, schedule.Slowest + room, MathF.Max(schedule.Slowest + room, schedule.Fastest - room));
+            // One that doesn't set out from anywhere is in its place already, and that fast.
+            if (schedule.Surge <= 0f) this.pace = Cruise = cruise;
+            Behind = (cruise - Cruise) * fast - further;
+            reaches = schedule.Reaches - Behind;
             Ramp(Cruise, speed, change, hands - changes, out float gone, out _, out _);
             changed = reaches - gone;
-            float left = schedule.Distance - reaches, level = MathF.Max(1e-3f, schedule.LevelSeconds);
+            float left = schedule.Distance - schedule.Reaches, level = MathF.Max(1e-3f, schedule.LevelSeconds);
             rest = MathF.Max(0f, (left / level - 0.5f * Slows * speed) / (1f - 0.5f * Slows));
         }
 
@@ -135,6 +141,17 @@ namespace Squadra.Visuals
             thrust = new DartThrust(thrust.Lift, thrust.Roll, thrust.Pitch, main);
             return new FlightSample(new FlightState(new Vector2(along, 0f), rotation, new Vector2(velocity, 0f)), phase,
                 new Vector2(push, 0f), thrust, Heat(time, late, heatSeconds));
+        }
+
+        /// <summary>Whether everybody in the flight does the same by then, although some set out and turn over later than others:
+        /// the last one's engine has cooled again, and nobody is turning over.</summary>
+        /// <param name="late">How much later than its flight the last one set out, and how much later it turns over.</param>
+        public bool Alike(float time, float late, float turnsLate, float heatSeconds)
+        {
+            if (time < (late > 0f ? leaves + late + surge + heatSeconds : leaves)) return false;
+            if (!turnsOver || time < flips) return true;
+            float back = changes + change;
+            return time < back ? time >= flips + turnsLate + flipSeconds : time >= back + turnsLate + flipSeconds;
         }
 
         bool Burns(float time) => time >= leaves && time < leaves + surge

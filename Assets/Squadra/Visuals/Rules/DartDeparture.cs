@@ -65,6 +65,9 @@ namespace Squadra.Visuals
         /// <summary>When it is on its new way.</summary>
         public float Ends => Leaves + Seconds;
 
+        /// <summary>When it has nothing left of its own from its orbit, either.</summary>
+        public float Settled => MathF.Max(Ends, StopsSwaying);
+
         /// <summary>Where it is then, how it moves and how that changes.</summary>
         public Vector2 End => way[Steps];
         public Vector2 EndVelocity => Flying(Seconds);

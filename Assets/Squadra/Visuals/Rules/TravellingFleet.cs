@@ -19,14 +19,21 @@ namespace Squadra.Visuals
         const float FlipsLate = 0.05f;
 
         // How fast a Dart closes up to its place in its flight if there is time, and the shortest time it takes for it. No Dart
-        // or flight closes up faster than this, even if it isn't quite in its place when the fleet arrives.
+        // or flight closes up to the side faster than at this share of the slowest speed along the way, or it would fly
+        // aslant. On a short way it stays a little further out instead.
         const float ClosesUp = 0.26f;
         const float ShortestClosing = 1f;
-        const float FastestClosing = 0.6f;
+        const float Slants = 0.6f;
+        const float LeastTime = 0.9f;
 
-        // One that is ahead of its place lets the others catch up, but without getting slower than this share of its speed in
-        // the orbit. On a short way it is still ahead when the fleet arrives, which is better than hanging about.
-        const float Keeps = 0.9f;
+        // A flight comes no closer than this to the one ahead of it than their places are.
+        const float Crowds = 0.1f;
+
+        // Everyone has set out by then, however large the fleet is, so that the last ones aren't left behind.
+        const float Latest = 0.62f;
+
+        // Whatever the speeds of the schedule leave it, a Dart may close up to its place along the way at least so fast.
+        const float LeastClosing = 0.08f;
 
         // Fleets with less time than this to travel take their bends quicker, down to a share of the usual time.
         const float Unhurried = 3.2f;
@@ -35,13 +42,12 @@ namespace Squadra.Visuals
         // To begin with, everybody is guessed to take about so long for the bend, and to be about so fast.
         const float UsualBend = 1.4f;
         const float UsualPace = 0.7f;
-        const float AlongCounts = 2f;
 
         // A way that closes is closed so many times as fast at the most as on average.
         const float FastestAtOnce = 4f / 3f;
 
         // How often the ways are worked out anew from where the ones before led.
-        const int Rounds = 5;
+        const int Rounds = 3;
 
         // Its nose is never further off the course than if it flew at least so fast along it.
         const float Slowest = 0.25f;
@@ -59,13 +65,20 @@ namespace Squadra.Visuals
 
         // How far to the side of its place a flight still is as its bends end, from when it closes in on it, and how long.
         readonly float[] drifts;
+        readonly float[] wide;      // how far out it stays for good
         readonly float[] drawsUp;
         readonly float[] drawing;
 
-        // The same for each Dart and its place in the flight.
+        // The same for each Dart and its place in the flight. It stays ahead of that place for good if it would have to dawdle to
+        // get there, and behind it if it would have to hurry.
         readonly Vector2[] strays;
         readonly float[] closing;
+        readonly Vector2[] loose;
         readonly DartBlend[] rests;
+
+        // By when everyone in a flight has closed up, and how much later than the flight the last one set out.
+        readonly float[] formed;
+        readonly float[] latest;
 
         DartDeparture[] ways;
         FleetSchedule schedule;
@@ -90,11 +103,15 @@ namespace Squadra.Visuals
             int flights = formation.Flights, darts = formation.Darts;
             trips = new FleetTrip[flights];
             drifts = new float[flights];
+            wide = new float[flights];
             drawsUp = new float[flights];
             drawing = new float[flights];
             strays = new Vector2[darts];
             closing = new float[darts];
+            loose = new Vector2[darts];
             rests = new DartBlend[darts];
+            formed = new float[flights];
+            latest = new float[flights];
             // Until it is told otherwise it is under way already, in formation.
             for (int f = 0; f < flights; f++)
             {
@@ -129,9 +146,23 @@ namespace Squadra.Visuals
                 {
                     float further = guess[order[i]].X - formation.Place(i).X - last;
                     float leaves = f * schedule.Follows + hurry * MathF.Min(Waits * further, LongestWait);
-                    ways[i] = new DartDeparture(orbit, from[order[i]], leaves, hurry, clear);
+                    ways[i] = new DartDeparture(orbit, from[order[i]], MathF.Min(leaves, Latest), hurry, clear);
                 }
-                Draw(f, from, order, turning, guess, round, hurry);
+            }
+            // Whoever would have to dawdle travels ahead of its place, and so do those ahead of it. Whoever would have to hurry
+            // travels behind it, and so do those that follow.
+            var pulled = new float[trips.Length];
+            for (int f = trips.Length - 1; f >= 0; f--)
+            {
+                Draw(f, pulled[f], from, order, turning, guess, round, hurry);
+                int leads = formation.Follows(f);
+                if (leads >= 0) pulled[leads] = MathF.Max(pulled[leads], -trips[f].Behind - Crowds);
+            }
+            for (int f = 1; f < trips.Length; f++)
+            {
+                int leads = formation.Follows(f);
+                if (leads >= 0 && trips[f].Behind < trips[leads].Behind - Crowds - 1e-2f)
+                    Draw(f, Crowds - trips[leads].Behind, from, order, turning, guess, round, hurry);
             }
             foreach (DartDeparture way in ways) Away = MathF.Max(Away, way.Ends);
         }
@@ -148,7 +179,7 @@ namespace Squadra.Visuals
             for (int f = 0; f < trips.Length; f++)
             {
                 trips[f].At(time, out float along, out float velocity, out _);
-                trips[f] = new FleetTrip(charge, f, time, along, velocity);
+                trips[f] = new FleetTrip(charge, f, time, along, velocity, -trips[f].Behind);
             }
             schedule = charge;
         }
@@ -191,6 +222,23 @@ namespace Squadra.Visuals
             return way == null || time >= way.Ends ? sample : sample.WithThrust(way.Thrust(time, sample.Thrust.Main));
         }
 
+        /// <summary>
+        /// Whether everybody in a flight moves, faces and burns like its first Dart by then, and keeps its place beside it. That is
+        /// so for most of the way, and saves working all of it out for each of them.
+        /// </summary>
+        public bool Together(int flight, float time)
+        {
+            float turnsLate = (formation.First(flight + 1) - formation.First(flight) - 1) * FlipsLate;
+            return time >= formed[flight] && trips[flight].Alike(time, latest[flight], turnsLate, heatSeconds);
+        }
+
+        /// <summary>Where a Dart is then, from the first one of its flight.</summary>
+        public Vector2 Beside(int dart)
+        {
+            int leader = formation.First(formation.Flight(dart));
+            return OnMap(formation.Place(dart) + loose[dart] - formation.Place(leader) - loose[leader]);
+        }
+
         /// <summary>How a Dart left the orbit, or null if the fleet was under way already.</summary>
         public DartDeparture Way(int dart) => ways?[dart];
 
@@ -203,14 +251,14 @@ namespace Squadra.Visuals
             Close((time - drawsUp[flight]) / drawing[flight], out float still, out float closes, out float changes);
             Vector2 place = formation.Place(dart);
             float drift = drifts[flight], takes = drawing[flight];
-            Vector2 at = new Vector2(along, 0f) + place + new Vector2(0f, drift * still);
+            Vector2 at = new Vector2(along, 0f) + place + new Vector2(0f, drift * still + wide[flight]);
             var moves = new Vector2(speed, drift * closes / takes);
             var pushes = new Vector2(pushed, drift * changes / (takes * takes));
             if (strayed && ways != null)
             {
                 takes = closing[dart];
                 Close((time - ways[dart].Ends) / takes, out still, out closes, out changes);
-                at += still * strays[dart];
+                at += still * strays[dart] + loose[dart];
                 moves += closes / takes * strays[dart];
                 pushes += changes / (takes * takes) * strays[dart];
             }
@@ -233,21 +281,28 @@ namespace Squadra.Visuals
                 still = closes = changes = 0f;
                 return;
             }
-            t = MathF.Max(t, -0.5f);
+            if (t < 0f)
+            {
+                still = 1f - t;
+                closes = -1f;
+                changes = 0f;
+                return;
+            }
             still = 1f - t * (1f + t * (1f - t));
             closes = -1f + t * (3f * t - 2f);
             changes = 6f * t - 2f;
         }
 
-        // How long to close up over a way: as long as wanted, but in the time that is left, and not too fast.
-        static float ClosingSeconds(float way, float wanted, float left)
+        // How much of a way to the side can be closed in some time.
+        float Closable(float way, float seconds)
         {
-            return MathF.Max(MathF.Min(MathF.Max(wanted, ShortestClosing), left), MathF.Max(0.1f, MathF.Abs(way) / FastestClosing));
+            float most = Slants * schedule.Slowest * seconds;
+            return Math.Clamp(way, -most, most);
         }
 
         // Works out the trip of a flight and the bends of its Darts. Where a bend ends depends on the way it is to lead to,
         // and that on where the bends end, so it takes a few rounds, each much closer than the last one.
-        void Draw(int flight, OrbitingDart[] from, int[] order, float[] turning, Vector2[] guess, float round, float hurry)
+        void Draw(int flight, float further, OrbitingDart[] from, int[] order, float[] turning, Vector2[] guess, float round, float hurry)
         {
             int first = formation.First(flight), end = formation.First(flight + 1), size = end - first;
             float leaves = flight * schedule.Follows, pace = 0f, start = 0f, drift = 0f;
@@ -258,8 +313,9 @@ namespace Squadra.Visuals
                 drift += off.Y / size;
                 pace += ways[i].Pace / size;
                 strays[i] = default;
+                loose[i] = default;
                 closing[i] = 1f;
-                rests[i] = default;
+                rests[i] = new DartBlend(default, default, default, Fades);
                 // Who circles turns the way that its neighbours do. Who flies freely or stands still may face anywhere.
                 if (from[order[i]].Free || ways[i].Pace == 0f)
                     turning[order[i]] = DartDeparture.Turning(ways[i].Begins, course, round);
@@ -267,17 +323,20 @@ namespace Squadra.Visuals
 
             // A Dart flying freely can be much faster than its fleet is to be.
             pace = MathF.Min(pace, schedule.Speed);
+            formed[flight] = latest[flight] = 0f;
             float draws = leaves + 0.7f * hurry * UsualBend;
             for (int k = 0; k <= Rounds; k++)
             {
-                trips[flight] = new FleetTrip(schedule, flight, leaves, start, pace);
-                drifts[flight] = drift;
+                trips[flight] = new FleetTrip(schedule, flight, leaves, start, pace, further);
                 drawsUp[flight] = draws;
-                drawing[flight] = ClosingSeconds(drift, float.PositiveInfinity, schedule.Forms(flight) - draws);
+                drawing[flight] = MathF.Max(LeastTime, schedule.Forms(flight) - draws);
+                drifts[flight] = Closable(drift, drawing[flight]);
+                wide[flight] = drift - drifts[flight];
                 float ends = 0f, ahead = 0f, aside = 0f;
                 for (int i = first; i < end; i++)
                 {
-                    float about = k == 0 ? draws : ways[i].Ends;
+                    // A bend may take longer than the fleet has. It still leads on to how its flight moves when it is taken over.
+                    float about = MathF.Min(k == 0 ? draws : ways[i].Ends, schedule.HandsOver);
                     InFormation(i, about, k > 0, out _, out Vector2 velocity, out Vector2 push);
                     ways[i].Aim(velocity, push, turning[order[i]]);
                     ends += ways[i].Ends / size;
@@ -289,11 +348,7 @@ namespace Squadra.Visuals
                     strays[i] = new Vector2(Vector2.Dot(off, this.ahead), Vector2.Dot(off, left));
                     ahead += strays[i].X / size;
                     aside += strays[i].Y / size;
-                    closing[i] = ClosingSeconds(strays[i].Length(), strays[i].Length() / ClosesUp, schedule.Forms(flight) - ways[i].Ends);
-                    if (strays[i].X <= 0f) continue;
-                    trips[flight].At(ways[i].Ends, out _, out float speed, out _);
-                    float spare = speed - Keeps * MathF.Min(ways[i].Pace, speed);
-                    closing[i] = MathF.Max(closing[i], FastestAtOnce * strays[i].X / MathF.Max(1e-3f, spare));
+                    Loosen(i, flight);
                 }
                 if (k == Rounds) break;
                 start += ahead;
@@ -304,7 +359,24 @@ namespace Squadra.Visuals
             {
                 InFormation(i, ways[i].Ends, true, out _, out Vector2 velocity, out Vector2 push);
                 rests[i] = new DartBlend(default, ways[i].EndVelocity - velocity, ways[i].EndPush - push, Fades);
+                formed[flight] = MathF.Max(formed[flight], MathF.Max(ways[i].Settled, ways[i].Ends + MathF.Max(closing[i], Fades)));
+                latest[flight] = MathF.Max(latest[flight], ways[i].Leaves - leaves);
             }
+        }
+
+        // Has a Dart close up to its place as far as it can without dawdling or hurrying.
+        void Loosen(int dart, int flight)
+        {
+            trips[flight].At(ways[dart].Ends, out _, out float speed, out _);
+            float spare = strays[dart].X > 0f ? speed - schedule.Slowest : schedule.Fastest - MathF.Max(speed, trips[flight].Cruise);
+            spare = MathF.Max(LeastClosing, spare) / FastestAtOnce;
+            float left = MathF.Max(LeastTime, schedule.Forms(flight) - ways[dart].Ends);
+            Vector2 off = strays[dart];
+            var closes = new Vector2(Math.Clamp(off.X, -spare * left, spare * left), Closable(off.Y, left));
+            strays[dart] = closes;
+            loose[dart] = off - closes;
+            float wanted = MathF.Max(ShortestClosing, closes.Length() / ClosesUp);
+            closing[dart] = MathF.Min(left, MathF.Max(wanted, MathF.Abs(closes.X) / spare));
         }
 
         // The way most of them circle the world: 1 counter-clockwise, -1 clockwise.
@@ -347,19 +419,12 @@ namespace Squadra.Visuals
             Array.Sort(keys, sorted);
 
             var middles = new Vector2[flights];
-            var places = new Vector2[flights];
-            var groups = new int[flights];
             for (int g = 0; g < flights; g++)
             {
-                groups[g] = g;
-                places[g] = formation.Place(formation.First(g));
                 int begin = g * darts / flights, end = (g + 1) * darts / flights;
-                // A flight that falls behind shows more than one that comes from the side.
-                for (int i = begin; i < end; i++) middles[g] += new Vector2(AlongCounts, 1f) * guess[sorted[i]] / (end - begin);
+                for (int i = begin; i < end; i++) middles[g] += guess[sorted[i]] / (end - begin);
             }
-            Swap(0, flights, middles, places, groups);
-            var becomes = new int[flights];
-            for (int f = 0; f < flights; f++) becomes[groups[f]] = f;
+            int[] becomes = Align(middles);
 
             var seats = new Vector2[darts];
             for (int i = 0; i < darts; i++) seats[i] = formation.Place(i);
@@ -370,6 +435,38 @@ namespace Squadra.Visuals
                 for (int i = first; i < end; i++) order[i] = sorted[next++];
                 Swap(first, end, guess, seats, order);
             }
+        }
+
+        // Says which place in the formation each flight takes. The foremost one leads. The others keep the order in which they are
+        // beside each other, so that nobody has to cross over, and in each file they keep the order in which they come.
+        int[] Align(Vector2[] middles)
+        {
+            int flights = middles.Length, wings = 2 * formation.Files, next = 0;
+            var becomes = new int[flights];
+            var beside = new float[flights];
+            var groups = new int[flights];
+            int leads = 0;
+            for (int g = 0; g < flights; g++)
+            {
+                groups[g] = g;
+                beside[g] = middles[g].Y;
+                if (middles[g].X - MathF.Abs(middles[g].Y) > middles[leads].X - MathF.Abs(middles[leads].Y)) leads = g;
+            }
+            beside[leads] = float.NegativeInfinity;
+            Array.Sort(beside, groups);
+            next++;
+            var along = new float[flights];
+            // From the outermost file on the right to the outermost one on the left.
+            for (int file = 0; file < wings; file++)
+            {
+                int foremost = file < formation.Files ? wings - 1 - 2 * file : 2 * (file - formation.Files) + 2;
+                int count = 0;
+                for (int f = foremost; f < flights; f += wings) count++;
+                for (int i = next; i < next + count; i++) along[i] = -middles[groups[i]].X;
+                Array.Sort(along, groups, next, count);
+                for (int f = foremost; f < flights; f += wings) becomes[groups[next++]] = f;
+            }
+            return becomes;
         }
 
         // Has two of them swap their places as long as that leaves them less to fly.

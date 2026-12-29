@@ -14,7 +14,7 @@ namespace Squadra.Visuals
         // How long a flight speeds up as it sets out: longer if it is off to a fight, so that the fleet gets faster all the way
         // although its Darts close up meanwhile. And how long it does for its charge.
         const float SurgeSeconds = 1.2f;
-        const float SurgeToFight = 1.75f;
+        const float SurgeToFight = 1.5f;
         const float ChargeSeconds = 1.5f;
 
         // How fast a fleet is to be when the flights at a world take it over. One that is slower or faster on its way still
@@ -43,6 +43,11 @@ namespace Squadra.Visuals
         const float OneByOne = 0.1f;
         const float SetOutWithin = 0.08f;
 
+        // Nobody is to be slower than this on the way, or than this share of the speed of the fleet, and nobody twice as fast as
+        // that. Who has further to go than the others travels further behind instead.
+        const float Dawdles = 0.64f;
+        const float DawdlesBy = 0.65f;
+
         // About how far the middle of a fleet falls behind while its Darts turn to their course.
         const float FallsBehind = 0.5f;
 
@@ -57,6 +62,10 @@ namespace Squadra.Visuals
 
         /// <summary>How fast it is then.</summary>
         public float Speed { get; }
+
+        /// <summary>The slowest and the fastest that anybody is to be until then, once they are on their way.</summary>
+        public float Slowest { get; }
+        public float Fastest { get; }
 
         /// <summary>Whether its flights turn over and brake tail first.</summary>
         public bool TurnsOver { get; }
@@ -105,6 +114,8 @@ namespace Squadra.Visuals
                 float slow = 0.5f * Change + flipSeconds + 0.5f * (flights - 1) * flipsAfter + LevelSeconds;
                 Speed = Braked * goes / (free + LevelSeconds - 0.5f * Surge - slow + Braked * slow);
                 Reaches = distance - Speed * LevelSeconds;
+                Slowest = MathF.Max(Dawdles, DawdlesBy * Speed / Braked);
+                Fastest = 2f * Slowest;
                 return;
             }
 
@@ -115,6 +126,9 @@ namespace Squadra.Visuals
             float Cruise(float times) => (Reaches + goes - distance) / MathF.Max(1e-3f, free - 0.5f * Surge + 0.5f * Change * (times - 1f));
             float least = home ? 1f : LeastCharge;
             Speed = Math.Clamp(Charging, least * Cruise(least), MathF.Max(least * Cruise(least), MostCharge * Cruise(MostCharge)));
+            float cruise = (Reaches + goes - distance - 0.5f * Change * Speed) / MathF.Max(1e-3f, free - 0.5f * Surge - 0.5f * Change);
+            Slowest = MathF.Max(Dawdles, DawdlesBy * cruise);
+            Fastest = home ? 2f * Slowest : MathF.Max(Slowest, MathF.Min(2f * Slowest, Speed));
         }
 
         /// <summary>When the speed of a flight begins to change before it arrives.</summary>

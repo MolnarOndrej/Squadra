@@ -42,7 +42,9 @@ namespace Squadra
         readonly FlightSample[] samples;
         readonly Vector2[] positions;
         readonly Vector2[] velocities;
+        readonly Vector2[] beside;  // where a Dart is from the first one of its flight once that has formed up
         readonly float[] headings;
+        readonly bool[] together;   // which flights move as one in this frame
         readonly int[] wakes;
         readonly FlightPath path;
         readonly Vector2 origin;
@@ -83,7 +85,9 @@ namespace Squadra
             samples = new FlightSample[count];
             positions = new Vector2[count];
             velocities = new Vector2[count];
+            beside = new Vector2[count];
             headings = new float[count];
+            together = new bool[formation.Flights];
             wakes = new int[count];
             duration = planned = fleet.Duration;
             cooling = style.Look.HeatSeconds;
@@ -123,7 +127,18 @@ namespace Squadra
             var schedule = new FleetSchedule((float)duration, distance - room, formation.Flights, launching,
                 IsHome(fleet.Faction, targetState), flip);
             travelling = new TravellingFleet(formation, schedule, new Point(Direction.x, Direction.y), flip, cooling);
-            if (!launching) Place(fleet, targetState, display, style);
+            if (launching) return;
+            FormUp();
+            Place(fleet, targetState, display, style);
+        }
+
+        void FormUp()
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                Point from = travelling.Beside(i);
+                beside[i] = new Vector2(from.X, from.Y);
+            }
         }
 
         // A place in the formation, from its middle.
@@ -151,6 +166,7 @@ namespace Squadra
                 var from = new OrbitingDart[Count];
                 for (int i = 0; i < Count; i++) from[i] = departures[i].From;
                 travelling.SetOut(orbit, from, order, clear);
+                FormUp();
             }
             var placed = new Departure[Count];
             for (int i = 0; i < Count; i++)
@@ -209,23 +225,35 @@ namespace Squadra
             Vector2 further = Direction * Ahead(now), faster = Direction * shift.Velocity((float)(now - shifted)).X;
             Vector2 middle = default;
             float top = float.NegativeInfinity;
-            for (int i = 0; i < Count; i++)
+            for (int f = 0; f < formation.Flights; f++)
             {
-                if (travelling == null)
+                int first = formation.First(f), end = formation.First(f + 1);
+                together[f] = travelling != null && travelling.Together(f, time);
+                for (int i = first; i < end; i++)
                 {
-                    positions[i] = origin + Slot(i);
-                    headings[i] = course;
+                    if (travelling == null)
+                    {
+                        positions[i] = origin + Slot(i);
+                        headings[i] = course;
+                    }
+                    else if (together[f] && i > first)
+                    {
+                        samples[i] = samples[first];
+                        headings[i] = headings[first];
+                        positions[i] = positions[first] + beside[i];
+                        velocities[i] = velocities[first];
+                    }
+                    else
+                    {
+                        samples[i] = travelling.Sample(i, time);
+                        travelling.At(i, time, out Point position, out Point velocity);
+                        headings[i] = travelling.Heading(i, time, velocity);
+                        positions[i] = origin + new Vector2(position.X, position.Y) + further;
+                        velocities[i] = new Vector2(velocity.X, velocity.Y) * runs + faster;
+                    }
+                    middle += positions[i];
+                    top = Mathf.Max(top, positions[i].y);
                 }
-                else
-                {
-                    samples[i] = travelling.Sample(i, time);
-                    travelling.At(i, time, out Point position, out Point velocity);
-                    headings[i] = travelling.Heading(i, time, velocity);
-                    positions[i] = origin + new Vector2(position.X, position.Y) + further;
-                    velocities[i] = new Vector2(velocity.X, velocity.Y) * runs + faster;
-                }
-                middle += positions[i];
-                top = Mathf.Max(top, positions[i].y);
             }
             middle /= Count;
             // The count waits above where the formation comes past, clear of the world and the HUD,
@@ -282,8 +310,8 @@ namespace Squadra
 
         public DartThrust Thrust(int index) => samples[index].Thrust;
 
-        /// <summary>Every other flight flies a little lower, so that two whose ways cross don't fly through each other.</summary>
-        public bool Lower(int index) => (formation.Flight(index) & 1) != 0;
+        /// <summary>Whether a Dart flies in the lower of the two planes.</summary>
+        public bool Lower(int index) => formation.Lower(formation.Flight(index));
 
         public float Heat(int index)
         {
@@ -299,32 +327,56 @@ namespace Squadra
         public void Draw(DartPlanes bodies, Faction faction, FleetStyle style, DartWakes trails = null)
         {
             Color paint = Palette.Of(faction).linear;
-            for (int i = 0; i < Count; i++)
+            var time = (float)elapsed;
+            for (int f = 0; f < formation.Flights; f++)
             {
-                Vector2 position = positions[i];
-                System.Numerics.Quaternion q = samples[i].State.Rotation;
-                var flown = new Quaternion(q.X, q.Y, q.Z, q.W);
-                DartThrust thrust = samples[i].Thrust;
-                DartDeparture way = travelling?.Way(i);
-                if (way == null)
+                int first = formation.First(f), end = formation.First(f + 1);
+                bool low = formation.Lower(f);
+                Quaternion shared = Level(first);
+                for (int i = first; i < end; i++)
                 {
-                    Quaternion level = Quaternion.AngleAxis(headings[i] * Mathf.Rad2Deg, Vector3.forward);
-                    bodies.Add(position, level * flown, style.DartLength, paint, Lower(i), false, thrust, Heat(i));
-                    trails?.Trail(ref wakes[i], position, level * flown, style.DartLength, paint, thrust.Main, false);
-                    continue;
+                    DartDeparture way = travelling?.Way(i);
+                    if (way != null && !together[f])
+                    {
+                        DrawLeaving(i, way, time, low, bodies, paint, style, trails);
+                        continue;
+                    }
+                    Quaternion pose = together[f] || i == first ? shared : Level(i);
+                    Vector2 position = positions[i];
+                    bool behind = way != null && Behind(way, time, position);
+                    DartThrust thrust = samples[i].Thrust;
+                    bodies.Add(position, pose, style.DartLength, paint, low, behind, thrust, Heat(i));
+                    trails?.Trail(ref wakes[i], position, pose, style.DartLength, paint, thrust.Main, behind);
                 }
-
-                ref readonly Departure from = ref departures[i];
-                var time = (float)elapsed;
-                float left = way.Gone(time);
-                Quaternion pose = DartFormations.Pose(orbit, headings[i], way.Laid * (1f - left))
-                    * Quaternion.AngleAxis(way.Roll(time), Vector3.right) * flown;
-                float size = style.DartLength * Mathf.Lerp(from.Size, 1f, left);
-                // A ship leaving from behind its world has to clear the edge before it is drawn in front.
-                bool behind = way.Behind(time, new Point(position.x - center.x, position.y - center.y));
-                bodies.Add(position, pose, size, paint, left < 0.5f ? from.Low : Lower(i), behind, thrust, Heat(i));
-                trails?.Trail(ref wakes[i], position, pose, size, paint, thrust.Main, behind);
             }
+        }
+
+        // How a Dart lies in the plane of the map, but for turning over.
+        Quaternion Level(int i) => Quaternion.AngleAxis(headings[i] * Mathf.Rad2Deg, Vector3.forward) * Flown(i);
+
+        Quaternion Flown(int i)
+        {
+            System.Numerics.Quaternion q = samples[i].State.Rotation;
+            return new Quaternion(q.X, q.Y, q.Z, q.W);
+        }
+
+        // A ship leaving from behind its world has to clear the edge before it is drawn in front.
+        bool Behind(DartDeparture way, float time, Vector2 position) =>
+            way.Behind(time, new Point(position.x - center.x, position.y - center.y));
+
+        void DrawLeaving(int i, DartDeparture way, float time, bool low, DartPlanes bodies, Color paint, FleetStyle style,
+            DartWakes trails)
+        {
+            Vector2 position = positions[i];
+            DartThrust thrust = samples[i].Thrust;
+            ref readonly Departure from = ref departures[i];
+            float left = way.Gone(time);
+            Quaternion pose = DartFormations.Pose(orbit, headings[i], way.Laid * (1f - left))
+                * Quaternion.AngleAxis(way.Roll(time), Vector3.right) * Flown(i);
+            float size = style.DartLength * Mathf.Lerp(from.Size, 1f, left);
+            bool behind = Behind(way, time, position);
+            bodies.Add(position, pose, size, paint, left < 0.5f ? from.Low : low, behind, thrust, Heat(i));
+            trails?.Trail(ref wakes[i], position, pose, size, paint, thrust.Main, behind);
         }
     }
 }

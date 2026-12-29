@@ -8,7 +8,7 @@ namespace Squadra.Tests
 {
     /// <summary>
     /// Exercises a whole fleet from its orbit to where it is taken over: everybody carries on as they orbited, nobody stops,
-    /// spins round or jumps, and in the end all of them are in their places.
+    /// spins round, dawdles or jumps, and in the end all of them are in formation.
     /// </summary>
     public class TravellingFleetTests
     {
@@ -122,13 +122,83 @@ namespace Squadra.Tests
                 fleet.At(i, fleet.Schedule.HandsOver, out Vector2 position, out Vector2 velocity);
                 Vector2 place = formation.Place(i);
                 Vector2 off = position - ahead * (fleet.Schedule.Reaches + place.X) - left * place.Y;
-                // Rather than hang about, one that was far ahead may still be a little ahead on a short way.
+                // Rather than dawdle or hurry, on a short way one stays ahead of its place or behind it.
                 float further = Vector2.Dot(off, ahead);
-                Assert.That(further, Is.InRange(-0.1f, apart < 10f ? 0.35f : 0.1f), i + " of " + darts);
-                Assert.That((off - further * ahead).Length(), Is.LessThan(0.1f), i + " of " + darts);
+                Assert.That(further, Is.InRange(apart < 10f ? -0.65f : -0.1f, apart < 10f ? 0.95f : 0.1f), i + " of " + darts);
+                Assert.That((off - further * ahead).Length(), Is.LessThan(apart < 10f ? 0.25f : 0.1f), i + " of " + darts);
                 Assert.That(Vector2.Dot(velocity, ahead), Is.EqualTo(fleet.Schedule.Speed).Within(apart < 10f ? 0.35f : 0.1f));
                 Assert.That(MathF.Abs(fleet.Turns(i, fleet.Schedule.HandsOver)), Is.LessThan(0.5f));
             }
+        }
+
+        [TestCaseSource(nameof(Fleets))]
+        public void Nobody_dawdles_while_the_others_catch_up(int darts, float apart, bool home, float course)
+        {
+            TravellingFleet fleet = Leaving(Parked(darts, 9), apart, home, course, out _, out _);
+            for (float time = 1.5f; time < fleet.Schedule.HandsOver; time += Frame)
+            {
+                float slowest = float.PositiveInfinity, fastest = 0f;
+                for (int i = 0; i < darts; i++)
+                {
+                    fleet.At(i, time, out _, out Vector2 velocity);
+                    slowest = MathF.Min(slowest, velocity.Length());
+                    fastest = MathF.Max(fastest, velocity.Length());
+                }
+                Assert.That(slowest, Is.GreaterThan(0.6f), "at " + time);
+                Assert.That(fastest / slowest, Is.LessThan(2.25f), "at " + time);
+            }
+        }
+
+        [TestCaseSource(nameof(Fleets))]
+        public void No_flight_ends_up_on_top_of_the_one_ahead_of_it(int darts, float apart, bool home, float course)
+        {
+            for (int seed = 30; seed < 36; seed++)
+            {
+                TravellingFleet fleet = Leaving(Parked(darts, seed), apart, home, course, out FleetFormation formation, out _);
+                var ahead = new Vector2(MathF.Cos(course), MathF.Sin(course));
+                // How far each flight is ahead of its place.
+                var further = new float[formation.Flights];
+                for (int i = 0; i < darts; i++)
+                {
+                    int f = formation.Flight(i);
+                    fleet.At(i, fleet.Schedule.HandsOver, out Vector2 position, out _);
+                    further[f] += (Vector2.Dot(position, ahead) - formation.Place(i).X) / (formation.First(f + 1) - formation.First(f));
+                }
+                for (int f = 1; f < formation.Flights; f++)
+                {
+                    int leads = formation.Follows(f);
+                    if (leads >= 0) Assert.That(further[f] - further[leads], Is.LessThan(apart < 8f ? 0.45f : 0.2f), f + " behind " + leads);
+                }
+            }
+        }
+
+        [TestCaseSource(nameof(Fleets))]
+        public void Once_together_a_flight_moves_as_one(int darts, float apart, bool home, float course)
+        {
+            TravellingFleet fleet = Leaving(Parked(darts, 10), apart, home, course, out FleetFormation formation, out _);
+            int together = 0;
+            for (float time = 0f; time < fleet.Schedule.Seconds; time += Frame)
+                for (int f = 0; f < formation.Flights; f++)
+                {
+                    if (!fleet.Together(f, time)) continue;
+                    together++;
+                    int first = formation.First(f);
+                    fleet.At(first, time, out Vector2 leader, out Vector2 leads);
+                    FlightSample sample = fleet.Sample(first, time);
+                    for (int i = first + 1; i < formation.First(f + 1); i++)
+                    {
+                        fleet.At(i, time, out Vector2 position, out Vector2 velocity);
+                        Assert.That((position - leader - fleet.Beside(i)).Length(), Is.LessThan(1e-3f), i + " at " + time);
+                        Assert.That((velocity - leads).Length(), Is.LessThan(1e-3f), i + " at " + time);
+                        Assert.That(MathF.IEEERemainder(fleet.Heading(i, time, velocity) - fleet.Heading(first, time, leads), 2f * MathF.PI),
+                            Is.Zero.Within(1e-3f), i + " at " + time);
+                        FlightSample other = fleet.Sample(i, time);
+                        Assert.That(other.Thrust.Main, Is.EqualTo(sample.Thrust.Main).Within(1e-3), i + " at " + time);
+                        Assert.That(other.Heat, Is.EqualTo(sample.Heat).Within(1e-3), i + " at " + time);
+                        Assert.That((other.State.Rotation - sample.State.Rotation).Length(), Is.LessThan(1e-3f), i + " at " + time);
+                    }
+                }
+            if (apart > 15f) Assert.That(together, Is.GreaterThan(0));
         }
 
         [TestCase(12, 8f)]
@@ -216,6 +286,32 @@ namespace Squadra.Tests
                         FlightSample sample = fleet.Sample(i, time);
                         Assert.That(sample.Thrust.Main, Is.InRange(0.0, 1.0));
                         last = position;
+                    }
+                }
+            }
+        }
+
+        // A moon circles so close to its planet that the bends out of the orbit take longer than the way.
+        [TestCase(9, 2f)]
+        [TestCase(12, 2.4f)]
+        [TestCase(12, 3f)]
+        public void On_a_hop_nobody_snaps_round(int darts, float apart)
+        {
+            for (int seed = 0; seed < 8; seed++)
+            {
+                TravellingFleet fleet = Leaving(Parked(darts, 20 + seed), apart, false, 0.8f * seed, out _, out _);
+                for (int i = 0; i < darts; i++)
+                {
+                    var headings = new List<float>();
+                    fleet.At(i, 0f, out _, out Vector2 orbiting);
+                    for (float time = 0f; time < fleet.Schedule.HandsOver; time += Frame)
+                    {
+                        fleet.At(i, time, out _, out Vector2 velocity);
+                        Assert.That(velocity.Length(), Is.GreaterThan(0.75f * orbiting.Length()), i + " stopped at " + time);
+                        headings.Add(fleet.Heading(i, time, velocity));
+                        if (headings.Count < 7) continue;
+                        float turned = MathF.Abs(MathF.IEEERemainder(headings[^1] - headings[^7], 2f * MathF.PI));
+                        Assert.That(turned * 180f / MathF.PI, Is.LessThan(38f), i + " snapped round at " + time);
                     }
                 }
             }

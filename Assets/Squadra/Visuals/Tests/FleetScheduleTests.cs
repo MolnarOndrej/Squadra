@@ -67,6 +67,21 @@ namespace Squadra.Tests
             Assert.That(schedule.LevelSeconds, Is.LessThanOrEqualTo(1.6f));
         }
 
+        [TestCase(5f, false)]
+        [TestCase(8f, false)]
+        [TestCase(8f, true)]
+        [TestCase(19f, false)]
+        [TestCase(19f, true)]
+        public void Nobody_is_to_dawdle_or_to_be_twice_as_fast_as_the_slowest(float apart, bool home)
+        {
+            FleetSchedule schedule = For(apart, 4, home);
+            Assert.That(schedule.Slowest, Is.GreaterThan(0.6f));
+            Assert.That(schedule.Fastest, Is.GreaterThan(schedule.Slowest));
+            Assert.That(schedule.Fastest, Is.LessThanOrEqualTo(2f * schedule.Slowest + 1e-4f));
+            // Who comes to fight is fastest in the end.
+            if (!home) Assert.That(schedule.Fastest, Is.LessThanOrEqualTo(schedule.Speed + 1e-4f));
+        }
+
         [TestCase(0.2f)]
         [TestCase(1f)]
         [TestCase(2.5f)]

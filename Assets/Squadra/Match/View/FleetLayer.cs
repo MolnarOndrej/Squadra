@@ -184,7 +184,6 @@ namespace Squadra
         readonly Dictionary<int, Transit> transits = new Dictionary<int, Transit>();
         readonly Stack<TextMeshPro> labelPool = new Stack<TextMeshPro>();
         readonly Stack<Dot> dotPool = new Stack<Dot>(2 * DartDisplay.MostDotsAllowed);
-        readonly DartRanks ranks = new DartRanks();
         readonly DartContacts contacts = new DartContacts();
         readonly OrbitRing ring = new OrbitRing(DartDisplay.MostDotsAllowed);
         readonly OrbitLane[] lanes = new OrbitLane[DartFormations.MostLanes];
@@ -249,7 +248,6 @@ namespace Squadra
 
             reportedProblem = null;
             effects.Bolts.Configure(style.Look);
-            ranks.Prepare();
             contacts.Prepare();
             match = boundMatch;
             worlds = boundWorlds;
@@ -422,7 +420,6 @@ namespace Squadra
 
         void OnDestroy()
         {
-            ranks.Dispose();
             contacts.Dispose();
             batch?.Dispose();
             bodies?.Dispose();

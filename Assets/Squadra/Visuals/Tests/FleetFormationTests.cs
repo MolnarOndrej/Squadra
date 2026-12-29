@@ -73,11 +73,56 @@ namespace Squadra.Tests
             Assert.That(formation.Place(0).X, Is.EqualTo(lead));
         }
 
+        [TestCase(64, 1.4f)]
+        [TestCase(300, 2.4f)]
+        [TestCase(500, 3f)]
+        [TestCase(1000, 3f)]
+        [TestCase(3000, 3f)]
+        public void The_larger_it_is_the_longer_but_never_wider_than_a_few_files(int darts, float most)
+        {
+            var formation = new FleetFormation(darts);
+            float wide = 0f;
+            for (int i = 0; i < darts; i++) wide = System.MathF.Max(wide, System.MathF.Abs(formation.Place(i).Y));
+            Assert.That(wide, Is.LessThan(most));
+            Assert.That(formation.Lead + formation.Tail, Is.GreaterThan(2f * wide));
+        }
+
         [Test]
         public void A_huge_fleet_is_no_endless_column()
         {
             var formation = new FleetFormation(500);
             Assert.That(formation.Lead + formation.Tail, Is.LessThan(12f));
+        }
+
+        [TestCaseSource(nameof(Fleets))]
+        public void The_flight_that_another_one_follows_is_right_ahead_of_it(int darts)
+        {
+            var formation = new FleetFormation(darts);
+            for (int f = 0; f < formation.Flights; f++)
+            {
+                int leads = formation.Follows(f);
+                if (leads < 0) continue;
+                Vector2 gap = formation.Place(formation.First(leads)) - formation.Place(formation.First(f));
+                Assert.That(leads, Is.LessThan(f));
+                Assert.That(gap.X, Is.InRange(0.6f, 1.1f));
+                Assert.That(System.MathF.Abs(gap.Y), Is.LessThan(0.5f));
+            }
+        }
+
+        [TestCaseSource(nameof(Fleets))]
+        public void Flights_next_to_each_other_in_a_wing_fly_at_two_heights(int darts)
+        {
+            var formation = new FleetFormation(darts);
+            int row = 2 * formation.Files;
+            for (int f = 1; f < formation.Flights; f++)
+            {
+                if (f + row < formation.Flights) Assert.That(formation.Lower(f + row), Is.Not.EqualTo(formation.Lower(f)));
+                bool outermost = (f - 1) / 2 % formation.Files == formation.Files - 1;
+                if (!outermost && f + 2 < formation.Flights)
+                    Assert.That(formation.Lower(f + 2), Is.Not.EqualTo(formation.Lower(f)));
+            }
+            for (int f = 1; f < System.Math.Min(3, formation.Flights); f++)
+                Assert.That(formation.Lower(f), Is.Not.EqualTo(formation.Lower(0)));
         }
     }
 }

@@ -34,10 +34,70 @@ namespace Squadra.Tests
             FleetSchedule schedule = For(apart, home);
             FleetTrip trip = Second(schedule);
             trip.At(schedule.HandsOver, out float along, out float velocity, out _);
-            Assert.That(along, Is.EqualTo(schedule.Reaches).Within(2e-3f));
+            Assert.That(along, Is.EqualTo(schedule.Reaches - trip.Behind).Within(2e-3f));
             Assert.That(velocity, Is.EqualTo(schedule.Speed).Within(1e-3f));
             trip.At(schedule.Seconds, out along, out _, out _);
-            Assert.That(along, Is.EqualTo(schedule.Distance).Within(0.05f));
+            Assert.That(along, Is.EqualTo(schedule.Distance - trip.Behind).Within(0.05f));
+            // On all but the shortest ways there is time enough to be right in its place.
+            if (apart > 6f) Assert.That(trip.Behind, Is.Zero.Within(1e-3f));
+        }
+
+        [TestCase(8f, false)]
+        [TestCase(8f, true)]
+        [TestCase(19f, true)]
+        public void It_rather_travels_out_of_its_place_than_dawdles_or_hurries(float apart, bool home)
+        {
+            FleetSchedule schedule = For(apart, home);
+            foreach (float from in new[] { -4f, -1f, 0f, 1f, 4f })
+            {
+                var trip = new FleetTrip(schedule, 1, schedule.Follows, from, Pace);
+                Assert.That(trip.Cruise, Is.InRange(schedule.Slowest, schedule.Fastest), "from " + from);
+                trip.At(schedule.HandsOver, out float along, out _, out _);
+                Assert.That(along, Is.EqualTo(schedule.Reaches - trip.Behind).Within(2e-3f));
+                if (from <= -4f) Assert.That(trip.Behind, Is.GreaterThan(0f));
+                if (from >= 4f) Assert.That(trip.Behind, Is.LessThan(0f));
+            }
+        }
+
+        [TestCase(0.3f)]
+        [TestCase(-0.3f)]
+        public void It_travels_ahead_of_its_place_or_behind_it_if_told(float further)
+        {
+            FleetSchedule schedule = For(13f, false);
+            var trip = new FleetTrip(schedule, 1, schedule.Follows, -0.4f, Pace, further);
+            Assert.That(trip.Behind, Is.EqualTo(-further).Within(1e-3f));
+            trip.At(schedule.HandsOver, out float along, out _, out _);
+            Assert.That(along, Is.EqualTo(schedule.Reaches + further).Within(2e-3f));
+        }
+
+        [Test]
+        public void Under_way_already_it_is_in_its_place()
+        {
+            var schedule = new FleetSchedule(2f, 1.2f, 4, false, false, 1f);
+            Assert.That(new FleetTrip(schedule, 1, 0f, 0f, 0f).Behind, Is.Zero);
+        }
+
+        [TestCase(8f, false)]
+        [TestCase(19f, false)]
+        [TestCase(19f, true)]
+        public void It_knows_when_all_its_Darts_do_the_same(float apart, bool home)
+        {
+            const float Late = 0.4f, TurnsLate = 0.2f;
+            FleetTrip trip = Second(For(apart, home));
+            int alike = 0, all = 0;
+            for (float time = 0f; time < apart / 1.6f; time += Step)
+            {
+                all++;
+                if (!trip.Alike(time, Late, TurnsLate, Heat)) continue;
+                alike++;
+                FlightSample first = trip.Sample(time, 0f, 0f, Heat), last = trip.Sample(time, Late, TurnsLate, Heat);
+                Assert.That(last.Phase, Is.EqualTo(first.Phase), "at " + time);
+                Assert.That(last.Thrust.Main, Is.EqualTo(first.Thrust.Main).Within(1e-4), "at " + time);
+                Assert.That(last.Thrust.Pitch, Is.EqualTo(first.Thrust.Pitch).Within(1e-4), "at " + time);
+                Assert.That(last.Heat, Is.EqualTo(first.Heat).Within(1e-4), "at " + time);
+                Assert.That(Over(last), Is.EqualTo(Over(first)).Within(1e-4f), "at " + time);
+            }
+            if (apart > 10f) Assert.That(alike, Is.GreaterThan(all / 3));
         }
 
         [TestCase(5.5f, false)]
