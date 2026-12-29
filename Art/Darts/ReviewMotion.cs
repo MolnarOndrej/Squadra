@@ -65,6 +65,9 @@ var scenarios = new (string name, Vector2[] places, (Faction owner, int darts)[]
     // More attackers come from elsewhere while the fight is on.
     ("joined", new[] { At(0.6f, 0.2f), At(-6.2f, 0.6f), At(1.4f, 5.6f), At(30, 10) },
         new[] { (red, 36), (blue, 24), (blue, 26), (none, 0) }, 22f, 12.4f, At(-1.2f, 1.8f), new[] { (1f, blue, 1, 0), (2.2f, blue, 2, 0) }),
+    // A long way home in peace: there is time to turn over and brake, and everyone parked there gets new lanes.
+    ("voyage", new[] { At(6.4f, 1.4f), At(-6.4f, -1.4f), At(30, 0), At(30, 10) },
+        new[] { (blue, 14), (blue, 40), (none, 0), (none, 0) }, 22f, 12.4f, At(0f, 0f), new[] { (1f, blue, 1, 0) }),
 };
 
 var bodies = typeof(FleetLayer).GetField("bodies", Any);

@@ -270,15 +270,21 @@ def card(folder):
         out["battle: acceleration p95"] = pct(q["accel"], 95)
         out["battle: speed p50"] = pct(q["speed"], 50)
         out["battle: share of the time on its own old track"] = again / flown
-    spins, shares = [], []
+    spins, shares, slips = [], [], []
     for t in tracks:
         for a, b in spans(t, ("carry",)):
-            if b - a > 12 and seen(t, a, b):
-                spins.append(t["spin"][a + 2:b - 2].max())
-                shares.append(bool(((np.abs(t["turn"]) > 90) & (t["speed"] < 0.35))[a:b].any()))
+            # The first two seconds, less what the globe hides.
+            b = min(b, a + 120)
+            shown = (t["behind"][a:b] == 0) & (t["size"][a:b] > 0.2)
+            shown[:2] = False
+            if shown.sum() > 12:
+                spins.append(t["spin"][a:b][shown].max())
+                slips.append(t["slip"][a:b][shown])
+                shares.append(bool(((np.abs(t["turn"][a:b]) > 90) & (t["speed"][a:b] < 0.35))[shown].any()))
     if spins:
         out["into orbit: hardest spin, deg/s2 (median Dart)"] = np.median(spins)
         out["into orbit: Darts that pivot in place"] = np.mean(shares)
+        out["into orbit: slip p95, deg"] = pct(np.concatenate(slips), 95)
     return out
 
 
