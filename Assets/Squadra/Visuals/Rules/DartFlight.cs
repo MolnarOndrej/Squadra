@@ -73,6 +73,9 @@ namespace Squadra.Visuals
         /// <summary>How far beside the orbit it keeps, to the left, until it can join those who circle here.</summary>
         public float Outside { get; internal set; }
 
+        /// <summary>The one it is about to become part of, as few as there are left of it. Null for all others.</summary>
+        public DartFlight Joins { get; internal set; }
+
         /// <summary>True while it circles its world, before it sets out or once it is back.</summary>
         public bool Circles => plan.Route.Orbits(Along) && !Left;
 
@@ -116,7 +119,6 @@ namespace Squadra.Visuals
         internal int Row;            // how many have come in ahead of it, one behind the other
         internal int Behind;         // and how many come in behind it
         internal float Asks;         // when it may look for a way again
-        internal DartFlight Joins;   // the one it is about to become part of, as few as there are left of it
         internal float Alone;        // since when it has had no enemy on its own
         internal float Line;         // how far to its left it keeps in the loops of a battle
         internal bool Done;          // it has left the battle early
@@ -151,6 +153,7 @@ namespace Squadra.Visuals
             Bending(next.Route.At(-Reach).Position, start, next.Route.At(Reach).Position, out Vector2 goes, out Vector2 bends);
             plan = next;
             plan.Route = next.Route.Passing(clear);
+            Joins = null;
             begun = Flown;
             Left = Back = false;
             shift = new DartBlend(At(Flown).Position - start, going - goes, bending - bends, MathF.Max(fades, ShortestFade));

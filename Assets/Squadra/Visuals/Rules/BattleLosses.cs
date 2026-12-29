@@ -37,7 +37,7 @@ namespace Squadra.Visuals
 
         // Each Dart more in its flight speaks this much against one, so that rather one flight is finished than two are worn
         // down. In a small battle it is the other way round: the flights keep meeting by turns until the end.
-        const float Finishes = 0.5f;
+        const float Finishes = 0.75f;
         const float EvensOut = 0.5f;
 
         // A flight this near an enemy is in the fight. One that has it before its nose counts as this much nearer.
@@ -154,9 +154,9 @@ namespace Squadra.Visuals
         }
 
         /// <summary>
-        /// Settles who falls next on a side: for those who should have fallen already, and for every loss that is less than
-        /// <see cref="Foresees"/> away. To be told anew all the time: when it turns out otherwise, as when another fleet
-        /// joins, whoever has not been fired at is let off.
+        /// Settles who falls next on a side: for those who should have fallen already, and for every loss that is near. The
+        /// flights are timed by those further off, up to <see cref="Foresees"/>. To be told anew all the time: when it turns
+        /// out otherwise, as when another fleet joins, whoever has not been fired at is let off.
         /// </summary>
         /// <param name="owed">
         /// How many have yet to fall although the battle has gone on without them, or below zero how many have fallen already.

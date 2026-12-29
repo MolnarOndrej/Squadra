@@ -15,13 +15,13 @@ namespace Squadra.Visuals
         const float LongestStep = 0.05f;
 
         // So few are the rest of a flight. They join another one that is no further off, nor further to the side, as they
-        // would have to fly too fast round its bends, and that flies no more than an eighth of a turn another way, as the cosine
+        // would have to fly too fast round its bends, and that flies no more than a sixth of a turn another way, as the cosine
         // of the angle: otherwise they would fly on across it, far to the inside of its bend, where they would all but stand still.
         internal const int Scraps = 2;
         const float Joinable = 3f;
         const float FromBeside = 0.45f;
         const float OffTheWay = 0.2f; // and no further than this from where it has come
-        const float SameWay = 0.7f;
+        const float SameWay = 0.5f;
 
         // A flight that comes from elsewhere flies on at least so fast.
         const float Slowest = 0.3f;
@@ -400,6 +400,8 @@ namespace Squadra.Visuals
                 if (nearest == null) continue;
                 DartFlight from = follows ? flight : nearest, to = follows ? nearest : flight;
                 while (from.Count > 0) to.Join(from.Members[0]);
+                // It has got the one it was on its way to, or is whole again and keeps to its own turn.
+                if (to.Joins == from || to.Count > Scraps) to.Joins = null;
             }
         }
 

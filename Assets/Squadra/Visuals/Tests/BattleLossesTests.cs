@@ -265,6 +265,20 @@ namespace Squadra.Tests
             Assert.That((float)few / all, Is.LessThan(0.2f), "the smallest flight falls first, and what is left of one joins another");
         }
 
+        [TestCase(24, 34)]
+        [TestCase(20, 30)]
+        [TestCase(30, 30)]
+        [TestCase(40, 50)]
+        public void A_flight_that_is_whole_again_makes_for_no_other_one(int home, int others)
+        {
+            foreach (float from in AllRound)
+                new Fought(home, others, from, meanwhile: (scene, time) =>
+                {
+                    foreach (DartFlight flight in scene.Flights.Defending.Concat(scene.Flights.Attacking))
+                        if (flight.Count > 2) Assert.That(flight.Joins, Is.Null, "it would keep to the turn of one that may be gone");
+                });
+        }
+
         [Test]
         public void A_shot_that_kills_leaves_near_the_nose_and_as_fast_as_any_other_until_time_runs_out()
         {
@@ -356,8 +370,8 @@ namespace Squadra.Tests
                 var last = new Dictionary<FlownDart, float>();
                 foreach (Fired fired in fought.Shots)
                 {
-                    // At the very end there are too few left to share them out.
-                    if (fired.At > fought.Lasts - 0.26f) break;
+                    // At the very end there are too few left to share them out. The flights are a step further on than this clock.
+                    if (fired.At + FlightScene.Step > fought.Lasts - 0.26f) break;
                     if (last.TryGetValue(fired.Shot.Gun, out float before)) Assert.That(fired.At - before, Is.GreaterThan(0.15f));
                     last[fired.Shot.Gun] = fired.At;
                 }

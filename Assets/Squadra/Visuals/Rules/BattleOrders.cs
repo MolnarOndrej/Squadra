@@ -266,6 +266,7 @@ namespace Squadra.Visuals
             foreach (DartFlight other in side)
                 if (other.Count > 0 && other.Joins == flight) return false;
             var best = new FlightPlan { Cost = Detour };
+            DartFlight joins = null;
             foreach (DartFlight other in side)
             {
                 if (other == flight || other.Joins != null || !Takes(other, flight)) continue;
@@ -274,11 +275,12 @@ namespace Squadra.Visuals
                     FlightPlan plan = flights.Planner.ToFlight(flight, other, i == 0 ? Close : -Close, flights.Clock);
                     if (plan.Cost >= best.Cost) continue;
                     best = plan;
-                    flight.Joins = other;
+                    joins = other;
                 }
             }
-            if (flight.Joins == null) return false;
+            if (joins == null) return false;
             flight.Take(best, Closes, flights.Space.Clear);
+            flight.Joins = joins;
             return true;
         }
 
