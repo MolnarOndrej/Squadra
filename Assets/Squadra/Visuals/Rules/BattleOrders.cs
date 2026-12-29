@@ -5,56 +5,62 @@ using System.Numerics;
 namespace Squadra.Visuals
 {
     /// <summary>
-    /// Who fights where in a battle: on which oval each flight takes part, so that everyone has enemies there and nobody has
-    /// to queue, and who waits in the orbit, goes over to the other oval or leaves early.
+    /// Who takes part in a battle: every flight that finds a turn in it and an enemy there, so that nobody has to queue. The
+    /// others wait in the orbit until somebody is needed, or leave early.
     /// </summary>
     internal sealed class BattleOrders
     {
         // How fast the attackers get up to their charge.
         const float RunIn = 1.75f;
 
-        // How many seconds more a flight takes to get to another oval for each Dart of its side on the nearer one.
-        const float Spreading = 0.3f;
-
-        // The most flights a side has on one oval, which has room for one more, so that a gap shows where a side begins. The
-        // attackers may have that one as well on the larger oval, as they can't wait elsewhere. Nor has a side more than this
-        // many more flights on an oval than the enemy.
-        const int MostOnOval = BattleOvals.ForFlights - 1;
+        // The most flights of the defenders in the largest battle: one turn stays free, so that a gap shows where they begin.
+        // The attackers may have that one as well, as they can't wait elsewhere. Nor has a side more than this many more flights
+        // in it than the enemy.
+        const int MostDefending = BattleGround.Most - 1;
         const int MoreThanFoes = 1;
 
-        // Nobody joins a battle that is over so soon. Nor does anybody set out from the orbit by a way that turns by more than half round.
-        const float WorthIt = 1.2f;
-        const float TurnsAtMost = 3.2f;
+        // A flight that comes straight at a battle flies on into the charge if it is no more than so much too early for its
+        // turn, or else if there is no better way.
+        const float TooEarly = 0.4f;
 
-        // Those who are too many look for a way to the other oval or home after so long, and then this often. What a good
-        // way may cost at most, and by how much they lower their sights for every second they have looked.
+        // Nobody joins a battle that is over so soon. Nor does anybody who circles here set out for one that has begun by a way
+        // that turns by more than this, in radians: it waits for a better moment.
+        const float WorthIt = 1.2f;
+        const float TurnsAtMost = 4.2f;
+
+        // Those who are too many look for a way home after so long, and then this often. What a good way may cost at most, and by
+        // how much they lower their sights for every second they have looked.
         const float Patience = 0.3f;
-        const float AsksEvery = 0.2f;
-        const float GoodWay = 2.8f;
+        const float AsksEvery = 0.1f;
         const float GoodWayHome = 4f;
+
+        // One of a fleet that comes in while the battle is full turns for the orbit only if the way there costs no more than this.
+        // Otherwise it would cut through those who join, and it had rather join as well.
+        const float WayBack = 4f;
         const float Settles = 1.5f;
 
-        // What is left of a flight joins another one if it is there within so many seconds, this far behind it. How long it
-        // takes to make up for a second by flying faster, and by flying slower.
-        const float Detour = 4f;
-        const float Close = 0.3f;
-        const float PerSecondSooner = 4f;
-        const float PerSecondLater = 2f;
+        // What the way over to another flight may cost for what is left of one. How many seconds behind that one it comes in, or
+        // before it, and over what distance it turns onto that way.
+        const float Detour = 8f;
+        internal const float Close = 0.15f;
+        const float Closes = 1.2f;
 
-        // How much rather a Dart falls where many of its side fight, for each of them. So neither oval runs out of enemies
-        // long before the other.
-        const float ThinsOut = 0.04f;
+        // The two flights that are to meet as the battle ends are spared as long as others can fall: this much speaks against them.
+        const float Spared = 12f;
+
+        // How much rather somebody falls where the whole side is than where nobody else is.
+        const float ThinsOut = 2f;
 
         readonly WorldFlights flights;
-        readonly BattleOvals ovals;
+        readonly BattleGround ground;
         readonly int[] survive = new int[2];
-        readonly int[] foreseen = new int[4];
+        readonly int[] foreseen = new int[2];
         bool begun;        // both sides are here
 
-        internal BattleOrders(WorldFlights flights, BattleOvals ovals)
+        internal BattleOrders(WorldFlights flights, BattleGround ground)
         {
             this.flights = flights;
-            this.ovals = ovals;
+            this.ground = ground;
         }
 
         /// <summary>When the battle ends.</summary>
@@ -75,44 +81,32 @@ namespace Squadra.Visuals
 
         internal int Survivors(bool defends) => survive[defends ? 0 : 1];
 
-        // How many flights of each side the ovals are for, before both sides are here.
+        // How many flights of each side there are going to be, before both sides are here.
         internal void Foresee(int defending, int attacking)
         {
             begun = false;
             // Nobody has left this one yet.
             CallBack(true);
             CallBack(false);
-            for (int side = 0; side < 2; side++)
-            {
-                int flights = side == 0 ? defending : attacking;
-                int main = ovals.Count < 2 ? flights : Math.Clamp((int)MathF.Round(ovals.Share(0) * flights), 1, Holds(0, side == 0));
-                foreseen[2 * side] = main;
-                foreseen[2 * side + 1] = Math.Max(0, flights - main);
-            }
+            foreseen[0] = defending;
+            foreseen[1] = attacking;
         }
 
-        // How many flights of a side there is room for on an oval.
-        int Holds(int oval, bool defends)
-        {
-            if (ovals.Count < 2) return int.MaxValue;
-            return MostOnOval + (oval == 0 && !defends ? 1 : 0);
-        }
-
-        // How many flights of a side fight or are about to on an oval, but for one.
-        int Flying(bool defends, int oval, DartFlight but = null)
+        // How many flights of a side fight or are about to, but for one.
+        int Flying(bool defends, DartFlight but = null)
         {
             int count = 0;
             foreach (DartFlight flight in flights.Side(defends))
-                if (flight != but && flight.Count > 0 && flight.Plan.Oval == oval && flight.Task is FlightTask.Joins or FlightTask.Fights) count++;
+                if (flight != but && flight.Count > 0 && flight.Task is FlightTask.Joins or FlightTask.Fights) count++;
             return count;
         }
 
-        // How many flights of a side may be on an oval, seeing how many enemies are there.
-        int Room(bool defends, int oval)
+        // How many flights of a side may take part, seeing how many enemies there are.
+        int Room(bool defends)
         {
-            if (ovals.Count < 2) return int.MaxValue;
-            int foes = begun ? Flying(!defends, oval) : foreseen[(defends ? 2 : 0) + oval];
-            return foes == 0 ? 0 : Math.Min(Holds(oval, defends), foes + MoreThanFoes);
+            if (flights.Small) return int.MaxValue;
+            int foes = begun ? Flying(!defends) : foreseen[defends ? 1 : 0];
+            return foes == 0 ? 0 : Math.Min(defends ? Math.Min(ground.Room, MostDefending) : ground.Room, foes + MoreThanFoes);
         }
 
         // Whether a flight can leave the battle: those who are out of it must be among those who are left in the end.
@@ -141,73 +135,98 @@ namespace Squadra.Visuals
         {
             List<DartFlight> side = flights.Side(defends);
             // The defenders come first. As long as nobody of the enemy knows where to fight, they go by how many are to.
-            begun = begun && !again || flights.Attacking.Count > 0 && flights.Defending.Count > 0
-                && (!defends || Flying(false, 0) + Flying(false, 1) > 0);
+            begun = begun && !again || flights.Attacking.Count > 0 && flights.Defending.Count > 0 && (!defends || Flying(false) > 0);
             for (int i = 0; i < side.Count; i++)
                 if (again || side[i].Task is FlightTask.Orbit or FlightTask.Home && !side[i].Done) Engage(side[i]);
         }
 
         internal void Engage(DartFlight flight)
         {
-            if (ovals.Count == 0 || flight.Count == 0 || flights.Clock > Ends - WorthIt && flight.Circles) return;
+            if (ground.Turns == 0 || flight.Count == 0 || flights.Clock > Ends - WorthIt && flight.Circles) return;
             // One that has yet to get here does not fight before it does.
-            float first = ovals.First(flight.Defends, flights.Clock);
-            float begins = MathF.Max(0f, flight.Arrives - ovals.Opens) + first;
+            float begins = MathF.Max(0f, flight.Arrives - ground.Opens) + ground.First(flight.Defends);
             List<DartFlight> side = flights.Side(flight.Defends);
-            FlightPlan best = FlightPlan.None;
-            // A fleet goes on to the ovals the way it has parted.
-            int onLeft = flight.Flank == 0 || flight.Defends ? -1 : ovals.OnTheLeft(new Vector2(MathF.Cos(flight.Heading), MathF.Sin(flight.Heading)));
-            bool room = false;
-            for (int i = 0; i < ovals.Count; i++) room |= Flying(flight.Defends, i, flight) < Room(flight.Defends, i);
-            if (!room)
+            if (Flying(flight.Defends, flight) >= Room(flight.Defends))
             {
                 // Whoever circles here waits there until somebody is needed. Whoever comes from elsewhere can't.
                 if (flight.Circles) return;
-                if (MayLeave(flight) && flights.Landings.Leave(flight, side, float.PositiveInfinity)) return;
+                if (MayLeave(flight) && flights.Landings.Leave(flight, side, WayBack)) return;
             }
-            for (int i = 0; i < ovals.Count; i++)
+            // A fleet goes on to the branches the way it has parted. Those of the left come in from the left.
+            var way = new Vector2(MathF.Cos(flight.Heading), MathF.Sin(flight.Heading));
+            int branch = flight.Flank == 0 || flight.Defends || !ground.Faces(way) ? -1 : flight.Flank > 0 ? 0 : 1;
+            FlightPlan best = FlightPlan.None;
+            if (Flying(true) + Flying(false) == 0)
             {
-                if (room && Flying(flight.Defends, i, flight) >= Room(flight.Defends, i)) continue;
-                if (onLeft >= 0 && (i == onLeft) != (flight.Flank > 0)) continue;
-                FlightPlan plan = flight.Plan.Route.Orbits(flight.Along) ? FlightPlan.None : RunsIn(flight, side, i, begins);
-                if (!plan.Found) plan = flights.Planner.ToOval(flights.Space, flight, side, ovals[i], i, flights.Clock, first, begins);
-                // Both sides spread over the ovals, or each would end up alone on one.
-                plan.Cost += Spreading * On(side, i, flight) / (ovals.Count * ovals.Share(i));
-                if (plan.Cost < best.Cost) best = plan;
+                // Whoever comes first chooses the branch on which the battle begins.
+                int begin = ground.Begins;
+                for (int i = 0; i < 2; i++)
+                {
+                    ground.Begins = i;
+                    FlightPlan plan = Joining(flight, side, begins, branch);
+                    if (plan.Cost >= best.Cost) continue;
+                    best = plan;
+                    begin = i;
+                }
+                ground.Begins = begin;
             }
-            if (!best.Found) return;
+            else best = Joining(flight, side, begins, branch);
             // Whoever waits in the orbit goes from the end of it that is near the battle. Until it is there it circles on.
-            if (flight.Circles && begun && best.Turning > TurnsAtMost) return;
+            if (!best.Found) return;
             flight.Take(best, best.Task == FlightTask.Joins ? 0.6f : best.Entry, flights.Space.Clear);
         }
 
-        // One that flies the way of the first charge already only has to move over to it.
-        FlightPlan RunsIn(DartFlight flight, List<DartFlight> side, int number, float begins)
+        // The best way into the battle for a flight.
+        FlightPlan Joining(DartFlight flight, List<DartFlight> side, float begins, int branch)
         {
-            ovals[number].At(0f, flight.Defends, out Vector2 middle, out Vector2 way);
+            FlightPlan best = FlightPlan.None;
+            if (!flight.Plan.Route.Orbits(flight.Along))
+            {
+                for (int leans = 0; leans < 2; leans++)
+                {
+                    if (branch >= 0 && leans != branch) continue;
+                    FlightPlan plan = RunsIn(flight, side, leans, begins);
+                    if (plan.Cost < best.Cost) best = plan;
+                }
+            }
+            if (best.Found && best.Early < TooEarly) return best;
+            FlightPlan other = flights.Planner.ToLoops(flights.Space, flight, side, ground, flights.Clock, begins, branch,
+                flight.Circles && begun ? TurnsAtMost : float.PositiveInfinity);
+            return other.Cost < best.Cost ? other : best;
+        }
+
+        // One that flies the way of a charge already only has to move over to it.
+        FlightPlan RunsIn(DartFlight flight, List<DartFlight> side, int leans, float begins)
+        {
+            BattleLoops loops = ground.LoopsFor(begins, leans > 0, flight.Line);
+            loops.At(0f, flight.Defends, out Vector2 middle, out Vector2 way);
             var nose = new Vector2(MathF.Cos(flight.Heading), MathF.Sin(flight.Heading));
             Vector2 off = flight.Position - middle;
             float from = Vector2.Dot(off, way);
             float aside = MathF.Abs(way.X * off.Y - way.Y * off.X);
-            if (Vector2.Dot(nose, way) < BattleOvals.HeadOn || from > 0f || aside > 1.3f) return FlightPlan.None;
+            if (Vector2.Dot(nose, way) < BattleGround.HeadOn || from > 0f || aside > 1.3f) return FlightPlan.None;
             float arrives = MathF.Max(begins, flights.Clock - from / RunIn);
-            float turn = FlightPlanner.Turn(side, flight, ovals[number], number, ovals.First(flight.Defends, flights.Clock), arrives);
+            float charges = ground.Turn(side, flight, arrives, leans, out int turn, out _);
+            float early = charges - arrives;
+            // Without a turn of its own nobody tells it later that it is too early.
+            if (turn < 0) arrives = charges;
             return new FlightPlan
             {
-                Route = FlightRoute.On(ovals[number], flight.Defends, from),
+                Route = FlightRoute.On(ground.LoopsFor(arrives, leans > 0, flight.Line), flight.Defends, from),
                 Task = FlightTask.Fights,
-                Cost = turn - flights.Clock + 0.8f * aside,
-                Oval = number,
-                Middle = turn,
+                Cost = FlightPlanner.PerSecondToCharge * (arrives - flights.Clock) + 0.8f * aside + FlightPlanner.PerSecondEarly * early,
+                Early = early,
+                Turn = turn,
+                Middle = arrives,
+                Mirrored = leans > 0,
                 Entry = Math.Clamp(3.4f * aside, 1f, 2.6f)
             };
         }
 
-        // Those who are too many on an oval, or without an enemy there, leave it: for the other one where there is room and an
-        // enemy, or else home. Those who wait in the orbit come in as there is room.
+        // Those who are too many leave a battle for home. Those who wait in the orbit come in as there is room.
         internal void Rearrange(List<DartFlight> side)
         {
-            if (ovals.Count < 2 || !begun) return;
+            if (flights.Small || ground.Turns == 0 || !begun) return;
             for (int i = 0; i < side.Count; i++)
             {
                 DartFlight flight = side[i];
@@ -221,9 +240,9 @@ namespace Squadra.Visuals
                     }
                     continue;
                 }
-                if (flight.Task != FlightTask.Fights || flight.Count <= WorldFlights.Scraps && Joins(flight, side)) continue;
-                int oval = flight.Plan.Oval, other = 1 - oval;
-                if (Flying(flight.Defends, oval) <= Room(flight.Defends, oval))
+                if (flight.Task == FlightTask.Fights && flight.Count <= WorldFlights.Scraps && !ground.IsLast(flight) && Joins(flight, side)) continue;
+                // One that has yet to get into the battle has not looked for a way home either.
+                if (flight.Task != FlightTask.Fights || Flying(flight.Defends) <= Room(flight.Defends))
                 {
                     flight.Alone = flights.Clock;
                     continue;
@@ -231,58 +250,63 @@ namespace Squadra.Visuals
                 float looks = flights.Clock - flight.Alone - Patience;
                 if (looks < 0f || flights.Clock < flight.Asks) continue;
                 flight.Asks = flights.Clock + AsksEvery;
-                if (Flying(flight.Defends, other) < Room(flight.Defends, other))
-                {
-                    FlightPlan plan = flights.Planner.ToOval(flights.Space, flight, side, ovals[other], other, flights.Clock, ovals.First(flight.Defends, flights.Clock), float.NegativeInfinity);
-                    if (plan.Cost > GoodWay + Settles * looks) continue;
-                    flight.Take(plan, 0.6f, flights.Space.Clear);
-                }
-                else if (MayLeave(flight)) flights.Landings.Leave(flight, side, GoodWayHome + Settles * looks);
+                if (MayLeave(flight)) flights.Landings.Leave(flight, side, GoodWayHome + Settles * looks);
             }
         }
 
-        // What is left of a flight makes for the one on its oval that it gets to soonest, and takes the turn right behind it:
-        // it lets it come past, or hurries after it. Once it is there it takes the seats that are free.
+        // What is left of a flight makes for the one that it has the easiest way to, wherever on the loops that is, and comes in
+        // right behind it or before it. Once it is there it takes the seats that are free.
         bool Joins(DartFlight flight, List<DartFlight> side)
         {
             if (flight.Joins != null && Takes(flight.Joins, flight)) return true;
             flight.Joins = null;
-            float lap = ovals[flight.Plan.Oval].LapSeconds, least = Detour, by = 0f;
+            if (flights.Clock < flight.Asks) return false;
+            flight.Asks = flights.Clock + AsksEvery;
+            // One that others are on their way to waits for them.
+            foreach (DartFlight other in side)
+                if (other.Count > 0 && other.Joins == flight) return false;
+            var best = new FlightPlan { Cost = Detour };
+            DartFlight joins = null;
             foreach (DartFlight other in side)
             {
-                if (other == flight || !Takes(other, flight)) continue;
-                float later = MathF.IEEERemainder(other.Plan.Middle + Close - flight.Plan.Middle, lap);
-                float takes = later > 0f ? PerSecondLater * later : -PerSecondSooner * later;
-                if (takes >= least) continue;
-                least = takes;
-                by = later;
-                flight.Joins = other;
+                if (other == flight || other.Joins != null || !Takes(other, flight)) continue;
+                for (int i = 0; i < 2; i++)
+                {
+                    FlightPlan plan = flights.Planner.ToFlight(flight, other, i == 0 ? Close : -Close, flights.Clock);
+                    if (plan.Cost >= best.Cost) continue;
+                    best = plan;
+                    joins = other;
+                }
             }
-            flight.Plan.Middle += by;
-            return flight.Joins != null;
+            if (joins == null) return false;
+            flight.Take(best, Closes, flights.Space.Clear);
+            flight.Joins = joins;
+            return true;
         }
 
-        // Whether a flight on the same oval has seats for what is left of another one.
+        // Whether a flight has seats for what is left of another one.
         static bool Takes(DartFlight flight, DartFlight rest)
         {
-            return flight.Count > 0 && flight.Count + rest.Count <= FlightSeats.Most && flight.Plan.Oval == rest.Plan.Oval
+            return flight.Count > 0 && flight.Count + rest.Count <= FlightSeats.Most
                 && flight.Task is FlightTask.Fights or FlightTask.Joins && !flight.Circles;
         }
 
-        // How many Darts of a side fight or are about to on an oval, but for one flight.
-        static int On(List<DartFlight> side, int oval, DartFlight but = null)
+        /// <summary>What speaks against losing somebody of a flight, besides how many there are of it.</summary>
+        internal float Spares(DartFlight flight)
         {
-            int darts = 0;
-            foreach (DartFlight flight in side)
-                if (flight != but && flight.Plan.Oval == oval && flight.Task is FlightTask.Joins or FlightTask.Fights) darts += flight.Count;
-            return darts;
-        }
-
-        /// <summary>How much rather a Dart falls on the oval of a flight because of how many of its side fight there.</summary>
-        internal float Crowd(DartFlight flight)
-        {
-            int oval = flight.Plan.Oval == 0 ? 0 : 1;
-            return ovals.Count < 2 ? 0f : ThinsOut * On(flights.Side(flight.Defends), oval) / ovals.Share(oval);
+            List<DartFlight> side = flights.Side(flight.Defends);
+            if (ground.IsLast(flight) && !BattleGround.IsAlone(flight, side)
+                && !ground.OthersMeet(flights.Side(true), flights.Side(false), flights.Clock, Ends)) return Spared;
+            // They fall where there are more of them, so that neither loop is empty long before the other.
+            int here = 0, all = 0;
+            bool left = ground.IsLeft(flight);
+            foreach (DartFlight mate in side)
+            {
+                if (!(mate.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                all += mate.Count;
+                if (ground.IsLeft(mate) == left) here += mate.Count;
+            }
+            return all == 0 || flights.Small ? 0f : -ThinsOut * here / all;
         }
     }
 }

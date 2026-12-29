@@ -4,17 +4,19 @@ using System.Numerics;
 namespace Squadra.Visuals
 {
     /// <summary>
-    /// The whole way of a flight at a world: it may stay in the orbit or on the oval it is on for a while, then takes
-    /// a course of two bends, or two such courses one after the other, and ends in the orbit or on an oval, where it
+    /// The whole way of a flight at a world: it may stay in the orbit or on the loops it is on for a while, then takes
+    /// a course of two bends, or two such courses one after the other, and ends in the orbit or on the loops of a battle, where it
     /// goes on for as long as it likes. Measured along the way; in an orbit, in the plane of the orbit.
     /// </summary>
     public struct FlightRoute
     {
-        enum Track : byte { None, Orbit, Oval }
+        enum Track : byte { None, Orbit, Loops }
 
-        // A bend begins and ends gradually: every point is the mean of the way around it, this far either way.
-        const float Ease = 0.3f;
-        const int Samples = 4;
+        // A bend begins and ends gradually: every point is the mean of the way around it, this far either way. The
+        // places it takes the mean of lie no further apart than the points of a flight's trail, or a turn or a seat
+        // that changes at one place would come through as a flight of stairs.
+        const float Ease = 0.4f;
+        const int Samples = 8;
 
         const float Narrowest = 0.75f;
 
@@ -28,8 +30,8 @@ namespace Squadra.Visuals
         float ring;
         float way;
         float angle;
-        BattleOval oldOval;
-        BattleOval oval;
+        BattleLoops oldLoops;
+        BattleLoops loops;
         bool defends;
         float from;
         float stays;
@@ -44,8 +46,8 @@ namespace Squadra.Visuals
         /// <summary>How far it is to where it goes on for good.</summary>
         public readonly float Length => length;
 
-        /// <summary>The oval it leads to, if it does.</summary>
-        public readonly BattleOval Oval => oval;
+        /// <summary>The loops it leads to, if it does.</summary>
+        public readonly BattleLoops Loops => loops;
 
         public readonly bool EndsInOrbit => after == Track.Orbit;
 
@@ -71,18 +73,18 @@ namespace Squadra.Visuals
             return new FlightRoute { after = Track.Orbit, before = Track.Orbit, orbit = orbit, ring = ring, way = way, angle = angle, entry = angle };
         }
 
-        /// <summary>Flies on an oval from a distance along it on.</summary>
-        public static FlightRoute On(in BattleOval oval, bool defends, float from)
+        /// <summary>Flies on the loops of a battle from a distance along it on.</summary>
+        public static FlightRoute On(in BattleLoops loops, bool defends, float from)
         {
-            return new FlightRoute { after = Track.Oval, before = Track.Oval, oval = oval, oldOval = oval, defends = defends, from = from, entry = from };
+            return new FlightRoute { after = Track.Loops, before = Track.Loops, loops = loops, oldLoops = loops, defends = defends, from = from, entry = from };
         }
 
-        /// <summary>Stays on this route up to a distance, takes the course, and goes on along an oval.</summary>
-        public readonly FlightRoute ToOval(float distance, float leaves, in FlightCourse course, in BattleOval oval, bool defends, float entry)
+        /// <summary>Stays on this route up to a distance, takes the course, and goes on along the loops of a battle.</summary>
+        public readonly FlightRoute ToLoops(float distance, float leaves, in FlightCourse course, in BattleLoops loops, bool defends, float entry)
         {
             FlightRoute next = Leaving(distance, leaves, course);
-            next.after = Track.Oval;
-            next.oval = oval;
+            next.after = Track.Loops;
+            next.loops = loops;
             next.defends = defends;
             next.entry = entry;
             return next;
@@ -121,7 +123,7 @@ namespace Squadra.Visuals
             next.ring = ring;
             next.way = way;
             next.before = distance >= length ? after : before;
-            next.oldOval = distance >= length ? oval : oldOval;
+            next.oldLoops = distance >= length ? loops : oldLoops;
             float along = distance >= length ? distance - length : distance;
             if (next.before == Track.Orbit) next.angle = (distance >= length ? entry : angle) + way * along / ring;
             else next.from = (distance >= length ? entry : from) + along;
@@ -157,8 +159,8 @@ namespace Squadra.Visuals
             return best;
         }
 
-        /// <summary>How far along its oval it is.</summary>
-        public readonly float OnOvalAt(float distance) => entry + distance - length;
+        /// <summary>How far along its loops it is.</summary>
+        public readonly float OnLoopsAt(float distance) => entry + distance - length;
 
         /// <summary>The angle in the plane of the orbit it is at.</summary>
         public readonly float AngleAt(float distance)
@@ -169,17 +171,16 @@ namespace Squadra.Visuals
         /// <summary>A point of the way, with its bends eased.</summary>
         public readonly FlightPoint At(float distance)
         {
-            // An orbit has no bends to ease.
-            if (before == Track.Orbit && distance <= stays - Ease || after == Track.Orbit && distance >= length + Ease)
-                return Sharp(distance);
+            float ease = Easing(distance);
+            if (ease <= 0f) return Sharp(distance);
             FlightPoint middle = Sharp(distance);
             Vector2 position = (Samples + 1f) * middle.Position;
             Vector2 side = (Samples + 1f) * middle.Side;
             for (int i = 1; i <= Samples; i++)
             {
                 float weight = Samples + 1f - i;
-                FlightPoint back = Sharp(distance - Ease * i / Samples);
-                FlightPoint on = Sharp(distance + Ease * i / Samples);
+                FlightPoint back = Sharp(distance - ease * i / Samples);
+                FlightPoint on = Sharp(distance + ease * i / Samples);
                 position += weight * (back.Position + on.Position);
                 side += weight * (back.Side + on.Side);
             }
@@ -189,13 +190,30 @@ namespace Squadra.Visuals
             return middle;
         }
 
+        // How far either way it eases at a distance. An orbit is flown as it is. Easing pulls a bend a little inwards, so
+        // it fades on the stretch of the orbit next to the course, as a flight would hop if it ended at once.
+        readonly float Easing(float distance)
+        {
+            if (before == Track.Orbit && after == Track.Orbit && length <= stays) return 0f;
+            float share = 1f;
+            if (before == Track.Orbit) share = Smooth((distance - stays + 3f * Ease) / (2f * Ease));
+            if (after == Track.Orbit) share = MathF.Min(share, Smooth((length + 3f * Ease - distance) / (2f * Ease)));
+            return Ease * share;
+        }
+
+        static float Smooth(float t)
+        {
+            t = Math.Clamp(t, 0f, 1f);
+            return t * t * (3f - 2f * t);
+        }
+
         /// <summary>A point of the way as it was planned, with bends that begin at once.</summary>
         public readonly FlightPoint Sharp(float distance)
         {
             if (after != Track.None && distance >= length)
-                return after == Track.Orbit ? OnOrbit(entry + way * (distance - length) / ring) : OnOval(oval, entry + distance - length);
+                return after == Track.Orbit ? OnOrbit(entry + way * (distance - length) / ring) : OnLoops(loops, entry + distance - length);
             if (before != Track.None && distance < stays)
-                return before == Track.Orbit ? OnOrbit(angle + way * distance / ring) : OnOval(oldOval, from + distance);
+                return before == Track.Orbit ? OnOrbit(angle + way * distance / ring) : OnLoops(oldLoops, from + distance);
             Vector2 position;
             float direction;
             if (distance < turns) course.At(distance - stays, out position, out direction);
@@ -218,7 +236,7 @@ namespace Squadra.Visuals
             return new FlightPoint { Position = orbit.Seen(ring * out1, 1f), Side = side, Beyond = orbit.Behind(out1, 1f) };
         }
 
-        readonly FlightPoint OnOval(in BattleOval on, float at)
+        readonly FlightPoint OnLoops(in BattleLoops on, float at)
         {
             on.At(at, defends, out Vector2 position, out Vector2 ahead);
             return new FlightPoint { Position = position, Side = new Vector2(-ahead.Y, ahead.X) };

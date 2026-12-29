@@ -79,12 +79,12 @@ Shader "Squadra/Dot"
                     if (x < 3.5)
                     {
                         float t = saturate(x - 2);
-                        float beam = y / (.34 + .66 * t);
+                        float beam = y / (.6 + .4 * t);
                         float cap = max(t - .86, 0) / .14;
                         float core = exp2(-beam * beam * lerp(18, 56, detail) - cap * cap * 13);
                         float glow = exp2(-beam * beam * 7 - cap * cap * 6);
-                        float tip = exp2(-160 * (t - .80) * (t - .80) - 12 * y * y);
-                        light = tint * glow * t + float3(4, 3.4, 4) * (core * t * t + .75 * tip);
+                        float tip = exp2(-60 * (t - .78) * (t - .78) - 26 * y * y);
+                        light = tint * glow * t + float3(4, 3.4, 4) * (core * t * t + .3 * tip);
                         light *= WeaponRim(beam * beam + cap * cap);
                     }
                     else if (x < 5.5)

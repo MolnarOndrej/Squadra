@@ -25,6 +25,15 @@ namespace Squadra.Visuals
 
         public const float MostBank = 50f;
 
+        // How firmly it steers its nose, per second, how quickly the push that turns it builds up and dies down, and how
+        // firmly that push goes for the turning its way is going to have in a moment.
+        const float Steers = 10f;
+        const float TurnPushEases = 260f;
+        const float Foresees = 8f;
+
+        // How quickly its thrusters come to push aside, per second.
+        const float SidePushEases = 22f;
+
         // The bend it leans into all the way.
         const float FullBank = 2.9f;
 
@@ -46,8 +55,10 @@ namespace Squadra.Visuals
         public float Roll;
 
         /// <summary>How hard the main drive pushes, from 0 to 1.</summary>
-        public float Burn { get; private set; }
+        public float Burn;
 
+        float turnPush;
+        float sidePush;
         float lift;
         float rolling;
 
@@ -69,7 +80,17 @@ namespace Squadra.Visuals
             if (!(seconds > 0f)) return;
             int steps = Math.Max(1, (int)MathF.Ceiling(seconds / LongestStep));
             float dt = seconds / steps;
-            for (int i = 0; i < steps; i++) Step(place - velocity * (seconds - (i + 1) * dt), velocity, turn, soon, nudge, dt);
+            for (int i = 0; i < steps; i++)
+            {
+                float left = seconds - (i + 1) * dt;
+                Step(place - velocity * left, left > 0f ? Turned(velocity, -turn * left) : velocity, turn, soon, nudge, dt);
+            }
+        }
+
+        static Vector2 Turned(Vector2 way, float by)
+        {
+            float cos = MathF.Cos(by), sin = MathF.Sin(by);
+            return new Vector2(cos * way.X - sin * way.Y, sin * way.X + cos * way.Y);
         }
 
         void Step(Vector2 place, Vector2 velocity, float turn, float soon, Vector2 nudge, float dt)
@@ -82,25 +103,32 @@ namespace Squadra.Visuals
             float near = Math.Clamp(2f - apart / NearPlace, 0f, 1f);
             Vector2 toward = Vector2.Lerp(wanted, velocity, near);
             float ahead = turn * near;
+            // All it is told is for the end of the step, so it compares that with how it would be then. Otherwise it would
+            // begin a bend the sooner the longer a frame is.
             float aside = 0f;
             if (toward.LengthSquared() > 1e-3f)
-                aside = MathF.IEEERemainder(MathF.Atan2(toward.Y, toward.X) - Heading, 2f * MathF.PI);
+                aside = MathF.IEEERemainder(MathF.Atan2(toward.Y, toward.X) - Heading - Turn * dt, 2f * MathF.PI);
 
-            float left = MathF.Abs(aside);
-            float back = MathF.CopySign(MathF.Min(7f * left, MathF.Sqrt(1.5f * TurnPush * left)), aside);
-            float spin = Math.Clamp(ahead + back, -TopTurn, TopTurn);
+            // It turns by a push that builds up and dies down again, so its turning never starts or stops with a jerk.
+            float spin = Math.Clamp(ahead + 0.5f * Steers * aside, -TopTurn, TopTurn);
+            float comes = near * Math.Clamp(Foresees * (soon - turn), -TurnPush, TurnPush);
+            float wants = Math.Clamp(Toward(spin - Turn - turnPush * dt) + comes, -TurnPush, TurnPush);
+            float pushed = turnPush;
+            turnPush += Math.Clamp(wants - turnPush, -TurnPushEases * dt, TurnPushEases * dt);
             float before = Turn;
-            Turn += Math.Clamp(spin - Turn, -TurnPush * dt, TurnPush * dt);
+            Turn = Math.Clamp(Turn + 0.5f * (pushed + turnPush) * dt, -TopTurn, TopTurn);
             Heading += 0.5f * (before + Turn) * dt;
 
             Vector2 nose = Nose;
             var side = new Vector2(-nose.Y, nose.X);
             // The push that bends its way as the flight's bends, and what it takes to get up to it.
-            Vector2 change = 6f * (wanted - Velocity) + ahead * new Vector2(-velocity.Y, velocity.X);
+            Vector2 bend = ahead * new Vector2(-velocity.Y, velocity.X);
+            Vector2 change = 6f * (wanted - bend * dt - Velocity) + bend;
             float forward = Math.Clamp(Vector2.Dot(change, nose), -BrakePush, MainPush);
-            float across = Math.Clamp(Vector2.Dot(change, side), -SidePush, SidePush);
+            sidePush += (Math.Clamp(Vector2.Dot(change, side), -SidePush, SidePush) - sidePush) * (1f - MathF.Exp(-SidePushEases * dt));
+            float across = sidePush;
 
-            // The drive takes a moment to come up and to die down. The thrusters answer at once.
+            // The drive takes a moment to come up and to die down.
             Burn += Math.Clamp(MathF.Max(0f, forward) / MainPush - Burn, -7f * dt, 9f * dt);
             Vector2 push = nose * (Burn * MainPush + MathF.Min(0f, forward)) + side * across + nudge;
             Position += Velocity * dt + push * (0.5f * dt * dt);
@@ -113,6 +141,15 @@ namespace Squadra.Visuals
             // A bend is flown on the lean of the hull. The thrusters show where it begins and ends.
             float trim = across - ahead * velocity.Length();
             lift += (MathF.Min(1f, (MathF.Abs(trim) + MathF.Max(0f, -forward)) / SidePush) - lift) * ease;
+        }
+
+        // The push that takes its turning over a difference: the harder the more there is to go, but never harder than can
+        // die down again before it is there.
+        static float Toward(float difference)
+        {
+            const float Firm = 2f * Steers, Near = TurnPushEases / (Firm * Firm);
+            float left = MathF.Abs(difference);
+            return left < Near ? Firm * difference : MathF.CopySign(MathF.Sqrt(2f * TurnPushEases * (left - 0.5f * Near)), difference);
         }
     }
 }

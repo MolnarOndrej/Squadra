@@ -60,6 +60,20 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Nobody_falls_far_back_in_a_lane_that_all_come_into_at_one_end([Values(3, 8, 14)] int count, [Values(1f, -1f)] float way, [Values(0f, 2.6f)] float end)
+        {
+            var ring = new OrbitRing(64);
+            for (int i = 0; i < count; i++) ring.Keep(i, end + 0.9f * i / count);
+            ring.Space(way);
+            float most = MathF.Max(0.3f, 0.75f * Circle / count);
+            for (int p = 0; p < ring.Count; p++)
+            {
+                Assert.That(way * (ring.Angle(p) - ring.Home(p)), Is.LessThan(most + 1e-3f), "it all but stands still until its place comes");
+                Assert.That(Apart(ring.Home(p) + Circle / ring.Count, ring.Home((p + 1) % ring.Count)), Is.LessThan(1e-3f), "still evenly");
+            }
+        }
+
+        [Test]
         public void A_place_opens_in_the_widest_gap_and_rather_out_of_sight()
         {
             var ring = new OrbitRing(64);

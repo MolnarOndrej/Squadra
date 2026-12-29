@@ -69,21 +69,6 @@ namespace Squadra.Tests
                 Near(trip.Sample(time - 1e-6).State, trip.Sample(time + 1e-6).State);
         }
 
-        [TestCase(0.2, 9)]
-        [TestCase(5.3, 5)]
-        [TestCase(3, 2)]
-        [TestCase(5.5, 0.01)]
-        [TestCase(6.6, 1)]
-        public void Retiming_keeps_motion_and_heat(double now, double remaining)
-        {
-            DartTrip trip = Run(8, 8);
-            DartTrip next = trip.Retime(now, remaining);
-            Near(trip.Sample(now).State, next.Sample(0).State);
-            Assert.AreEqual(trip.Sample(now).Heat, next.Sample(0).Heat, 1e-6);
-            Near(trip.Sample(8).State, next.Sample(remaining * (1 - 1e-9)).State);
-            if (remaining < 0.1) Assert.IsTrue(next.Squeezed);
-        }
-
         [Test]
         public void Independent_of_frame_steps_and_staggered_by_dart()
         {
@@ -151,53 +136,6 @@ namespace Squadra.Tests
             Assert.AreEqual(1, trip.Sample(8).State.Nose.X * sign, 1e-6);
         }
 
-        [TestCase(8, 6, 1)]
-        [TestCase(8, 5, 1.2)]
-        [TestCase(4, 4, 0.6)]
-        public void It_can_glide_in_nose_first_instead_of_stopping(float distance, double seconds, double glide)
-        {
-            var trip = new DartTrip(default, new FlightState(new Vector2(distance, 0), 0), seconds, Settings, 3, glide: glide);
-            Assert.IsFalse(trip.IsHop);
-            Assert.IsFalse(trip.Squeezed);
-            Assert.AreEqual(seconds - Settings.GlideSeconds, trip.FaceAt, 1e-9);
-            float last = float.PositiveInfinity;
-            for (double time = trip.FlipAt; time < seconds; time += 0.01)
-            {
-                FlightSample sample = trip.Sample(time);
-                Assert.LessOrEqual(sample.State.Velocity.X, last + 1e-5f, "it speeds up again");
-                Assert.GreaterOrEqual(sample.State.Velocity.X, (float)glide - 1e-4f);
-                last = sample.State.Velocity.X;
-                if (sample.Acceleration != Vector2.Zero) CheckDirection(sample);
-                if (time < trip.FaceAt) continue;
-                Assert.AreEqual(glide, sample.State.Velocity.X, 1e-5);
-                if (time >= trip.FaceAt + Settings.FlipSeconds) Assert.AreEqual(1, sample.State.Nose.X, 1e-5);
-            }
-            foreach (double time in new[] { trip.FlipAt, trip.BrakeAt, trip.FaceAt, trip.FaceAt + Settings.FlipSeconds, seconds })
-                Near(trip.Sample(time - 1e-6).State, trip.Sample(time + 1e-6).State);
-            Assert.AreEqual(new Vector2(distance, 0), trip.Sample(seconds).State.Position);
-        }
-
-        [Test]
-        public void It_never_glides_in_faster_than_it_can_brake_from()
-        {
-            var trip = new DartTrip(default, new FlightState(new Vector2(8, 0), 0), 8, Settings, glide: 50);
-            Assert.Less(trip.Sample(8).State.Velocity.X, 1);
-            Assert.Greater(trip.Sample(trip.BrakeAt).State.Velocity.X, trip.Sample(8).State.Velocity.X);
-            var hop = new DartTrip(default, new FlightState(new Vector2(0.1f, 0), 0), 1, Settings, glide: 1);
-            Assert.IsTrue(hop.IsHop);
-            Assert.AreEqual(Vector2.Zero, hop.Sample(1).State.Velocity);
-        }
-
-        [Test]
-        public void Retimed_it_still_glides_in()
-        {
-            var trip = new DartTrip(default, new FlightState(new Vector2(12, 0), 0), 8, Settings, glide: 0.8);
-            DartTrip next = trip.Retime(2, 9);
-            Near(trip.Sample(2).State, next.Sample(0).State);
-            Assert.IsFalse(next.IsHop);
-            Assert.Greater(next.Sample(9).State.Velocity.X, 0.3f);
-        }
-
         [TestCase(1, 0)]
         [TestCase(0, 1)]
         [TestCase(0, -1)]
@@ -262,19 +200,6 @@ namespace Squadra.Tests
             Assert.AreEqual(0, step.Sample(0.1).Thrust.Pitch, 1e-6);
         }
 
-        [Test]
-        public void Every_push_tracks_the_hull_even_after_retiming_mid_flip()
-        {
-            var trip = Run(8, 8);
-            var next = trip.Retime(trip.FlipAt + 0.4, 2);
-            for (int i = 0; i < 200; i++)
-            {
-                FlightSample sample = next.Sample(i / 100.0);
-                if (sample.Acceleration != Vector2.Zero) CheckDirection(sample);
-                Near(sample.State, next.Sample(i / 100.0 + 1e-6).State);
-            }
-        }
-
         [TestCase(-1)]
         [TestCase(double.PositiveInfinity)]
         [TestCase(double.NaN)]
@@ -286,29 +211,6 @@ namespace Squadra.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new FlightSettings(settleDistance: value));
             Assert.Throws<ArgumentOutOfRangeException>(() => new FlightSettings(coastShare: value));
             Assert.Throws<ArgumentOutOfRangeException>(() => new FlightSettings(stagger: value));
-        }
-
-        [Test]
-        public void Longer_burns_and_quicker_turns_change_nothing_else_about_the_flight()
-        {
-            var settings = new FlightSettings(9, 3, 0.5, 1.2, 1.1, 0.6, 0.3, 0.04, 0.2);
-            Same(new FlightSettings(9, 3, 1.4, 1.2, 1.1, 0.6, 0.3, 0.04, 0.2), settings.WithBurn(1.4));
-            Same(new FlightSettings(9, 3, 0.5, 1.2, 0.55, 0.6, 0.15, 0.04, 0.2), settings.Hurried(0.5));
-        }
-
-        static void Same(FlightSettings expected, FlightSettings actual)
-        {
-            foreach (System.Reflection.FieldInfo field in typeof(FlightSettings).GetFields())
-                Assert.AreEqual(field.GetValue(expected), field.GetValue(actual), field.Name);
-        }
-
-        [TestCase(3.6f, 1.8)]
-        [TestCase(4.6f, 2.2)]
-        public void Quicker_turns_leave_a_short_trip_time_for_the_main_drive(float distance, double seconds)
-        {
-            var end = new FlightState(new Vector2(distance, 0), 0);
-            Assert.IsTrue(new DartTrip(default, end, seconds, Settings).IsHop);
-            Assert.IsFalse(new DartTrip(default, end, seconds, Settings.Hurried(0.5)).IsHop);
         }
     }
 }

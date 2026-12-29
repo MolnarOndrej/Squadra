@@ -19,7 +19,8 @@ var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.Binding
 var style = (FleetStyle)typeof(FleetLayer).GetField("style", flags).GetValue(layer);
 var shape = style.Look.BattlefieldModel;
 var filters = layer.GetComponentsInChildren<MeshFilter>();
-object Read(object src, string name) => src.GetType().GetField(name, flags).GetValue(src);
+object Read(object src, string name) =>
+    src.GetType().GetField(name, flags | System.Reflection.BindingFlags.Public).GetValue(src);
 var planes = Read(layer, "bodies");
 // Parked Darts beyond their world are drawn apart, at the same two heights.
 var hulls = new[] { "upper", "lower", "farUpper", "farLower" }.Select(p => Read(Read(planes, p), "hulls")).ToArray();
@@ -48,6 +49,9 @@ int Count(int index)
         throw new Exception("Incomplete geometry");
     return n;
 }
+// Darts that were shot down but still fly on, burning.
+int Burning() => ((Array)Read(layer, "garrisons")).Cast<object>()
+    .Sum(garrison => ((System.Collections.ICollection)Read(garrison, "Leaving")).Count);
 void CheckFraming()
 {
     void Check(Vector3 v)
@@ -167,8 +171,9 @@ foreach (int target in new[] { 100, 500, 1000, 2000 })
         int upper = Count(0), lower = Count(1), far = Count(2) + Count(3), drawn = upper + lower + far;
         if (drawn < fewest || drawn > most || match.Battles.Count != (fight ? 2 : 0))
             throw new Exception($"{mode} {target} frame {i}: expected {expected} from {fewest} to {most}, found {upper}+{lower}+{far}");
-        if (fight && drawn != layer.StationedDots(0) + layer.ArrivingDots(0) + layer.StationedDots(1) + layer.ArrivingDots(1))
-            throw new Exception($"{mode} {target} frame {i}: not every hull is drawn");
+        int fighting = layer.StationedDots(0) + layer.ArrivingDots(0) + layer.StationedDots(1) + layer.ArrivingDots(1), burning = Burning();
+        if (fight && drawn != fighting + burning)
+            throw new Exception($"{mode} {target} frame {i}: not every hull is drawn: {drawn} of {fighting} and {burning} burning");
         if (i == -32 || i == -16 || i == 119) CheckFraming();
         if (i >= 0)
         {

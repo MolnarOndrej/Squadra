@@ -23,8 +23,6 @@ namespace Squadra
         [SerializeField, Min(0f)] float strayDistance = 0.1f;
 
         [Header("Transit")]
-        [SerializeField, Min(0.01f)] float fileSpacing = 0.412f;
-        [SerializeField, Min(0.01f)] float rankSpacing = 0.244f;
         [SerializeField, Min(0f)] float labelGap = 0.4f;
 
         public DartLook Look => dartLook;
@@ -36,8 +34,6 @@ namespace Squadra
         public float RowSpacing => rowSpacing;
         public float FrontGap => frontGap;
         public float StrayDistance => strayDistance;
-        public float FileSpacing => fileSpacing;
-        public float RankSpacing => rankSpacing;
         public float LabelGap => labelGap;
 
         /// <summary>Check the assets at setup, before starting a mission or making the drive batches.</summary>

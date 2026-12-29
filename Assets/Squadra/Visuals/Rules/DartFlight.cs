@@ -23,6 +23,10 @@ namespace Squadra.Visuals
         const float SpeedingUp = 4f;
         const float SlowingDown = 3f;
 
+        // How firmly it goes for the speed it is to have, per second, and how quickly its push to get there builds up.
+        const float Hurry = 6f;
+        const float PushEases = 25f;
+
         // One that closes up faster than this is not to take a place in the orbit yet.
         const float Hurries = 0.4f;
 
@@ -32,14 +36,21 @@ namespace Squadra.Visuals
         // It joins those who circle here where the world hides all of it, this far inside its outline.
         const float Hidden = 0.85f;
 
+        // What is left of the way before fades over no less than this, so that a flight never bends hard to change over.
+        const float ShortestFade = 0.9f;
+
+        // How far either way it looks to tell how a way leads and bends.
+        const float Reach = 2f * Step;
+
         // How far ahead a Dart looks to begin its bank before the bend.
         const float Lead = 0.16f;
 
         readonly FlightPoint[] trail = new FlightPoint[Kept];
         readonly List<FlownDart> darts = new List<FlownDart>(FlightSeats.Most + 2);
         FlightPlan plan;
-        DartCarry shift;
+        DartBlend shift;
         float begun;       // how far it had flown when it took its route
+        float push;        // how hard it speeds up
         int laid;
         bool mirrored;
 
@@ -61,6 +72,9 @@ namespace Squadra.Visuals
 
         /// <summary>How far beside the orbit it keeps, to the left, until it can join those who circle here.</summary>
         public float Outside { get; internal set; }
+
+        /// <summary>The one it is about to become part of, as few as there are left of it. Null for all others.</summary>
+        public DartFlight Joins { get; internal set; }
 
         /// <summary>True while it circles its world, before it sets out or once it is back.</summary>
         public bool Circles => plan.Route.Orbits(Along) && !Left;
@@ -96,17 +110,17 @@ namespace Squadra.Visuals
         /// <summary>Whether it fights for the world it is at, or comes to take it.</summary>
         public bool Defends { get; internal set; }
 
+        /// <summary>The side of its fleet it came in on: 1 left, -1 right, 0 not with one.</summary>
+        public int Flank { get; internal set; }
+
         internal bool Left;          // it has set out from its orbit
         internal bool Lands;
-        internal float EndsUp;       // where along the orbit it is going to circle, to tell who is ahead of whom
         internal float Arrives;      // when it is really here
         internal int Row;            // how many have come in ahead of it, one behind the other
         internal int Behind;         // and how many come in behind it
-        internal int Flank;          // the side of its fleet it came in on: 1 left, -1 right, 0 not with one
-        internal float Asks;         // when it may look for another oval again
-        internal DartFlight Joins;   // the one it is about to become part of, as few as there are left of it
+        internal float Asks;         // when it may look for a way again
         internal float Alone;        // since when it has had no enemy on its own
-        internal float Line;         // how far beside its way it keeps in a battle
+        internal float Line;         // how far to its left it keeps in the loops of a battle
         internal bool Done;          // it has left the battle early
 
         // Starts on a route as if it had always been on it.
@@ -119,7 +133,7 @@ namespace Squadra.Visuals
             Joins = null;
             plan = new FlightPlan { Route = taken, Cruise = speed };
             shift = default;
-            Flown = begun = 0f;
+            Flown = begun = push = 0f;
             Clock = 0f;
             mirrored = mirror;
             for (int i = Ahead - Kept + 1; i <= Ahead; i++) trail[Index(i)] = plan.Route.At(i * Step);
@@ -134,16 +148,24 @@ namespace Squadra.Visuals
         // Turns onto another route from where it is. What is left between the two fades out over a distance.
         internal void Take(in FlightPlan next, float fades, float clear)
         {
-            FlightPoint here = At(Flown);
-            Vector2 going = (At(Flown + Step).Position - At(Flown - Step).Position) / (2f * Step);
-            Vector2 goes = (next.Route.At(Step).Position - next.Route.At(-Step).Position) / (2f * Step);
+            Bending(At(Flown - Reach).Position, At(Flown).Position, At(Flown + Reach).Position, out Vector2 going, out Vector2 bending);
+            Vector2 start = next.Route.At(0f).Position;
+            Bending(next.Route.At(-Reach).Position, start, next.Route.At(Reach).Position, out Vector2 goes, out Vector2 bends);
             plan = next;
             plan.Route = next.Route.Passing(clear);
+            Joins = null;
             begun = Flown;
             Left = Back = false;
-            shift = new DartCarry(here.Position - next.Route.At(0f).Position, going - goes, fades);
+            shift = new DartBlend(At(Flown).Position - start, going - goes, bending - bends, MathF.Max(fades, ShortestFade));
             laid = (int)MathF.Floor(Flown / Step);
             Lay();
+        }
+
+        // The way a line leads, per unit, and how it bends, from three points of it.
+        static void Bending(Vector2 before, Vector2 at, Vector2 after, out Vector2 way, out Vector2 bend)
+        {
+            way = (after - before) / (2f * Reach);
+            bend = (after - 2f * at + before) / (Reach * Reach);
         }
 
         // Takes in a Dart where it is and however it flies. It is given the last seat.
@@ -220,7 +242,9 @@ namespace Squadra.Visuals
             Clock += seconds;
             float wanted = plan.Speed(Along, now, space.Pace, ref Left);
             if (plan.Task == FlightTask.Joins && Along >= plan.Route.Length) plan.Task = FlightTask.Fights;
-            Speed += Math.Clamp(wanted - Speed, -SlowingDown * seconds, SpeedingUp * seconds);
+            float wants = Math.Clamp(Hurry * (wanted - Speed), -SlowingDown, SpeedingUp);
+            push += Math.Clamp(wants - push, -PushEases * seconds, PushEases * seconds);
+            Speed += push * seconds;
             Flown += Speed * seconds;
             Lay();
             Look();
@@ -232,7 +256,8 @@ namespace Squadra.Visuals
                 hidden &= dart.Beyond && dart.Pilot.Position.LengthSquared() < Hidden * Hidden * space.Clear * space.Clear;
                 astray |= dart.Astray || MathF.Abs(dart.BackSpeed) > Hurries;
             }
-            if (slow || hidden && Along >= plan.Route.Length) Outside = 0f;
+            // It joins them out of sight, or one by one once it is back.
+            if (Back || hidden && Along >= plan.Route.Length) Outside = 0f;
             Back = !astray && slow && Along - Rear() >= plan.Route.Length;
         }
 
@@ -262,7 +287,7 @@ namespace Squadra.Visuals
         {
             Vector2 seat = FlightSeats.Place(dart.Seat, mirrored);
             float squeeze = 1f - 0.18f * MathF.Min(1f, MathF.Abs(Bend));
-            return new Vector2(seat.X, (Task == FlightTask.Fights ? Line : Task == FlightTask.Home && Along > plan.Route.Length - Before ? Outside : 0f) + seat.Y * squeeze);
+            return new Vector2(seat.X, (Task == FlightTask.Home && Along > plan.Route.Length - Before ? Outside : 0f) + seat.Y * squeeze);
         }
 
         /// <summary>Where one is going to be in a moment that sits some way back and to the left, and the way it flies there.</summary>
@@ -271,6 +296,12 @@ namespace Squadra.Visuals
             float at = MathF.Min(Flown + Speed * seconds - Math.Clamp(back, -InFront * Step, Longest), (laid - 2) * Step);
             place = Beside(at, aside);
             way = Vector2.Normalize(Beside(at + Step, aside) - Beside(at - Step, aside));
+        }
+
+        /// <summary>The same without the way it flies.</summary>
+        internal Vector2 Soon(float back, float aside, float seconds)
+        {
+            return Beside(MathF.Min(Flown + Speed * seconds - Math.Clamp(back, -InFront * Step, Longest), (laid - 2) * Step), aside);
         }
 
         // The way at a distance flown, per unit flown, for one beside the leader.

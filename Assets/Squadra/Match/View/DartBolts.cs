@@ -11,6 +11,14 @@ namespace Squadra
     {
         const int MaxShots = 160;
         const float SparkSeconds = 0.13f;
+        const float FlashSeconds = 0.055f;
+
+        // A bolt is as long as the way it flies in this time, but no shorter or longer than so many dot radii. The
+        // shortest one is a little shorter than a hull. It leaves the muzzle bit by bit.
+        const float TrailSeconds = 0.045f;
+        const float ShortestTrail = 3.6f;
+        const float LongestTrail = 6.5f;
+        const float TrailWidth = 0.3f;
 
         // By how much a shot and the loss it is meant for may miss each other: a loss is drawn a frame late.
         const float MarkSlack = 0.09f;
@@ -26,6 +34,10 @@ namespace Squadra
             public float Speed;
             public Vector2 Strike;
             public int Hit;
+
+            /// <summary>Where it left the muzzle, and how fast whom it lights up moves: whoever fired it, then whoever it hit.</summary>
+            public Vector2 Muzzle;
+            public Vector2 Moves;
 
             /// <summary>The Dart that is to fall as this shot gets to it, or 0, and when it does.</summary>
             public int Mark;
@@ -86,9 +98,10 @@ namespace Squadra
         }
 
         /// <summary>Fires a shot that gets to a point after some seconds, and goes on from there as it fades.</summary>
+        /// <param name="velocity">How fast whoever fires it moves. The flash at the muzzle goes along.</param>
         /// <param name="world">Where the world is that they fight at.</param>
         /// <param name="mark">The Dart that is to fall there and then, or null. Until then the shot hits nobody else.</param>
-        public void Shoot(Battle battle, bool stationed, Vector2 center, Quaternion pose, float size,
+        public void Shoot(Battle battle, bool stationed, Vector2 center, Vector2 velocity, Quaternion pose, float size,
             int barrel, Vector2 world, Vector2 aim, float takes, FlownDart mark)
         {
             if (shots.Count >= MaxShots && (mark == null || !MakeRoom())) return;
@@ -102,6 +115,8 @@ namespace Squadra
                 Path = new DartBolt(ToPoint(start), ToPoint(way / takes), takes),
                 Direction = way.normalized,
                 Speed = speed,
+                Muzzle = start,
+                Moves = velocity,
                 Mark = mark?.Id ?? 0,
                 Arrives = takes,
                 Target = mark,
@@ -209,6 +224,7 @@ namespace Squadra
                     if (at >= first) continue;
                     first = at;
                     shot.Hit = hull.Id;
+                    shot.Moves = ToVector(hull.Center - hull.Previous) / dt;
                 }
                 if (shot.Hit == 0) continue;
                 shot.Strike = ToVector(Point.Lerp(start, end, first));
@@ -275,19 +291,18 @@ namespace Squadra
 
                 Vector4 light = emission * 4f;
                 Vector2 direction = shot.Direction;
-                if (shot.Age < 0.055f)
+                if (shot.Age < FlashSeconds)
                 {
-                    light.w = 1f - shot.Age / 0.055f;
-                    Vector2 tip = ToVector(shot.Path.Origin);
-                    batch.Flare(tip, direction, radius * 0.85f, radius * 0.6f, light);
-                    batch.Flare(tip, Vector2.Perpendicular(direction), radius, radius * 0.16f,
-                        new Vector4(3f, 1.8f, 3f, light.w));
+                    light.w = 1f - shot.Age / FlashSeconds;
+                    Vector2 tip = shot.Muzzle + shot.Moves * shot.Age;
+                    batch.Flare(tip + direction * (0.5f * radius), direction, radius * 1.3f, radius * 0.42f, light);
                 }
                 if (shot.Age == 0f) continue;
                 Vector2 head = ToVector(shot.Path.At(shot.Age));
-                float trail = Mathf.Min(radius * 3.2f, shot.Speed * shot.Age);
+                float trail = Mathf.Clamp(shot.Speed * TrailSeconds, radius * ShortestTrail, radius * LongestTrail);
+                trail = Mathf.Min(trail, shot.Speed * shot.Age);
                 light.w = shot.Path.Brightness(shot.Age);
-                batch.Bolt(head - direction * trail, head, radius * 0.49f, light);
+                batch.Bolt(head - direction * trail, head, radius * TrailWidth, light);
             }
         }
 
@@ -295,16 +310,17 @@ namespace Squadra
         {
             float t = Mathf.Clamp01(shot.Age / SparkSeconds);
             float fade = (1f - t) * (1f - t);
-            Vector4 glow = emission * 3f;
-            glow.w = fade;
-            batch.Flare(shot.Strike, shot.Direction, radius * 0.75f, radius, glow);
+            // Warm, unlike the light of a gun: being hit must not look like firing.
+            var glow = new Vector4(3.2f, 1.9f, 1.1f, fade);
+            Vector2 strike = shot.Strike + shot.Moves * shot.Age;
+            batch.Flare(strike, shot.Direction, radius * 0.75f, radius, glow);
             int pieces = contacts > 16 ? 2 : 5;
             for (int j = 0; j < pieces; j++)
             {
                 float angle = (j * 3 % 5 - 2) * 0.59f + 0.16f * Mathf.Sin(shot.Hit + j);
                 Vector2 ray = shot.Direction * Mathf.Cos(angle) + Vector2.Perpendicular(shot.Direction) * Mathf.Sin(angle);
                 float reach = radius * (1.7f + 0.45f * j);
-                batch.Spark(shot.Strike + ray * (reach * t), ray, radius * 0.65f, radius * 0.135f,
+                batch.Spark(strike + ray * (reach * t), ray, radius * 0.65f, radius * 0.135f,
                     new Vector4(5f, 2.6f, 1.6f, fade));
             }
         }

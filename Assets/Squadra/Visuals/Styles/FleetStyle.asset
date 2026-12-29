@@ -21,6 +21,4 @@ MonoBehaviour:
   rowSpacing: 0.34
   frontGap: 0.62
   strayDistance: 0.1
-  fileSpacing: 0.412
-  rankSpacing: 0.244
   labelGap: 0.4

@@ -13,8 +13,21 @@ namespace Squadra.Visuals
     /// </summary>
     public sealed class BattleLosses
     {
-        /// <summary>For how long ahead the losses of the battle have to be known.</summary>
-        public const float Foresees = Settles + Endgame;
+        /// <summary>
+        /// For how long ahead the losses of the battle have to be known. Where few fight, the flights are timed long before so
+        /// that they pass each other when somebody falls.
+        /// </summary>
+        public const float Foresees = 4.5f;
+
+        /// <summary>
+        /// Whether a loss that is so many seconds away, after so many others, still has to be known. Those of the next moments are
+        /// always, but of the later ones only a few.
+        /// </summary>
+        public static bool Foresee(float due, int others) => due < Looks || due < Foresees && others < Enough;
+
+        // For the losses that are this near somebody is looked for. So many are enough to time the flights by.
+        const float Looks = Settles + Endgame;
+        const int Enough = 8;
 
         // How long before somebody falls it is settled who.
         const float Settles = 0.36f;
@@ -24,7 +37,7 @@ namespace Squadra.Visuals
 
         // Each Dart more in its flight speaks this much against one, so that rather one flight is finished than two are worn
         // down. In a small battle it is the other way round: the flights keep meeting by turns until the end.
-        const float Finishes = 0.5f;
+        const float Finishes = 0.75f;
         const float EvensOut = 0.5f;
 
         // A flight this near an enemy is in the fight. One that has it before its nose counts as this much nearer.
@@ -37,9 +50,19 @@ namespace Squadra.Visuals
         // How much sooner or later than wanted a hull may fall, so that it falls to a shot, in the order in which that is tried,
         // and what speaks against each of them. But no hull falls sooner than this before its Dart in the battle does.
         const float Soon = 0.54f;
+
+        // In a small battle hardly anyone is to be hit between two meetings. A hull that is to fall later than this after one, and
+        // before the next, falls in passing: up to so long before the two meet, but no sooner than this altogether.
+        const float MeetsAfter = 0.2f;
+        const float InPassing = 0.4f;
+        const float MuchTooSoon = 1.3f;
         const float Close = 0.02f;
         static readonly float[] Off = { 0f, -0.09f, 0.09f, -0.18f, 0.18f, -0.27f, 0.27f };
         const float PerSecondOff = 1.5f;
+
+        // The two flights that are to meet as the battle ends are only hit if it is this pressing: a moment after somebody was
+        // to fall nobody else could be hit.
+        const float NoChoice = 1.5f;
 
         // Those of the last seconds may fall so much sooner, for there is no later for them. The very last ones are to, by this
         // much, so that there is time to wait until somebody has them before its guns.
@@ -69,14 +92,23 @@ namespace Squadra.Visuals
         // How long after a shot that kills a Dart may fire the next one.
         const float Reloads = 0.2f;
 
+        // One that moves faster than this to the side, to its seat in a flight, doesn't fire.
+        const float MovesOver = 0.5f;
+
+        // In the last salvo there may be nobody else, but anybody within so many units is better than one that has just fired.
+        const float JustFired = 10f;
+
         // The last ones of both sides fire at each other together: their bolts leave within so many seconds. In what steps it is
         // tried when the second one gets there, and how much later than the first that may be.
         const float Together = 0.08f;
         const float Tries = 0.06f;
         const float LaterAtMost = 0.3f;
 
+        // So many losses the flights are told of beforehand.
+        const int Told = 3;
+
         // For so many it looks for somebody in one frame, for the next ones first.
-        const int LooksAtOnce = 6;
+        const int LooksAtOnce = 4;
 
         // How often it is tried to find somebody who can be shot down.
         const float AsksEvery = 0.045f;
@@ -118,12 +150,13 @@ namespace Squadra.Visuals
             most[0] = most[1] = 0;
             comes[0] = comes[1] = false;
             looked[0] = looked[1] = 0f;
+            foreach (List<float> falls in flights.Falls) falls.Clear();
         }
 
         /// <summary>
-        /// Settles who falls next on a side: for those who should have fallen already, and for every loss that is less than
-        /// <see cref="Foresees"/> away. To be told anew all the time: when it turns out otherwise, as when another fleet
-        /// joins, whoever has not been fired at is let off.
+        /// Settles who falls next on a side: for those who should have fallen already, and for every loss that is near. The
+        /// flights are timed by those further off, up to <see cref="Foresees"/>. To be told anew all the time: when it turns
+        /// out otherwise, as when another fleet joins, whoever has not been fired at is let off.
         /// </summary>
         /// <param name="owed">
         /// How many have yet to fall although the battle has gone on without them, or below zero how many have fallen already.
@@ -133,7 +166,9 @@ namespace Squadra.Visuals
         {
             List<Mark> marks = Marks(defends);
             // Whoever has fallen too soon may be the only one for now. But a bolt on its way can't be called back.
-            int count = Math.Max(0, owed + falls.Count);
+            int near = 0;
+            while (near < falls.Count && falls[near] < Looks) near++;
+            int count = Math.Max(0, owed + near);
             for (int i = marks.Count - 1; i >= 0 && marks.Count > count; i--)
                 if (!marks[i].Fired) marks.RemoveAt(i);
             count = Math.Max(count, marks.Count);
@@ -143,7 +178,7 @@ namespace Squadra.Visuals
             parts = 1 + 2 * ((darts - 1) / Many);
             most[side] = Math.Max(most[side], darts);
             int ahead = Ahead + most[side] / OneMoreFor;
-            if (flights.Lasts > Presses) comes[side] = false;
+            if (flights.Lasts > Early) comes[side] = false;
             else if (MathF.Abs(flights.Clock - looked[side]) >= AsksEvery)
             {
                 looked[side] = flights.Clock;
@@ -192,6 +227,16 @@ namespace Squadra.Visuals
                 }
                 marks[i] = mark;
             }
+            Tell(marks, side, owed, falls);
+        }
+
+        // Tells the flights when somebody is to fall for whom nobody has been found yet.
+        void Tell(List<Mark> marks, int side, int owed, List<float> falls)
+        {
+            List<float> open = flights.Falls[side];
+            open.Clear();
+            for (int i = 0; i < owed + falls.Count && open.Count < Told; i++)
+                if (i >= marks.Count || marks[i].Target == null) open.Add(flights.Clock + (i < owed ? 0f : falls[i - owed]));
         }
 
         // How long a bolt that is settled now may take at most until it gets there.
@@ -225,7 +270,7 @@ namespace Squadra.Visuals
         {
             Mark mark = marks[index];
             float takes = MathF.Max(1e-3f, mark.Falls - flights.Clock);
-            mark.Target.Soon(takes, out Vector2 there, out _);
+            Vector2 there = mark.Target.Soon(takes);
             mark.Fired = true;
             mark.Gun.Loaded = flights.Clock + Reloads;
             marks[index] = mark;
@@ -253,7 +298,7 @@ namespace Squadra.Visuals
                             foreach (FlownDart gun in foes.Members)
                             {
                                 if (!gun.Here || !BattleAim.Reaches(gun, dart, dart.Pilot.Position, outline)) continue;
-                                float cost = BattleAim.AtOnce(gun, dart, out float takes);
+                                float cost = BattleAim.AtOnce(gun, dart, out float takes) + (flights.Clock < gun.Loaded ? JustFired : 0f);
                                 if (cost >= least) continue;
                                 least = cost;
                                 mark.Target = dart;
@@ -406,7 +451,7 @@ namespace Squadra.Visuals
         // What speaks against losing somebody of a flight.
         float Against(DartFlight flight)
         {
-            return flights.Small ? -EvensOut * flight.Count : Finishes * flight.Count - flights.Crowd(flight);
+            return (flights.Small ? -EvensOut : Finishes) * flight.Count + flights.Spares(flight);
         }
 
         // Whoever is in sight can be hit, also one that waits in the orbit, is only just coming or is on its way home. Beside the
@@ -419,11 +464,12 @@ namespace Squadra.Visuals
             return flight != null && flight.Defends == defends && dart.Here && (!dart.Beyond || BattleAim.InSight(dart.Pilot.Position, outline));
         }
 
-        // And so can everyone on this side of the world fire at an enemy ahead of it.
+        // And so can everyone on this side of the world fire at an enemy ahead of it, unless it is only just moving over into a
+        // flight: then its nose is not where its flight goes.
         static bool CanFire(FlownDart dart, bool defends)
         {
             DartFlight flight = dart.Flight;
-            return flight != null && flight.Defends == defends && dart.Here && !dart.Beyond;
+            return flight != null && flight.Defends == defends && dart.Here && !dart.Beyond && MathF.Abs(dart.AsideSpeed) < MovesOver;
         }
 
         bool Marked(FlownDart dart)
@@ -444,14 +490,21 @@ namespace Squadra.Visuals
             if (mark.Gun == null || !CanFire(mark.Gun, !defends) || !mark.Gun.Steady || !mark.Target.Steady) return false;
             float left = mark.Falls - flights.Clock;
             if (left <= 0f || mark.Falls < mark.Due - MaySoon(mark) - Close) return false;
-            mark.Target.Soon(left, out Vector2 there, out _);
+            Vector2 there = mark.Target.Soon(left);
             if (float.IsPositiveInfinity(BattleAim.Shot(mark.Gun, mark.Target, there, left, MathF.Max(BattleAim.Fair, Pressing(mark, defends)), out float fires))) return false;
             mark.Fires = flights.Clock + fires;
             return !IsLastGun(defends, mark.Falls, mark.Target) || Unshot(!defends, false) == 0;
         }
 
-        // How much sooner than its Dart in the battle a hull may fall.
-        float MaySoon(in Mark mark) => mark.Due > flights.Clock + flights.Lasts - Endgame ? Endgame : Soon;
+        // How much sooner than its Dart in the battle a hull may fall. If the two sides pass each other before that and not again
+        // for a while, it falls as they do rather than much too late.
+        float MaySoon(in Mark mark)
+        {
+            if (mark.Due > flights.Clock + flights.Lasts - Endgame) return Endgame;
+            if (!flights.Small) return Soon;
+            float meets = flights.Meets(mark.Due + MeetsAfter);
+            return meets > mark.Due + MeetsAfter ? Soon : Math.Clamp(mark.Due - meets + InPassing, Soon, MuchTooSoon);
+        }
 
         // When a hull is to fall: as its Dart does, but at the end of a battle sooner.
         float Wanted(in Mark mark) => mark.Due - MathF.Max(0f, Early - (flights.Clock + flights.Lasts - mark.Due));
@@ -475,7 +528,7 @@ namespace Squadra.Visuals
                     if (!CanBeHit(dart, defends) || !dart.Steady || IsShot(dart)) continue;
                     for (float left = Waits; left <= flights.Lasts - InTime; left += Waits)
                     {
-                        dart.Soon(left, out Vector2 there, out _);
+                        Vector2 there = dart.Soon(left);
                         foreach (DartFlight foes in flights.Side(!defends))
                         {
                             foreach (FlownDart gun in foes.Members)
@@ -557,13 +610,14 @@ namespace Squadra.Visuals
                 }
             }
             float pressing = Pressing(mark, defends);
+            bool spares = pressing < NoChoice;
             List<DartFlight> side = flights.Side(defends);
             for (int size = 1; size <= FlightSeats.Most; size++)
             {
                 for (int i = part % parts; i < side.Count; i += parts)
                 {
                     DartFlight flight = side[i];
-                    if (Math.Min(flight.Count, FlightSeats.Most) != size) continue;
+                    if (Math.Min(flight.Count, FlightSeats.Most) != size || size == 1 && spares && flights.Spares(flight) > 0f) continue;
                     float cost = against + Against(flight);
                     if (cost >= least) continue;
                     foreach (FlownDart dart in flight.Members)
@@ -604,7 +658,7 @@ namespace Squadra.Visuals
                     if (!CanBeHit(dart, defends) || !dart.Steady || mark.Target != dart && Marked(dart)) continue;
                     for (float then = Tries; then <= latest; then += Tries)
                     {
-                        dart.Soon(then, out Vector2 there, out _);
+                        Vector2 there = dart.Soon(then);
                         float against = BattleAim.Shot(last, dart, there, then, pressing, out float fires);
                         if (against >= least || fires >= left || flights.Clock + fires < last.Loaded) continue;
                         if (dart == by ? MathF.Abs(fires - hit) > Together || then <= hit : fires > hit) continue;
@@ -630,7 +684,7 @@ namespace Squadra.Visuals
             FlownDart best = null;
             fires = 0f;
             cost = most;
-            target.Soon(left, out Vector2 there, out _);
+            Vector2 there = target.Soon(left);
             float reach = BattleAim.Reach(pressing) + Trails;
             foreach (DartFlight flight in foes)
             {

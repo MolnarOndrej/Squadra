@@ -110,7 +110,7 @@ namespace Squadra
         {
             WorldView world = worlds[battle.NodeId];
             effects.Shockwave(world.Position, Palette.Starlight, world.OrbitRadius * 0.8f, world.OrbitRadius * 1.6f,
-                0.5f, 2.2f);
+                0.5f, 0.8f);
             // One line higher than an arrival's text, which may still be on screen.
             effects.FloatText(world.Position + Vector2.up * (world.OrbitRadius + 0.72f), "BATTLE",
                 Palette.Bright(Palette.Accent, 0.2f), 2.6f, 0f, 1.2f);
@@ -136,7 +136,7 @@ namespace Squadra
             WorldView world = worlds[report.NodeId];
             Color winner = Palette.Of(report.Winner);
             Vector2 above = world.Position + Vector2.up * (world.OrbitRadius + 0.3f);
-            effects.Shockwave(world.Position, winner, world.OrbitRadius * 0.9f, world.OrbitRadius * 1.7f, 0.7f, 2.4f);
+            effects.Shockwave(world.Position, winner, world.OrbitRadius * 0.9f, world.OrbitRadius * 1.7f, 0.7f, 1.4f);
             world.Flash(0.6f);
             world.Punch(1f);
             rig.Shake(Mathf.Min(0.16f, 0.05f + report.LossesPerSide * 0.003f), world.Position);

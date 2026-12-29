@@ -28,6 +28,13 @@ namespace Squadra.Visuals
         static readonly Limit Before = new Limit(0.906f, 0.82f, 0.5f, 0f);
         static readonly Limit Swivels = new Limit(0.966f, 0.92f, 0.64f, 0f);
 
+        // The last of them as an angle. How far the nose of a Dart may be off the way of its flight besides, by how much it turns
+        // in a second at most, and how fast it flies.
+        static readonly Limit SwivelsBy = new Limit(0.262f, 0.403f, 0.877f, 1.571f);
+        const float OffItsWay = 0.3f;
+        const float Turns = 3.2f;
+        const float Flies = 2.2f;
+
         // What speaks against a shot: to bend it off the nose, and to be off the best distance by a unit.
         const float PerBend = 4f;
         const float Best = 1f;
@@ -51,24 +58,36 @@ namespace Squadra.Visuals
             float furthest = Furthest.At(pressing);
             Vector2 way = there - gun.Pilot.Position;
             float far = way.Length();
-            // It turns less than a quarter round until then.
-            if (far > furthest + 1f || pressing < 2f && Vector2.Dot(way, gun.Pilot.Nose) < 0f) return float.PositiveInfinity;
-            Vector2 nose = default, from = default;
+            if (far > furthest + 1f || pressing < 2f && !TurnsTo(gun, way, far, left, pressing)) return float.PositiveInfinity;
+            Vector2 from = default;
             for (int i = 0; i < 2; i++)
             {
                 fires = MathF.Max(0f, left - far / Speed);
-                gun.Soon(fires, out from, out nose);
+                from = gun.Soon(fires);
                 way = there - from;
                 far = way.Length();
             }
             float speed = far / (left - fires);
+            if (speed > TopSpeed.At(pressing) || speed < LowSpeed) return float.PositiveInfinity;
+            gun.Soon(fires, out _, out Vector2 nose);
             float ahead = Vector2.Dot(way, nose) / MathF.Max(1e-3f, far);
-            if (speed > TopSpeed.At(pressing) || speed < LowSpeed || ahead < Swivels.At(pressing)) return float.PositiveInfinity;
-            target.Soon(fires, out Vector2 at, out _);
-            Vector2 off = at - from;
+            if (ahead < Swivels.At(pressing)) return float.PositiveInfinity;
+            Vector2 off = target.Soon(fires) - from;
             float apart = off.Length();
             if (apart < Nearest.At(pressing) || apart > furthest || Vector2.Dot(off, nose) < Before.At(pressing) * apart) return float.PositiveInfinity;
             return PerBend * (1f - ahead) + PerUnitOff * MathF.Abs(apart - Best);
+        }
+
+        // Whether it may have a place before its nose in time: it turns less than a quarter round until then, and the less the
+        // sooner it has to fire. Most are ruled out by this, which takes far less time than to see where they are going to be.
+        static bool TurnsTo(FlownDart gun, Vector2 way, float far, float left, float pressing)
+        {
+            float ahead = Vector2.Dot(way, gun.Pilot.Nose);
+            if (ahead < 0f) return false;
+            // The nearer it gets, the later it fires. Flying past the place turns it aside as well.
+            float after = MathF.Max(0f, (left - far / Speed) * Speed / (Speed - Flies));
+            float turns = SwivelsBy.At(pressing) + OffItsWay + (Turns + 1.3f * Flies / MathF.Max(0.1f, far)) * after;
+            return turns > 1.5f || ahead >= far * MathF.Cos(turns);
         }
 
         /// <summary>What speaks against firing at a target at once, wherever it is, and how long the bolt takes.</summary>

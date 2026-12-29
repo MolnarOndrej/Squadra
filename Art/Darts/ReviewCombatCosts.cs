@@ -18,16 +18,12 @@ var worlds = sandbox.Worlds;
 var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public | BindingFlags.Static;
 object Read(object src, string field) => src.GetType().GetField(field, flags).GetValue(src);
 var style = (FleetStyle)Read(layer, "style");
-var ranks = Read(layer, "ranks");
-var start = (Action<int, float, float, bool>)Delegate.CreateDelegate(typeof(Action<int, float, float, bool>), ranks, "Start");
-var slot = (Func<int, int>)Delegate.CreateDelegate(typeof(Func<int, int>), ranks, "Slot");
-var assign = (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), ranks, "Assign");
 var contacts = Read(layer, "contacts");
 T Bind<T>(string name) where T : Delegate => (T)Delegate.CreateDelegate(typeof(T), contacts, name);
 var set = Bind<Action<int, Vector2, Vector2, bool>>("Set");
 var separate = Bind<Action<int, float, float, float>>("Separate");
 var read = contacts.GetType().GetMethod("Read");
-var data = new List<string> { "total,sample,separate_ms,assign_one_side_ms" };
+var data = new List<string> { "total,sample,separate_ms" };
 double Measure(Action work)
 {
     long before = Stopwatch.GetTimestamp();
@@ -60,17 +56,6 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
             i % 2 == 0 ? "Stationed" : "Arriving")).ToArray();
         if (sides.Any(s => s.Count != n)) throw new Exception("Expected everyone still to be there");
 
-        // Defenders share out their places in the front once, before a battle. The last ones' places are
-        // still set. Have them come from all round their world, twice, and verify that it ends the same.
-        int[] Rank(out double ms)
-        {
-            for (int i = 0; i < n; i++) start(i, i * 2f * Mathf.PI / n, 1.45f, i % 2 == 0);
-            ms = Measure(() => assign(n));
-            return Enumerable.Range(0, n).Select(slot).ToArray();
-        }
-        var first = Rank(out double rankMs);
-        if (!first.SequenceEqual(Rank(out _))) throw new Exception("Ranks changed");
-        if (first.Distinct().Count() != n) throw new Exception("Two share a place");
         double separateMs = 0;
         for (int k = 0; k < 4; k++)
         {
@@ -109,7 +94,7 @@ foreach (int total in new[] { 100, 500, 1000, 2000 })
                     throw new Exception($"Separation changed at {i}");
             }
         }
-        if (j >= 0) data.Add(FormattableString.Invariant($"{total},{j},{separateMs},{rankMs}"));
+        if (j >= 0) data.Add(FormattableString.Invariant($"{total},{j},{separateMs}"));
     }
 }
 File.WriteAllLines("Recordings/DartStress/Optimized/costs.csv", data);
