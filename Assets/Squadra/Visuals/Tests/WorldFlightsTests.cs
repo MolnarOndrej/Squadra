@@ -477,6 +477,25 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void What_is_left_of_a_flight_does_not_wait_for_the_one_it_joins([Values(0f, 0.4f, 0.8f, 1.9f, 2.2f, -1.2f, -1.9f, -2.4f)] float from,
+            [Values(1.6f, 2.4f, 3.1f)] float after, [Values(1, 2)] int left)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(24, 34, from);
+            scene.Fly(after);
+            foreach (DartFlight flight in scene.Flights.Attacking.Concat(scene.Flights.Defending).Where(f => f.Task == FlightTask.Fights).ToArray())
+                foreach (FlownDart dart in flight.Darts.Skip(left).ToArray()) scene.Remove(dart);
+            scene.Fly(3f, () =>
+            {
+                foreach (FlownDart dart in scene.All)
+                {
+                    if (dart.Flight.Task != FlightTask.Fights) continue;
+                    Assert.That(Vector2.Dot(dart.Pilot.Velocity, dart.Pilot.Nose), Is.GreaterThan(0.3f), "it hangs there until the others come");
+                }
+            });
+        }
+
+        [Test]
         public void What_is_left_of_a_flight_makes_for_another_one_wherever_it_fights([Values(0f, 0.8f, -2.4f)] float from)
         {
             var scene = new FlightScene(FlightScene.Room());
@@ -863,10 +882,69 @@ namespace Squadra.Tests
             Assert.That((float)crowded / all, Is.LessThan(0.06f));
         }
 
+        [Test]
+        public void Those_who_come_home_do_not_hang_together_in_a_heap([Values(24, 40, 60)] int count, [Values(0f, 0.8f, 2.2f, -1.2f, -2.4f)] float from)
+        {
+            var scene = new FlightScene(FlightScene.Room());
+            scene.Battle(count, count, from);
+            scene.Fly(5f);
+            foreach (FlownDart dart in scene.Others) dart.Leave();
+            scene.Others.Clear();
+            for (int i = scene.Home.Count - 1; i >= 0; i -= 2) scene.Remove(scene.Home[i]);
+            scene.Flights.GoHome(true);
+            float together = 0f, longest = 0f;
+            // By then all of them circle in their lanes, which are shared out evenly.
+            scene.Fly(6f, () =>
+            {
+                // The ends of the orbit look narrow, so what counts is how near they are to each other as they are seen.
+                int most = scene.Home.Max(d => scene.Home.Count(o => Vector2.Distance(o.Pilot.Position, d.Pilot.Position) < 0.3f));
+                together = most > MathF.Max(8f, 0.25f * scene.Home.Count) ? together + FlightScene.Step : 0f;
+                longest = MathF.Max(longest, together);
+            });
+            Assert.That(longest, Is.LessThan(0.5f), "so long a heap hangs there");
+        }
+
+        [Test]
+        public void Those_who_land_leave_a_stretch_of_the_orbit_that_is_full_to_those_who_circle_there([Values(12, 20)] int residents, [Values(10, 24)] int count)
+        {
+            FlightSpace room = FlightScene.Room();
+            int through = 0, landed = 0;
+            for (float from = -3f; from < 3f; from += 0.5f)
+            {
+                // Those have come from the same side just before and circle in one half of the orbit still.
+                float First(int i, float clock) => from + MathF.PI * i / residents + room.Way * room.Pace / room.Ring * clock;
+                var scene = new FlightScene(room);
+                scene.Flights.Reside(Enumerable.Range(0, residents).Select(i => First(i, 0f)).ToArray());
+                scene.Come(count, from, 3.9f);
+                foreach (FlownDart dart in scene.Others) dart.Here = false;
+                scene.Flights.Enter(scene.Others, true, -new Vector2(MathF.Cos(from), MathF.Sin(from)), 1.3f, 1.6f);
+                scene.Flights.Land(true);
+                var met = new HashSet<(int, int)>();
+                scene.Fly(8f, () =>
+                {
+                    for (int i = 0; i < residents; i++)
+                    {
+                        float angle = First(i, scene.Flights.Clock);
+                        Vector2 at = (room.Ring + 0.15f * (i % 3 - 1)) * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+                        bool beyond = room.Orbit.Behind(at, 1f);
+                        at = room.Orbit.Seen(at, 1f);
+                        foreach (FlownDart dart in scene.Others)
+                            if (dart.Flight != null && dart.Beyond == beyond && Vector2.Distance(at, dart.Pilot.Position) < 0.1f) met.Add((i, dart.Id));
+                    }
+                });
+                through += met.Count;
+                landed += count;
+            }
+            Assert.That((float)through / landed, Is.LessThan(0.75f), "so many of them each one flies through");
+        }
+
+        static float Angle(in FlightSpace room, int number, float clock) =>
+            2f * MathF.PI * number / room.Residents + room.Way * room.Pace / room.Ring * clock;
+
         // Where one of those is who circle a world in no flight.
         static Vector2 Resident(in FlightSpace room, int number, float clock)
         {
-            float angle = 2f * MathF.PI * number / room.Residents + room.Way * room.Pace / room.Ring * clock;
+            float angle = Angle(room, number, clock);
             float radius = room.Ring + 0.15f * (number % 3 - 1);
             return room.Orbit.Seen(radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle)), 1f);
         }

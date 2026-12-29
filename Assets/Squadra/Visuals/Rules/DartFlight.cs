@@ -112,7 +112,6 @@ namespace Squadra.Visuals
 
         internal bool Left;          // it has set out from its orbit
         internal bool Lands;
-        internal float EndsUp;       // where along the orbit it is going to circle, to tell who is ahead of whom
         internal float Arrives;      // when it is really here
         internal int Row;            // how many have come in ahead of it, one behind the other
         internal int Behind;         // and how many come in behind it
@@ -254,7 +253,8 @@ namespace Squadra.Visuals
                 hidden &= dart.Beyond && dart.Pilot.Position.LengthSquared() < Hidden * Hidden * space.Clear * space.Clear;
                 astray |= dart.Astray || MathF.Abs(dart.BackSpeed) > Hurries;
             }
-            if (slow || hidden && Along >= plan.Route.Length) Outside = 0f;
+            // It joins them out of sight, or one by one once it is back.
+            if (Back || hidden && Along >= plan.Route.Length) Outside = 0f;
             Back = !astray && slow && Along - Rear() >= plan.Route.Length;
         }
 
@@ -293,6 +293,12 @@ namespace Squadra.Visuals
             float at = MathF.Min(Flown + Speed * seconds - Math.Clamp(back, -InFront * Step, Longest), (laid - 2) * Step);
             place = Beside(at, aside);
             way = Vector2.Normalize(Beside(at + Step, aside) - Beside(at - Step, aside));
+        }
+
+        /// <summary>The same without the way it flies.</summary>
+        internal Vector2 Soon(float back, float aside, float seconds)
+        {
+            return Beside(MathF.Min(Flown + Speed * seconds - Math.Clamp(back, -InFront * Step, Longest), (laid - 2) * Step), aside);
         }
 
         // The way at a distance flown, per unit flown, for one beside the leader.

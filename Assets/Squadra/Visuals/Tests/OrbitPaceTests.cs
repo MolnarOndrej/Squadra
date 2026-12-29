@@ -50,6 +50,18 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void One_that_falls_back_to_its_place_still_flies([Values(0.2f, 0.6f, 2.5f)] float ahead)
+        {
+            var pace = new OrbitPace { Ahead = ahead };
+            for (int i = 0; i < 1600; i++)
+            {
+                pace.Step(Orbit, 1f / 60f);
+                Assert.That(Orbit + pace.Speed, Is.GreaterThan(0.65f * Orbit), "it all but stands still");
+            }
+            Assert.That(pace.Ahead, Is.EqualTo(0f).Within(0.01f));
+        }
+
+        [Test]
         public void It_pushes_the_way_it_changes_speed()
         {
             var pace = new OrbitPace { Ahead = -0.5f };

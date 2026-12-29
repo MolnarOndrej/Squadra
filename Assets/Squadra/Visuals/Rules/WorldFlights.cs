@@ -15,11 +15,13 @@ namespace Squadra.Visuals
         const float LongestStep = 0.05f;
 
         // So few are the rest of a flight. They join another one that is no further off, nor further to the side, as they
-        // would have to fly too fast round its bends, and that flies no more than a quarter turn ahead, as the cosine of the angle.
+        // would have to fly too fast round its bends, and that flies no more than an eighth of a turn another way, as the cosine
+        // of the angle: otherwise they would fly on across it, far to the inside of its bend, where they would all but stand still.
         internal const int Scraps = 2;
         const float Joinable = 3f;
         const float FromBeside = 0.45f;
-        const float SameWay = 0f;
+        const float OffTheWay = 0.2f; // and no further than this from where it has come
+        const float SameWay = 0.7f;
 
         // A flight that comes from elsewhere flies on at least so fast.
         const float Slowest = 0.3f;
@@ -62,6 +64,12 @@ namespace Squadra.Visuals
 
         internal List<DartFlight> Side(bool defends) => defends ? defending : attacking;
 
+        /// <summary>When the next ones of the defenders, and of the attackers, are to fall for whom nobody has been found yet.</summary>
+        internal List<float>[] Falls { get; } = { new List<float>(), new List<float>() };
+
+        /// <summary>When two flights of both sides pass each other, next to a moment.</summary>
+        internal float Meets(float at) => ground.Meets(defending, attacking, at);
+
         /// <summary>How many Darts of a side fly here.</summary>
         internal int Darts(bool defends)
         {
@@ -78,13 +86,17 @@ namespace Squadra.Visuals
         /// <summary>The room there is round the world.</summary>
         internal ref readonly FlightSpace Space => ref space;
 
-        /// <summary>How many Darts circle here in no flight. That changes as they set out and come back.</summary>
-        public int Residents { set => space.Residents = value; }
+        /// <summary>Tells who circles here in no flight, by their angles in the orbit. That changes as they set out and come back.</summary>
+        public void Reside(IReadOnlyList<float> angles)
+        {
+            space.Residents = angles.Count;
+            Planner.Crowd.Reside(angles, Clock);
+        }
 
         public void Set(in FlightSpace room)
         {
             space = room;
-            Planner.Know(space);
+            Planner.Crowd.Know(space);
         }
 
         /// <summary>Lays out a battle, in front of the side of the world that faces the attackers.</summary>
@@ -337,7 +349,7 @@ namespace Squadra.Visuals
                 Clock += seconds / steps;
                 orders.Rearrange(defending);
                 orders.Rearrange(attacking);
-                ground.KeepTime(defending, attacking, Clock, orders.Ends, seconds / steps);
+                ground.KeepTime(defending, attacking, Falls, Clock, orders.Ends, seconds / steps);
                 Fly(defending, seconds / steps);
                 Fly(attacking, seconds / steps);
             }
@@ -396,8 +408,11 @@ namespace Squadra.Visuals
         {
             foreach (FlownDart dart in flight.Members)
             {
-                other.Find(dart.Pilot.Position, out float back, out float aside);
+                Vector2 at = dart.Pilot.Position;
+                other.Find(at, out float back, out float aside);
                 if (back > Joinable || MathF.Abs(aside) > FromBeside) return false;
+                // The way begins at the leader. One that is out in front of it would have to wait there for the others.
+                if (Vector2.DistanceSquared(other.Soon(back, aside, 0f), at) > OffTheWay * OffTheWay) return false;
             }
             return true;
         }

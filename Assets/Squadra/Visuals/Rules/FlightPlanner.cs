@@ -55,12 +55,8 @@ namespace Squadra.Visuals
         const float PerUnitOutside = 5f;
         const float Outside = 0.12f;
 
-        // The places of the orbit it knows, and the share of those who circle there that is near to each one.
-        readonly Vector2[] places = new Vector2[Around];
-        readonly float[] shares = new float[Around];
-
         // The places it tries around the orbit, and how slanted one may be seen where a flight joins it.
-        const int Around = 36;
+        const int Around = OrbitCrowd.Around;
         const float SeenAtLeast = 0.55f;
 
         // Coming round the far side a flight may have to join where the orbit is seen more slanted than that.
@@ -80,21 +76,15 @@ namespace Squadra.Visuals
         const float PerUnitAway = 12f;
         const float NearBy = 0.2f;
 
-        // Two that come into the orbit in one place at one time cost this much; with so much room between them, nothing.
-        const float PerCrowd = 1.5f;
-        const float PerCrowdLanding = 3f;
-        const float PerCrowdNear = 4f;
+        // What it costs to have another one near in the orbit, and to pass one there.
+        const float PerNeighbour = 1.2f;
+        const float PerPassed = 0.6f;
 
-        // A flight is to have few others this near for so long after it has joined the orbit. It counts from so many on, since they
-        // are not spread evenly in truth. What each one more costs.
-        const float MostInHeap = 3f;
-        const float Heap = 0.5f;
+        // For so long after it has joined the orbit it is to have few others near. What each one more costs.
+        const float MostInHeap = 7f;
         const float HeapsFor = 2f;
         const float HeapStep = 0.5f;
         const float PerHull = 10f;
-
-        /// <summary>How far apart flights are to be in the orbit, from leader to leader.</summary>
-        public const float Room = 1.1f;
 
         // The count of a world stands below it, from so far under its edge to so far, and about so wide. Two of them, in a
         // battle, are wider.
@@ -109,6 +99,9 @@ namespace Squadra.Visuals
         const float ToLand = 5.5f;
 
         readonly FlightTraffic traffic = new FlightTraffic();
+
+        /// <summary>Who circles where in the orbit.</summary>
+        public OrbitCrowd Crowd { get; } = new OrbitCrowd();
 
         // Where on the run in to its first charge a flight may come into a battle, from the beginning of the straight.
         static readonly float[] Entries = { -0.9f, -0.45f, 0f, 0.38f, 0.76f };
@@ -275,6 +268,7 @@ namespace Squadra.Visuals
         {
             FlightPlan best = FlightPlan.None;
             traffic.Look(space, side, flight, now, ToLand);
+            Crowd.Look(space, side, flight, now);
             Vector2 from = flight.Position;
             float heading = flight.Heading;
             var way = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
@@ -322,7 +316,7 @@ namespace Squadra.Visuals
                         Stops = SlowsPast,
                         Slowing = slowing
                     };
-                    cost += PerCrowdLanding * Crowding(space, side, flight, plan, now, Room) + Heaping(space, plan);
+                    cost += Crowding(space, plan, 0f, now) + Heaping(space, plan);
                     if (cost >= best.Cost) continue;
                     plan.Cost = cost + traffic.Cost(plan, best.Cost - cost);
                     if (plan.Cost < best.Cost) best = plan;
@@ -356,6 +350,7 @@ namespace Squadra.Visuals
         {
             FlightPlan best = FlightPlan.None;
             traffic.Look(space, side, flight, now, ToLand);
+            Crowd.Look(space, side, flight, now);
             FlightRoute route = flight.Plan.Route;
             float along = flight.Along;
             // One that was only just coming into a battle has one behind it as well, but can't stay on its way there.
@@ -411,7 +406,7 @@ namespace Squadra.Visuals
                             Stops = SlowsPast,
                             Slowing = slowing
                         };
-                        cost += (fights ? PerCrowd : PerCrowdNear) * Crowding(space, side, flight, plan, now, Room) + Heaping(space, plan);
+                        cost += Crowding(space, plan, 0f, now) + Heaping(space, plan);
                         if (cost >= best.Cost) continue;
                         plan.Cost = cost + share * traffic.Cost(plan, (best.Cost - cost) / share);
                         if (plan.Cost < best.Cost) best = plan;
@@ -421,31 +416,15 @@ namespace Squadra.Visuals
             return best;
         }
 
-        /// <summary>
-        /// Gets to know an orbit: which share of those who are spread round it is near to each place, as it is seen. It is
-        /// largest at its two ends, where the near and the far side of it come together.
-        /// </summary>
-        public void Know(in FlightSpace space)
-        {
-            for (int k = 0; k < Around; k++) OnOrbit(space, 2f * MathF.PI * k / Around, out places[k], out _, out _, out _);
-            for (int k = 0; k < Around; k++)
-            {
-                int near = 0;
-                foreach (Vector2 place in places)
-                    if (Vector2.DistanceSquared(place, places[k]) < Heap * Heap) near++;
-                shares[k] = (float)near / Around;
-            }
-        }
-
-        // What it costs to join those who circle here in no flight where they are in a crowd, or to slow down in one just after.
+        // What it costs to join the others where they are in a crowd, or to slow down in one just after.
         float Heaping(in FlightSpace space, in FlightPlan plan)
         {
-            float angle = plan.Entry, speed = plan.Cruise, worst = 0f;
+            float on = 0f, speed = plan.Cruise, worst = 0f;
             for (float after = 0f; after <= HeapsFor; after += HeapStep)
             {
-                float turns = angle / (2f * MathF.PI);
-                worst = MathF.Max(worst, space.Residents * shares[(int)((turns - MathF.Floor(turns)) * Around) % Around]);
-                angle += space.Way * speed * HeapStep / space.Ring;
+                float clock = plan.Due + after;
+                worst = MathF.Max(worst, Crowd.At(space.Way * space.Ring * plan.Entry + on - space.Pace * clock, clock));
+                on += speed * HeapStep;
                 speed = MathF.Max(space.Pace, speed - plan.Slowing * HeapStep);
             }
             return PerHull * MathF.Max(0f, worst - MostInHeap);
@@ -464,20 +443,11 @@ namespace Squadra.Visuals
             return cost;
         }
 
-        // What it costs to end up in the orbit right where another flight does, or where one waits to set out.
-        static float Crowding(in FlightSpace space, List<DartFlight> side, DartFlight self, in FlightPlan plan, float now, float room)
+        // What it costs to circle where a flight is going to, and to pass others on the way there along the orbit.
+        internal float Crowding(in FlightSpace space, in FlightPlan plan, float along, float now)
         {
-            float cost = 0f;
-            float place = plan.Place(space, 0f, now);
-            foreach (DartFlight other in side)
-            {
-                if (other == self || other.Task != FlightTask.Home && !other.Circles) continue;
-                float ends = other.Task == FlightTask.Home ? other.Plan.Place(space, other.Along, now)
-                    : space.Way * space.Ring * other.Plan.Route.AngleAt(other.Along) - space.Pace * now;
-                float apart = MathF.Abs(MathF.IEEERemainder(ends - place, 2f * MathF.PI * space.Ring));
-                cost += MathF.Max(0f, 1f - apart / room);
-            }
-            return cost;
+            float to = plan.Place(space, along, now);
+            return PerNeighbour * Crowd.At(to) + PerPassed * Crowd.Between(space.Way * space.Ring * plan.Entry - space.Pace * plan.Due, to);
         }
 
         // What it costs to fly away from the world, further than it has been so far, or across its count.

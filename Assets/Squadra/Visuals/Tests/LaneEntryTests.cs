@@ -173,7 +173,8 @@ namespace Squadra.Tests
         {
             var pace = new OrbitPace { Joining = true, Ahead = -2f, Speed = 0.65f };
             From(0.19f + 0.5f * MathF.PI, Lane, 1f).Calm(Orbit, ref pace, OrbitSpeed, 1f);
-            Assert.That(pace.Speed, Is.EqualTo(0.65f));
+            Assert.That(pace.Speed, Is.InRange(0.3f, 0.65f));
+            Assert.That(Lane * (OrbitSpeed + pace.Speed), Is.LessThan(1.25f), "nobody races round its world");
             From(0.19f, Lane, 1f).Calm(Orbit, ref pace, OrbitSpeed, 1f);
             Assert.That(pace.Speed, Is.LessThan(0.05f));
         }

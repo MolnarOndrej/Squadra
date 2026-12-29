@@ -78,7 +78,7 @@ namespace Squadra.Visuals
         const float CalmsAll = 4f;
 
         // The fastest it is to hurry over the map. But everywhere it may be faster than its place by this share.
-        const float TopSpeed = 1.9f;
+        const float TopSpeed = 1.2f;
         const float Faster = 0.1f;
 
         // One whose nose has yet to come round, or that bears off too steeply, doesn't hurry but falls back by this share of its

@@ -191,6 +191,7 @@ namespace Squadra
         readonly DartEffects effects = new DartEffects();
         readonly List<FlownDart> crew = new List<FlownDart>(DartDisplay.MostDotsAllowed);
         readonly List<float> falls = new List<float>();
+        readonly List<float> circling = new List<float>();
 
         DotBatch batch;
         DartPlanes bodies;
@@ -633,17 +634,18 @@ namespace Squadra
                 Ring = ring / count,
                 Clear = world.BodyRadius + 0.8f * style.DartLength,
                 Way = pace > 0f ? 1f : -1f,
-                Pace = Mathf.Abs(pace / count) * ring / count,
-                Residents = Circling(garrison.Stationed)
+                Pace = Mathf.Abs(pace / count) * ring / count
             });
+            TellWhoCircles(garrison);
         }
 
-        static int Circling(List<Dot> dots)
+        // Those who are on their way into the orbit leave room for the ones who circle there already.
+        void TellWhoCircles(Garrison garrison)
         {
-            int circling = 0;
-            foreach (Dot dot in dots)
-                if (!dot.Flying && dot.Lane >= 0) circling++;
-            return circling;
+            circling.Clear();
+            foreach (Dot dot in garrison.Stationed)
+                if (!dot.Flying && dot.Lane >= 0) circling.Add(dot.Angle);
+            garrison.Flights.Reside(circling);
         }
 
         // Has a dot go on from a place in the plane of the orbit, by angle and distance.
@@ -891,7 +893,7 @@ namespace Squadra
                 int losses = hulls.LossesUntil(darts, fewer);
                 if (losses == 0) return;
                 double due = battle.TimeToLoss(side, losses);
-                if (due >= BattleLosses.Foresees) return;
+                if (!BattleLosses.Foresee((float)due, falls.Count)) return;
                 falls.Add((float)due);
             }
         }
@@ -1072,7 +1074,7 @@ namespace Squadra
             garrison.Clearance = 0f;
 
             if (garrison.Rerank) GiveOrders(garrison, node, world, formed);
-            if (formed) garrison.Flights.Residents = Circling(garrison.Stationed);
+            if (formed) TellWhoCircles(garrison);
             garrison.Flights.Fly(deltaTime);
             if (formed)
             {
@@ -1513,7 +1515,7 @@ namespace Squadra
                     if (dots[i].Lane == l) ring.Keep(i, dots[i].Angle - turn - lane.Spread * dots[i].Along);
                 }
                 while (ring.Count < lane.Count) ring.Open(rather - turn);
-                ring.Space();
+                ring.Space(Mathf.Sign(lane.Speed));
                 for (int p = 0; p < ring.Count; p++)
                 {
                     if (ring.Dart(p) == OrbitRing.Nobody) continue;

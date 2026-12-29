@@ -30,6 +30,8 @@ namespace Squadra.Visuals
         // How long after a battle has begun the first flights are to meet. That goes for later charges and the moments
         // when somebody falls as well: then they have each other right before their guns.
         const float FirstCharge = 0.17f;
+        // Where both sides have one flight only, nobody else fills the time until it, so it may come a little later.
+        const float FirstOfOne = 0.3f;
 
         // The attackers are this much sooner than the defenders at first, so that both sides meet a little nearer to the world
         // than the crossing: the attackers come from outside, and would have to dawdle to be there later.
@@ -50,7 +52,7 @@ namespace Squadra.Visuals
 
         // Two flights are to meet for the last time this long before the end. For that everyone hurries or dawdles by this share
         // at most, but no longer in the last moment.
-        const float MeetsLast = 0.1f;
+        const float MeetsLast = 0.07f;
         const float Hastens = 0.15f;
         const float Settled = 0.4f;
 
@@ -61,6 +63,16 @@ namespace Squadra.Visuals
         const float MeetsSooner = 0.6f;
         const float TriesSooner = 0.1f;
         const float MissedBy = 5f;
+
+        // Somebody who is to fall before the last one does so as the two meet. That may be so much sooner or later.
+        const float LastFalls = 1.5f;
+        const float SoonerFalls = 1f;
+        const float LaterFalls = 1f;
+        const float PerSecondSooner = 0.4f;
+        const float PerSecondLater = 4f;
+
+        // So long somebody of the last two may still fly on if he is to fall instead, while two others make for their place.
+        const float FallsIn = 1f;
 
         // Which two that are: rather two of the same turn, as others would meet in a loop, rather those that it has been so far,
         // and rather full flights, for every Dart they lack. That counts as much as so many seconds they would miss each other
@@ -80,6 +92,7 @@ namespace Squadra.Visuals
         float sooner;           // and how much sooner than the defenders the attackers are
         int leans;              // the branch of the first turn: 1 for the one that leans to the left of the way out
         DartFlight lastDefending, lastAttacking;
+        readonly DartFlight[] holders = new DartFlight[Most];
 
         /// <summary>
         /// How many turns there are to charge, for as many flights of a side. In half a lap everyone has one, and none
@@ -131,7 +144,7 @@ namespace Squadra.Visuals
             Room = For(defending, attacking);
             Turns = Math.Clamp(Math.Max(defending, attacking), 1, Room);
             Opens = opens;
-            first = opens + FirstCharge;
+            first = opens + (Turns == 1 ? FirstOfOne : FirstCharge);
             sooner = Sooner;
             lastDefending = lastAttacking = null;
             // It turns away from the counts below the world as far as that helps.
@@ -233,16 +246,20 @@ namespace Squadra.Visuals
         /// Has every flight keep its turn, whoever else is still there, and all turns come a little sooner or later, so that the
         /// last charge of the battle is that of two flights that are still there.
         /// </summary>
-        internal void KeepTime(List<DartFlight> defending, List<DartFlight> attacking, float clock, float ends, float seconds)
+        internal void KeepTime(List<DartFlight> defending, List<DartFlight> attacking, List<float>[] falls, float clock, float ends, float seconds)
         {
             if (Turns == 0) return;
             float by = 0f;
             if (clock > first && !float.IsPositiveInfinity(ends))
             {
                 by = Hurries(defending, attacking, clock, ends) * seconds;
-                if (lastDefending != null && IsAlone(lastDefending, defending) && IsAlone(lastAttacking, attacking))
+                if (lastDefending != null && Other(defending, lastDefending) != null && Other(attacking, lastAttacking) != null
+                    && (IsAlone(lastDefending, defending) || IsAlone(lastAttacking, attacking)))
                 {
-                    MeetAlone(clock, ends, seconds);
+                    // One more flight keeps its turn meanwhile.
+                    MeetAlone(falls, clock, ends, seconds);
+                    Keep(defending, 0f, seconds, lastDefending);
+                    Keep(attacking, 0f, seconds, lastAttacking);
                     return;
                 }
             }
@@ -252,11 +269,24 @@ namespace Squadra.Visuals
             Keep(attacking, by, seconds);
         }
 
-        void Keep(List<DartFlight> side, float all, float seconds)
+        // Who has each turn, for all of a side at once.
+        void Hold(List<DartFlight> side)
         {
+            Array.Clear(holders, 0, Turns);
+            for (int i = side.Count - 1; i >= 0; i--)
+            {
+                DartFlight flight = side[i];
+                int turn = flight.Plan.Turn;
+                if (turn >= 0 && turn < Turns && flight.Count > 0 && flight.Task is FlightTask.Joins or FlightTask.Fights) holders[turn] = flight;
+            }
+        }
+
+        void Keep(List<DartFlight> side, float all, float seconds, DartFlight but = null)
+        {
+            Hold(side);
             foreach (DartFlight flight in side)
             {
-                if (flight.Count == 0 || !(flight.Task is FlightTask.Joins or FlightTask.Fights)) continue;
+                if (flight == but || flight.Count == 0 || !(flight.Task is FlightTask.Joins or FlightTask.Fights)) continue;
                 ref FlightPlan plan = ref flight.Plan;
                 float by = all;
                 if (flight.Joins != null)
@@ -306,7 +336,7 @@ namespace Squadra.Visuals
                 if (turn == plan.Turn) continue;
                 float takes = Takes(flight, turn, all);
                 if (takes >= least) continue;
-                DartFlight mate = Holder(side, turn);
+                DartFlight mate = holders[turn];
                 if (mate != null)
                 {
                     if (plan.Turn < 0) continue;
@@ -320,6 +350,7 @@ namespace Squadra.Visuals
             if (best < 0) return plan.Turn >= 0;
             if (with != null) with.Plan.Turn = plan.Turn;
             plan.Turn = best;
+            Hold(side);
             return true;
         }
 
@@ -332,31 +363,88 @@ namespace Squadra.Visuals
 
         // The last two need not keep any turn: each hurries or dawdles by itself, so that they meet as the battle ends, and if
         // they can at the crossing, both on the one branch or both on the other.
-        void MeetAlone(float clock, float ends, float seconds)
+        void MeetAlone(List<float>[] falls, float clock, float ends, float seconds)
         {
-            float least = float.PositiveInfinity, ours = 0f, theirs = 0f;
-            for (float sooner = 0f; sooner <= MeetsSooner; sooner += TriesSooner)
+            float least = float.PositiveInfinity, ours = 0f, theirs = 0f, last = ends - MeetsLast - clock;
+            for (float sooner = 0f; sooner <= MeetsSooner && last - sooner > Settled; sooner += TriesSooner)
+                Meet(clock, last - sooner, 2f * sooner, ref least, ref ours, ref theirs);
+            // If somebody is to fall before that, they meet then as well, or a little sooner or later.
+            float next = MathF.Min(Next(falls[0], ends), Next(falls[1], ends)) - clock, half = 0.5f * loops.LapSeconds;
+            if (next > Settled && next < float.PositiveInfinity)
             {
-                float left = ends - MeetsLast - sooner - clock, time = left - Settled;
-                if (time <= 0f) break;
-                for (int branch = 0; branch < 2; branch++)
+                least = float.PositiveInfinity;
+                for (float off = -SoonerFalls; off <= LaterFalls; off += TriesSooner)
                 {
-                    float at = clock + left + 0.5f * branch * loops.LapSeconds;
-                    float one = MathF.IEEERemainder(Charges(lastDefending) - at, loops.LapSeconds) / time;
-                    float other = MathF.IEEERemainder(Charges(lastAttacking) - at, loops.LapSeconds) / time;
-                    // What the one can't make up for the other one does.
-                    float byOne = Alone(one), byOther = Alone(other + one - byOne);
-                    byOne = Alone(one + other - byOther);
-                    float misses = 2f * sooner + byOne * byOne + byOther * byOther
-                        + time * (MissedBy * MathF.Abs(one - byOne + other - byOther) + MathF.Abs(one - byOne - other + byOther));
-                    if (misses >= least) continue;
-                    least = misses;
-                    ours = byOne;
-                    theirs = byOther;
+                    float left = next + off;
+                    if (left <= Settled) continue;
+                    // Once they have met they have so long for the next half laps.
+                    for (int halves = 1; halves <= 3; halves++)
+                    {
+                        float share = halves * half / (last - left) - 1f, much = Alone(share);
+                        float against = (off < 0f ? -PerSecondSooner : PerSecondLater) * off + 2f * much * much + MissedBy * (last - left) * MathF.Abs(share - much);
+                        Meet(clock, left, against, ref least, ref ours, ref theirs);
+                    }
                 }
             }
             Shift(lastDefending, ours * seconds, seconds);
             Shift(lastAttacking, theirs * seconds, seconds);
+        }
+
+        // The first loss that is not one of the last ones, which fall as the last two meet.
+        static float Next(List<float> falls, float ends)
+        {
+            foreach (float at in falls)
+                if (at < ends - LastFalls) return at;
+            return float.PositiveInfinity;
+        }
+
+        // How the last two get to the crossing together in so many seconds, if that is easier than what has been found so far.
+        void Meet(float clock, float left, float against, ref float least, ref float ours, ref float theirs)
+        {
+            float time = left - Settled;
+            for (int branch = 0; branch < 2; branch++)
+            {
+                float at = clock + left + 0.5f * branch * loops.LapSeconds;
+                float one = MathF.IEEERemainder(Charges(lastDefending) - at, loops.LapSeconds) / time;
+                float other = MathF.IEEERemainder(Charges(lastAttacking) - at, loops.LapSeconds) / time;
+                // What the one can't make up for the other one does.
+                float byOne = Alone(one), byOther = Alone(other + one - byOne);
+                byOne = Alone(one + other - byOther);
+                float misses = against + byOne * byOne + byOther * byOther
+                    + time * (MissedBy * MathF.Abs(one - byOne + other - byOther) + MathF.Abs(one - byOne - other + byOther));
+                if (misses >= least) continue;
+                least = misses;
+                ours = byOne;
+                theirs = byOther;
+            }
+        }
+
+        // Whether two others could still meet as the battle ends if those two were gone soon. As long as more than two are left on
+        // a side they can't hurry on by themselves.
+        internal bool OthersMeet(List<DartFlight> defending, List<DartFlight> attacking, float clock, float ends)
+        {
+            DartFlight ours = Other(defending, lastDefending), theirs = Other(attacking, lastAttacking);
+            float left = ends - MeetsLast - clock, time = left - Settled - FallsIn;
+            if (ours == null || theirs == null || time <= 0f) return false;
+            float half = 0.5f * loops.LapSeconds, late = MathF.IEEERemainder(0.5f * (Charges(ours) + Charges(theirs)) - clock - left, half);
+            return InTime(late, time) || InTime(late - MathF.CopySign(half, late), time);
+        }
+
+        // Whether two can make up for so much together, by hurrying or by dawdling.
+        static bool InTime(float late, float time) => late <= HurriesAlone * time && late >= -DawdlesAlone * time;
+
+        // The one flight that is left of a side besides the one that is to meet the enemy last, or that one if it is alone. Null if
+        // there are more.
+        static DartFlight Other(List<DartFlight> side, DartFlight last)
+        {
+            DartFlight other = null;
+            foreach (DartFlight flight in side)
+            {
+                if (flight == last || flight.Count == 0 || !(flight.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                if (other != null) return null;
+                other = flight;
+            }
+            return other ?? last;
         }
 
         static float Alone(float share) => Math.Clamp(share, -DawdlesAlone, HurriesAlone);
@@ -377,11 +465,16 @@ namespace Squadra.Visuals
             foreach (DartFlight ours in defending)
             {
                 if (ours.Count == 0 || !(ours.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                float charges = Charges(ours), early = MathF.Abs(ours.Plan.Early) + AreFew * Math.Max(0, WorldFlights.Scraps + 1 - ours.Count);
                 foreach (DartFlight theirs in attacking)
                 {
                     if (theirs.Count == 0 || !(theirs.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                    // Most are out of the question before it is known when they meet.
+                    float before = early + MathF.Abs(theirs.Plan.Early) + (ours.Plan.Turn == theirs.Plan.Turn ? 0f : OtherTurn)
+                        + AreFew * Math.Max(0, WorldFlights.Scraps + 1 - theirs.Count);
+                    if (before - StayTheSame - 1e-3f >= least) continue;
                     // They pass each other every half lap, wherever they are on the loops.
-                    float meet = 0.5f * (Charges(ours) + Charges(theirs));
+                    float meet = 0.5f * (charges + Charges(theirs));
                     float off = MathF.IEEERemainder(meet - clock - left, 0.5f * loops.LapSeconds);
                     float against = MathF.Abs(ours.Plan.Early) + MathF.Abs(theirs.Plan.Early)
                         + MadeUp * MathF.Abs(off) + MathF.Max(0f, MathF.Abs(off) - Hastens * MathF.Max(0f, left - Settled))
@@ -399,6 +492,31 @@ namespace Squadra.Visuals
             lastAttacking = other;
             if (one == null || left < Settled) return 0f;
             return Math.Clamp(late / (left - Settled + 0.1f), -Hastens, Hastens);
+        }
+
+        /// <summary>
+        /// When two flights of both sides next pass each other head-on, or have done so: the time nearest to a moment. Infinity
+        /// if nobody does. Two who go round the loops the one way and the other meet every half lap, wherever that is.
+        /// </summary>
+        internal float Meets(List<DartFlight> defending, List<DartFlight> attacking, float at)
+        {
+            float best = float.PositiveInfinity, half = 0.5f * loops.LapSeconds;
+            if (Turns == 0) return best;
+            foreach (DartFlight ours in defending)
+            {
+                if (ours.Count == 0 || !(ours.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                foreach (DartFlight theirs in attacking)
+                {
+                    if (theirs.Count == 0 || !(theirs.Task is FlightTask.Fights or FlightTask.Joins)) continue;
+                    float meet = 0.5f * (Charges(ours) + Charges(theirs));
+                    meet += half * MathF.Round((at - meet) / half);
+                    // Neither is there before its first charge.
+                    float first = MathF.Max(ours.Plan.Middle, theirs.Plan.Middle);
+                    if (meet < first - Settled) meet += half * MathF.Ceiling((first - Settled - meet) / half);
+                    if (MathF.Abs(meet - at) < MathF.Abs(best - at)) best = meet;
+                }
+            }
+            return best;
         }
 
         // When a flight makes the charge on the branch that leans to the right.

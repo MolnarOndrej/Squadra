@@ -15,6 +15,11 @@ namespace Squadra.Visuals
 
         const float Circle = 2f * MathF.PI;
 
+        // By how much a Dart is to fall back to its place at the most, in radians or places. It would all but stand still for
+        // that, so the others rather go on further.
+        const float FallsBack = 0.3f;
+        const float PlacesBack = 0.75f;
+
         readonly int[] darts;
         readonly float[] angles;
         readonly float[] homes;
@@ -58,7 +63,8 @@ namespace Squadra.Visuals
         }
 
         /// <summary>Gives every place its home, evenly spaced.</summary>
-        public void Space()
+        /// <param name="way">The way they circle: 1 counter-clockwise, -1 clockwise, 0 if they don't.</param>
+        public void Space(float way = 0f)
         {
             if (Count == 0) return;
             float step = Circle / Count;
@@ -71,6 +77,10 @@ namespace Squadra.Visuals
                 kept++;
             }
             float first = kept > 0 ? sum / kept : angles[0];
+            float back = 0f;
+            for (int i = 0; i < Count; i++)
+                if (darts[i] != Nobody) back = MathF.Max(back, way * (angles[i] - first - i * step));
+            first += way * MathF.Max(0f, back - MathF.Max(FallsBack, PlacesBack * step));
             for (int i = 0; i < Count; i++) homes[i] = first + i * step;
         }
 

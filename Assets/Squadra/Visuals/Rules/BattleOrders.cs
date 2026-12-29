@@ -33,6 +33,10 @@ namespace Squadra.Visuals
         const float Patience = 0.3f;
         const float AsksEvery = 0.1f;
         const float GoodWayHome = 4f;
+
+        // One of a fleet that comes in while the battle is full turns for the orbit only if the way there costs no more than this.
+        // Otherwise it would cut through those who join, and it had rather join as well.
+        const float WayBack = 4f;
         const float Settles = 1.5f;
 
         // What the way over to another flight may cost for what is left of one. How many seconds behind that one it comes in, or
@@ -146,7 +150,7 @@ namespace Squadra.Visuals
             {
                 // Whoever circles here waits there until somebody is needed. Whoever comes from elsewhere can't.
                 if (flight.Circles) return;
-                if (MayLeave(flight) && flights.Landings.Leave(flight, side, float.PositiveInfinity)) return;
+                if (MayLeave(flight) && flights.Landings.Leave(flight, side, WayBack)) return;
             }
             // A fleet goes on to the branches the way it has parted. Those of the left come in from the left.
             var way = new Vector2(MathF.Cos(flight.Heading), MathF.Sin(flight.Heading));
@@ -236,8 +240,9 @@ namespace Squadra.Visuals
                     }
                     continue;
                 }
-                if (flight.Task != FlightTask.Fights || flight.Count <= WorldFlights.Scraps && Joins(flight, side)) continue;
-                if (Flying(flight.Defends) <= Room(flight.Defends))
+                if (flight.Task == FlightTask.Fights && flight.Count <= WorldFlights.Scraps && !ground.IsLast(flight) && Joins(flight, side)) continue;
+                // One that has yet to get into the battle has not looked for a way home either.
+                if (flight.Task != FlightTask.Fights || Flying(flight.Defends) <= Room(flight.Defends))
                 {
                     flight.Alone = flights.Clock;
                     continue;
@@ -288,7 +293,8 @@ namespace Squadra.Visuals
         internal float Spares(DartFlight flight)
         {
             List<DartFlight> side = flights.Side(flight.Defends);
-            if (ground.IsLast(flight) && !BattleGround.IsAlone(flight, side)) return Spared;
+            if (ground.IsLast(flight) && !BattleGround.IsAlone(flight, side)
+                && !ground.OthersMeet(flights.Side(true), flights.Side(false), flights.Clock, Ends)) return Spared;
             // They fall where there are more of them, so that neither loop is empty long before the other.
             int here = 0, all = 0;
             bool left = ground.IsLeft(flight);

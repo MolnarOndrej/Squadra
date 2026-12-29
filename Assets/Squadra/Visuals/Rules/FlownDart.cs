@@ -10,6 +10,11 @@ namespace Squadra.Visuals
         const float Closing = 0.8f;
         const float ClosingPush = 3f;
 
+        // It flies on all the while: never slower than this share of the flight's speed, and never faster than it can.
+        // Only if there is no choice it closes up so slowly instead.
+        const float SlowestShare = 0.55f;
+        const float LeastClosing = 0.05f;
+
         // It moves over at a slight angle, so no faster than this share of its speed, but never slower than that.
         const float Slant = 0.32f;
         const float SlowestAside = 0.25f;
@@ -59,8 +64,8 @@ namespace Squadra.Visuals
         internal float AsideSpeed;
 
         float drive;
-        Vector2 off;       // how far it is from where it is to be
-        float turned;      // and how far its nose is from the way it is to go
+        float stretch = 1f; // how much longer its own way is than the flight's, on the outside or the inside of a bend
+        Vector2 off;        // how far it is from where it is to be
 
         /// <summary>It is over the world, but on the wrong side of it. That is to pass before it takes a place in the orbit.</summary>
         internal bool Astray { get; private set; }
@@ -76,9 +81,29 @@ namespace Squadra.Visuals
         {
             Vector2 seat = Flight.Place(this);
             Flight.Soon(Eased(Back, BackSpeed, seat.X, seconds), Eased(Aside, AsideSpeed, seat.Y, seconds), seconds, out place, out nose);
-            place += off * MathF.Max(0f, 1f - Regains * seconds);
+            place = Regained(place, seconds);
+            // Its nose is off the way of the flight where it flies now, and rights itself.
+            Flight.Soon(Back, Aside, 0f, out _, out Vector2 way);
+            Vector2 now = Pilot.Nose;
+            float turned = MathF.Atan2(way.X * now.Y - way.Y * now.X, Vector2.Dot(way, now));
             float still = turned * MathF.Max(0f, 1f - Rights * seconds), sin = MathF.Sin(still), cos = MathF.Cos(still);
             nose = new Vector2(cos * nose.X - sin * nose.Y, sin * nose.X + cos * nose.Y);
+        }
+
+        /// <summary>The same without the way it faces, which takes most of the time.</summary>
+        internal Vector2 Soon(float seconds)
+        {
+            Vector2 seat = Flight.Place(this);
+            return Regained(Flight.Soon(Eased(Back, BackSpeed, seat.X, seconds), Eased(Aside, AsideSpeed, seat.Y, seconds), seconds), seconds);
+        }
+
+        // Where it is going to be, seeing how far it still is from its place in the flight now.
+        Vector2 Regained(Vector2 place, float seconds)
+        {
+            place += off * MathF.Max(0f, 1f - Regains * seconds);
+            if (Steady) return place;
+            // One that has fallen far behind goes on as it flies for that long.
+            return Vector2.Lerp(place, Pilot.Position + seconds * Pilot.Velocity, MathF.Min(1f, off.Length() / Loose - 1f));
         }
 
         /// <summary>The same for a shot that follows it, seen from its world. False if it flies in no flight any more.</summary>
@@ -86,7 +111,7 @@ namespace Squadra.Visuals
         {
             place = Pilot.Position;
             if (Flight == null) return false;
-            Soon(seconds, out place, out _);
+            place = Soon(seconds);
             return true;
         }
 
@@ -98,7 +123,7 @@ namespace Squadra.Visuals
             Flight = null;
             Push = default;
             off = default;
-            turned = 0f;
+            stretch = 1f;
         }
 
         // One that begins to fly here may have shown another one before. Those who only change flights keep their engines running.
@@ -113,15 +138,17 @@ namespace Squadra.Visuals
         {
             Vector2 seat = flight.Place(this);
             float time = flight.Clock + 1.7f * Id;
-            Ease(ref Back, ref BackSpeed, seat.X + Drift * MathF.Sin(2.1f * time), Closing, seconds);
+            float back = seat.X + Drift * MathF.Sin(2.1f * time);
+            float closes = back > Back ? flight.Speed * (1f - SlowestShare / stretch) : DartPilot.TopSpeed / stretch - flight.Speed;
+            Ease(ref Back, ref BackSpeed, back, Math.Clamp(closes, LeastClosing, Closing), seconds);
             Ease(ref Aside, ref AsideSpeed, seat.Y + Drift * MathF.Sin(1.6f * time + 1f),
                 MathF.Max(SlowestAside, Slant * flight.Speed), seconds);
             flight.Slot(Back, Aside, BackSpeed, AsideSpeed, out Vector2 place, out Vector2 velocity, out float turn, out float soon, out bool beyond);
+            float pace = flight.Speed - BackSpeed;
+            if (pace > SlowestAside) stretch = MathF.Max(velocity.Length() / pace, SlowestAside);
             drive += (flight.Drive - drive) * (1f - MathF.Exp(-7f * seconds));
             Pilot.Follow(place, velocity, turn, soon, Push, seconds);
             off = Pilot.Position - place;
-            Vector2 nose = Pilot.Nose;
-            turned = MathF.Atan2(velocity.X * nose.Y - velocity.Y * nose.X, Vector2.Dot(velocity, nose));
             if (Pilot.Position.LengthSquared() > clear * clear) Beyond = beyond;
             Astray = Beyond != beyond;
         }
