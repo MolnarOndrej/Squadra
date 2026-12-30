@@ -71,15 +71,9 @@ Why: today the drones' work stays only while the game runs and leads to nothing,
 
 ## Flying out to a mission
 
-When the player starts a mission from the base, show the squadron setting out in place of today's short fade: a fleet of Darts flies away from the base in formation and [warps out](#warp-effect), and the mission opens after it. The commander sends the fleet off with a spoken line, in the voice that orders to abort at the end of [Dodge Practice](../README.md#dodge-practice).
+When the player starts a mission from the base, show the squadron setting out in place of today's short fade: a fleet of Darts flies away from the base in formation and [warps out](visual-catalog.md#warp), and the mission opens after it. The commander sends the fleet off with a spoken line, in the voice that orders to abort at the end of [Dodge Practice](../README.md#dodge-practice).
 
 Why: nothing connects the base with the battlefield today, and this shows the player's own fleet going from one to the other. Two parts of it exist: five Darts already pass the base in an arrow and burn as they leave, as the salute after a first win (`BaseSalute`), and `Art/DodgePractice/voice/speak_abort_orders.py` records lines in the commander's voice. The base has no gate that fleets leave through, by the author's choice, so the fleet warps out in open space. Open questions for its specification: how long it lasts and whether the player can skip it; whether it plays every time; what happens with missions started without the base, by Next Mission or from the main menu's quick-play card; how many lines there are, and whether they fit the mission; and whether the fleet is seen coming out of warp at the battlefield.
-
-## Warp effect
-
-Give Darts a warp: a look and a sound for a fleet that jumps away, and maybe for one that arrives.
-
-Why: [flying out to a mission](#flying-out-to-a-mission) needs it first. It is probably a feature of its own, so that other scenes can use it later. Open questions for its specification: what it looks like, chosen from concept pictures; whether the whole fleet jumps at once or one Dart shortly after another; whether arriving looks different from leaving; and whether it is only seen close up or also from above on the battlefield, where it has to stay affordable with hundreds of Darts.
 
 ## Keyboard focus after clicking a place at the base
 
