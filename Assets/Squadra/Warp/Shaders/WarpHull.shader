@@ -1,11 +1,12 @@
 // A Dart's hull as light, over the real one and then in its place (WarpMoment.Light): its outline, its seams and fine
-// lines between them creep over it from the tail as space gathers, in the hush it is a dark shape with a burning outline, and at the jump it is white-hot and
-// drawn out into a line, tip first, as glass is drawn from a melt. A Dart that arrives goes the other way and cools.
+// lines between them creep over it from the tail as space gathers, and in the hush it is a dark shape with a burning
+// outline. At the jump it kindles from the nose back, through its owner's color to white, and is drawn out into a line, tip
+// first, as glass is drawn from a melt. A Dart that arrives goes the other way, and cools as a band of gold runs down it.
 //
 // Its echo is the same hull once more, with _Echo on: only the lines, left hanging where the Dart was, crumbling from the
 // tail on into the dust that WarpSparks.shader drops at the same time.
 //
-// The mesh has its nose along +Z and its top along +Y, with edges short enough along Z to bend (WarpHullAsset.cs).
+// The mesh has its nose along +Z and its top along +Y, with edges short enough along Z to bend (WarpHullMesh.cs).
 Shader "Squadra/WarpHull"
 {
     Properties
@@ -14,13 +15,14 @@ Shader "Squadra/WarpHull"
         _Outline ("Brightness of its outline", Range(0, 10)) = 1.6
         _Seams ("Brightness of its seams", Range(0, 10)) = 0.7
         _Contours ("Brightness of the lines between them", Range(0, 10)) = 0.32
-        _Heat ("Brightness when it is drawn out", Range(0, 20)) = 3.2
+        _Heat ("Brightness when it is drawn out", Range(0, 20)) = 5.5
         _Spacing ("How many lines from the outline to the middle of a wing", Range(2, 60)) = 9
         _Width ("Width of the outline, in Dart lengths", Range(0.001, 0.02)) = 0.0045
         _Prism ("How far light is split into colors", Range(0, 1)) = 0.55
         _Lift ("How far off the real hull it lies, in Dart lengths", Range(0, 0.02)) = 0.0022
         [ToggleUI] _Echo ("The echo", Float) = 0
-        _EchoSeconds ("Seconds until the echo has crumbled", Range(0.2, 4)) = 1.05
+        _EchoHolds ("Seconds the echo hangs whole", Range(0, 2)) = 0.34
+        _EchoSeconds ("Seconds it then takes to crumble", Range(0.2, 4)) = 0.85
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
         [ToggleUI] _ZWrite ("Write depth", Float) = 1
     }
@@ -52,6 +54,7 @@ Shader "Squadra/WarpHull"
                 float _Prism;
                 float _Lift;
                 float _Echo;
+                float _EchoHolds;
                 float _EchoSeconds;
                 float _Cull;
                 float _ZWrite;
@@ -84,7 +87,7 @@ Shader "Squadra/WarpHull"
                 float share = DrawnShare(warp);
                 output.positionCS = Nowhere();
                 bool shown = _Echo > 0.5
-                    ? !Arrives(warp) && since > -0.03 && since < _EchoSeconds
+                    ? !Arrives(warp) && since > 0.0 && since < _EchoHolds + _EchoSeconds
                     : share < 1.0 && (warp.state.x > 0.0 || warp.state.z > 0.0);
                 if (!shown) return output;
 
@@ -93,7 +96,7 @@ Shader "Squadra/WarpHull"
                 float3 local = hull;
                 if (_Echo > 0.5)
                 {
-                    float age = max(since, 0.0);
+                    float age = max(since - _EchoHolds, 0.0);
                     local += normal * 0.02 * age;
                     local.x += 0.10 * age * age;
                 }
@@ -110,29 +113,33 @@ Shader "Squadra/WarpHull"
                 output.hull = hull;
                 output.positionWS = WarpToWorld(warp, local);
                 output.normalWS = WarpDirection(warp, normal);
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = WarpToScreen(output.positionWS);
                 output.instance = input.instance;
                 return output;
             }
 
             // The lines of the hull here: its outline, its seams and, between them, lines that follow the outline inward like
-            // those of a map.
-            float3 LinesOf(float3 hull, bool upper, float seed, float flow)
+            // those of a map. Last, how far inside it is, from 0 at the outline to 1. Seen from far away the fine ones would
+            // flicker, so they go before they are too close, and the outline is all that stays.
+            // In the hush, tight as everything is, the outline is broader.
+            float4 LinesOf(float3 hull, bool upper, float seed, float flow, float tight)
             {
                 // The part of the plane the map shows is WarpHullMap.cs's.
                 float2 at = float2(hull.x / 1.04, hull.y / 0.715) + 0.5;
                 float3 map = SAMPLE_TEXTURE2D(_Map, sampler_Map, at).rgb;
                 float inside = map.r * 0.16;
                 float pixel = max(fwidth(inside), 1e-5);
-                float width = max(_Width, pixel * 0.7);
-                float outline = (1.0 - smoothstep(width * 0.6, width * 1.5, inside)) * min(1.0, _Width / width * 1.5);
+                float wanted = _Width * lerp(1.0, 1.9, tight);
+                float width = max(wanted, pixel * 1.4);
+                float outline = (1.0 - smoothstep(width * 0.15, width * 1.8, inside)) * min(1.0, wanted / width * 1.4);
 
                 float uneven = ValueNoise3(hull * float3(4.0, 7.0, 7.0) + seed * 7.0) - 0.5;
-                float height = map.r * _Spacing + uneven * 1.3 - flow;
+                float height = map.r * _Spacing * (_Echo > 0.5 ? 0.5 : 1.0) + uneven * 1.3 - flow;
                 float blur = max(fwidth(height), 1e-4);
                 float near = 1.0 - abs(frac(height) - 0.5) * 2.0; // 0 on a line
-                float contour = (1.0 - smoothstep(blur * 0.5, blur * 2.4, near)) * saturate(1.0 - blur * 1.6);
-                return float3(outline, upper ? map.g : map.b, contour);
+                float contour = (1.0 - smoothstep(blur * 0.5, blur * 2.4, near)) * smoothstep(0.26, 0.12, blur);
+                float seam = (upper ? map.g : map.b) * smoothstep(0.012, 0.005, pixel);
+                return float4(outline, seam, contour, map.r);
             }
 
             half4 Fragment(Varyings input) : SV_Target
@@ -147,7 +154,7 @@ Shader "Squadra/WarpHull"
                 float facing = saturate(abs(dot(normal, ToEye(input.positionWS))));
 
                 float upright = dot(normal, warp.top.xyz);
-                float3 lines = LinesOf(hull, upright > 0.0, Seed(warp), since * 0.35);
+                float4 lines = LinesOf(hull, upright > 0.0, Seed(warp), since * 0.35, _Echo > 0.5 || Arrives(warp) ? 0.0 : hush);
                 // From above the steep sides are a line, and all of them would be outline.
                 lines.xy *= lerp(0.25, 1.0, smoothstep(0.1, 0.6, abs(upright)));
                 float drawn = lines.x * _Outline + lines.y * _Seams + lines.z * _Contours;
@@ -155,28 +162,38 @@ Shader "Squadra/WarpHull"
 
                 if (_Echo > 0.5)
                 {
-                    float age = max(since, 0.0) / _EchoSeconds;
-                    float grain = ValueNoise3(hull * 26.0 + Seed(warp) * 9.0) * 0.6 + ValueNoise3(hull * 70.0) * 0.4;
+                    // It has only every other line.
+                    drawn = lines.x * _Outline + lines.y * _Seams * 0.6 + lines.z * _Contours * 0.8;
+                    tint = lerp(tint, Hue(warp) * 1.2, 0.35);
+                    float age = max(since - _EchoHolds, 0.0) / _EchoSeconds;
+                    float grain = ValueNoise3(hull * 9.0 + Seed(warp) * 9.0) * 0.8 + ValueNoise3(hull * 30.0) * 0.2;
                     float left = (hull.x + 0.5) * 0.62 + grain * 0.42 - 0.04 - age;
                     if (left <= 0.0) return 0.0;
-                    float ember = exp(-left * 26.0) * smoothstep(0.0, 0.1, since);
-                    float fade = pow(saturate(1.0 - age), 0.8) * smoothstep(0.02, 0.16, since);
+                    float ember = exp(-left * 26.0) * smoothstep(0.0, 0.1, age);
+                    float fade = pow(saturate(1.0 - age), 0.8) * smoothstep(0.08, 0.30, since) * smoothstep(0.0, 0.10, left);
                     // It is seen from both sides at once, so every line counts about twice.
-                    float3 light = tint * (drawn * 0.42 + 0.010) + Glow(warp, 0.9) * ember * (0.05 + drawn) * 0.8;
+                    float3 light = tint * (drawn * 0.42 + 0.014) + Glow(warp, 0.9) * ember * (0.05 + drawn) * 0.8;
                     return half4(light * fade * warp.state.w, 0.0);
                 }
 
                 if (Arrives(warp))
                 {
-                    // White-hot as it is drawn together, it cools from the nose back to its owner's color, and then to the paint
-                    // beneath. The lines last, running off over the nose.
-                    float whole = since - DrawsAhead;
-                    float white = whole < 0.0 ? 1.0 : exp(-whole / lerp(0.20, 0.07, hull.x + 0.5));
-                    float glows = whole < 0.0 ? 1.0 : exp(-whole / lerp(0.42, 0.16, hull.x + 0.5));
-                    float runs = smoothstep(0.0, 0.3, kindled * 1.35 - (0.5 - hull.x) * 0.35);
-                    float3 cooling = lerp(Hue(warp) * 0.8, Glow(warp, 1.0) * _Heat, white * white) * glows * (0.30 + 0.70 * facing * facing)
-                        + tint * drawn * 1.6 * kindled * runs;
-                    return half4(cooling * warp.state.w, saturate(glows * 1.4) * warp.state.w);
+                    // The nose is there first and the rest flows in after it, white along its middle and its edges in the
+                    // owner's color. Then a band of glowing gold runs from the nose to the tail, and behind it lies the paint,
+                    // with embers of the owner's color on it for a moment and the lines a little longer.
+                    float whole = max(since - DrawsAhead, 0.0);
+                    float band = 0.5 - (whole - 0.07) / 0.50;
+                    float past = hull.x - band; // how far the band has gone by
+                    float white = smoothstep(0.05, 0.85, lines.w + 0.30 * DrawnShare(warp)) * lerp(0.30, 1.0, exp(-whole / 0.12));
+                    float3 hot = lerp(Ember(warp) * (0.55 + 0.45 * exp(-whole / 0.2)), Glow(warp, 1.0) * _Heat, white * white);
+                    float covers = smoothstep(0.17, -0.02, past);
+                    float gold = Bell(past / 0.13) * smoothstep(0.0, 0.06, whole);
+                    float embers = exp(-max(past, 0.0) * 5.0) * smoothstep(0.02, 0.2, past) * smoothstep(0.62, 0.3, whole);
+                    float3 cooling = hot * covers * (0.30 + 0.70 * facing * facing) * (1.0 - 0.9 * gold);
+                    cooling += float3(1.0, 0.47, 0.12) * gold * 3.2 * (0.35 + 0.65 * facing) * (0.75 + 0.5 * lines.w);
+                    cooling += Ember(warp) * embers * 0.6 + tint * drawn * kindled * lerp(0.7, 2.0, smoothstep(-0.05, 0.1, past));
+                    float glows = max(covers, 0.7 * gold);
+                    return half4(cooling * warp.state.w, saturate(glows) * warp.state.w);
                 }
 
                 // The lines come over it from the tail, a bright front before them, and pulse forward ever faster.
@@ -188,17 +205,22 @@ Shader "Squadra/WarpHull"
                 float3 light = tint * drawn * covered * (0.18 + 0.42 * gather + 1.6 * run)
                     + tint * front_ * (0.04 + drawn) * 1.2 * smoothstep(0.0, 0.1, gather);
 
-                // The hush: a dark shape with a burning outline.
-                light = lerp(light, Glow(warp, 1.0) * float3(1.0, 0.88, 0.70) * (lines.x * _Outline * 1.9 + lines.y * _Seams * 0.5), hush);
+                // The hush: a dark shape with a burning outline, brightest toward the point, with some of its owner's color in it.
+                float3 burning = lerp(float3(0.90, 0.78, 0.54), Hue(warp), 0.22);
+                light = lerp(light, burning * (lines.x * _Outline * 2.1 * lerp(0.22, 1.0, smoothstep(-0.55, 0.40, hull.x)) + lines.y * _Seams * 0.22), hush);
                 float dark = 0.93 * hush;
 
-                // The jump: light all through.
+                // The jump: it kindles from the nose back, each part of it first in its owner's color, its lines burning, and
+                // then white all through. So the tail still glows blue as the tip runs away.
                 float share = DrawnShare(warp);
-                float melt = saturate(kindled * 1.25 - (0.5 - hull.x) * 0.7 * (1.0 - kindled) - 0.1 * (1.0 - kindled));
-                // It heats from the nose back: the tail still glows in its owner's color as the tip runs away in white.
-                float heat = saturate(share * 1.7 + hull.x * 0.9 - 0.02);
-                float3 hot = lerp(Hue(warp) * 0.55, Glow(warp, 1.0) * _Heat, heat * heat) * (0.30 + 0.70 * facing * facing);
-                light = lerp(light, hot + tint * drawn, melt);
+                float melt = smoothstep(0.0, 0.25, kindled);
+                float heat = share * 1.9 + hull.x * 0.95 - 0.02;
+                float lit = smoothstep(-0.55, 0.30, heat);
+                float white = smoothstep(0.15, 1.05, heat);
+                float shade = 0.30 + 0.70 * facing * facing;
+                float3 kindling = Ember(warp) * (0.04 + 0.75 * lit * lit) * shade * shade + lerp(Hue(warp), 1.0, 0.35) * drawn * (0.6 + 1.6 * lit);
+                float3 hot = lerp(kindling, Glow(warp, 1.0) * _Heat * lerp(0.35, 1.1, smoothstep(0.05, 0.8, lines.w + share)) * shade + tint * drawn, white * white);
+                light = lerp(light, hot, melt);
                 return half4(light * warp.state.w, saturate(max(dark, melt)) * warp.state.w);
             }
             ENDHLSL

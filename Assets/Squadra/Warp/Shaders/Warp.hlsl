@@ -29,8 +29,8 @@ int _First; // where in there the ones drawn now begin
 WarpRecord WarpOf(uint instance) { return _Warps[instance + (uint)_First]; }
 
 // As in WarpTiming.cs: how long before the jump the nose starts to be drawn out, and how long all of it takes.
-static const float DrawsAhead = 0.14;
-static const float DrawSeconds = 0.36;
+static const float DrawsAhead = 0.06;
+static const float DrawSeconds = 0.38;
 
 // How far away a Dart is as a line of light, as good as at the vanishing point.
 static const float Beyond = 120.0;
@@ -56,6 +56,15 @@ float3 WarpToWorld(WarpRecord warp, float3 local)
     return warp.place.xyz + warp.place.w * WarpDirection(warp, local);
 }
 
+// How far from the camera all of what warps ends, the point it goes through and every Dart with it: only what is farther
+// away is behind the warp.
+float WarpDepth(WarpRecord warp)
+{
+    float middle = -TransformWorldToView(warp.place.xyz).z;
+    float point_ = -TransformWorldToView(WarpToWorld(warp, float3(Focus(warp), 0.0, 0.0))).z;
+    return max(point_, middle + 0.62 * warp.place.w);
+}
+
 // A bump of light: 1 where x is 0, next to nothing past 2.
 float Bell(float x)
 {
@@ -66,6 +75,29 @@ float Bell(float x)
 float4 Nowhere()
 {
     return float4(2.0, 2.0, 2.0, 1.0);
+}
+
+// On the screen, however far away: the light runs off to the vanishing point past any camera's far plane, which would cut
+// it off.
+float4 WarpToScreen(float3 position)
+{
+    float4 screen = TransformWorldToHClip(position);
+    #if UNITY_REVERSED_Z
+    screen.z = max(screen.z, 0.0);
+    #else
+    screen.z = min(screen.z, screen.w);
+    #endif
+    return screen;
+}
+
+// Where on the screen that is, from 0 to 1 each way.
+float2 ScreenOf(float4 positionCS)
+{
+    float2 at = positionCS.xy / positionCS.w * 0.5;
+    #if UNITY_UV_STARTS_AT_TOP
+    at.y = -at.y;
+    #endif
+    return at + 0.5;
 }
 
 float3 ToEye(float3 position)
@@ -116,20 +148,19 @@ static const float RiftRadius = 0.32;
 static const float RiftHolds = 0.26;
 static const float RiftCloses = 0.80;
 
-// The seconds since it opened. One that a Dart arrives through opens before the Dart is there.
-float RiftAge(WarpRecord warp) { return Since(warp) + (Arrives(warp) ? 0.10 : 0.0); }
+// The seconds since it opened, on the clock of a hole of full size. One that a Dart arrives through opens before the Dart is
+// there. In a squadron, where there are many, each but the first is smaller and sooner gone.
+float RiftAge(WarpRecord warp) { return (Since(warp) + (Arrives(warp) ? 0.20 : 0.0)) / lerp(0.10, 1.0, warp.shares.z); }
+float RiftSize(WarpRecord warp) { return lerp(0.25, 1.0, warp.shares.z); }
 
-// How far open it is: it springs open and draws shut.
-float RiftOpen(float age)
+// How far open it is, across the Dart and toward its top: it springs open and shuts to a slit.
+float2 RiftOpen(float age)
 {
-    float open = 1.0 - exp(-max(age, 0.0) / 0.06);
-    float spring = 1.0 + 0.16 * exp(-age * 11.0) * sin(age * 46.0);
-    float closed = smoothstep(RiftHolds, RiftCloses, age);
-    return open * spring * (1.0 - closed * closed);
+    float open = 1.0 - exp(-max(age, 0.0) / 0.05);
+    float spring = 1.0 + 0.14 * exp(-age * 11.0) * sin(age * 46.0);
+    float shut = smoothstep(RiftHolds, RiftCloses, age);
+    return open * spring * float2(1.0 - pow(shut, 0.8), 1.0 - 0.55 * shut * shut);
 }
-
-// In a squadron, where there are many, each is smaller.
-float RiftSize(WarpRecord warp) { return lerp(0.45, 1.0, warp.shares.z); }
 
 // ------------------------------------------------------------------ color
 
@@ -137,6 +168,12 @@ float RiftSize(WarpRecord warp) { return lerp(0.45, 1.0, warp.shares.z); }
 float3 Hue(WarpRecord warp)
 {
     return warp.owner.rgb / max(max(warp.owner.r, warp.owner.g), max(warp.owner.b, 1e-3));
+}
+
+// The owner's color as something that glows from within shows it, deeper than its paint: bright, the paint's own would pale.
+float3 Ember(WarpRecord warp)
+{
+    return pow(max(Hue(warp), 1e-3), 1.8);
 }
 
 // Light split as by a soap film: ice blue, violet, pale gold and round again.

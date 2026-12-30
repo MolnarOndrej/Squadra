@@ -6,7 +6,8 @@ Shader "Squadra/WarpSparks"
     Properties
     {
         _Star ("Brightness of the star", Range(0, 40)) = 5
-        _StarSize ("Its size at the jump, in Dart lengths", Range(0.1, 6)) = 1.3
+        _StarSize ("Its size at the jump, in Dart lengths", Range(0.1, 6)) = 1.05
+        _StarMost ("The farthest it reaches on the screen, in shares of its height", Range(0.1, 2)) = 0.62
         _Dust ("Brightness of the dust", Range(0, 20)) = 3.5
         _DustSize ("Size of a grain, in Dart lengths", Range(0.001, 0.05)) = 0.0042
         _DustSeconds ("Seconds a grain lasts, at most", Range(0.2, 4)) = 1.9
@@ -33,6 +34,7 @@ Shader "Squadra/WarpSparks"
             CBUFFER_START(UnityPerMaterial)
                 float _Star;
                 float _StarSize;
+                float _StarMost;
                 float _Dust;
                 float _DustSize;
                 float _DustSeconds;
@@ -52,11 +54,11 @@ Shader "Squadra/WarpSparks"
                 float4 positionCS : SV_POSITION;
                 float2 corner : TEXCOORD0;
                 float3 light : TEXCOORD1;
-                nointerpolation float2 kind : TEXCOORD2; // 1 for the star; how wide its rays are
+                nointerpolation float2 kind : TEXCOORD2; // 1 for the star; how much of a halo it has
             };
 
-            // The star: how large it is and how bright.
-            float2 Star(WarpRecord warp)
+            // The star: how large it is, how bright, and how much of a halo it has: in the hush it is one hard point.
+            float3 Star(WarpRecord warp)
             {
                 float since = Since(warp);
                 float gather = warp.state.x;
@@ -64,12 +66,12 @@ Shader "Squadra/WarpSparks"
                 if (since < 0.0)
                 {
                     float flutter = 0.8 + 0.4 * ValueNoise2(float2(since * 17.0, Seed(warp) * 40.0));
-                    return float2(lerp(0.16 + 0.42 * gather, 0.30, hush), (0.10 * gather + 0.42 * gather * gather * gather) * flutter + 0.9 * hush);
+                    return float3(lerp(0.14 + 0.36 * gather, 0.34, hush), lerp((0.10 * gather + 0.42 * gather * gather * gather) * flutter, 0.26, hush), 1.0 - hush);
                 }
 
-                float flare = exp(-since / 0.075) + 0.10 * exp(-since / 0.30);
+                float flare = exp(-since / 0.055) + 0.05 * exp(-since / 0.25);
                 float last = Bell((since - 0.86) / 0.055);
-                return float2(max(_StarSize * (0.45 + 0.55 * exp(-since / 0.16)), 0.4) * (since > 0.7 ? 0.35 : 1.0), flare * 1.0 + 0.30 * last);
+                return float3(max(_StarSize * (0.30 + 0.70 * exp(-since / 0.09)), 0.35) * (since > 0.7 ? 0.35 : 1.0), flare + 0.18 * last, 1.0);
             }
 
             Varyings Vertex(Attributes input)
@@ -87,12 +89,12 @@ Shader "Squadra/WarpSparks"
                 float least = 0.0;
                 if (number < 0.5)
                 {
-                    float2 star = Star(warp);
+                    float3 star = Star(warp);
                     if (star.y < 0.002) return output;
                     local = float3(Focus(warp), 0.0, 0.0);
                     size = star.x;
                     light = Glow(warp, 0.72) * (star.y * _Star * warp.shares.w);
-                    output.kind = float2(1.0, 0.0);
+                    output.kind = float2(1.0, star.z);
                 }
                 else
                 {
@@ -107,7 +109,8 @@ Shader "Squadra/WarpSparks"
                     float edge = one.y * 2.0 - 1.0;
                     // Most of them along the wings' edges.
                     float y = half_ * sign(edge) * pow(abs(edge), 0.6);
-                    float freed = 0.10 + 0.62 * (x + 0.5) + 0.35 * two.x;
+                    // As the echo: _EchoHolds and _EchoSeconds of WarpEcho.mat.
+                    float freed = 0.34 + 0.85 * (0.62 * (x + 0.5) + 0.36 * two.x);
                     float age = since - freed;
                     float lasts = _DustSeconds * lerp(0.35, 1.0, two.y * two.y);
                     if (Arrives(warp)) age = since - 0.02 - 0.3 * two.x;
@@ -120,7 +123,8 @@ Shader "Squadra/WarpSparks"
                     // Where a Dart arrives the dust it dragged along flies on past its nose.
                     if (Arrives(warp)) drift = float3(0.5 + 2.6 * three.x * three.x, drift.yz * 2.4);
                     local = float3(x, y, (two.x - 0.5) * 0.05 * saturate((0.4 - x) * 2.0)) + drift * slow + swirl;
-                    size = _DustSize * lerp(0.6, 1.7, three.y * three.y);
+                    // Three sizes: mostly fine, some coarse, a few embers.
+                    size = _DustSize * (two.y < 0.72 ? 0.7 : two.y < 0.94 ? 1.25 : 2.3);
                     float glint = 0.35 + 1.6 * pow(0.5 + 0.5 * sin(age * lerp(5.0, 13.0, two.x) + number), 5.0);
                     float3 color = lerp(Glow(warp, 0.35 + 0.65 * left), Fringe(one.x * 2.0 + age * 0.3) * 1.2, _Prism);
                     light = color * (_Dust * glint * left * left * smoothstep(0.0, 0.06, age));
@@ -130,12 +134,24 @@ Shader "Squadra/WarpSparks"
 
                 float3 position = WarpToWorld(warp, local);
                 float world = size * warp.place.w;
-                float smallest = least * PixelAt(TransformWorldToHClip(position));
-                float shown = max(world, smallest);
+                float pixel = PixelAt(TransformWorldToHClip(position));
+                float shown = max(world, least * pixel);
                 light *= (world / shown) * (world / shown);
+                // A star close to the camera would else blind it.
+                if (number < 0.5) shown = min(shown, _StarMost * 1080.0 * pixel);
                 float3 right = UNITY_MATRIX_V[0].xyz;
                 float3 up = UNITY_MATRIX_V[1].xyz;
-                output.positionCS = TransformWorldToHClip(position + (right * input.corner.x + up * input.corner.y) * shown);
+                if (number < 0.5)
+                {
+                    // It is drawn out along the way the Dart flies, not along the screen as a lens would.
+                    float2 way = float2(dot(warp.ahead.xyz, right), dot(warp.ahead.xyz, up));
+                    way = length(way) > 0.05 ? normalize(way) : float2(1.0, 0.0);
+                    float3 level = right * way.x + up * way.y;
+                    up = up * way.x - right * way.y;
+                    right = level;
+                }
+
+                output.positionCS = WarpToScreen(position + (right * input.corner.x + up * input.corner.y) * shown);
                 output.light = light * warp.state.w;
                 return output;
             }
@@ -144,18 +160,16 @@ Shader "Squadra/WarpSparks"
             {
                 float2 at = input.corner;
                 float off = length(at);
-                float out_ = smoothstep(1.0, 0.55, off);
+                float out_ = smoothstep(1.0, 0.3, off);
                 if (input.kind.x < 0.5) return half4(input.light * exp(-off * off * 5.0) * out_, 0.0);
 
-                // A hard point, a soft halo, one long level ray and two fine crossed ones.
-                float point_ = 0.0016 / (off * off + 0.0009);
-                float halo = 0.022 * exp(-off * 6.0);
-                float level = exp(-abs(at.y) * 190.0) * exp(-abs(at.x) * 3.6) * 0.75;
-                float upright = exp(-abs(at.x) * 260.0) * exp(-abs(at.y) * 7.5) * 0.45;
-                float2 tilted = float2(at.x + at.y, at.y - at.x) * 0.7071;
-                float cross_ = (exp(-abs(tilted.y) * 300.0) * exp(-abs(tilted.x) * 11.0) + exp(-abs(tilted.x) * 300.0) * exp(-abs(tilted.y) * 11.0)) * 0.22;
-                float3 color = input.light * (point_ + level + upright + cross_);
-                color += input.light * halo * float3(0.7, 0.85, 1.15);
+                // A hard point, longer than wide, a soft halo and one fine streak along its way.
+                float round = length(at * float2(0.42, 1.0));
+                float point_ = 0.0013 / (round * round + 0.0011) * exp(-round * 3.5);
+                float halo = 0.035 * exp(-round * 9.0) * input.kind.y;
+                float streak = exp(-abs(at.y) * 210.0) * exp(-abs(at.x) * 4.2) * 0.6;
+                float3 color = input.light * (point_ + streak * input.kind.y);
+                color += input.light * halo * float3(0.42, 0.68, 1.25);
                 return half4(color * out_, 0.0);
             }
             ENDHLSL

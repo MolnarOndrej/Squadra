@@ -14,7 +14,7 @@ namespace Squadra
         [SerializeField, Range(0f, 1f)] float bow;
         [Tooltip("The threads of light that gather.")]
         [SerializeField, Range(0f, 1f)] float threads;
-        [Tooltip("What its passage leaves: the hole, its cracks, the filaments and the dust.")]
+        [Tooltip("What its passage leaves: the hole with its lip and tears, the filaments and the dust.")]
         [SerializeField, Range(0f, 1f)] float trail;
         [Tooltip("The flash, the bent space and the wide ripple.")]
         [SerializeField, Range(0f, 1f)] float flash;
@@ -34,6 +34,9 @@ namespace Squadra
 
         /// <summary>All of it, for a Dart that warps alone.</summary>
         public static WarpShare Alone => new WarpShare(1f, 1f, 1f, 1f);
+
+        /// <summary>What the foremost Dart of a squadron has: the one whole passage, which those that follow only echo.</summary>
+        public static WarpShare Leader => new WarpShare(0f, 0f, 1f, 0.3f);
 
         /// <summary>What a whole squadron has together.</summary>
         public static WarpShare Squadron => new WarpShare(1f, 1f, 0f, 0.7f);

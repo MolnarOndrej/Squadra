@@ -60,6 +60,39 @@ namespace Squadra.Tests
         }
 
         [Test]
+        public void Of_Darts_abreast_the_one_in_the_middle_jumps_first()
+        {
+            var line = new[] { new Vector2(-2f, 0f), new Vector2(-1f, 0.01f), new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(2f, 0.02f) };
+
+            var wave = new WarpWave(line, 0.1, 10.0);
+
+            Assert.That(wave.Leader, Is.EqualTo(2));
+            Assert.That(wave.DelayOf(0), Is.EqualTo(wave.DelayOf(4)).Within(1e-3));
+        }
+
+        [Test]
+        public void An_uneven_wave_still_starts_with_the_leader_and_ends_in_time()
+        {
+            var places = new Vector2[100];
+            for (int i = 0; i < places.Length; i++) places[i] = new Vector2(i % 10 - 5, -(i / 10));
+
+            var even = new WarpWave(places, 0.1, 0.9);
+            var wave = new WarpWave(places, 0.1, 0.9, 0.04);
+
+            Assert.That(wave.Leader, Is.EqualTo(even.Leader));
+            Assert.That(wave.DelayOf(wave.Leader), Is.Zero);
+            double last = 0.0;
+            for (int i = 0; i < places.Length; i++)
+            {
+                Assert.That(wave.DelayOf(i), Is.EqualTo(even.DelayOf(i)).Within(0.04 + 1e-9));
+                if (i != wave.Leader) Assert.That(wave.DelayOf(i), Is.InRange(0.0, 0.9));
+                last = System.Math.Max(last, wave.DelayOf(i));
+            }
+
+            Assert.That(wave.Seconds, Is.EqualTo(last));
+        }
+
+        [Test]
         public void An_empty_squadron_is_refused()
         {
             Assert.That(() => new WarpWave(new Vector2[0], 0.1, 1.0), Throws.ArgumentException);

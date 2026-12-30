@@ -25,13 +25,14 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Dust: 3
+    - _Dust: 3.5
     - _DustSeconds: 1.9
-    - _DustSize: 0.0065
+    - _DustSize: 0.0042
     - _LeastPixels: 1.2
     - _Prism: 0.6
-    - _Star: 7
-    - _StarSize: 1.7
+    - _Star: 5
+    - _StarMost: 0.62
+    - _StarSize: 1.05
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

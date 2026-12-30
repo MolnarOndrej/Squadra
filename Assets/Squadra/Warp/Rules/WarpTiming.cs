@@ -13,10 +13,10 @@ namespace Squadra.Warp
         /// How long before the jump the nose starts to be drawn out, and how long the whole Dart takes to be gone. The
         /// shaders draw it by the same numbers (<c>Warp.hlsl</c>).
         /// </summary>
-        public const double DrawsAhead = 0.14;
+        public const double DrawsAhead = 0.06;
 
         /// <inheritdoc cref="DrawsAhead"/>
-        public const double DrawSeconds = 0.36;
+        public const double DrawSeconds = 0.38;
 
         /// <param name="gather">From the first thread of light to the jump of a Dart that leaves.</param>
         /// <param name="herald">The same where one is about to arrive.</param>
@@ -31,7 +31,7 @@ namespace Squadra.Warp
             Wake = Positive(wake, nameof(wake));
             Cool = Positive(cool, nameof(cool));
             if (hush >= Math.Min(gather, herald)) throw new ArgumentOutOfRangeException(nameof(hush), hush, "The hush is the end of the gathering.");
-            if (hush < DrawsAhead) throw new ArgumentOutOfRangeException(nameof(hush), hush, "The nose is drawn out during the hush.");
+            if (hush < DrawsAhead) throw new ArgumentOutOfRangeException(nameof(hush), hush, "The nose is drawn out as the hush ends.");
         }
 
         public double Gather { get; }

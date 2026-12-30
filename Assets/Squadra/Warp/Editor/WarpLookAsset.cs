@@ -27,10 +27,10 @@ namespace Squadra.EditorTools
             var look = AssetDatabase.LoadAssetAtPath<WarpLook>(LookPath);
             if (look == null) AssetDatabase.CreateAsset(look = ScriptableObject.CreateInstance<WarpLook>(), LookPath);
 
-            Wire(look, "hullMesh", EnsureMesh());
+            WireEmpty(look, "hullMesh", EnsureMesh());
             Texture2D map = EnsureMap();
-            Wire(look, "hull", EnsureMaterial("WarpHull", "Squadra/WarpHull", material => material.SetTexture("_Map", map)));
-            Wire(look, "echo", EnsureMaterial("WarpEcho", "Squadra/WarpHull", material =>
+            WireEmpty(look, "hull", EnsureMaterial("WarpHull", "Squadra/WarpHull", material => material.SetTexture("_Map", map)));
+            WireEmpty(look, "echo", EnsureMaterial("WarpEcho", "Squadra/WarpHull", material =>
             {
                 material.SetTexture("_Map", map);
                 material.SetFloat("_Echo", 1f);
@@ -39,10 +39,16 @@ namespace Squadra.EditorTools
                 material.renderQueue = (int)RenderQueue.Transparent + 8;
             }));
             foreach (string part in new[] { "Lens", "Rift", "Bow", "Threads", "Sparks" })
-                Wire(look, part.ToLowerInvariant(), EnsureMaterial("Warp" + part, "Squadra/Warp" + part, null));
+                WireEmpty(look, part.ToLowerInvariant(), EnsureMaterial("Warp" + part, "Squadra/Warp" + part, null));
             EditorUtility.SetDirty(look);
             AssetDatabase.SaveAssetIfDirty(look);
             return look;
+        }
+
+        // Another mesh or material set by hand stays.
+        static void WireEmpty(WarpLook look, string field, Object value)
+        {
+            if (new SerializedObject(look).FindProperty(field).objectReferenceValue == null) Wire(look, field, value);
         }
 
         static Material EnsureMaterial(string name, string shader, System.Action<Material> setUp)

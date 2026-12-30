@@ -22,18 +22,25 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _Map:
+        m_Texture: {fileID: 2800000, guid: 669a693b9fc482541865a3f3dda21b2c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Contours: 0.32
     - _Cull: 2
     - _Echo: 0
-    - _EchoSeconds: 1.05
-    - _Edges: 1.4
-    - _Heat: 4.5
+    - _EchoHolds: 0.34
+    - _EchoSeconds: 0.85
+    - _Heat: 5.5
     - _Lift: 0.0022
-    - _Lines: 1.5
-    - _Prism: 0.45
-    - _Spacing: 13
+    - _Outline: 1.6
+    - _Prism: 0.55
+    - _Seams: 0.7
+    - _Spacing: 9
+    - _Width: 0.0045
     - _ZWrite: 1
     m_Colors: []
   m_BuildTextureStacks: []

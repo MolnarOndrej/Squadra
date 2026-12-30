@@ -37,7 +37,7 @@ Shader "Squadra/WarpBow"
                 float _Prism;
             CBUFFER_END
 
-            static const float SweepSeconds = 0.55;
+            static const float SweepSeconds = 0.42;
 
             struct Attributes
             {
@@ -69,12 +69,14 @@ Shader "Squadra/WarpBow"
                 WarpRecord warp = WarpOf(input.instance);
                 float since = Since(warp);
                 output.positionCS = Nowhere();
-                if (warp.state.x <= 0.0 && (since < 0.0 || since > SweepSeconds)) return output;
+                if (warp.shares.x <= 0.0 || warp.state.x <= 0.0 && (since < 0.0 || since > SweepSeconds)) return output;
 
                 float swept = since > 0.0 ? 1.0 - exp(-since * 4.0) : 0.0;
-                float down = max(input.shell.y, 0.0005);
-                float2 here = Outline(down, swept);
-                float2 next = Outline(down + 0.01, swept);
+                float down = max(input.shell.y, 0.000001);
+                // The tighter space is drawn, the closer it lies to the Dart, trembling a little.
+                float tight = since < 0.0 ? lerp(1.35, 1.0, warp.state.x) - 0.10 * warp.state.y + 0.012 * sin(since * 31.0) * warp.state.x * (1.0 - warp.state.y) : 0.90;
+                float2 here = Outline(down, swept) * float2(1.0, tight);
+                float2 next = Outline(down + 0.01, swept) * float2(1.0, tight);
                 float2 round;
                 sincos(Tau * input.shell.x, round.y, round.x);
                 // The shell leans on the point ahead of a Dart that leaves. One that arrives pushes it out before its nose.
@@ -83,7 +85,7 @@ Shader "Squadra/WarpBow"
                 float2 slope = normalize(next - here);
                 output.positionWS = WarpToWorld(warp, local);
                 output.normalWS = WarpDirection(warp, float3(slope.y, round * slope.x));
-                output.positionCS = TransformWorldToHClip(output.positionWS);
+                output.positionCS = WarpToScreen(output.positionWS);
                 output.shell = float2(input.shell.x, down);
                 output.instance = input.instance;
                 return output;
@@ -105,38 +107,49 @@ Shader "Squadra/WarpBow"
                 float blur = max(fwidth(number), 1e-4);
                 float beside = abs(frac(number) - 0.3 - 0.4 * own.y);
                 float line_ = (1.0 - smoothstep(blur * 0.5, blur * 1.6, beside)) * saturate(1.0 - blur * 1.5);
-                float runs = frac(down * 0.9 - since * (0.5 + 0.5 * own.x) + own.y * 5.0);
-                line_ *= own.x * own.x * smoothstep(1.0, 0.45, down / lerp(0.45, 1.0, own.y)) * (0.35 + 1.5 * runs * runs * runs);
+                float runs = frac(down * 0.9 - since * (0.5 + 0.5 * own.x) - 0.35 * warp.state.x * since * since + own.y * 5.0);
+                line_ *= lerp(0.35, 1.0, smoothstep(0.0, 0.10, down)) * own.x * own.x * smoothstep(1.0, 0.45, down / lerp(0.45, 1.0, own.y)) * (0.35 + 1.5 * runs * runs * runs);
 
                 // Its edge, where the eye looks along it, splits light. Parts of the shell are missing.
                 float veil = ValueNoise3(float3(round * 2.4, down * 4.0 + since * 0.5 + seed * 3.0));
                 float there = smoothstep(0.22, 0.62, ValueNoise3(float3(round * 1.25 + seed * 9.0, down * 0.8)));
                 float facing = abs(dot(normalize(input.normalWS), ToEye(input.positionWS)));
-                float edge = exp(-facing * 9.0);
                 float sheen = exp(-facing * 3.2);
+                // White where it is thickest to the eye, then blue, violet and gold beside one another. A squadron's shell is
+                // large, and its edge no wider for it.
+                float off = facing / pow(saturate(warp.scale.x), 0.32);
+                float3 edge = float3(0.90, 0.97, 1.0) * Bell(off / 0.10) + float3(0.10, 0.62, 1.0) * Bell((off - 0.18) / 0.075) * 0.55
+                    + float3(0.60, 0.20, 1.0) * Bell((off - 0.28) / 0.075) * 0.30 + float3(1.0, 0.56, 0.22) * Bell((off - 0.36) / 0.06) * 0.11
+                    + float3(0.10, 0.45, 1.0) * Bell((off - 0.47) / 0.09) * 0.06;
 
                 float gather = warp.state.x;
                 float hush = warp.state.y;
                 float light;
                 if (since < 0.0)
                 {
-                    // It grows from the point back, and is drawn into it again in the hush.
+                    // It grows from the point back, and in the hush there is little left to see of it, tight as it is.
                     float grown = smoothstep(gather * 1.25, gather * 1.25 - 0.45, down);
-                    float drawn = smoothstep(1.05 - hush * 1.3, 0.75 - hush * 1.3, down);
-                    light = Arrives(warp) ? 0.0 : gather * gather * grown * drawn * (1.0 + 2.0 * hush);
+                    light = Arrives(warp) ? 0.0 : gather * gather * grown * lerp(1.0, 0.10, hush);
                 }
                 else
                 {
-                    // Torn open from the point; its torn edge burns.
-                    float hole = since / SweepSeconds * 1.1 + 0.16 * (veil - 0.5);
+                    // Torn open from the point, its torn edge burning. The one a Dart pushes out as it arrives stays whole.
+                    float hole = Arrives(warp) ? -1.0 : since / SweepSeconds * 1.1 + 0.16 * (veil - 0.5);
                     float left = smoothstep(hole, hole + 0.05, down);
-                    light = (left + 1.6 * exp(-abs(down - hole) * 34.0)) * pow(1.0 - saturate(since / SweepSeconds), 1.5) * (Arrives(warp) ? 1.3 : 1.0);
+                    light = (left + 1.2 * exp(-abs(down - hole) * 34.0)) * pow(1.0 - saturate(since / SweepSeconds), 1.8) * 1.25;
                 }
+
+                // Round a squadron they are long and many, and would be all there is to see.
+                line_ *= lerp(0.40, 1.0, saturate(warp.scale.x * warp.scale.x));
 
                 light *= _Brightness * smoothstep(1.0, 0.5, down) * warp.state.w * warp.shares.x * (front ? 1.0 : 0.5);
                 float3 split = Fringe(facing * 2.6 + down * 0.35 + veil * 0.25 + seed) * 1.3;
-                float3 color = lerp(Glow(warp, 0.7), split, _Prism) * (edge * 1.1 + sheen * 0.10 * (0.4 + veil)) * there
+                float3 color = (edge + lerp(Glow(warp, 0.5), split, _Prism) * sheen * 0.035 * (0.4 + veil)) * there
                     + lerp(Glow(warp, 0.7), Fringe(own.y + down * 0.5) * 1.2, _Prism * 0.7) * line_ * (0.30 + 0.70 * sheen);
+                // The very tip is no more than a glow: film and streamlines would crowd there into a disc.
+                float beside_ = _Radius * sqrt(down * (down + 0.30)) / sqrt(1.30) / sqrt(max(warp.scale.x, 1e-3));
+                color *= smoothstep(0.04, 0.45, beside_);
+                if (Arrives(warp)) color += Glow(warp, 0.6) * exp(-beside_ * beside_ * 14.0) * 0.07;
                 return half4(color * light, 0.0);
             }
             ENDHLSL

@@ -32,7 +32,6 @@ namespace Squadra
         static readonly int WarpsId = Shader.PropertyToID("_Warps");
         static readonly int FirstId = Shader.PropertyToID("_First");
         static readonly int CountsId = Shader.PropertyToID("_Counts");
-        static readonly int HasPictureId = Shader.PropertyToID("_HasPicture");
 
         readonly WarpLook look;
         readonly int most;
@@ -44,6 +43,7 @@ namespace Squadra
         readonly Mesh shell;
         readonly MaterialPropertyBlock left = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock hulls = new MaterialPropertyBlock();
+        readonly WarpDetail detail;
         readonly int layer;
         int count;
         bool shared;
@@ -54,6 +54,7 @@ namespace Squadra
         {
             this.look = look;
             this.most = most;
+            this.detail = detail;
             this.layer = layer;
             // First what stays where each Dart jumped, then the one they share, then the hulls, which fly on.
             records = new Record[2 * most + 1];
@@ -67,22 +68,22 @@ namespace Squadra
             hulls.SetBuffer(WarpsId, buffer);
         }
 
-        /// <summary>Whether the camera takes a picture of what is solid, which the warp can bend.</summary>
-        public bool HasPicture { get; set; }
+        /// <summary>Whether it can draw so many Darts of that look, so that it need not be made anew.</summary>
+        public bool Fits(WarpLook asked, int darts, in WarpDetail finely, int on) =>
+            asked == look && darts <= most && finely.Equals(detail) && on == layer;
 
         /// <summary>Adds a Dart's warp for this frame.</summary>
         /// <param name="jump">Where it is, or was, as it jumps: there the light stays.</param>
         /// <param name="hull">Where it is now.</param>
         /// <param name="owner">Its owner's color.</param>
         /// <param name="seed">A number of its own, so that no two warps look alike.</param>
-        /// <param name="strength">How strong it shows, usually 1.</param>
         /// <param name="own">What it has of its own, less where the squadron shares a warp.</param>
-        public void Add(in WarpPlace jump, in WarpPlace hull, in WarpMoment moment, Color owner, int seed, float strength, in WarpShare own)
+        public void Add(in WarpPlace jump, in WarpPlace hull, in WarpMoment moment, Color owner, int seed, in WarpShare own)
         {
             if (count >= most || !moment.Shown || jump.Length <= 0f) return;
 
-            records[count] = Of(jump, moment, owner, seed, strength, own, 1f);
-            records[most + 1 + count] = Of(hull, moment, owner, seed, strength, own, 1f);
+            records[count] = Of(jump, moment, owner, seed, 1f, own, 1f);
+            records[most + 1 + count] = Of(hull, moment, owner, seed, 1f, own, 1f);
             count++;
         }
 
@@ -91,10 +92,10 @@ namespace Squadra
         /// its ripple. <paramref name="place"/> is the middle of the formation and as long as all of it.
         /// </summary>
         /// <param name="dart">The length of one of its Darts.</param>
-        public void Share(in WarpPlace place, float dart, in WarpMoment moment, Color owner, float strength)
+        public void Share(in WarpPlace place, float dart, in WarpMoment moment, Color owner, int seed, float strength)
         {
             shared = moment.Shown && place.Length > 0f && strength > 0f;
-            if (shared) records[most] = Of(place, moment, owner, 0, strength, WarpShare.Squadron, dart / place.Length);
+            if (shared) records[most] = Of(place, moment, owner, seed, strength, WarpShare.Squadron, dart / place.Length);
         }
 
         /// <summary>Draws what was added and forgets it.</summary>
@@ -105,8 +106,8 @@ namespace Squadra
                 // The shared one follows right after the last of the others.
                 if (shared) records[count] = records[most];
                 int waves = shared ? count + 1 : count;
-                buffer.SetData(records);
-                left.SetFloat(HasPictureId, HasPicture ? 1f : 0f);
+                buffer.SetData(records, 0, 0, waves);
+                buffer.SetData(records, most + 1, most + 1, count);
                 left.SetInteger(FirstId, 0);
                 hulls.SetInteger(FirstId, most + 1);
                 Draw(look.Lens, left, quad, waves);
