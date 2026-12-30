@@ -57,6 +57,7 @@ For deterministic checks, call the game's methods directly. To test input itself
 | A menu button | send it a `NavigationSubmitEvent` (with `e.target` set) |
 | Zoom, Home, the end-of-mission ease | `CameraRig.Lens.Zoom(steps)`, `.ShowWholeMap()`, `.Lock()` |
 | A Showcase preset, model or flight | `Showcase.ShowView(view)`, `.ShowModel(index)`, `.SetFlying(bool)`; use `.SetBurning(bool)` or `.Fire(new DartThrust(lift, roll, pitch))` with flight off. Read `.Drive.Thrust` for current output. Paint, charge and points are available through `.Paint`, `.Charge` and `.Points`. See `Art/Darts/ReviewFlight.cs` for timed captures. |
+| The Showcase's warp | `Showcase.ShowSquadron(darts)`, then `.Warp.Play(way)`, `.Warp.Pace`, `.Warp.Hold(seconds since the first jump)`; `.Warp` is null for a model without an engine |
 | A place at the base, the way in and the way back | `HomeBaseScreen.Highlight(index)`, `.Enter(index)` (the flight takes just under a second, then `.MapOpen` or the place's scene), `.Back()`; the last two are ignored until `.TakesInput`, which is false on the way in and on the way back until the titles are in view. The index is the place's position in `HomeBase/Places.asset` |
 | The base up close, and back | `HomeBaseCamera.StandAt(from, at)`, `.FlyBack()`; `HomeBaseScreen` must not be flying in |
 | A moment of a shuttle's round | set the private `BaseShuttle.clock` (seconds into its round) by reflection |

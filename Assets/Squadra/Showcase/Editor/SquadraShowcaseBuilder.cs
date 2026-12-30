@@ -14,7 +14,7 @@ namespace Squadra.EditorTools
     /// first run makes the list with the Dart's close-up model as its one model, and the scene: a still camera that
     /// only draws the space backdrop, as a mission shows it at its starting view; the orbit camera that draws
     /// the model over it; studio lights and reflections that light only the model; the game's post-processing;
-    /// the panel; and the Showcase itself. From then on both are the author's, as the Sandbox is: a later run
+    /// the panel; the warp of the model; and the Showcase itself. From then on both are the author's, as the Sandbox is: a later run
     /// adds only what is missing and points it at the shared looks and the list again, and keeps the lights,
     /// the reflections, the list's entries and every value tuned in the scene. To start over, delete the scene and run it again.
     ///
@@ -54,6 +54,7 @@ namespace Squadra.EditorTools
             int layer = EnsureLayer();
             int rendererIndex = EnsureRenderer();
             EnsureModels();
+            WarpLookAsset.Ensure();
             AssetDatabase.SaveAssets();
             SquadraMenuBuilder.EnsurePanel(); // before the scene opens: opening it drops assets created just now
 
@@ -115,6 +116,7 @@ namespace Squadra.EditorTools
             Wire(showcase, "models", models);
             Wire(showcase, "orbit", orbit);
             Wire(showcase, "panel", panel);
+            Wire(showcase, "warp", EnsureWarp(showcase.gameObject));
             Relayout(showcase);
 
             if (!exists || scene.isDirty) EditorSceneManager.SaveScene(scene, ScenePath);
@@ -290,6 +292,19 @@ namespace Squadra.EditorTools
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = null;
             RenderSettings.reflectionIntensity = 0f;
+        }
+
+        // What warps the model, beside the Showcase itself, with the shipped look and sounds.
+        static ShowcaseWarp EnsureWarp(GameObject go)
+        {
+            if (!go.TryGetComponent(out SquadronWarp squadron)) squadron = go.AddComponent<SquadronWarp>();
+            if (!go.TryGetComponent(out WarpSounds sounds)) sounds = go.AddComponent<WarpSounds>();
+            WarpSoundTakes.Wire(sounds);
+            if (!go.TryGetComponent(out ShowcaseWarp warp)) warp = go.AddComponent<ShowcaseWarp>();
+            Wire(squadron, "look", AssetDatabase.LoadAssetAtPath<WarpLook>(WarpLookAsset.LookPath));
+            Wire(squadron, "sounds", sounds);
+            Wire(warp, "warp", squadron);
+            return warp;
         }
 
         static ShowcasePanel BuildPanel()

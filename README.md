@@ -118,6 +118,7 @@ The Showcase scene (`Assets/Squadra/Showcase/Scenes/Showcase.unity`) shows one 3
 - **Camera:** drag with the left mouse button to orbit around the model, and zoom with the mouse wheel. The view uses perspective, except at the top preset, which looks straight down as the game's camera does until the first drag. The camera runs on real time whatever the game speed.
 - **The panel** is the shared side panel, slid in and out by the arrow on its left edge. From the top it offers a **Model** picker (once the list holds more than one), the **View** presets (Top, Side, Front, Rear and Three-quarter), **Anti-aliasing** (Off as the game draws today, FXAA or SMAA, on top of the project's 8x MSAA), a **Turntable**, and **Points**, which shows the points the model names, for the Dart its mount points and the way its guns fire. TAA is not offered: URP turns it off for the Showcase's stacked cameras.
 - Below that comes a section for each action the model offers. The Dart has all of them: **Color**; **Engine**, burning or off; **Positioning thrusters**, for pitch, roll, lift and descent; **Charge**, the glow on the guns; and **Fly the loop**, a round trip with its burns, coast and half-turns that shows the four Dodge Practice moves at each end. The flight locks the thruster and engine controls, and the turntable waits.
+- **Warp**, the last section, plays the [warp](docs/visual-catalog.md#warp) with its sounds: **Away and back** lets the Dart jump away and, after a moment, come back; **In** shows the arrival alone. **Darts** adds up to 48 copies behind it, in an arrow. **Pace** slows it down, and **Moment**, the seconds since the first Dart's jump, holds it wherever it is dragged. The other actions wait until it is over. It is seen best from the Rear and Three-quarter presets.
 
 **Adding a model.** The models are listed in `Assets/Squadra/Showcase/Models.asset`: each entry has a name, the model, and its **closest view**, the height of the view in the model's lengths when the game shows it largest. A model offers its actions through the controls in `Visuals` it carries (`IPaintControl`, `IFlightControl`, `IEngineControl`, `IBankControl`, `IChargeControl`, `INamedPoints`), so a new one only needs its entry in the list.
 
@@ -278,6 +279,7 @@ The campaign's mission files are the exception: Unity copies only `Assets/Stream
 | `Visuals` | The look all scenes share. `Styles` has the Inspector-edited looks of the battlefield, `WorldLooks.asset` lists the surfaces and backdrops, and `Models`, `Materials`, `Shaders` and `Textures` hold the rest. `Rules` decides how Darts orbit, travel, fly in flights and fight, and how a shield is struck |
 | `Sandbox` | The sandbox: its session's rules, the starting setup read from the scene, the panel |
 | `Showcase` | The Showcase, with its list of models |
+| `Warp` | The warp by which Darts leave or arrive, alone or as a squadron, for any scene to use. `Rules` has its course and how the jump runs through a formation, `View` plays it, and `WarpLook.asset` holds its timing and materials |
 | `Training` | What every training shares: the wait after a failed one |
 | `DodgePractice` | The drill: its rules, stage, display, sounds and tuning |
 | `HomeBase` | The base of operations: the state of its places, the timetables of its traffic, its screen. `Places.asset` is the list of places |
@@ -285,10 +287,11 @@ The campaign's mission files are the exception: Unity copies only `Assets/Stream
 | `SceneBuilding` | What the scene builders share |
 | `Conventions` | The test that every source file holds one top-level type named like the file |
 
-Three things to know before building on the shared parts:
+Four things to know before building on the shared parts:
 
 - **Pause menu in a new scene:** draw gameplay UI below the shared pause document so its scrim covers those controls. Add shared top-right icons to `battlefieldToolbar` with the `battlefield-toolbar__button` class to reuse its layout, tooltips and input handling.
 - **`EnergyShield`** is a shield that anything seen up close can put round itself, not a fleet of Darts. Its owner places it, says where, when and how hard each shot strikes and how much energy is left, and draws it on its own clock; what drains it is the owner's rule.
+- **`SquadronWarp`** warps close-up models a scene already has: give it the shipped `WarpLook.asset`, the Darts (front along their X axis, flying in any direction) and, for sound, a `WarpSounds` beside it, then call `Play`. It takes over their engines, hides each model while it is light, and shows it again when it arrives. The Darts may move meanwhile, and one that has left may be destroyed; `Cruise` says how hard they burn on their way. An animation that keeps its own time calls `Begin` and then, once in every frame, `Show` with the seconds, in any order. From three Darts on they share one bow wave, and from sixty on they are drawn with less detail. `WarpEffects` below it draws the light alone, for Darts that are no models, such as those of the battlefield; 300 of them from above took under 2 ms of the graphics card's time at 3840 × 2160 on an RTX 4080 SUPER. Under the 2D renderer space is not bent, and the rest is the same.
 - **3D models** need the Universal renderer (`Assets/Settings/UniversalRenderer.asset`), which the cameras of the Showcase, Dodge Practice and the base use; the game's 2D renderer cannot light them.
 
 ### Scene builders

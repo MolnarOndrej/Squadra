@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Squadra.Simulation;
 using Squadra.Visuals;
+using Squadra.Warp;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
@@ -12,7 +13,7 @@ namespace Squadra
     /// The Showcase's controls, on a <see cref="SidePanel"/> that looks and behaves as the Sandbox's does:
     /// from the top, the model picker once the list holds more than one model, the preset angles and the
     /// anti-aliasing, the turntable and the model's named points, then a section for each kind of control the shown model
-    /// offers (its owner's color, engine, maneuvers, charge and flight) and none for those it does not.
+    /// offers (its owner's color, engine, maneuvers, charge, flight and warp) and none for those it does not.
     /// It shows the model's state every frame and hands every edit to the <see cref="Showcase"/> or the
     /// model's controls. While the model flies, the engine buttons and the thruster buttons show what its motion
     /// gives and cannot be changed. Nothing here is saved.
@@ -70,6 +71,16 @@ namespace Squadra
         Label chargeValue;
         VisualElement flightSection;
         Toggle flightToggle;
+        VisualElement warpSection;
+        Slider warpDartsSlider;
+        Label warpDartsValue;
+        Slider warpPaceSlider;
+        Label warpPaceValue;
+        Slider warpMomentSlider;
+        Label warpMomentValue;
+        int shownDarts = -1;
+        float shownPace = float.NaN;
+        float shownMoment = float.NaN;
         float shownCharge = float.NaN;
         Color shownPaint = Color.clear;
 
@@ -107,6 +118,13 @@ namespace Squadra
             chargeValue = root.Q<Label>("chargeValue");
             flightSection = root.Q("flightSection");
             flightToggle = root.Q<Toggle>("flightToggle");
+            warpSection = root.Q("warpSection");
+            warpDartsSlider = root.Q<Slider>("warpDartsSlider");
+            warpDartsValue = root.Q<Label>("warpDartsValue");
+            warpPaceSlider = root.Q<Slider>("warpPaceSlider");
+            warpPaceValue = root.Q<Label>("warpPaceValue");
+            warpMomentSlider = root.Q<Slider>("warpMomentSlider");
+            warpMomentValue = root.Q<Label>("warpMomentValue");
 
             // The markers lie under the panel, over the view.
             markers = new ShowcaseMarkers();
@@ -121,6 +139,11 @@ namespace Squadra
             pointsToggle.RegisterValueChangedCallback(_ => ShowPoints());
             chargeSlider.RegisterValueChangedCallback(e => SetCharge(e.newValue));
             flightToggle.RegisterValueChangedCallback(e => showcase.SetFlying(e.newValue));
+            warpDartsSlider.lowValue = 1f;
+            warpDartsSlider.highValue = ShowcaseWarp.MostDarts;
+            warpDartsSlider.RegisterValueChangedCallback(e => showcase.ShowSquadron(Mathf.RoundToInt(e.newValue)));
+            warpPaceSlider.RegisterValueChangedCallback(e => SetWarpPace(e.newValue));
+            warpMomentSlider.RegisterValueChangedCallback(e => showcase.Warp?.Hold(e.newValue));
 
             BuildModels();
             BuildAntialiasing(root.Q<DropdownField>("antialiasingField"));
@@ -134,6 +157,9 @@ namespace Squadra
                 DartThrust thrust = Pushes[i];
                 maneuverButtons[i] = AddButton(maneuver, ManeuverNames[i], () => showcase.Fire(thrust));
             }
+            VisualElement warp = root.Q("warpButtons");
+            AddButton(warp, "Away and back", () => showcase.Warp?.Play(WarpWay.Leaving));
+            AddButton(warp, "In", () => showcase.Warp?.Play(WarpWay.Arriving));
             side = new SidePanel(root);
             new MenuTooltip(root);
 
@@ -201,10 +227,14 @@ namespace Squadra
             Show(maneuverSection, showcase.CanFly);
             Show(chargeSection, showcase.Charge != null);
             Show(flightSection, showcase.CanFly);
+            Show(warpSection, showcase.Warp != null);
 
             ClosePicker();
             shownCharge = float.NaN;
             shownPaint = Color.clear;
+            shownDarts = -1;
+            shownPace = float.NaN;
+            shownMoment = float.NaN;
             ShowPoints();
         }
 
@@ -290,6 +320,11 @@ namespace Squadra
             if (showcase.Charge != null) showcase.Charge.Charge = charge;
         }
 
+        void SetWarpPace(float pace)
+        {
+            if (showcase.Warp != null) showcase.Warp.Pace = pace;
+        }
+
         // ------------------------------------------------------------------ showing the state
 
         /// <summary>Shows the Showcase and its model as they are now. Called every frame by the Showcase.</summary>
@@ -309,8 +344,10 @@ namespace Squadra
                 bool burning = flying ? thrust.Main > 0 : showcase.Burning;
                 engineButtons[0].EnableInClassList(OnClass, burning);
                 engineButtons[1].EnableInClassList(OnClass, !burning);
-                engineSection.SetEnabled(!flying);
-                maneuverSection.SetEnabled(!flying);
+                bool free = !flying && !showcase.Warping;
+                engineSection.SetEnabled(free);
+                maneuverSection.SetEnabled(free);
+                flightSection.SetEnabled(!showcase.Warping);
                 for (int i = 0; i < Pushes.Length; i++)
                 {
                     DartThrust push = Pushes[i];
@@ -330,7 +367,47 @@ namespace Squadra
                 }
             }
 
+            if (showcase.Warp != null) ShowWarp(showcase.Warp, flying);
+
             if (pointsToggle.value && showcase.Points != null) markers.Place(showcase.Camera);
+        }
+
+        void ShowWarp(ShowcaseWarp warp, bool flying)
+        {
+            warpSection.SetEnabled(!flying);
+            if (warp.Darts != shownDarts)
+            {
+                shownDarts = warp.Darts;
+                warpDartsSlider.SetValueWithoutNotify(shownDarts);
+                warpDartsValue.text = shownDarts.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (warp.Pace != shownPace)
+            {
+                shownPace = warp.Pace;
+                warpPaceSlider.SetValueWithoutNotify(shownPace);
+                warpPaceValue.text = Mathf.RoundToInt(shownPace * 100f).ToString(CultureInfo.InvariantCulture) + "%";
+            }
+
+            warpMomentSlider.SetEnabled(warp.Running);
+            if (!warp.Running) return;
+
+            if (warpMomentSlider.lowValue != warp.Earliest || warpMomentSlider.highValue != warp.Latest)
+            {
+                // A slider whose value its new range cuts off reports a change, which would hold the warp there. The jump
+                // lies in every range.
+                warpMomentSlider.SetValueWithoutNotify(0f);
+                warpMomentSlider.lowValue = warp.Earliest;
+                warpMomentSlider.highValue = warp.Latest;
+                shownMoment = float.NaN;
+            }
+
+            float moment = Mathf.Clamp(warp.Moment, warp.Earliest, warp.Latest);
+            if (moment == shownMoment) return;
+
+            shownMoment = moment;
+            warpMomentSlider.SetValueWithoutNotify(moment);
+            warpMomentValue.text = moment.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " s";
         }
 
         // The palette's swatch of the color, or the one for any other, is lit.

@@ -938,6 +938,9 @@ GameObject:
   m_Component:
   - component: {fileID: 1313415295}
   - component: {fileID: 1313415294}
+  - component: {fileID: 1313415298}
+  - component: {fileID: 1313415297}
+  - component: {fileID: 1313415296}
   m_Layer: 0
   m_Name: Showcase
   m_TagString: Untagged
@@ -960,6 +963,7 @@ MonoBehaviour:
   models: {fileID: 11400000, guid: cee2aa1b6cdbde24e9c91e4d4e76fa1f, type: 2}
   orbit: {fileID: 1466164371}
   panel: {fileID: 903905961}
+  warp: {fileID: 1313415296}
   turntableSpeed: 20
   flight:
     turnRadius: 0.22
@@ -980,6 +984,90 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1313415296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1313415293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6608201455ba7be44888f34651b9fdd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.ShowcaseWarp
+  warp: {fileID: 1313415298}
+  awaySeconds: 0.8
+  apart: {x: 1.35, y: 0.95}
+--- !u!114 &1313415297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1313415293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb02af2d29b52d34c91c24ed5e2a113d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.WarpSounds
+  volume: 0.9
+  gather:
+    clips:
+    - {fileID: 8300000, guid: a5d733a29cef5cb47a117bdf84dcbdd7, type: 3}
+    volume: 0.7
+    pitchJitter: 0
+  leave:
+    clips:
+    - {fileID: 8300000, guid: 8b38711a00dfc3c44b5d3a2c4b2d86e2, type: 3}
+    volume: 0.9
+    pitchJitter: 0
+  leaveNext:
+    clips:
+    - {fileID: 8300000, guid: 899abc61313b6844e8e7377ec29bfb19, type: 3}
+    - {fileID: 8300000, guid: 502b88434407d7a4a9293522b1fad63a, type: 3}
+    - {fileID: 8300000, guid: 280276c857413ef4ebca374ea5118115, type: 3}
+    - {fileID: 8300000, guid: c1646d227fb9dc24eb72aaf10fc97a53, type: 3}
+    volume: 0.4
+    pitchJitter: 0.05
+  herald:
+    clips:
+    - {fileID: 8300000, guid: 3a1514cf027a27444bd1d327535ade2e, type: 3}
+    volume: 0.7
+    pitchJitter: 0
+  arrive:
+    clips:
+    - {fileID: 8300000, guid: 692b809d16a130b4db4a31481e52598a, type: 3}
+    volume: 0.9
+    pitchJitter: 0
+  arriveNext:
+    clips:
+    - {fileID: 8300000, guid: 1c2e59df502f76a4880728dfad744923, type: 3}
+    - {fileID: 8300000, guid: 599addf06e8781b4e8490279a0aa7637, type: 3}
+    - {fileID: 8300000, guid: 48072bfe3dce9974fb971717b0b359f9, type: 3}
+    volume: 0.4
+    pitchJitter: 0.05
+  leastApart: 0.05
+  width: 0.6
+--- !u!114 &1313415298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1313415293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43a8240bad7de1940a2660d5819d6753, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Squadra.SquadronWarp
+  look: {fileID: 11400000, guid: 37367060b628470498a2bda7744cadc3, type: 2}
+  darts: []
+  way: 0
+  playsOnStart: 0
+  cruise: 0
+  view: {fileID: 0}
+  sounds: {fileID: 1313415297}
 --- !u!1 &1466164370
 GameObject:
   m_ObjectHideFlags: 0

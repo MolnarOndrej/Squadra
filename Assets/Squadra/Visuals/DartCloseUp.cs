@@ -370,6 +370,13 @@ namespace Squadra
             clockTaken = true;
         }
 
+        public bool ClockTaken => clockTaken;
+
+        public void ReturnClock()
+        {
+            clockTaken = false;
+        }
+
         public void Advance(float deltaTime)
         {
             if (!ready || !clockTaken) return;

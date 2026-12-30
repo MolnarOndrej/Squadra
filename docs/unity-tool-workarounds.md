@@ -154,6 +154,8 @@ How Unity, UI Toolkit and .NET work. Only the names are rechecked.
 - **The mouse position reads (0, 0) until the mouse first moves** in a fresh play session, which is the bottom-left corner of the Game view, not "unknown".
 - **An eval runs in the user's culture:** `float.Parse("0.3")` throws a FormatException where the decimal sign is a comma. Parse and format numbers in an eval with `CultureInfo.InvariantCulture`.
 - **URP's Lit sets `_EMISSION` from the material's `globalIlluminationFlags`** (`RealtimeDirectEmission`) whenever it checks the material, so a keyword switched on from code without that flag is gone again, also in the saved `.mat`. A glowing material made in code sets the flag and an emission color.
+- **An overlay camera ignores its own Opaque Texture setting,** so a shader on it that reads `_CameraOpaqueTexture` doesn't get what that camera has drawn. A `ScriptableRenderPass` with `ConfigureInput(Color | Depth)`, enqueued on that camera in `beginCameraRendering`, makes URP copy both (`WarpPicture.cs`).
+- **An editor script can encode a film with sound:** `UnityEditor.Media.MediaEncoder` writes H.264 with an audio track, with no other program installed (`Art/Warp/EncodeFilms.cs`).
 - **A material keeps the values it was saved with** when its shader's default for a property changes: change the `.mat` too (its `m_Floats`, `m_Colors`), or the new default never shows.
 
 ## Rechecking

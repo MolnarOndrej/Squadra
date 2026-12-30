@@ -10,6 +10,12 @@ namespace Squadra
         /// <summary>From now on the model's effects move only by what <see cref="Advance"/> gives them.</summary>
         void TakeClock();
 
+        /// <summary>Whether the model's effects run on their owner's clock.</summary>
+        bool ClockTaken { get; }
+
+        /// <summary>Gives the clock back: the model's effects move on their own again.</summary>
+        void ReturnClock();
+
         /// <summary>Moves the model's effects on by <paramref name="deltaTime"/> seconds of the owner's clock.</summary>
         void Advance(float deltaTime);
     }

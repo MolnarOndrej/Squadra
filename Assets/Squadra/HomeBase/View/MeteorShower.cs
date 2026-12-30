@@ -67,6 +67,13 @@ namespace Squadra
             clockTaken = true;
         }
 
+        public bool ClockTaken => clockTaken;
+
+        public void ReturnClock()
+        {
+            clockTaken = false;
+        }
+
         void Start()
         {
             if (rockMaterial == null)

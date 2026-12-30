@@ -96,6 +96,18 @@ Mission and both Sandbox views share the [Dart look](../Assets/Squadra/Visuals/M
 
 More pictures: [guns, wakes, impacts and losses](../Art/Darts/renders/battlefield/weapons.webp), [the main drive, fading nozzle and positioning jets at two camera heights](../Art/Darts/renders/battlefield/drive/drive.png), [the hull turning in warm sunlight and cool fill](../Art/Darts/renders/battlefield/lighting/turn.webp), [a firing spine nozzle in Showcase](visual-catalog/dart-positioning-jet.png) and [a round trip in Showcase](../Art/Darts/renders/flight/flight.webp). The [Dart's art notes](../Art/Darts/README.md) say how the model, its finish and its effects are made.
 
+## Warp
+
+How Darts leave for somewhere far away and arrive from there, alone or as a squadron: space is a taut, clear skin, and the Dart a needle that goes through it. Any scene can use it ([`SquadronWarp`](../README.md#project-layout)); the [Showcase](../README.md#showcase) plays it. Its pictures are taken from the Showcase by [`ReviewWarp.cs`](../Art/Warp/ReviewWarp.cs) and cropped. The [warp's art notes](../Art/Warp/README.md) say how it and its sounds are made.
+
+| Picture | Look | Description | Assets |
+| --- | --- | --- | --- |
+| <img src="visual-catalog/warp-leaving.png" width="360" alt="A Dart leaving"> | **Leaving** | Threads of light run in from empty space to a point ahead of the nose, the stars bend round it, and a bow wave as thin as a soap film grows back over the Dart, while lines of light creep over the hull from the tail. Then a hush: everything goes dark, and for a blink the Dart is a black shape with a burning outline. It kindles from the nose back, through its owner's color to white, and is drawn out into a line, as glass is from a melt, through a hole with a rim split into colors, in which other sky is seen. Hairline tears run out from the hole, a ripple runs off, and the hole shuts to a slit. An echo of the hull hangs there for a moment and crumbles to dust, and the line loosens into a braid that fades. | [`WarpLook.asset`](../Assets/Squadra/Warp/WarpLook.asset), [shaders](../Assets/Squadra/Warp/Shaders), [materials](../Assets/Squadra/Warp/Materials) |
+| <img src="visual-catalog/warp-arriving.png" width="360" alt="A Dart that has arrived"> | **Arriving** | The other way round and quicker: a point lights up, the hole springs open, and a line of light flows out of it nose first and swells into a hull, white along its middle and in its owner's color at the edges, pushing a bow wave out ahead. A band of glowing gold runs from the nose to the tail, and behind it lies the paint. Last the engine lights up and dies away. | The same |
+| <img src="visual-catalog/warp-squadron.png" width="360" alt="A squadron leaving"> | **A squadron** | One bow wave, one set of threads and one hush for all. The jump then runs through the formation from the foremost Dart back, black hulls turning blue, white and into lines one after another, within about a second however many there are. Only the first tears a whole hole; those of the others are small and gone at once. | The same |
+
+In motion: a Dart [leaving](../Art/Warp/renders/one-leaving.webp) and [arriving](../Art/Warp/renders/one-arriving.webp), a squadron [leaving](../Art/Warp/renders/squadron-leaving.webp) and [arriving](../Art/Warp/renders/squadron-arriving.webp).
+
 ## Dodge Practice
 
 The drill's own looks around the Dart's close-up model. The pictures are captures of the [Dodge Practice](../README.md#dodge-practice) scene in Play Mode in a 1920 × 1080 Game view, scaled down, not renders by `render-pictures.cs`. They follow the concept references in [`Art/DodgePractice/reference`](../Art/DodgePractice/reference), generated with Codex.
