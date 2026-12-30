@@ -78,6 +78,27 @@
                     </ui:VisualElement>
                     <ui:Label text="The engine and thrusters follow the flight." class="side-panel__note" />
                 </ui:VisualElement>
+
+                <ui:VisualElement name="warpSection">
+                    <ui:Label text="Warp" class="side-panel__heading" />
+                    <ui:VisualElement name="warpButtons" class="side-panel__buttons" />
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Label text="Darts" class="side-panel__label" />
+                        <ui:Slider name="warpDartsSlider" low-value="1" high-value="49" fill="true" class="side-panel__slider" />
+                        <ui:Label name="warpDartsValue" class="side-panel__value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Label text="Pace" class="side-panel__label" />
+                        <ui:Slider name="warpPaceSlider" low-value="0.05" high-value="1" value="1" fill="true" class="side-panel__slider" />
+                        <ui:Label name="warpPaceValue" class="side-panel__value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="side-panel__row">
+                        <ui:Label text="Moment" class="side-panel__label" />
+                        <ui:Slider name="warpMomentSlider" low-value="-1" high-value="1" fill="true" class="side-panel__slider" />
+                        <ui:Label name="warpMomentValue" class="side-panel__value" />
+                    </ui:VisualElement>
+                    <ui:Label text="Drag the moment to hold the warp there; press a button to play it again." class="side-panel__note" />
+                </ui:VisualElement>
             </ui:Instance>
         </ui:VisualElement>
     </ui:VisualElement>

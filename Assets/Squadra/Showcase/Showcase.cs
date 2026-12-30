@@ -12,7 +12,8 @@ namespace Squadra
     /// plane, front along +X). Its <see cref="ShowcaseCamera"/> orbits and zooms around it, and its
     /// <see cref="ShowcasePanel"/> offers what every model gets (the preset angles, a turntable, the model's
     /// named points) and the actions the model offers through its controls (<see cref="IPaintControl"/>,
-    /// <see cref="IFlightControl"/> and <see cref="IChargeControl"/>). Flight mode follows a fixed trip.
+    /// <see cref="IFlightControl"/> and <see cref="IChargeControl"/>). Flight mode follows a fixed trip. A model with an
+    /// engine can warp, alone or with a squadron of copies (<see cref="ShowcaseWarp"/>).
     ///
     /// An authoring scene, played in the Editor only. Edit Mode shows the list's first model still, from the
     /// top preset, at its defaults (for a model painted in its owner's color, Blue). The model is made when
@@ -32,9 +33,13 @@ namespace Squadra
         const float ClosestZoom = 0.15f;
         const float FarthestZoom = 12f;
 
+        // How high a view the wheel reaches for a squadron, in how far it reaches from the middle.
+        const float SquadronHeights = 3.5f;
+
         [SerializeField] ShowcaseModels models;
         [SerializeField] ShowcaseCamera orbit;
         [SerializeField] ShowcasePanel panel;
+        [SerializeField] ShowcaseWarp warp;
 
         [Tooltip("How fast the turntable turns the model, in degrees per second.")]
         [SerializeField] float turntableSpeed = 20f;
@@ -77,6 +82,12 @@ namespace Squadra
         public IChargeControl Charge { get; private set; }
 
         public INamedPoints Points { get; private set; }
+
+        /// <summary>What warps the shown model; null when it cannot.</summary>
+        public ShowcaseWarp Warp => warp != null && warp.Offered ? warp : null;
+
+        /// <summary>True while the model warps, which then runs its engine.</summary>
+        public bool Warping => warp != null && warp.Running;
 
         /// <summary>How the view's edges are smoothed, for this run.</summary>
         public AntialiasingMode Antialiasing
@@ -140,7 +151,7 @@ namespace Squadra
                 holder.transform.localRotation = Quaternion.Euler(0f, 0f, turntableAngle);
             }
 
-            if (!flying && Drive != null)
+            if (!flying && !Warping && Drive != null)
             {
                 puffTime = Mathf.Max(0, puffTime - deltaTime);
                 power = Mathf.MoveTowards(power, Burning ? 1f : 0f, deltaTime / 0.09f);
@@ -150,7 +161,8 @@ namespace Squadra
                     puff.Pitch * strength, power), heat);
             }
 
-            modelClock?.Advance(deltaTime);
+            if (!Warping) modelClock?.Advance(deltaTime);
+            if (Warp != null) warp.Tick(deltaTime, Drive.Thrust, heat);
             if (panel != null) panel.Refresh();
         }
 
@@ -215,12 +227,30 @@ namespace Squadra
             if (engine != null) engine.EngineCastsLight = true;
             if (Charge != null) Charge.Charge = 0f;
 
+            if (warp != null && Application.isPlaying) warp.Take(instance, entry.Model, length, Camera);
             if (orbit != null)
             {
-                float reach = length * (flight.Reach + 0.75f);
-                orbit.Frame(closestHeight * ClosestZoom, closestHeight * FarthestZoom, reach, (float)SidePanel.ScreenShare);
+                Frame(length);
                 orbit.Show(ShowcaseView.Top, closestHeight);
             }
+        }
+
+        // So that neither the loop nor a squadron is clipped, and the camera can go far enough back to see all of it.
+        void Frame(float length)
+        {
+            float squadron = warp != null ? warp.Reach : 0f;
+            float reach = Mathf.Max(length * (flight.Reach + 0.75f), squadron);
+            float farthest = Mathf.Max(closestHeight * FarthestZoom, SquadronHeights * squadron);
+            orbit.Frame(closestHeight * ClosestZoom, farthest, reach, (float)SidePanel.ScreenShare);
+        }
+
+        /// <summary>Shows so many Darts, for a warp of a squadron, and moves the camera back until all are seen.</summary>
+        public void ShowSquadron(int darts)
+        {
+            if (!warp.SetDarts(darts) || orbit == null) return;
+
+            Frame(warp.Length);
+            orbit.Zoom(Mathf.Max(closestHeight, warp.Darts > 1 ? warp.Reach * 1.5f : 0f));
         }
 
         /// <summary>Shows the model from a preset angle at its closest view.</summary>
@@ -231,6 +261,7 @@ namespace Squadra
 
         void Clear()
         {
+            if (warp != null) warp.Release();
             flying = false;
             turntableAngle = 0f;
             Paint = null;
@@ -273,20 +304,22 @@ namespace Squadra
 
         public void SetBurning(bool value)
         {
-            if (!flying && CanFly) Burning = value;
+            if (!flying && !Warping && CanFly) Burning = value;
         }
 
         public void Fire(DartThrust thrust)
         {
-            if (flying || !CanFly) return;
+            if (flying || Warping || !CanFly) return;
             puff = thrust;
             puffTime = 0.32f;
         }
 
         public void SetFlying(bool value)
         {
-            if (value == flying || (value && !CanFly) || holder == null) return;
+            if (value == flying || (value && (!CanFly || Warping)) || holder == null) return;
 
+            // It flies the loop alone.
+            if (value && Warp != null) warp.SetDarts(1);
             flying = value;
             puffTime = 0;
             if (value)

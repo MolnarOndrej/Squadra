@@ -101,6 +101,13 @@ namespace Squadra
             Apply();
         }
 
+        /// <summary>Zooms, from the same side, until the view is <paramref name="height"/> high at the middle.</summary>
+        public void Zoom(float height)
+        {
+            viewHeight = Mathf.Clamp(height, closest, farthest);
+            Apply();
+        }
+
         /// <summary>
         /// Frames the middle beside a side panel covering <paramref name="panelShare"/> of the screen's width
         /// on the right, or in the middle of the screen at none, as a picture without the panel wants it.
